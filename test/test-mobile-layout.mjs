@@ -14,11 +14,16 @@ for (const el of all(".overall .stat")) {
   rows[y] = (rows[y] || 0) + 1;
 }
 const clipped = all(".overall .stat, .stat-label, .stat-value, .goal, .inventory-subtabs button, .loadout .artifact-header, .loadout-change").filter(el => el.scrollWidth > el.clientWidth + 1 && el.clientWidth).map(el => [el.className, el.innerText, el.scrollWidth - el.clientWidth]);
-document.body.textContent = "RESULT" + JSON.stringify([innerWidth, rows, clipped, all(".goal").map(el => el.innerText)]) + "END";
+parent.document.querySelector("output").textContent = "RESULT" + JSON.stringify([innerWidth, rows, clipped, all(".goal").map(el => el.innerText)]) + "END";
 </script>`;
 const file = resolve("build/mobile.html");
 writeFileSync(file, html.replace("</body>", probe + "</body>"));
 for (const width of [320, 375, 390, 430, 500, 700, 1440]) {
+  const wrapper = resolve("build/frame.html");
+  writeFileSync(
+    wrapper,
+    `<output></output><iframe width="${width}" height="844" src="mobile.html"></iframe>`,
+  );
   const out = execFileSync(
     "google-chrome",
     [
@@ -26,9 +31,10 @@ for (const width of [320, 375, 390, 430, 500, 700, 1440]) {
       "--no-sandbox",
       "--disable-gpu",
       "--hide-scrollbars",
+      "--allow-file-access-from-files",
       "--window-size=" + width + ",844",
       "--dump-dom",
-      pathToFileURL(file).href,
+      pathToFileURL(wrapper).href,
     ],
     { encoding: "utf8", maxBuffer: 16000000, timeout: 15000 },
   );
