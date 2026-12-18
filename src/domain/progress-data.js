@@ -54,6 +54,18 @@ const ProgressData = (() => {
   }
   const number = (v) =>
     v == null || !Number.isFinite(Number(v)) ? null : Number(v);
+  const shipsById = new Map(
+    COMPLETION_FACTS.ships.map((fact) => {
+      let total = 0;
+      return [
+        fact.id,
+        {
+          name: fact.name,
+          thresholds: fact.requirements.map((amount) => (total += amount)),
+        },
+      ];
+    }),
+  );
   function fromSnapshot(s) {
     const home = s.inventory?.normal,
       counts = home?.rarities || [];
@@ -73,25 +85,19 @@ const ProgressData = (() => {
               ]),
           )
         : null);
-    const ships = s.ships
-      ? Object.fromEntries(
-          s.ships.map((row) => {
-            const fact = COMPLETION_FACTS.ships.find(
-              (f) => f.id === Number(row.ship),
-            );
-            let threshold = 0,
-              stars = 0;
-            for (const amount of fact?.requirements || []) {
-              threshold += amount;
-              if (row.points + 1e-8 >= threshold) stars++;
-            }
-            return [
-              fact?.name || String(row.ship),
-              Math.max(stars, row.level || 0),
-            ];
-          }),
-        )
-      : null;
+    const ships = s.ships ? {} : null;
+    if (s.ships) {
+      for (const row of s.ships) {
+        const fact = shipsById.get(Number(row.ship));
+        let stars = 0;
+        if (fact) {
+          for (const threshold of fact.thresholds) {
+            if (row.points + 1e-8 >= threshold) stars++;
+          }
+        }
+        ships[fact?.name || String(row.ship)] = Math.max(stars, row.level || 0);
+      }
+    }
     return {
       t: number(s.savedAt),
       se: number(s.se),

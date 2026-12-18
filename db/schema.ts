@@ -69,9 +69,6 @@ export const progressSnapshots = sqliteTable(
       "progress_snapshots_chart_json",
       sql`${table.chart} IS NULL OR json_valid(${table.chart})`,
     ),
-    index("progress_legacy_charts")
-      .on(table.eid, table.savedAt)
-      .where(sql`json_extract(chart,'$.v') IS NOT 2`),
     primaryKey({ columns: [table.eid, table.savedAt] }),
     check(
       "progress_snapshots_time",

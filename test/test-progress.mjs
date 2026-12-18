@@ -1,9 +1,7 @@
+import { createProgressClient } from "../src/browser/progress-client.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import {
-  progressSnapshot,
-  backfillProgressCharts,
-} from "../src/server/history.js";
+import { progressSnapshot } from "../src/server/history.js";
 import { progressDemo } from "../src/domain/progress-demo.js";
 import { ProgressData as P, CATALOG } from "../src/domain/index.js";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
@@ -301,13 +299,16 @@ for (let i = 101; i <= 601; i++)
   insert.run(raw.eiUserId, i, JSON.stringify(snapshot));
 response = await worker.fetch(request({ eid: raw.eiUserId }), { DB: db });
 body = await response.json();
-assert.equal(body.snapshots.length, 500);
-assert.equal(body.nextCursor, 102);
-response = await worker.fetch(
-  request({ eid: raw.eiUserId, before: body.nextCursor }),
-  { DB: db },
-);
-body = await response.json();
+assert.equal(body.snapshots.length, 250);
+assert.equal(body.nextCursor, 352);
+for (const cursor of [102, null]) {
+  response = await worker.fetch(
+    request({ eid: raw.eiUserId, before: body.nextCursor }),
+    { DB: db },
+  );
+  body = await response.json();
+  assert.equal(body.nextCursor, cursor);
+}
 assert.deepEqual(
   body.snapshots.map((s) => s.t),
   [101, 100],
@@ -326,21 +327,19 @@ assert.equal(
     .status,
   400,
 );
-const legacyProjection = await (
-  await worker.fetch(request({ eid: raw.eiUserId }), { DB: db })
-).json();
-assert.equal(await backfillProgressCharts(db, 1000), 503);
-assert.equal(await backfillProgressCharts(db, 1000), 0);
-const compactProjection = await (
-  await worker.fetch(request({ eid: raw.eiUserId }), { DB: db })
-).json();
-assert.deepEqual(compactProjection, legacyProjection);
-assert.ok(
-  sql
-    .prepare(
-      "SELECT length(chart) AS compact,length(data) AS full FROM progress_snapshots WHERE eid=? AND saved_at=100",
-    )
-    .get(raw.eiUserId).compact < JSON.stringify(snapshot).length,
+const client = createProgressClient((path, options) =>
+  worker.fetch(new Request("https://example.test" + path, options), { DB: db }),
+);
+const times = (observations) => observations.map((p) => p.t);
+assert.deepEqual(
+  times(await client.load(raw.eiUserId)),
+  Array.from({ length: 502 }, (_, i) => 100 + i),
+);
+for (let i = 602; i <= 852; i++)
+  insert.run(raw.eiUserId, i, JSON.stringify(snapshot));
+assert.deepEqual(
+  times(await client.load(raw.eiUserId)),
+  Array.from({ length: 753 }, (_, i) => 100 + i),
 );
 assert.throws(
   () => sql.exec("UPDATE progress_snapshots SET chart='invalid-json'"),

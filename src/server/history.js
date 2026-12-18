@@ -1,4 +1,3 @@
-import { CHART_VERSION, projectChart } from "./chart.js";
 import { normalize } from "../domain/profile.js";
 import { earningsBonus, isPov } from "../domain/shared.js";
 import { read } from "../domain/farm.js";
@@ -99,7 +98,7 @@ function progressSnapshot(
   };
 }
 // v4 stores scalar values once, in their existing SQL columns. Keep enough
-// source data to regenerate a chart even when its cache is absent.
+// source data to project the chart on read.
 function snapshotPayload(s) {
   return {
     geEarned: s.geEarned,
@@ -116,9 +115,23 @@ function snapshotPayload(s) {
 export function restoreSnapshot(row) {
   const data = JSON.parse(row.data);
   if (row.snapshot_version !== 4) return data;
-  const { score, ships, ...rest } = data;
+  const {
+    score,
+    ships,
+    geEarned,
+    geSpent,
+    virtue,
+    inventory,
+    legendaryMap,
+    farms,
+  } = data;
   return {
-    ...rest,
+    geEarned,
+    geSpent,
+    virtue,
+    inventory,
+    legendaryMap,
+    farms,
     version: 4,
     savedAt: row.saved_at,
     baseEb: Number(row.base_eb),
@@ -140,12 +153,12 @@ async function saveProgress(db, backup, eid, normalized = null) {
     if (!snapshot) return { status: "skipped" };
     const result = await db
       .prepare(
-        `WITH candidate(eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,pov_shifts,snapshot_version,data,chart)
-      AS (VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)),
+        `WITH candidate(eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,pov_shifts,snapshot_version,data)
+      AS (VALUES (?,?,?,?,?,?,?,?,?,?,?,?)),
       latest AS (SELECT saved_at,prophecy_eggs,truth_eggs,prestiges,pov_shifts
         FROM progress_snapshots WHERE eid=(SELECT eid FROM candidate) ORDER BY saved_at DESC LIMIT 1)
       INSERT INTO progress_snapshots
-      (eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,pov_shifts,snapshot_version,data,chart)
+      (eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,pov_shifts,snapshot_version,data)
       SELECT * FROM candidate WHERE EXISTS (
         SELECT 1 FROM player_accounts WHERE player_accounts.eid=candidate.eid AND tracking_enabled=1
       ) AND (NOT EXISTS (SELECT 1 FROM latest)
@@ -170,7 +183,6 @@ async function saveProgress(db, backup, eid, normalized = null) {
         snapshot.virtue?.shiftCount ?? null,
         HISTORY_VERSION,
         JSON.stringify(snapshotPayload(snapshot)),
-        JSON.stringify(projectChart(snapshot)),
       )
       .run();
     return {
@@ -181,40 +193,6 @@ async function saveProgress(db, backup, eid, normalized = null) {
     console.error("Progress history write failed");
     return { status: "unavailable" };
   }
-}
-
-// Bounded, repeatable migration of old snapshots to compact chart projections.
-// Raw history is retained; a concurrent backfill or deletion cannot restore it.
-export async function backfillProgressCharts(db, limit = 100) {
-  if (!db) return 0;
-  const rows =
-    (
-      await db
-        .prepare(
-          `SELECT eid,saved_at,data,snapshot_version,base_eb,soul_eggs,
-      prophecy_eggs,truth_eggs,golden_eggs,prestiges FROM progress_snapshots
-    WHERE json_extract(chart,'$.v') IS NOT ${CHART_VERSION} ORDER BY eid,saved_at LIMIT ?`,
-        )
-        .bind(limit)
-        .all()
-    ).results || [];
-  if (!rows.length) return 0;
-  const results = await db.batch(
-    rows.map((row) =>
-      db
-        .prepare(
-          `UPDATE progress_snapshots
-    SET chart=? WHERE eid=? AND saved_at=? AND json_extract(chart,'$.v') IS NOT ?`,
-        )
-        .bind(
-          JSON.stringify(projectChart(restoreSnapshot(row))),
-          row.eid,
-          row.saved_at,
-          CHART_VERSION,
-        ),
-    ),
-  );
-  return results.reduce((n, result) => n + (result.meta?.changes || 0), 0);
 }
 
 export { progressSnapshot, saveProgress };

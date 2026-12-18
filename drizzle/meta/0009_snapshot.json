@@ -215,17 +215,7 @@
           "autoincrement": false
         }
       },
-      "indexes": {
-        "progress_legacy_charts": {
-          "name": "progress_legacy_charts",
-          "columns": [
-            "eid",
-            "saved_at"
-          ],
-          "isUnique": false,
-          "where": "json_extract(chart,'$.v') IS NOT 2"
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "progress_snapshots_eid_player_accounts_eid_fk": {
           "name": "progress_snapshots_eid_player_accounts_eid_fk",

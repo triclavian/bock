@@ -17,14 +17,14 @@ Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). T
 
 ## Recovery
 
-- **Code regression:** Revert the commit on `main` and let the deploy workflow re-publish.
+- **Code regression:** After v4 writes begin, retain the v4 snapshot reader when rolling back code. Earlier Workers cannot read compact snapshots without a cached chart.
 - **Schema fix:** Never modify applied migrations in `drizzle/`; create a new forward migration instead. Verify a D1 backup before any destructive database operation.
 
 ## Nightly capacity and checks
 
 Deployment uploads the same tested bundle to a private `bock-collector` Worker, disables its workers.dev and preview URLs, and binds it to `bock` as `COLLECTOR`. Both use the same D1 database. The publisher needs permission to create that second Worker. No new public endpoint is required.
 
-Each tick starts up to 30 collection calls with at most two in flight. Dispatch stops on an empty queue, after three consecutive invocation errors or after 55 seconds. At 21:00 a separate private call handles chart maintenance even if collection failed. Each call claims and processes one account. This fits the [32-invocation limit](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/#limits) and isolates backup processing per invocation. The ceiling is 3,600 attempts across two hours. A visit can satisfy daily collection, while retries consume slots. Sustaining 3,000 attempts requires about 25 per minute. Slow upstream calls and Worker CPU limits can reduce throughput.
+Each tick starts up to 30 collection calls with at most two in flight. Dispatch stops on an empty queue, after three consecutive invocation errors or after 55 seconds. Each call claims and processes one account. This fits the [32-invocation limit](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/#limits) and isolates backup processing per invocation. The ceiling is 3,600 attempts across two hours. A visit can satisfy daily collection, while retries consume slots. Sustaining 3,000 attempts requires about 25 per minute. Slow upstream calls and Worker CPU limits can reduce throughput.
 
 After rollout, monitor both Workers for CPU errors and D1 for database size and rows read/written. Check the remaining queue after 23:00 Chicago time with the local date substituted for the parameter.
 
@@ -33,4 +33,4 @@ SELECT count(*) AS pending FROM player_accounts
 WHERE tracking_enabled=1 AND (last_collected_day IS NULL OR last_collected_day < ?);
 ```
 
-Plan storage expansion before the [500 MB Free database limit](https://developers.cloudflare.com/d1/platform/limits/). A local SQLite simulation adding 90,000 snapshots with ten ships and an empty legendary map grew by 96 MB, about 156 days at 3,000 new snapshots per day starting empty. Larger inventories and more frequent saves shorten that estimate. History is never aged out automatically.
+Plan storage expansion before the [500 MB Free database limit](https://developers.cloudflare.com/d1/platform/limits/). A local SQLite simulation with 90,000 snapshots, ten ships and 20 legendary items used 65 MB, about 230 days at 3,000 new snapshots per day starting empty. Larger inventories and more frequent saves shorten that estimate. History is never aged out automatically.

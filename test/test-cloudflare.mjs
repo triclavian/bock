@@ -4,7 +4,6 @@ import { scheduled, collector } from "../src/server/worker.js";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
 const { db, sql } = testDatabase();
 const url = "https://collector.invalid/next";
-const backfill = "https://collector.invalid/backfill";
 const event = { scheduledTime: Date.parse("2026-07-18T02:00:00Z") };
 let now = event.scheduledTime;
 mock.method(Date, "now", () => now);
@@ -28,17 +27,11 @@ for (const [day, hours] of [
         },
       );
       const expected = Array(hours.includes(h) ? 30 : 0).fill([url, "POST"]);
-      if (h === hours[0] && m === 0) expected.push([backfill, "POST"]);
       assert.deepEqual(calls, expected);
     }
   }
 }
-// A lost invocation and a deferred account do not stop the next claim or
-// prevent the independent maintenance call from rebuilding an old chart.
-sql.exec(`INSERT INTO player_accounts(eid,created_at,updated_at,last_collected_day)
- VALUES ('EI0000000000000001',0,0,'2099-01-01');
- INSERT INTO progress_snapshots(eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,data)
- VALUES ('EI0000000000000001',1,1,'1','1',1,0,'1',0,'{"savedAt":1}');`);
+// A lost invocation and a deferred account do not stop the next claim.
 let calls = 0;
 await assert.rejects(
   run(async (target, options) => {
@@ -52,7 +45,6 @@ await assert.rejects(
   /deferred/,
 );
 assert.ok(calls >= 3 && calls <= 4);
-assert.ok(sql.prepare("SELECT chart FROM progress_snapshots").get().chart);
 
 let attempts = 0;
 await assert.rejects(
@@ -69,13 +61,8 @@ let release;
 const slow = new Promise((resolve) => {
   release = resolve;
 });
-let count = 0,
-  maintenance = 0;
-await run(async (target) => {
-  if (target === backfill) {
-    maintenance++;
-    throw Error("maintenance unavailable");
-  }
+let count = 0;
+await run(async () => {
   count++;
   if (count === 1) await slow;
   else {
@@ -85,7 +72,7 @@ await run(async (target) => {
   return new Response(null);
 });
 assert.equal(count, 2);
-assert.equal(maintenance, 1);
+
 assert.equal(
   (
     await collector.fetch(

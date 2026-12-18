@@ -8,10 +8,7 @@ import {
   refreshDailyProgress,
   trackingDay,
 } from "../src/server/tracking.js";
-import {
-  restoreSnapshot,
-  backfillProgressCharts,
-} from "../src/server/history.js";
+import { restoreSnapshot } from "../src/server/history.js";
 import { projectChart } from "../src/server/chart.js";
 
 const { db, sql } = testDatabase();
@@ -55,17 +52,6 @@ db.prepare = (query) => {
     );
     assert.ok(!plan.some((d) => /SCAN|TEMP B-TREE/.test(d)));
   }
-  if (
-    query.includes("FROM progress_snapshots") &&
-    query.includes("ORDER BY eid,saved_at")
-  ) {
-    assert.ok(
-      sql
-        .prepare("EXPLAIN QUERY PLAN " + query)
-        .all()
-        .some((r) => r.detail.includes("progress_legacy_charts")),
-    );
-  }
   return prepare(query);
 };
 const visited = new Set();
@@ -77,7 +63,6 @@ const fetchBackup = async (eid) => {
 const collect = () =>
   refreshDailyProgress(db, false, fetchBackup, 1, {
     includeStatus: false,
-    backfill: false,
     cleanup: false,
   });
 for (let tick = 0; tick < 100; tick++) {
@@ -86,15 +71,14 @@ for (let tick = 0; tick < 100; tick++) {
 }
 assert.equal(visited.size, 3000);
 assert.equal((await collect()).processed, 0);
-assert.equal(await backfillProgressCharts(db), 0);
+assert.equal(
+  sql.prepare("SELECT COUNT(chart) n FROM progress_snapshots").get().n,
+  0,
+);
 const row = sql.prepare("SELECT * FROM progress_snapshots LIMIT 1").get();
 const restored = restoreSnapshot(row);
 assert.equal(restored.ships.length, 10);
-assert.deepEqual(projectChart(restored), JSON.parse(row.chart));
 assert.ok(row.data.length < JSON.stringify(restored).length);
-sql
-  .prepare("UPDATE progress_snapshots SET chart=NULL WHERE eid=?")
-  .run(row.eid);
 const response = await worker.fetch(
   new Request("https://example.test/api/progress", {
     method: "POST",
@@ -102,13 +86,7 @@ const response = await worker.fetch(
   }),
   { DB: db },
 );
-assert.deepEqual((await response.json()).snapshots, [JSON.parse(row.chart)]);
-assert.equal(await backfillProgressCharts(db), 1);
-assert.equal(
-  sql.prepare("SELECT chart FROM progress_snapshots WHERE eid=?").get(row.eid)
-    .chart,
-  row.chart,
-);
+assert.deepEqual((await response.json()).snapshots, [projectChart(restored)]);
 await markTrackingCollected(db, row.eid, false);
 await markTrackingCollected(db, row.eid, false);
 assert.equal(sql.prepare("SELECT changes() n").get().n, 0);
@@ -130,7 +108,5 @@ console.log(
   "3,000 distinct collections with 3,000 unavailable or current accounts. Source bytes before and after",
   JSON.stringify(restored).length,
   row.data.length,
-  "chart bytes",
-  row.chart.length,
 );
 sql.close();

@@ -105,7 +105,15 @@ assert.deepEqual(
   before,
   "all values, precision, JSON and timestamps survive through 0007",
 );
-for (const file of migrations.filter((f) => f >= "0008")) migrate(file);
+for (const file of migrations.filter((f) => f >= "0008")) {
+  if (file.startsWith("0009"))
+    db.exec(`UPDATE progress_snapshots SET chart='{"v":2}'`);
+  migrate(file);
+}
+assert.equal(
+  db.prepare("SELECT COUNT(chart) n FROM progress_snapshots").get().n,
+  0,
+);
 const after = rows();
 const { projectChart } = await import("../src/server/chart.js");
 assert.deepEqual(

@@ -11,8 +11,8 @@ import { POV_DRONE_RULES, povDroneEstimate } from "../src/domain/drones.js";
 import { droneSummaryHtml } from "../src/ui/drones.js";
 import { CATALOG } from "../src/domain/catalog.js";
 import { effectOf, effectFamilies } from "../src/domain/effects.js";
-import { CHART_VERSION, projectChart } from "../src/server/chart.js";
-import { backfillProgressCharts } from "../src/server/history.js";
+import { projectChart } from "../src/server/chart.js";
+import worker from "./helpers/worker.mjs";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
 import { enrichBackup } from "../src/server/upstream.js";
 import { field } from "../src/server/protocol.js";
@@ -102,7 +102,7 @@ test("catalog model mappings cover every formerly modeled family and guaranteed 
   assert.equal(CATALOG.find((a) => a.key === "4:3:3").guaranteed, true);
 });
 
-test("chart backfill upgrades old versions, preserves raw data, and is bounded/idempotent", async () => {
+test("chart reads ignore even current cached projections and preserve raw history", async () => {
   const { db, sql } = testDatabase();
   try {
     const eid = "EI9999999999999999";
@@ -125,22 +125,27 @@ test("chart backfill upgrades old versions, preserves raw data, and is bounded/i
     const insert = sql.prepare(
       "INSERT INTO progress_snapshots(eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,data,chart) VALUES (?,?,0,'100','10',1,0,'5',2,?,?)",
     );
-    insert.run(
-      eid,
-      100,
-      raw,
-      JSON.stringify({ v: CHART_VERSION - 1, obsolete: true }),
-    );
+    const stale = JSON.stringify({ v: 2, obsolete: true });
+    insert.run(eid, 100, raw, stale);
     insert.run(eid, 200, raw, null);
-    assert.equal(await backfillProgressCharts(db, 1), 1);
-    assert.equal(await backfillProgressCharts(db, 1), 1);
-    assert.equal(await backfillProgressCharts(db, 1), 0);
+    const response = await worker.fetch(
+      new Request("https://example.test/api/progress", {
+        method: "POST",
+        body: JSON.stringify({ eid }),
+      }),
+      { DB: db },
+    );
+    const expected = projectChart(JSON.parse(raw));
+    assert.deepEqual((await response.json()).snapshots, [
+      { ...expected, t: 200 },
+      expected,
+    ]);
     for (const row of sql
-      .prepare("SELECT data,chart FROM progress_snapshots")
+      .prepare("SELECT saved_at,data,chart FROM progress_snapshots")
       .all()) {
       assert.equal(row.data, raw);
-      assert.equal(JSON.parse(row.chart).povShifts, 77);
-      assert.deepEqual(JSON.parse(row.chart), projectChart(JSON.parse(raw)));
+      assert.equal(expected.povShifts, 77);
+      assert.equal(row.chart, row.saved_at === 100 ? stale : null);
     }
   } finally {
     sql.close();

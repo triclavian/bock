@@ -2,7 +2,7 @@ import { validPlayerId } from "../domain/shared.js";
 import { fetchProfileBackup } from "./upstream.js";
 
 import { normalize } from "../domain/profile.js";
-import { saveProgress, backfillProgressCharts } from "./history.js";
+import { saveProgress } from "./history.js";
 const TRACKING_TIMEZONE = "America/Chicago";
 
 function trackingDay(time = Date.now() / 1000) {
@@ -197,7 +197,7 @@ async function refreshDailyProgress(
   retryDeferred = false,
   fetchBackup = fetchProfileBackup,
   limit = 10,
-  { backfill = true, includeStatus = true, cleanup = true } = {},
+  { includeStatus = true, cleanup = true } = {},
 ) {
   if (!db) throw Error("Progress database unavailable.");
   if (cleanup) await clearExpiredEnrollments(db);
@@ -316,20 +316,11 @@ async function refreshDailyProgress(
         .run();
     }
   }
-  let chartsBackfilled = 0;
-  if (backfill) {
-    try {
-      chartsBackfilled = await backfillProgressCharts(db);
-    } catch (error) {
-      console.error("Chart backfill failed");
-    }
-  }
   return {
     processed,
     saved,
     failed,
     failures,
-    chartsBackfilled,
     ...(includeStatus ? await trackingStatus(db) : {}),
   };
 }
