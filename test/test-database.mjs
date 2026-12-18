@@ -36,15 +36,21 @@ for (const id of ids) {
     id,
     JSON.stringify({
       version: 2,
-      savedAt: 100,
+      savedAt: 100.5,
       baseEb: 1.4623487692162387e21,
       se: 68060944449900820,
       pe: 50,
       te: 20,
       gold: 31283,
+      geEarned: 500000,
+      geSpent: 468717,
       prestiges: 47,
+      ships: [{ ship: 9, level: 8, points: 1420 }],
       epicResearch: { hold_to_hatch: 15 },
-      completion: { score: 0.75, categories: [{ key: "pe", progress: 0.5 }] },
+      completion: {
+        score: 0.7512345678901234,
+        categories: [{ key: "pe", progress: 0.5 }],
+      },
       virtue: {
         shiftCount: 6,
         resets: 0,
@@ -101,6 +107,12 @@ assert.deepEqual(
 );
 for (const file of migrations.filter((f) => f >= "0008")) migrate(file);
 const after = rows();
+const { projectChart } = await import("../src/server/chart.js");
+assert.deepEqual(
+  after.progress_snapshots.map(({ data }) => projectChart(JSON.parse(data))),
+  before.progress_snapshots.map(({ data }) => projectChart(JSON.parse(data))),
+  "rebuilding the chart after compaction must preserve every series",
+);
 assert.deepEqual(after.player_accounts, before.player_accounts);
 for (let i = 0; i < after.progress_snapshots.length; i++) {
   const {
@@ -129,7 +141,7 @@ for (let i = 0; i < after.progress_snapshots.length; i++) {
   assert.deepEqual(parsed.inventory, {
     normal: { total: 4, rarities: [1, 1, 1, 1], uniqueT4Legendary: 1 },
   });
-  assert.deepEqual(parsed.completion, { score: 0.75 });
+  assert.deepEqual(parsed.completion, { score: 0.7512345678901234 });
   assert.ok(!("epicResearch" in parsed));
 }
 assert.deepEqual(

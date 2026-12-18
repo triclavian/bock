@@ -4,27 +4,27 @@ SET
 	`snapshot_version` = 3,
 	`data` = json_object(
 		'version', 3,
-		'savedAt', json_extract(`data`, '$.savedAt'),
-		'baseEb', json_extract(`data`, '$.baseEb'),
-		'se', json_extract(`data`, '$.se'),
-		'pe', json_extract(`data`, '$.pe'),
-		'te', json_extract(`data`, '$.te'),
-		'gold', json_extract(`data`, '$.gold'),
-		'geEarned', json_extract(`data`, '$.geEarned'),
-		'geSpent', json_extract(`data`, '$.geSpent'),
-		'prestiges', json_extract(`data`, '$.prestiges'),
-		'ships', json(json_extract(`data`, '$.ships')),
+		'savedAt', `data` -> '$.savedAt',
+		'baseEb', `data` -> '$.baseEb',
+		'se', `data` -> '$.se',
+		'pe', `data` -> '$.pe',
+		'te', `data` -> '$.te',
+		'gold', `data` -> '$.gold',
+		'geEarned', `data` -> '$.geEarned',
+		'geSpent', `data` -> '$.geSpent',
+		'prestiges', `data` -> '$.prestiges',
+		'ships', `data` -> '$.ships',
 		'completion', json(CASE
 			WHEN json_extract(`data`, '$.completion') IS NOT NULL
-			THEN json_object('score', json_extract(`data`, '$.completion.score'))
+			THEN json_object('score', `data` -> '$.completion.score')
 			ELSE NULL
 		END),
 		'virtue', json(CASE
 			WHEN json_extract(`data`, '$.virtue') IS NOT NULL
 			THEN json_object(
-				'shiftCount', json_extract(`data`, '$.virtue.shiftCount'),
-				'resets', json_extract(`data`, '$.virtue.resets'),
-				'lockedByEgg', json(json_extract(`data`, '$.virtue.lockedByEgg'))
+				'shiftCount', `data` -> '$.virtue.shiftCount',
+				'resets', `data` -> '$.virtue.resets',
+				'lockedByEgg', `data` -> '$.virtue.lockedByEgg'
 			)
 			ELSE NULL
 		END),
@@ -32,9 +32,9 @@ SET
 			WHEN json_extract(`data`, '$.inventory.normal') IS NOT NULL
 			THEN json_object(
 				'normal', json_object(
-					'total', json_extract(`data`, '$.inventory.normal.total'),
-					'rarities', json(json_extract(`data`, '$.inventory.normal.rarities')),
-					'uniqueT4Legendary', json_extract(`data`, '$.inventory.normal.uniqueT4Legendary')
+					'total', `data` -> '$.inventory.normal.total',
+					'rarities', `data` -> '$.inventory.normal.rarities',
+					'uniqueT4Legendary', `data` -> '$.inventory.normal.uniqueT4Legendary'
 				)
 			)
 			ELSE NULL
