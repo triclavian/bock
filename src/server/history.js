@@ -1,12 +1,11 @@
 import { CHART_VERSION, projectChart } from "./chart.js";
 import { normalize } from "../domain/profile.js";
 import { earningsBonus, isPov } from "../domain/shared.js";
-import { STONE_FAMILIES } from "../domain/catalog.js";
-import { read, farmStats } from "../domain/farm.js";
+import { read } from "../domain/farm.js";
 import { completionShipProgress } from "../domain/completion.js";
 // Only successful, server-fetched backups enter durable progress history.
 // UI calculations never write records; only projected chart fields leave the API.
-const HISTORY_VERSION = 2;
+const HISTORY_VERSION = 3;
 const PROGRESS_INTERVAL = 3600;
 
 export async function trackedAscensionShifts(db, eid, profile) {
@@ -56,75 +55,30 @@ function progressSnapshot(
   const baseEb = earningsBonus(p);
   if (![baseEb, p.se, p.pe, p.te, p.gold, p.prestiges].every(Number.isFinite))
     return null;
-  const stoneKeys = new Set(
-    STONE_FAMILIES.flatMap((f) => f.tiers.map((t) => t.key)),
-  );
-  const inventory = (domain) => {
-    const artifacts = p.items.filter((a) => a.domain === domain);
-    const byTier = {};
-    const rarities = [0, 0, 0, 0];
-    const t4l = new Set();
-    let total = 0,
-      sockets = 0,
-      filled = 0;
-    for (const a of artifacts) {
-      total += a.quantity;
-      rarities[a.rarity] += a.quantity;
-      byTier[a.key] = (byTier[a.key] || 0) + a.quantity;
-      sockets += a.slots * a.quantity;
-      filled += a.stones.length * a.quantity;
-      if (a.tier === 4 && a.rarity === 3) t4l.add(a.id);
+  const rarities = [0, 0, 0, 0];
+  const legendaryMap = {};
+  const t4l = new Set();
+  let total = 0;
+  for (const a of p.items) {
+    if (a.domain !== "normal") continue;
+    total += a.quantity;
+    rarities[a.rarity] += a.quantity;
+    if (a.rarity === 3) {
+      const key = a.key.split(":").slice(0, 2).join(":");
+      legendaryMap[key] = (legendaryMap[key] || 0) + a.quantity;
+      if (a.tier === 4) t4l.add(a.id);
     }
-    return {
-      total,
-      rarities,
-      byTier,
-      uniqueT4Legendary: t4l.size,
-      sockets,
-      filled,
-      stones: p.stoneInventory
-        .filter((a) => a.domain === domain && stoneKeys.has(a.key))
-        .map(({ key, free, slotted }) => ({ key, free, slotted })),
-    };
-  };
+  }
   const virtue = p.virtue
     ? {
         shiftCount: read(p.virtue, "shiftCount", "shift_count", null),
         resets: p.virtue.resets ?? null,
         lockedByEgg: read(p.virtue, "eovEarned", "eov_earned", []),
-        deliveredByEgg: read(p.virtue, "eggsDelivered", "eggs_delivered", []),
-        lastSync: read(p.virtue, "lastSync", "last_sync", null),
       }
     : null;
-  const itemsByUid = new Map(p.items.map((a) => [a.uid, a]));
-  const farms = p.farms.map((f) => {
-    const equipment = f.equippedIds
-      .map((uid) => itemsByUid.get(uid))
-      .filter(Boolean)
-      .map((a) => ({ key: a.key, stones: a.stones.map((s) => s.key) }));
-    const stats = farmStats(f, p);
-    return {
-      index: f.index,
-      contractId: f.contractId || null,
-      equipmentKnown: f.equipmentKnown,
-      type: f.type,
-      eggId: f.eggId,
-      savedAt: f.savedAt,
-      equipment,
-      // Store the saved farm, without projecting additional offline growth.
-      population: stats?.population,
-      habitatCapacity: stats?.capacity,
-      layingPerMinute: stats?.laying,
-      shippingPerMinute: stats?.shipping,
-      deliveryPerMinute: stats?.delivery,
-      awayIhrPerMinute: stats?.awayHatch,
-      cash: stats?.cash,
-      limiting: stats?.limiting,
-    };
-  });
+  const farms = p.farms.map((f) => ({ type: f.type, eggId: f.eggId }));
   return {
     version: HISTORY_VERSION,
-    recordedAt,
     savedAt: p.synced,
     baseEb,
     se: p.se,
@@ -134,36 +88,21 @@ function progressSnapshot(
     geEarned: read(backup.game, "goldenEggsEarned", "golden_eggs_earned", null),
     geSpent: read(backup.game, "goldenEggsSpent", "golden_eggs_spent", null),
     prestiges: p.prestiges,
-    currentFarm: p.currentFarm,
-    permitSlots: p.slots,
-    soulBase: p.soulBase,
-    prophecyBase: p.prophecyBase,
-    epicResearch: p.epic,
-    trophies: backup.game?.eggMedalLevel ?? null,
-    craftingXp: backup.artifacts?.craftingXp ?? null,
     ships: completionShipProgress(backup.artifactsDb),
-    completion: {
-      version: p.completion.version,
-      score: p.completion.score,
-      categories: p.completion.rows.map(
-        ({ key, progress, done, total, known }) => ({
-          key,
-          progress,
-          done,
-          total,
-          known,
-        }),
-      ),
-    },
+    completion: { score: p.completion.score },
     virtue,
-    inventory: { normal: inventory("normal"), virtue: inventory("virtue") },
+    inventory: {
+      normal: { total, rarities, uniqueT4Legendary: t4l.size },
+    },
+    legendaryMap,
     farms,
   };
 }
 async function saveProgress(db, backup, eid, normalized = null) {
   if (!db) return { status: "unavailable" };
   try {
-    const snapshot = progressSnapshot(backup, eid, undefined, normalized);
+    const recordedAt = Math.floor(Date.now() / 1000);
+    const snapshot = progressSnapshot(backup, eid, recordedAt, normalized);
     if (!snapshot) return { status: "skipped" };
     const result = await db
       .prepare(
@@ -187,7 +126,7 @@ async function saveProgress(db, backup, eid, normalized = null) {
       .bind(
         eid,
         snapshot.savedAt,
-        snapshot.recordedAt,
+        recordedAt,
         String(snapshot.baseEb),
         String(snapshot.se),
         snapshot.pe,

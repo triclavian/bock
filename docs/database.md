@@ -19,7 +19,7 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 
 ## Chart projections and pagination
 
-- `progress_snapshots.chart` stores a compact JSON projection tagged with `v: CHART_VERSION` (`src/server/chart.js`).
+- `progress_snapshots.data` stores only the minimal snapshot fields needed to rebuild charts and track PoV ascension shifts; `progress_snapshots.chart` stores the pre-projected JSON tagged with `v: CHART_VERSION` (`src/server/chart.js`).
 - `POST /api/progress` returns up to 500 rows descending by `saved_at` using exclusive `before` (pagination) and `after` (incremental refresh) cursors. Rows with a missing or outdated `chart` version are reprojected on read from `data` and backfilled once per night (up to 100 rows at 21:00 `America/Chicago`).
 - Bump `CHART_VERSION` whenever the persisted chart shape changes.
 

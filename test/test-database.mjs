@@ -23,6 +23,7 @@ const migrate = (file) => {
 };
 for (const file of migrations.filter((f) => f < "0003")) migrate(file);
 const ids = ["EI0000000000000001", "EI0000000000000002"];
+db.exec("CREATE TABLE bock_import (id INTEGER PRIMARY KEY)");
 for (const id of ids) {
   db.prepare(
     "INSERT INTO player_accounts(eid,created_at,updated_at,last_collected_day) VALUES (?,100,100,'2026-10-26')",
@@ -34,9 +35,45 @@ for (const id of ids) {
   ).run(
     id,
     JSON.stringify({
-      version: 1,
-      virtue: { shiftCount: 6 },
-      inventory: { retained: true },
+      version: 2,
+      savedAt: 100.5,
+      baseEb: 1.4623487692162387e21,
+      se: 68060944449900820,
+      pe: 50,
+      te: 20,
+      gold: 31283,
+      geEarned: 500000,
+      geSpent: 468717,
+      prestiges: 47,
+      ships: [{ ship: 9, level: 8, points: 1420 }],
+      epicResearch: { hold_to_hatch: 15 },
+      completion: {
+        score: 0.7512345678901234,
+        categories: [{ key: "pe", progress: 0.5 }],
+      },
+      virtue: {
+        shiftCount: 6,
+        resets: 0,
+        lockedByEgg: [4, 4, 4, 4, 4],
+        deliveredByEgg: [1, 2, 3, 4, 5],
+      },
+      inventory: {
+        normal: {
+          total: 4,
+          rarities: [1, 1, 1, 1],
+          uniqueT4Legendary: 1,
+          byTier: { "21:3:3": 1, "21:3:0": 3 },
+        },
+        virtue: { total: 5 },
+      },
+      farms: [
+        {
+          type: 2,
+          eggId: 19,
+          equipment: [{ key: "21:3:3" }],
+          research: [{ id: "comfortable_nests", level: 50 }],
+        },
+      ],
     }),
   );
   db.prepare(
@@ -61,20 +98,60 @@ const rows = () =>
   );
 const before = rows();
 for (const row of before.progress_snapshots) row.chart = null;
-for (const file of migrations.filter((f) => f >= "0003")) migrate(file);
+for (const file of migrations.filter((f) => f >= "0003" && f < "0008"))
+  migrate(file);
 assert.deepEqual(
   rows(),
   before,
-  "all values, precision, JSON and timestamps survive the upgrade",
+  "all values, precision, JSON and timestamps survive through 0007",
 );
+for (const file of migrations.filter((f) => f >= "0008")) migrate(file);
+const after = rows();
+const { projectChart } = await import("../src/server/chart.js");
+assert.deepEqual(
+  after.progress_snapshots.map(({ data }) => projectChart(JSON.parse(data))),
+  before.progress_snapshots.map(({ data }) => projectChart(JSON.parse(data))),
+  "rebuilding the chart after compaction must preserve every series",
+);
+assert.deepEqual(after.player_accounts, before.player_accounts);
+for (let i = 0; i < after.progress_snapshots.length; i++) {
+  const {
+    data: afterData,
+    snapshot_version: afterVersion,
+    ...afterRest
+  } = after.progress_snapshots[i];
+  const {
+    data: beforeData,
+    snapshot_version: beforeVersion,
+    ...beforeRest
+  } = before.progress_snapshots[i];
+  assert.deepEqual(afterRest, beforeRest);
+  assert.equal(beforeVersion, 1);
+  assert.equal(afterVersion, 3);
+  assert.ok(afterData.length < beforeData.length);
+  const parsed = JSON.parse(afterData);
+  assert.equal(parsed.version, 3);
+  assert.deepEqual(parsed.legendaryMap, { "21:3": 1 });
+  assert.deepEqual(parsed.farms, [{ type: 2, eggId: 19 }]);
+  assert.deepEqual(parsed.virtue, {
+    shiftCount: 6,
+    resets: 0,
+    lockedByEgg: [4, 4, 4, 4, 4],
+  });
+  assert.deepEqual(parsed.inventory, {
+    normal: { total: 4, rarities: [1, 1, 1, 1], uniqueT4Legendary: 1 },
+  });
+  assert.deepEqual(parsed.completion, { score: 0.7512345678901234 });
+  assert.ok(!("epicResearch" in parsed));
+}
 assert.deepEqual(
   db
     .prepare(
-      "SELECT name FROM sqlite_master WHERE name IN ('contract_snapshots','teammate_history')",
+      "SELECT name FROM sqlite_master WHERE name IN ('contract_snapshots','teammate_history','bock_import')",
     )
     .all(),
   [],
-  "migration 0007 drops contract_snapshots and teammate_history",
+  "migrations drop contract_snapshots, teammate_history and bock_import",
 );
 assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
 const fk = db.prepare("PRAGMA foreign_key_list(progress_snapshots)").get();
