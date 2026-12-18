@@ -20,6 +20,13 @@ function ebTips() {
       bonus(1.1 ** (state.profile.te || 0)),
   };
 }
+function statLabel(key, label) {
+  const short = { prophecy: "PE", truth: "TE", gold: "GE" }[key];
+  return short
+    ? `<span class="egg-label">${label}</span><abbr class="egg-code" title="${label}" aria-label="${label}">${short}</abbr>`
+    : label;
+}
+
 function overallStats() {
   const eb = earningsBonus(state.profile);
   const stats = [
@@ -65,7 +72,7 @@ function overallStats() {
           '><div class="stat-label"' +
           (key === "earnings" ? ' title="Base earnings bonus"' : "") +
           ">" +
-          label +
+          statLabel(key, label) +
           '</div><div class="stat-value"><span class="stat-icon ' +
           (["gold", "prophecy"].includes(key) ? "secondary-accent" : "") +
           '">' +

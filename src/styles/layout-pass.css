@@ -571,6 +571,7 @@ footer .footer-link.text-button:hover {
   font-weight: 550;
   border-radius: 7px;
 }
+.egg-code,
 .goal-short {
   display: none;
 }
@@ -1319,6 +1320,11 @@ abbr.art-grade {
   .overall .stat {
     padding-inline: 3px;
   }
+  .egg-code {
+    display: inline;
+    text-decoration: none;
+  }
+  .egg-label,
   .overall .stat .stat-icon,
   .overall .completion-stat .stat-label > span {
     display: none;
