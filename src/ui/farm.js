@@ -151,8 +151,22 @@ function syncActionsTray() {
           : "single";
 }
 
+let lastFarmMoreKey = null;
+
+function syncFarmMoreDefault(farm) {
+  const key = [
+    state.profile.sourceEid || (state.profile.demo ? "demo" : "local"),
+    farm?.index ?? "",
+    farm?.contractId || farm?.type || "",
+  ].join(":");
+  if (key === lastFarmMoreKey) return;
+  lastFarmMoreKey = key;
+  $("farm-more").open = farm?.type === 3;
+}
+
 function renderFarm(farm, stats) {
   renderFarmPills(farm);
+  syncFarmMoreDefault(farm);
   const enlightenment = farm?.eggId === ENLIGHTENMENT_EGG;
   const growthDialog = enlightenment
     ? "enlightenment-trophy-dialog"

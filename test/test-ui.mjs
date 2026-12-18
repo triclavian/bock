@@ -48,12 +48,25 @@ assert.equal(
   el("farm-more").querySelector("summary").textContent,
   "Farm details",
 );
+assert.equal(el("farm-more").open, false, "home farm details start collapsed");
 const initialFarmIndex = state.selectedFarmIndex;
 state.selectedFarmIndex = state.profile.farms.find((f) => f.type === 3).index;
 applyFarm();
 assert.equal(
   el("farm-more").querySelector("summary").textContent,
   "Team production",
+);
+assert.equal(
+  el("farm-more").open,
+  true,
+  "contract team production starts expanded",
+);
+el("farm-more").open = false;
+render();
+assert.equal(
+  el("farm-more").open,
+  false,
+  "manual collapse persists during same-contract re-renders",
 );
 assert.equal(el("farm-tank").innerHTML, "", "home fuel is not team production");
 assert.doesNotMatch(
@@ -67,6 +80,11 @@ const farmMetrics = () =>
 assert.deepEqual(farmMetrics(), ["Laying", "Shipping", "Population"]);
 state.selectedFarmIndex = initialFarmIndex;
 applyFarm();
+assert.equal(
+  el("farm-more").open,
+  false,
+  "returning to home collapses details",
+);
 assert.doesNotMatch(
   el("farm-details").textContent,
   /Away hatchery|Equipped artifacts/,
