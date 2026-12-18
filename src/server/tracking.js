@@ -61,7 +61,7 @@ async function touchTracking(db, eid, community) {
     .bind(community ? 1 : 0, now, now, eid)
     .run();
 }
-async function clearExpiredEnrollments(db) {
+export async function clearExpiredEnrollments(db) {
   if (!db) return;
   await db
     .prepare(
@@ -113,15 +113,37 @@ async function cancelTracking(db, eid, token) {
     .bind(eid, token)
     .run();
 }
-async function markTrackingCollected(db, eid) {
+async function markTrackingCollected(db, eid, community) {
   if (!db) return;
   const now = Math.floor(Date.now() / 1000);
+  const day = trackingDay(now);
+  const preference = community === undefined ? null : Number(community);
+  // A profile visit can satisfy the daily collection and update consent in
+  // one write. Coalesce repeated visits within the hour unless consent changes.
   await db
     .prepare(
       `UPDATE player_accounts SET last_collected_at=?,last_collected_day=?,
-    next_attempt_at=0,lease_until=0,lease_token=NULL WHERE eid=? AND tracking_enabled=1`,
+    community_contracts=COALESCE(?,community_contracts),
+    updated_at=CASE WHEN ? IS NULL THEN updated_at ELSE ? END,
+    last_seen_at=CASE WHEN ? IS NULL THEN last_seen_at ELSE ? END,
+    next_attempt_at=0,lease_until=0,lease_token=NULL WHERE eid=? AND tracking_enabled=1
+    AND (last_collected_day IS NOT ? OR next_attempt_at<>0 OR lease_until<>0
+      OR (? IS NOT NULL AND (community_contracts<>? OR last_seen_at IS NULL OR last_seen_at<=?)))`,
     )
-    .bind(now, trackingDay(now), eid)
+    .bind(
+      now,
+      day,
+      preference,
+      preference,
+      now,
+      preference,
+      now,
+      eid,
+      day,
+      preference,
+      preference,
+      now - 3600,
+    )
     .run();
 }
 const dueTrackingSql = `tracking_enabled=1 AND (last_collected_day IS NULL OR last_collected_day < ?)
@@ -175,10 +197,10 @@ async function refreshDailyProgress(
   retryDeferred = false,
   fetchBackup = fetchProfileBackup,
   limit = 10,
-  { backfill = true, includeStatus = true } = {},
+  { backfill = true, includeStatus = true, cleanup = true } = {},
 ) {
   if (!db) throw Error("Progress database unavailable.");
-  await clearExpiredEnrollments(db);
+  if (cleanup) await clearExpiredEnrollments(db);
   let processed = 0,
     saved = 0,
     failed = 0;
@@ -203,18 +225,44 @@ async function refreshDailyProgress(
     const now = Math.floor(Date.now() / 1000),
       day = trackingDay(now);
     const token = crypto.randomUUID();
-    const eligible = retries.length
-      ? `tracking_enabled=1 AND (last_collected_day IS NULL OR last_collected_day < ?)
-        AND (next_attempt_at<=? OR eid IN (${retries.map(() => "?").join(",")})) AND lease_until<=?`
-      : dueTrackingSql;
-    const args = [day, now, ...retries, now];
+    // Each branch seeks a separate range of the collection index. Active
+    // leases and future retries never sit in front of the ready queue.
+    const pending =
+      "tracking_enabled=1 AND (last_collected_day IS NULL OR last_collected_day < ?)";
+    const manual = retries.length
+      ? `SELECT rowid FROM player_accounts WHERE ${pending}
+      AND eid IN (${retries.map(() => "?").join(",")}) AND lease_until<=? UNION ALL`
+      : "";
     const account = await db
       .prepare(
         `UPDATE player_accounts SET lease_token=?,lease_until=?
-      WHERE eid=(SELECT eid FROM player_accounts WHERE ${eligible} ORDER BY eid LIMIT 1)
-      AND ${eligible} RETURNING eid,community_contracts`,
+      WHERE rowid=(
+        ${manual}
+        SELECT rowid FROM player_accounts WHERE ${pending}
+          AND lease_until>0 AND lease_until<=? AND next_attempt_at<=?
+        UNION ALL
+        SELECT rowid FROM player_accounts WHERE ${pending}
+          AND lease_until=0 AND next_attempt_at>0 AND next_attempt_at<=?
+        UNION ALL
+        SELECT rowid FROM player_accounts WHERE tracking_enabled=1 AND lease_until=0
+          AND next_attempt_at=0 AND last_collected_day IS NULL
+        UNION ALL
+        SELECT rowid FROM player_accounts WHERE tracking_enabled=1 AND lease_until=0
+          AND next_attempt_at=0 AND last_collected_day < ?
+        LIMIT 1
+      ) RETURNING eid,community_contracts`,
       )
-      .bind(token, now + 300, ...args, ...args)
+      .bind(
+        token,
+        now + 300,
+        ...(retries.length ? [day, ...retries, now] : []),
+        day,
+        now,
+        now,
+        day,
+        now,
+        day,
+      )
       .first();
     if (!account) break;
     const retryIndex = retries.indexOf(account.eid);

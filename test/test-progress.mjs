@@ -204,7 +204,7 @@ raw.eiUserId = "EI0000000000000001";
 raw.game.goldenEggsEarned = 1234;
 raw.game.goldenEggsSpent = 234;
 const snapshot = progressSnapshot(raw, raw.eiUserId);
-assert.equal(snapshot.version, 3);
+assert.equal(snapshot.version, 4);
 const projection = P.fromSnapshot(snapshot);
 assert.deepEqual(projection.te, [...snapshot.virtue.lockedByEgg]);
 assert.equal(projection.geEarned, 1234);

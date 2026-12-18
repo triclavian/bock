@@ -15,5 +15,6 @@ assert.equal(
   `${pathToFileURL(workerPath)} must export default.fetch`,
 );
 
+assert.equal(typeof workerModule.collector?.fetch, "function");
 assert.equal(typeof workerModule.default.scheduled, "function");
 console.log("Artifact is valid ESM and exports default.fetch");

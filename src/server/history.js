@@ -5,7 +5,7 @@ import { read } from "../domain/farm.js";
 import { completionShipProgress } from "../domain/completion.js";
 // Only successful, server-fetched backups enter durable progress history.
 // UI calculations never write records; only projected chart fields leave the API.
-const HISTORY_VERSION = 3;
+const HISTORY_VERSION = 4;
 const PROGRESS_INTERVAL = 3600;
 
 export async function trackedAscensionShifts(db, eid, profile) {
@@ -98,6 +98,40 @@ function progressSnapshot(
     farms,
   };
 }
+// v4 stores scalar values once, in their existing SQL columns. Keep enough
+// source data to regenerate a chart even when its cache is absent.
+function snapshotPayload(s) {
+  return {
+    geEarned: s.geEarned,
+    geSpent: s.geSpent,
+    ships:
+      s.ships?.map(({ ship, level, points }) => [ship, level, points]) ?? null,
+    score: s.completion.score,
+    virtue: s.virtue,
+    inventory: s.inventory,
+    legendaryMap: s.legendaryMap,
+    farms: s.farms,
+  };
+}
+export function restoreSnapshot(row) {
+  const data = JSON.parse(row.data);
+  if (row.snapshot_version !== 4) return data;
+  const { score, ships, ...rest } = data;
+  return {
+    ...rest,
+    version: 4,
+    savedAt: row.saved_at,
+    baseEb: Number(row.base_eb),
+    se: Number(row.soul_eggs),
+    pe: row.prophecy_eggs,
+    te: row.truth_eggs,
+    gold: Number(row.golden_eggs),
+    prestiges: row.prestiges,
+    completion: { score },
+    ships:
+      ships?.map(([ship, level, points]) => ({ ship, level, points })) ?? null,
+  };
+}
 async function saveProgress(db, backup, eid, normalized = null) {
   if (!db) return { status: "unavailable" };
   try {
@@ -135,7 +169,7 @@ async function saveProgress(db, backup, eid, normalized = null) {
         snapshot.prestiges,
         snapshot.virtue?.shiftCount ?? null,
         HISTORY_VERSION,
-        JSON.stringify(snapshot),
+        JSON.stringify(snapshotPayload(snapshot)),
         JSON.stringify(projectChart(snapshot)),
       )
       .run();
@@ -157,10 +191,10 @@ export async function backfillProgressCharts(db, limit = 100) {
     (
       await db
         .prepare(
-          `SELECT eid,saved_at,data FROM progress_snapshots
-    WHERE chart IS NULL OR json_extract(chart,'$.v') IS NOT ? ORDER BY eid,saved_at LIMIT ?`,
+          `SELECT * FROM progress_snapshots
+    WHERE json_extract(chart,'$.v') IS NOT ${CHART_VERSION} ORDER BY eid,saved_at LIMIT ?`,
         )
-        .bind(CHART_VERSION, limit)
+        .bind(limit)
         .all()
     ).results || [];
   if (!rows.length) return 0;
@@ -172,7 +206,7 @@ export async function backfillProgressCharts(db, limit = 100) {
     SET chart=? WHERE eid=? AND saved_at=? AND (chart IS NULL OR json_extract(chart,'$.v') IS NOT ?)`,
         )
         .bind(
-          JSON.stringify(projectChart(JSON.parse(row.data))),
+          JSON.stringify(projectChart(restoreSnapshot(row))),
           row.eid,
           row.saved_at,
           CHART_VERSION,

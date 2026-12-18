@@ -9,7 +9,11 @@ import {
 import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
 import ASSET_FILES from "../data/assets.json" with { type: "json" };
-import { saveProgress, trackedAscensionShifts } from "./history.js";
+import {
+  restoreSnapshot,
+  saveProgress,
+  trackedAscensionShifts,
+} from "./history.js";
 import {
   validPlayerId,
   trackingSettings,
@@ -95,14 +99,23 @@ async function handleProgress(req, env) {
       return json({ error: "Progress is temporarily unavailable." }, 503);
     // Only chart fields leave the server, never raw backup documents or other IDs.
     const rows = await env.DB.prepare(
-      `SELECT chart,CASE WHEN chart IS NULL OR json_extract(chart,'$.v') IS NOT ? THEN data END AS data,saved_at FROM progress_snapshots
+      `SELECT chart,saved_at,CASE WHEN json_extract(chart,'$.v') IS NOT ?
+        THEN json_object('data',data,'snapshot_version',snapshot_version,
+          'base_eb',base_eb,'soul_eggs',soul_eggs,'prophecy_eggs',prophecy_eggs,
+          'truth_eggs',truth_eggs,'golden_eggs',golden_eggs,'prestiges',prestiges)
+        END AS source FROM progress_snapshots
           WHERE eid=? AND saved_at<? AND saved_at>? ORDER BY saved_at DESC LIMIT 500`,
     )
       .bind(CHART_VERSION, eid, before ?? Number.MAX_VALUE, after ?? 0)
       .all();
     const snapshots = (rows.results || []).map((row) => ({
-      ...(row.data
-        ? projectChart(JSON.parse(row.data))
+      ...(row.source
+        ? projectChart(
+            restoreSnapshot({
+              ...JSON.parse(row.source),
+              saved_at: row.saved_at,
+            }),
+          )
         : JSON.parse(row.chart)),
       t: row.saved_at,
     }));
@@ -191,7 +204,6 @@ async function handleProfile(req, env) {
             : { enabled: false, known: false, available: true };
         }
         if (tracking.enabled) {
-          await touchTracking(env.DB, eid, communityContracts === true);
           const normalized = normalize(enriched);
           progressHistory = await saveProgress(
             env.DB,
@@ -209,7 +221,12 @@ async function handleProfile(req, env) {
             console.error("Ascension shift lookup failed");
           }
           if (progressHistory.status !== "unavailable")
-            await markTrackingCollected(env.DB, eid);
+            await markTrackingCollected(
+              env.DB,
+              eid,
+              communityContracts === true,
+            );
+          else await touchTracking(env.DB, eid, communityContracts === true);
         }
         if (tracking.enabled) {
           const currentTracking = await trackingSettings(env.DB, eid);
