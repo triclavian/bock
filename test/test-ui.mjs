@@ -2328,6 +2328,7 @@ setProfile(cleanupProfile);
 const povPill = el("farm-pills").querySelector('[data-farm-index="-1"]');
 assert.ok(povPill.querySelector('img[src^="/assets/egg_truth.png"]'));
 const namedCoopPill = el("farm-pills").querySelector('[data-farm-index="1"]');
+assert.ok(namedCoopPill.classList.contains("farm-pill-contract"));
 assert.equal(
   namedCoopPill.querySelector(".farm-pill-name").textContent,
   "Winter Warmth",
@@ -2335,6 +2336,11 @@ assert.equal(
 assert.equal(
   namedCoopPill.querySelector(".farm-pill-sub").textContent,
   "· egg-gang",
+);
+assert.ok(
+  namedCoopPill
+    .querySelector(".farm-pill-sub")
+    .classList.contains("farm-pill-coop"),
 );
 assert.doesNotMatch(namedCoopPill.textContent, /Dilithium/);
 el("farm-select").value = "1";

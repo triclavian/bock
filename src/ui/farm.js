@@ -113,15 +113,21 @@ function renderFarmPills(selected) {
             ? f.name
             : f.coopIdentifier || f.eggName || f.name
           : "Home";
+      const hasCoop =
+        !isPov(f) &&
+        f.type === 3 &&
+        !!f.coopIdentifier &&
+        f.coopIdentifier !== shortName;
       const sub = isPov(f)
         ? ""
         : f.type === 3
-          ? f.coopIdentifier && f.coopIdentifier !== shortName
+          ? hasCoop
             ? f.coopIdentifier
             : "Co-op"
           : f.eggName || "";
       return (
         '<button type="button" class="farm-pill' +
+        (f.type === 3 ? " farm-pill-contract" : "") +
         (active ? " active" : "") +
         '" data-farm-index="' +
         f.index +
@@ -143,7 +149,13 @@ function renderFarmPills(selected) {
         '<span class="farm-pill-name">' +
         esc(shortName) +
         "</span>" +
-        (sub ? '<span class="farm-pill-sub">· ' + esc(sub) + "</span>" : "") +
+        (sub
+          ? '<span class="farm-pill-sub' +
+            (hasCoop ? " farm-pill-coop" : "") +
+            '">· ' +
+            esc(sub) +
+            "</span>"
+          : "") +
         "</button>"
       );
     })

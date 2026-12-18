@@ -1371,11 +1371,15 @@ abbr.art-grade {
     display: none;
   }
   .farm-pill {
+    flex-shrink: 0;
     padding: 5px 9px;
     font-size: 12px;
   }
   .farm-pill-sub {
     display: none;
+  }
+  .farm-pill-contract .farm-pill-sub.farm-pill-coop {
+    display: inline;
   }
   #farm-panel:not(.static-progress) .farm-metrics {
     padding: 12px 13px 14px;
