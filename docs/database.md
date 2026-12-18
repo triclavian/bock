@@ -24,7 +24,7 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 - New v4 snapshots store scalar values in the existing typed columns, plus ship triples (ID, level, points) and remaining fields in JSON. `restoreSnapshot` supports both layouts. Existing rows need no rewrite.
 - The partial index `progress_legacy_charts` includes only stale or missing charts. When changing `CHART_VERSION`, update its literal in the Drizzle schema and generate a matching migration.
 - Normal profile loads combine daily collection and community preference updates. Within an hour, an unchanged preference and a completed collection need no account write. Snapshot sampling runs independently.
-- The collector claims one row atomically from indexed ranges for expired leases, due retries, never-collected accounts and previous collection days. `test/test-collection-scale.mjs` checks the actual query plan and exercises 6,000 accounts.
+- The collector claims one row atomically from indexed ranges for never-collected accounts, previous collection days, due retries and finally expired leases. `test/test-collection-scale.mjs` checks the actual query plan and exercises 6,000 accounts.
 
 ## Migrations
 

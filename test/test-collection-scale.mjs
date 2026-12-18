@@ -119,6 +119,13 @@ assert.equal(
     .get(row.eid).c,
   1,
 );
+await markTrackingCollected(db, row.eid, null);
+assert.equal(
+  sql
+    .prepare("SELECT community_contracts c FROM player_accounts WHERE eid=?")
+    .get(row.eid).c,
+  1,
+);
 console.log(
   "3,000 distinct collections with 3,000 unavailable or current accounts. Source bytes before and after",
   JSON.stringify(restored).length,

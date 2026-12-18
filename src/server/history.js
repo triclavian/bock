@@ -191,7 +191,8 @@ export async function backfillProgressCharts(db, limit = 100) {
     (
       await db
         .prepare(
-          `SELECT * FROM progress_snapshots
+          `SELECT eid,saved_at,data,snapshot_version,base_eb,soul_eggs,
+      prophecy_eggs,truth_eggs,golden_eggs,prestiges FROM progress_snapshots
     WHERE json_extract(chart,'$.v') IS NOT ${CHART_VERSION} ORDER BY eid,saved_at LIMIT ?`,
         )
         .bind(limit)
@@ -203,7 +204,7 @@ export async function backfillProgressCharts(db, limit = 100) {
       db
         .prepare(
           `UPDATE progress_snapshots
-    SET chart=? WHERE eid=? AND saved_at=? AND (chart IS NULL OR json_extract(chart,'$.v') IS NOT ?)`,
+    SET chart=? WHERE eid=? AND saved_at=? AND json_extract(chart,'$.v') IS NOT ?`,
         )
         .bind(
           JSON.stringify(projectChart(restoreSnapshot(row))),

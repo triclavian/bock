@@ -117,7 +117,7 @@ async function markTrackingCollected(db, eid, community) {
   if (!db) return;
   const now = Math.floor(Date.now() / 1000);
   const day = trackingDay(now);
-  const preference = community === undefined ? null : Number(community);
+  const preference = community == null ? null : Number(Boolean(community));
   // A profile visit can satisfy the daily collection and update consent in
   // one write. Coalesce repeated visits within the hour unless consent changes.
   await db
@@ -229,8 +229,11 @@ async function refreshDailyProgress(
     // leases and future retries never sit in front of the ready queue.
     const pending =
       "tracking_enabled=1 AND (last_collected_day IS NULL OR last_collected_day < ?)";
+    // IS TRUE keeps SQLite on the small list of primary keys instead of
+    // scanning the collection index for every enabled account.
     const manual = retries.length
-      ? `SELECT rowid FROM player_accounts WHERE ${pending}
+      ? `SELECT rowid FROM player_accounts WHERE tracking_enabled IS TRUE
+      AND (last_collected_day IS NULL OR last_collected_day < ?)
       AND eid IN (${retries.map(() => "?").join(",")}) AND lease_until<=? UNION ALL`
       : "";
     const account = await db
@@ -238,17 +241,17 @@ async function refreshDailyProgress(
         `UPDATE player_accounts SET lease_token=?,lease_until=?
       WHERE rowid=(
         ${manual}
-        SELECT rowid FROM player_accounts WHERE ${pending}
-          AND lease_until>0 AND lease_until<=? AND next_attempt_at<=?
-        UNION ALL
-        SELECT rowid FROM player_accounts WHERE ${pending}
-          AND lease_until=0 AND next_attempt_at>0 AND next_attempt_at<=?
-        UNION ALL
         SELECT rowid FROM player_accounts WHERE tracking_enabled=1 AND lease_until=0
           AND next_attempt_at=0 AND last_collected_day IS NULL
         UNION ALL
         SELECT rowid FROM player_accounts WHERE tracking_enabled=1 AND lease_until=0
           AND next_attempt_at=0 AND last_collected_day < ?
+        UNION ALL
+        SELECT rowid FROM player_accounts WHERE ${pending}
+          AND lease_until=0 AND next_attempt_at>0 AND next_attempt_at<=?
+        UNION ALL
+        SELECT rowid FROM player_accounts WHERE ${pending}
+          AND lease_until>0 AND lease_until<=? AND next_attempt_at<=?
         LIMIT 1
       ) RETURNING eid,community_contracts`,
       )
@@ -257,11 +260,11 @@ async function refreshDailyProgress(
         now + 300,
         ...(retries.length ? [day, ...retries, now] : []),
         day,
-        now,
-        now,
         day,
         now,
         day,
+        now,
+        now,
       )
       .first();
     if (!account) break;

@@ -197,7 +197,17 @@ sql
   .run(now / 1000 + 300, legacy);
 assert.equal((await t.refreshDailyProgress(db)).processed, 0);
 now += 301000;
-assert.equal((await t.refreshDailyProgress(db)).processed, 1);
+// A crashed collector must not put its expired lease ahead of fresh work.
+sql
+  .prepare(
+    "UPDATE player_accounts SET last_collected_day='2020-01-01' WHERE eid=?",
+  )
+  .run(eid);
+assert.equal((await t.refreshDailyProgress(db)).processed, 2);
+assert.deepEqual(
+  lookups.slice(-2).map((row) => row.id),
+  [eid, legacy],
+);
 
 const invalid = "EI0000000000000003";
 await t.setTracking(db, invalid, true, false);
