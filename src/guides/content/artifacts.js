@@ -28,10 +28,9 @@ export const artifactsGuides = [
       "ankh",
     ],
     tldr: [
-      "Artifacts come in Tiers 1–4 (T1–T4) and rarities Common, Rare (R), Epic (E), and Legendary (L).",
-      "Shiny artifacts (R/E/L) have stronger stats AND sockets for Stones.",
-      "Almost everything in Egg, Inc. uses one of 5 sets: Earnings, Population (IHR), Contract Delivery, Prestige, or Drones.",
-      "Don't guess your best combo — load your Egg ID in Bock and click the goal tab.",
+      ["Read the code", "T4L means Tier 4 Legendary."],
+      ["Sockets", "Rare, Epic and Legendary gear can hold stones."],
+      ["Loadouts", "Choose a goal in Bock to compare your gear."],
     ],
     sections: [
       {
@@ -202,9 +201,9 @@ export const artifactsGuides = [
       "shell stone",
     ],
     tldr: [
-      "Stones socketed into shiny artifacts multiply together (except Clarity Stones on Enlightenment, which ADD!).",
-      "Don't constantly re-socket the same artifact — keep dedicated shiny carriers for Dilithium, Life, and Contract stones to save GE.",
-      "Tachyon + Quantum Stones are the backbone of high-output Contracts; Dilithium & Life Stones save huge boost GE.",
+      ["Boosts", "Use Dilithium for duration and Life for growth."],
+      ["Contracts", "Balance Tachyon for laying with Quantum for shipping."],
+      ["Save GE", "Keep separate stone sets on spare shiny gear."],
     ],
     sections: [
       {
@@ -276,7 +275,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "tip",
             tag: "Save Socketing GE",
-            text: "Wait until you have spare shiny artifacts (like duplicate T4L Necklaces, Ankhs, Brooches, or Medallions) so you can leave Dilithium, Life, Lunar, and Contract stones permanently slotted instead of paying to swap every contract.",
+            text: "Keep spare shiny gear for Dilithium, Life, Lunar and contract sets to avoid repeated socket fees.",
           },
         ],
       },
@@ -306,11 +305,11 @@ export const artifactsGuides = [
       "feather",
       "deflector",
     ],
+    sequential: true,
     tldr: [
-      "Wait until you have at least 2–3 stars on Atreggies Henliner before doing serious crafting!",
-      "Almost all T3 and common T4 artifacts drop FREE from Extended Henliners — don't burn GE crafting them early.",
-      "ONLY craft during the 30% Crafting Sale (rotates on Sundays).",
-      "Prioritize high-impact crafts that rarely drop shiny: T4 Gusset, T4 Metronome, T4 Compass, T4 Feather, T4 Chalice, T4 Book, T4 Deflector.",
+      ["Wait", "Reach two or three Henliner stars before major crafts."],
+      ["Check drops", "Extended missions supply most T3s and common T4s."],
+      ["Craft", "Save scarce upgrades for a 30% crafting sale."],
     ],
     sections: [
       {
@@ -320,14 +319,14 @@ export const artifactsGuides = [
         blocks: [
           {
             type: "p",
-            text: "Before 2–3★ Henliners, crafting is the #1 way players accidentally drain their Golden Eggs. Spend GE on Epic Research, Hyperloop, and Fuel Tank first — Extended Henliners will hand you piles of T3s and T4s for free.",
+            text: "Spend GE on Epic Research, Hyperloop and fuel storage first. Extended Henliners supply most T3s and common T4s.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Crafting Level & Shiny Odds:",
-                text: "Every craft grants Crafting XP, raising your Crafting Level and permanently increasing your odds of rolling Rare/Epic/Legendary crafts! Crafting lots of cheap T3/T4 stones & common stepping-stones helps level it up.",
+                text: "Crafting XP raises your odds of shiny gear. Cheap T3 and T4 stones help you level up.",
               },
               {
                 lead: "Never craft off-sale:",
@@ -404,11 +403,11 @@ export const artifactsGuides = [
       "piggy",
       "fragments",
     ],
+    sequential: true,
     tldr: [
-      "ALWAYS DEMOTE duplicate Rare/Epic artifacts first (the red minus button) to get direct Golden Eggs — consuming them sends value to the Piggy instead!",
-      "Mass-demote trick: press and hold the red minus button on a stack of 4+ identical Rares/Epics to demote half or all at once.",
-      "NEVER consume Gold Meteorites, Tau Ceti Geodes, Solar Titanium, T3 Books, or T3 Deflectors.",
-      "Keep at least 4–8 spare shiny artifacts (2–3 slots) for Dilithium, Life, and Contract stone sets!",
+      ["Set aside", "Keep rare ingredients and spare stone carriers."],
+      ["Demote", "Use the red minus on duplicate shinies for GE."],
+      ["Bulk cleanup", "Hold minus on four or more identical Rares or Epics."],
     ],
     sections: [
       {
@@ -475,9 +474,9 @@ export const artifactsGuides = [
       "deflector",
     ],
     tldr: [
-      "Common ship Legendaries (T4L Necklace, T3L Ankh, T4L Brooch, T4L Medallion, T4L Totem, T4L Cube) make awesome 3-slot stone carriers!",
-      "Game-changing Legendaries to dream of / craft: T4L Gusset, T4L Metronome, T4L Compass, T4L Chalice, T4L Feather, and T4L Deflector.",
-      "Don't sleep on T4L Lunar Totem — it turns offline Lunarstige, Enlightenment, and away play into monsters.",
+      ["Stone sets", "Use spare three-slot legendaries as carriers."],
+      ["Contracts", "Look for a Gusset, Metronome and Compass."],
+      ["Away earnings", "Use a T4L Lunar Totem for offline runs."],
     ],
     sections: [
       {
@@ -562,9 +561,9 @@ export const artifactsGuides = [
       "flame retardant",
     ],
     tldr: [
-      "Colleggtibles are special seasonal contract eggs (Chocolate, Wood, Carbon Fiber, Silicon, P.E.G.G., etc.) that grant PERMANENT global farm buffs!",
-      "Buff tiers unlock at 10M, 100M, 1B, and 10B chickens on that contract farm — even if the contract doesn't require 10B!",
-      "Always fill your habs to 10B whenever a Colleggtible contract shows up so you lock in the max permanent buff forever.",
+      ["Where", "Look for seasonal eggs in contracts."],
+      ["Milestones", "Buffs improve at 10M, 100M, 1B and 10B chickens."],
+      ["Goal", "Reach 10B for the maximum permanent bonus."],
     ],
     sections: [
       {
@@ -574,7 +573,7 @@ export const artifactsGuides = [
         blocks: [
           {
             type: "p",
-            text: "These permanent multipliers apply across Home Farms, Contracts, Enlightenment, and even Path of Virtue! Reaching 10B chickens once on a custom egg locks in the top tier forever:",
+            text: "These bonuses apply on home farms, contracts, Enlightenment and Path of Virtue.",
           },
           {
             type: "icon-grid",
@@ -623,7 +622,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "tip",
             tag: "Don't Miss 10B!",
-            text: "Whenever a custom egg contract appears (and you don't already have its 10B trophy), make sure to equip a Gusset or buy Wormhole Dampening and push to 10B chickens before the contract finishes!",
+            text: "Aim for 10B chickens on each new seasonal egg, even if the contract goal is lower.",
           },
         ],
       },

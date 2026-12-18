@@ -11,57 +11,49 @@ export const CATEGORIES = [
   {
     id: "home",
     title: "Home Farm",
-    description:
-      "Eggs, bottlenecks, Epic Research order, drones, Piggy, and events.",
+    hint: "Eggs, research and events",
     icon: "egg_edible.png",
   },
   {
     id: "prestige",
     title: "Prestiging & EB",
-    description:
-      "When to prestige, Preload, Multistige, Lunarstige, and EB ranks.",
+    hint: "Soul Eggs and prestige methods",
     icon: "egg_soul.png",
   },
   {
     id: "boosts",
     title: "Boosts & Tricks",
-    description:
-      "Stacking rules, permit-matched combos, sales, and Dilithium sets.",
+    hint: "Combos and stone sets",
     icon: "b_icon_boost_beacon_orange.png",
   },
   {
     id: "ships",
     title: "Spaceships & Fuel",
-    description:
-      "Shorts to Henliner, ExLiners, Fuel Tank ratios, targeting, and DubCap.",
+    hint: "Missions, targeting and tanks",
     icon: "afx_ship_atreggies.png",
   },
   {
     id: "artifacts",
     title: "Artifacts & Crafting",
-    description:
-      "Core loadouts, stones, crafting timing, demoting, and Colleggtibles.",
+    hint: "Gear, stones and cleanup",
     icon: "afx_quantum_metronome_4.png",
   },
   {
     id: "contracts",
     title: "Contracts & Co-ops",
-    description:
-      "Free 10x prisms, Soul Mirrors, etiquette, CS/AAA, and check-ins.",
+    hint: "Scoring, delivery and teamwork",
     icon: "egg_chocolate.png",
   },
   {
     id: "pov",
     title: "Path of Virtue",
-    description:
-      "5 Virtue Eggs, shift efficiency, 0 → 80 TE CIKCIKRH loops, and FAQ.",
+    hint: "Routes, shifts and Truth Eggs",
     icon: "egg_truth.png",
   },
   {
     id: "endgame",
     title: "Trophies, EnD & FAQ",
-    description:
-      "Backwards trophies, Enlightenment, Top 10 Mistakes, and Glossary.",
+    hint: "Enlightenment and glossary",
     icon: "egg_enlightenment.png",
   },
 ];
@@ -71,37 +63,16 @@ export const QUICK_PATHS = [
     slug: "home-farm",
     icon: "egg_edible.png",
     title: "New to Egg, Inc.?",
-    subtitle: "Eggs, research & the 4 farm limits",
   },
   {
     slug: "epic-research",
     icon: "r_icon_soul_food.png",
     title: "Epic Research Order",
-    subtitle: "What to buy first + checklist",
   },
   {
     slug: "when-to-prestige",
     icon: "egg_soul.png",
     title: "How to Prestige",
-    subtitle: "Preload, Multistige & Lunarstige",
-  },
-  {
-    slug: "ships",
-    icon: "afx_ship_atreggies.png",
-    title: "Ships & Crafting",
-    subtitle: "Shorts → ExLiners & when to craft",
-  },
-  {
-    slug: "contracts-basics",
-    icon: "b_icon_soul_mirror_blue.png",
-    title: "Contracts Playbook",
-    subtitle: "Free 10x prisms, Soul Mirror & check-in",
-  },
-  {
-    slug: "pov-routes",
-    icon: "egg_truth.png",
-    title: "Path of Virtue (0→80 TE)",
-    subtitle: "CIKCIKRH loop & shift costs",
   },
 ];
 

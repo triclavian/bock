@@ -22,10 +22,9 @@ export const homeFarmGuides = [
       "beginner",
     ],
     tldr: [
-      "Upgrade to the next egg as soon as it unlocks — egg value jumps dramatically every tier.",
-      "Prioritize Egg Value, Internal Hatchery Rate, Laying Rate, and Shipping in Common Research.",
-      "Every farm is capped by one of four limits: Habitat Space, Shipping, Laying Rate, or Cash.",
-      "Hold the red hatch button while actively playing to multiply earnings with Running Chicken Bonus.",
+      ["Eggs", "Move up as soon as the next regular egg unlocks."],
+      ["Research", "Raise egg value, hatchery growth and laying rate."],
+      ["Stuck?", "Check hab space, shipping and cash. Run chickens for cash."],
     ],
     sections: [
       {
@@ -35,7 +34,7 @@ export const homeFarmGuides = [
         blocks: [
           {
             type: "p",
-            text: "Your Home Farm climbs through 19 eggs, from Edible ($0.25) to Universe ($100T) and Enlightenment. Moving up resets your cash, habs, and trucks, but the higher egg value pays it back within seconds.",
+            text: "Each new egg resets cash, habs and trucks. Value rises from $0.25 on Edible to $100T on Universe, then drops for Enlightenment.",
           },
           {
             type: "flow",
@@ -167,7 +166,7 @@ export const homeFarmGuides = [
               },
               {
                 lead: "Offline Silos & Calm:",
-                text: "Your farm runs offline until silos empty (up to 6h on Standard Permit, 30h on Pro). With Internal Hatchery Calm, chicken growth is up to 3x faster while the app is closed!",
+                text: "Silos keep your farm running for up to 6h on Standard or 30h on Pro. Max Calm triples offline growth.",
               },
               {
                 lead: "Offline Cash (Lunar Totem):",
@@ -203,10 +202,9 @@ export const homeFarmGuides = [
       "checklist",
     ],
     tldr: [
-      "Only buy Epic Research on the 35% Epic Research Sale (every other Sunday) — saves millions of GE.",
-      "Buy Lab Upgrade, Internal Hatchery Calm, Epic Int. Hatcheries, and Hold to Hatch first.",
-      "Save Prophecy Bonus until you own 20+ PE, and max FTL Drive + Zero-g once you reach Henerprise/Henliner.",
-      "Unlock Hyperloop Station (50k GE) once 17 Quantum Transporters can't keep up with your farms.",
+      ["When", "Wait for the 35% Epic Research sale."],
+      ["First buys", "Cut lab costs and improve hatcheries."],
+      ["Later", "Save Prophecy Bonus until you have about 20 PE."],
     ],
     sections: [
       {
@@ -233,7 +231,7 @@ export const homeFarmGuides = [
         blocks: [
           {
             type: "p",
-            text: "Spread Golden Eggs across the cheapest high-impact items in your current tier rather than forcing one expensive research to max first. Check off items as you finish them (saved locally):",
+            text: "Buy the cheapest useful upgrades in your current tier before maxing expensive ones.",
           },
           { type: "epic-checklist" },
         ],
@@ -284,11 +282,11 @@ export const homeFarmGuides = [
       "late game",
       "endgame",
     ],
+    sequential: true,
     tldr: [
-      "Early: Finish all starter Challenges, prestige whenever stuck, and unlock Spaceships on Rocket Fuel egg.",
-      "Mid: Rush Short ships to Atreggies Henliner, join every Monday/Friday PE contract, and reach Universe egg.",
-      "Late: Run Extended Henliners, grab backwards Diamond trophies (for 19 PE) + Enlightenment 1B Platinum (11 PE), and start Path of Virtue.",
-      "Endgame: Complete Diamond Enlightenment (10 PE), push 50–80+ Truth Eggs in PoV, and chase key T4L artifacts.",
+      ["Early", "Finish challenges and unlock ships on Rocket Fuel."],
+      ["Midgame", "Reach Universe and send short missions to unlock Henliner."],
+      ["Late", "Work back through trophies, then tackle Enlightenment."],
     ],
     sections: [
       {
@@ -302,7 +300,7 @@ export const homeFarmGuides = [
               {
                 icon: "egg_edible.png",
                 title: "Stage 1 · Challenges & First Prestiges",
-                text: "Follow the top-left Challenges until Trophies unlock. Prestige whenever progress crawls — don't wait days on one egg. Spend GE on Tier 1 Epic Research during 35% sales.",
+                text: "Finish challenges to unlock trophies. Prestige when stuck and buy first-tier Epic Research at 35% off.",
               },
               {
                 icon: "afx_ship_chicken_1.png",
@@ -312,12 +310,12 @@ export const homeFarmGuides = [
               {
                 icon: "egg_universe.png",
                 title: "Stage 3 · Reaching Universe & Henliner",
-                text: "Use 2x Prestige Saturdays to climb through Dark Matter → AI → Nebula → Universe egg. Keep sending Shorts until you unlock Atreggies Henliner, then switch permanently to Extended Henliners.",
+                text: "Use double prestige events to reach Universe. Send short missions until Henliner, then switch to extended.",
               },
               {
                 icon: "icon_trophy_plat.png",
                 title: "Stage 4 · Trophies, Platinum EnD & Path of Virtue",
-                text: "Sweep Diamond trophies backwards (Universe → Edible = 19 PE!), grab Enlightenment 1B Platinum (11 PE + unlocks Path of Virtue!), and run your first 20–50 TE in Path of Virtue.",
+                text: "Work back from Universe to Edible for 19 PE, then reach Platinum on Enlightenment for another 11.",
               },
               {
                 icon: "icon_trophy_diamond.png",
@@ -352,9 +350,9 @@ export const homeFarmGuides = [
       "ge farming",
     ],
     tldr: [
-      "On 4x Drone Reward days, equip Aurelian Brooch + Neodymium Medallion + Beak of Midas to farm thousands of free GE.",
-      "Pro trick: Drone GE farming on Enlightenment Egg with 3× T3 Clarity Stones (150% effect!) gives EVEN MORE GE than normal eggs.",
-      "Always keep the free 2x Video Doubler active — it doubles both cash AND your Soul Egg earnings!",
+      ["Drone days", "Farm Golden Eggs during 4× drone events."],
+      ["Gear", "Use Brooch, Medallion and Beak of Midas."],
+      ["Every day", "Keep the Video Doubler active for more cash."],
     ],
     sections: [
       {
@@ -431,7 +429,7 @@ export const homeFarmGuides = [
             items: [
               {
                 lead: "2x Video Doubler:",
-                text: "Works everywhere (Home Farm & Contracts) and stacks with boosts. If you disable ads in Settings → Privacy & Data, you still get a 1-hour free 2x doubler with no ad — just shorter duration (or Ultra removes ads automatically).",
+                text: "The doubler stacks with boosts on home farms and contracts. Disable ads in Settings → Privacy & Data for a free one-hour version.",
               },
               {
                 lead: "White delivery vans & gifts:",
@@ -464,10 +462,9 @@ export const homeFarmGuides = [
       "money",
     ],
     tldr: [
-      "If you ever spend money once on Egg, Inc., the permanent Pro Permit is by far the highest-value upgrade.",
-      "Let contracts and daily calendar level up your Piggy Bank into the millions before ever considering cracking it.",
-      "Demoting duplicate Rare/Epic ship drops gives steady free GE — never consume shinies before demoting them.",
-      "Egg, Inc. Ultra is optional; mostly useful for catching up on old Prophecy Egg contracts faster or skipping ads.",
+      ["Free GE", "Demote spare shiny artifacts before consuming."],
+      ["First purchase", "The Pro Permit gives permanent upgrades."],
+      ["Piggy Bank", "Let rewards build into the millions before cracking."],
     ],
     sections: [
       {
@@ -497,7 +494,7 @@ export const homeFarmGuides = [
             type: "callout",
             tone: "tip",
             tag: "F2P Friendly",
-            text: "You can reach AAA contracts, max 8★ Henliner, finish Diamond Enlightenment, and climb Path of Virtue completely F2P — you just use 2-boost combos and check in more often.",
+            text: "Standard can reach AAA, eight-star Henliner and Diamond Enlightenment. Pro saves time.",
           },
         ],
       },
@@ -511,7 +508,7 @@ export const homeFarmGuides = [
             items: [
               {
                 lead: "How Piggy overflows work:",
-                text: "Normal farm upgrades stop adding to the Piggy once it hits its cap, BUT contract Piggy Fill rewards, Daily Calendar fills, and Piggy Level-ups ignore the cap and stack infinitely!",
+                text: "Contracts and calendar rewards can grow the Piggy past its cap even after farm upgrades stop adding GE.",
               },
               {
                 lead: "When to crack the Piggy:",
@@ -519,7 +516,7 @@ export const homeFarmGuides = [
               },
               {
                 lead: "Is Egg, Inc. Ultra worth it?",
-                text: "Totally optional. Ultra gives an extra legacy PE contract every Friday (great if you're behind on old PE contracts), +25%/+40% Piggy bonus, no ads (Pro tier), and occasional exclusive events. Skip it unless you specifically want faster PE catch-up.",
+                text: "Ultra adds a Friday legacy PE contract, a 25% or 40% Piggy bonus and occasional events. Ultra Pro also removes ads.",
               },
             ],
           },
@@ -550,10 +547,9 @@ export const homeFarmGuides = [
       "july 14",
     ],
     tldr: [
-      "Friday = 70% Common Research Sale (huge for Enlightenment & PoV Curiosity!).",
-      "Saturday = 2x Prestige Soul Eggs (occasionally 3x!). Do your boosted prestige runs here.",
-      "Sunday = 35% Epic Research Sale (biweekly), alternating with 30% Crafting Sale and Ship events.",
-      "Egg Day (July 14, Egg, Inc.'s anniversary) has the biggest Prestige multiplier of the entire year (8x–10x+ SE!).",
+      ["Friday", "Buy common research at 70% off."],
+      ["Saturday", "Use boosts during double or triple prestige."],
+      ["Sunday", "Check for Epic Research, crafting or ship events."],
     ],
     sections: [
       {
@@ -601,7 +597,7 @@ export const homeFarmGuides = [
         blocks: [
           {
             type: "p",
-            text: "Every July 14, Egg, Inc. celebrates its anniversary with a massive 24-hour multi-event — most famously an anniversary-sized Prestige multiplier (e.g., 9x, 10x+ Soul Eggs) alongside huge earnings, drone, and fuel boosts.",
+            text: "The July 14 anniversary brings a 24-hour event with a large prestige multiplier and other bonuses.",
           },
           {
             type: "bullets",

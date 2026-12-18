@@ -23,10 +23,9 @@ export const povGuides = [
       "unlock",
     ],
     tldr: [
-      "Path of Virtue unlocks after delivering 100 trillion Enlightenment eggs (usually right around Enlightenment 1B Platinum).",
-      "Each Egg of Truth (TE) permanently adds +1% compounding EB & IHR on Home/Contracts AND +10% compounding EB & IHR inside PoV!",
-      "Each of the 5 Virtue Eggs only lets you upgrade ONE part of your farm (Research, Habs, Vehicles, Silos, or Artifacts/Ships).",
-      "Before Ascending: Prestige any unclaimed SE and UNEQUIP your Home Farm artifacts so they stay free for Contracts!",
+      ["Unlock", "Deliver 100 trillion Enlightenment eggs."],
+      ["Before ascending", "Claim pending Soul Eggs and remove home gear."],
+      ["Reward", "Each Truth Egg boosts earnings and growth by 1% at home."],
     ],
     sections: [
       {
@@ -36,7 +35,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Inside Path of Virtue, your Soul Eggs, Prophecy Eggs, boosts, and normal artifacts don't apply. Instead, you grow across five specialized eggs — each unlocking a single farm system:",
+            text: "Normal Soul Eggs, Prophecy Eggs, boosts and artifacts stay outside PoV. Each Virtue Egg lets you upgrade one part of the farm.",
           },
           {
             type: "icon-grid",
@@ -90,11 +89,11 @@ export const povGuides = [
             items: [
               {
                 lead: "Earning TE:",
-                text: "Each Virtue Egg tracks its own lifetime eggs delivered. Crossing milestones (50M, 1B, 10B, 70B, 500B, 2T, 7T…) earns pending TE. Prestiging out of PoV locks in all pending TE permanently!",
+                text: "Each egg tracks lifetime deliveries. Reach its milestones (50M, 1B, 10B, 70B…) to earn pending Truth Eggs.",
               },
               {
                 lead: "What stays vs. resets:",
-                text: "Your Epic Research, Colleggtibles, Hyperloop Station, PoV Artifacts, and lifetime eggs delivered per Virtue Egg stay forever! Cash, habs, vehicles, silos, and common research reset on each PoV Prestige.",
+                text: "Keep Epic Research, Colleggtibles, Hyperloop, PoV gear and delivery totals. Cash, buildings, vehicles and common research reset.",
               },
               {
                 lead: "Pre-Ascension checklist:",
@@ -126,10 +125,9 @@ export const povGuides = [
       "calculator",
     ],
     tldr: [
-      "Switching between Virtue Eggs ('shifting') spends a tiny percentage of your Soul Eggs that slowly grows with total lifetime shifts.",
-      "Comfortable goal: aim for roughly 2+ TE per shift so you climb briskly without dragging runs out.",
-      "Don't beat yourself up or avoid PoV! Costs are barely noticeable until ~100 shifts (you still keep 83.7% of your SE at shift #100!).",
-      "Even 150–200 shifts is completely fine — Saturday prestiges earn SE back easily, while Truth Eggs compound forever!",
+      ["Cost", "Each shift takes a growing share of your Soul Eggs."],
+      ["Pace", "Aim for about two Truth Eggs per shift."],
+      ["Budget", "Check the projected balance before adding more shifts."],
     ],
     sections: [
       {
@@ -139,14 +137,14 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "A lot of players read hardcore shift-minimizing guides and feel terrified to shift. Drag the slider below to see the EXACT percentage of Soul Eggs spent using Bock's real shift formula:",
+            text: "Move the slider to see how repeated shifts affect your Soul Egg balance.",
           },
           { type: "shift-explorer" },
           {
             type: "callout",
             tone: "truth",
             tag: "Bottom Line",
-            text: "Your first 50 shifts leave 98.7% of your Soul Eggs untouched, and even 100 shifts leave 83.7%! Don't stall your PoV progress over pennies of SE — grab your Truth Eggs and enjoy permanent compounding EB & IHR!",
+            text: "With this starting balance, you keep 98.7% after 50 shifts and 83.7% after 100. Costs accelerate later.",
           },
         ],
       },
@@ -175,10 +173,9 @@ export const povGuides = [
       "quick guide",
     ],
     tldr: [
-      "A simple CIKCIKRH loop (Curiosity → Integrity → Kindness → Curiosity → Integrity → Kindness → Resilience → Humility) is all you need!",
-      "Realistic casual pace: ~20 TE in 1–2 days, 20 → 50 TE in 1–2 weeks, 50 → 80 TE in 2–3 weeks.",
-      "Always use Bock or Wasmegg to check the exact ETA to your next TE, research, hab, or vehicle.",
-      "Golden Rule: if the next meaningful milestone is more than ~1 day away, SHIFT! Waiting days slows you down unless you are intentionally shift-minimizing.",
+      ["Route", "Repeat C → I → K twice, then R → H."],
+      ["Timing", "Check the next milestone in Bock or Wasmegg."],
+      ["Shift?", "Move on if the next useful upgrade is over a day away."],
     ],
     sections: [
       {
@@ -233,17 +230,17 @@ export const povGuides = [
               {
                 icon: "egg_curiosity.png",
                 title: "0 → ~20 TE (1–2 days)",
-                text: "Fast warm-up run! Do one quick CIKCIKRH loop, grab the first four thresholds (50M, 1B, 10B, 70B — 4 TE per egg across all 5 eggs), and Prestige to lock in 20 TE. That instantly multiplies your PoV EB & IHR by ~6.7x!",
+                text: "Reach 50M, 1B, 10B and 70B deliveries on each egg. Prestige for 20 TE and about 6.7× PoV earnings and growth.",
               },
               {
                 icon: "egg_humility.png",
                 title: "20 → ~50 TE (1–2 weeks)",
-                text: "Run CIKCIKRH with your new 6.7x PoV bonus. Park on Humility long enough to send PoV ships for starter gear (Lunar Totem, Chalice, Necklace, Ankh, Cube, Gusset). Push each egg into the 10s–100s of trillions (~10 TE per egg) and Prestige!",
+                text: "Repeat the loop. Launch ships on Humility for starter gear and aim for ten TE per egg (tens to hundreds of trillions delivered).",
               },
               {
                 icon: "egg_truth.png",
                 title: "50 → ~80 TE (2–3 weeks)",
-                text: "At 50 TE your PoV EB & IHR are boosted by ~117x! Run another CIKCIKRH cycle (or two), leverage Friday's 70% Research Sale on Curiosity if convenient, push into the quadrillions shipped (~16 TE per egg), and Prestige to lock in ~80 TE (+121% permanent Home EB & IHR!).",
+                text: "At 50 TE you have about 117× earnings and growth. Run one or two loops, buy Friday research and aim for 16 TE per egg.",
               },
             ],
           },
@@ -258,7 +255,7 @@ export const povGuides = [
             type: "callout",
             tone: "truth",
             tag: "Use Bock / Wasmegg",
-            text: "Don't guess! Check Bock or Wasmegg to see the exact ETA to your next TE, research tier, hab, or vehicle. If the next meaningful upgrade takes more than ~1 day, SHIFT — otherwise you're slowing down your whole run for little reason (unless you are intentionally shift-minimizing).",
+            text: "Check Bock or Wasmegg for your next TE, research, hab or vehicle. Shift if the next useful milestone is over a day away.",
           },
           {
             type: "callout",
@@ -290,9 +287,9 @@ export const povGuides = [
       "separate inventory",
     ],
     tldr: [
-      "Path of Virtue has its own permanent artifact inventory — anything you find on Humility stays with you across future PoV runs!",
-      "PoV ships only need ONE fuel egg (Humility!), making launches super simple while you're on Humility.",
-      "A Lunar Totem (plus Lunar Stones if you get shiny gear) is huge in PoV because away earnings crush active tapping while you sleep.",
+      ["Fuel", "Launch ships with Humility eggs alone."],
+      ["Inventory", "Your PoV gear carries over between runs."],
+      ["Overnight", "Use a Lunar Totem and Lunar Stones for away earnings."],
     ],
     sections: [
       {
@@ -346,7 +343,7 @@ export const povGuides = [
             type: "callout",
             tone: "tip",
             tag: "Ship Tip",
-            text: "Send Short missions on early PoV ships while parked on Humility to unlock stronger ships fast, then cycle Extended missions once you've unlocked higher PoV ships and want better gear.",
+            text: "Send short missions on Humility to unlock stronger ships and build your permanent PoV inventory.",
           },
         ],
       },
@@ -372,10 +369,9 @@ export const povGuides = [
       "questions",
     ],
     tldr: [
-      "YES — you can still play Contracts normally while inside Path of Virtue (using your normal EB and artifacts!).",
-      "YES — Friday's 70% Common Research Sale works on Curiosity and is awesome for big research jumps!",
-      "You don't need to visit Resilience on every loop — skip it whenever your existing silos cover your sleep window.",
-      "Remember to prestige out of PoV whenever pending TE slows down so your new TE actually activate!",
+      ["Contracts", "Use your normal gear and EB during PoV."],
+      ["Curiosity", "Friday’s research discount applies here too."],
+      ["Prestige", "Leave PoV to activate pending Truth Eggs."],
     ],
     sections: [
       {
@@ -388,7 +384,7 @@ export const povGuides = [
             items: [
               {
                 lead: "Can I still do Contracts while in PoV?",
-                text: "YES! Contracts run separately with your full normal EB, Prophecy Eggs, boosts, and normal artifacts — just remember to unequip your Home Farm artifacts BEFORE ascending into PoV so they aren't stuck on your paused Home Farm!",
+                text: "Yes. Contracts keep normal EB, Prophecy Eggs, boosts and gear. Remove home gear before ascending so it stays available.",
               },
               {
                 lead: "Do weekly events apply in PoV?",
@@ -396,11 +392,11 @@ export const povGuides = [
               },
               {
                 lead: "Do my pending TE help while I'm still in the same run?",
-                text: "NO! Pending TE only activate AFTER you Prestige out of PoV. That's why doing a quick 1–2 day first run for ~20 TE and prestiging right away speeds up your next run by ~6.7x!",
+                text: "Pending TE activate when you prestige out of PoV. Claim the first 20 early for a 6.7× multiplier.",
               },
               {
                 lead: "Do Colleggtibles and Epic Research work in PoV?",
-                text: "YES! Both Epic Research (like Lab Upgrade, Calm, Comfy Nests, Silo Capacity) and your permanent Colleggtible buffs (Chocolate/Wood away earnings, Ice/Waterballoon research discounts, P.E.G.G. hab space) all work inside PoV!",
+                text: "Yes. Epic Research and Colleggtibles still apply, including away earnings, research discounts and hab space.",
               },
             ],
           },

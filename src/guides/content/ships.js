@@ -21,11 +21,11 @@ export const shipsGuides = [
       "stars",
       "unlock",
     ],
+    sequential: true,
     tldr: [
-      "Send Short missions of your highest unlocked ship all the way until you unlock Atreggies Henliner.",
-      "Once you unlock Atreggies Henliner, run Extended Henliners (ExLiners) almost exclusively.",
-      "Never stall to max stars on earlier ships — their loot is completely outclassed once Henliner arrives.",
-      "Max FTL Drive Upgrades and Zero-g Quantum Containment in Epic Research as soon as you reach late ships.",
+      ["Unlock", "Send short missions on your newest ship."],
+      ["Henliner", "Switch to extended missions for better loot."],
+      ["Research", "Max FTL Drive and Zero-g Quantum Containment."],
     ],
     sections: [
       {
@@ -71,7 +71,7 @@ export const shipsGuides = [
               },
               {
                 lead: "Why Extended Henliners (ExLiners) instead of Short Henliners?",
-                text: "Extended Henliners have dramatically higher quality and capacity — that's where T4 artifacts and Legendaries drop! Maxing 8★ takes ~420 days on Extended vs ~380 days on Shorts (barely 10% slower), so running Shorts throws away a full year of top-tier loot for almost no time saved.",
+                text: "Extended Henliners carry better loot and reach eight stars in about 420 days, versus 380 for shorts.",
               },
               {
                 lead: "All-Stars Club (ASC):",
@@ -130,10 +130,9 @@ export const shipsGuides = [
       "tank size",
     ],
     tldr: [
-      "Extended Henliners burn 4 eggs: 2T Tachyon, 6T Dilithium, 6T Antimatter, and 6T Dark Matter per launch.",
-      "Best trick: store 3 of the eggs in your Fuel Tank and sit on the 4th egg (usually Dark Matter or Tachyon) to fuel directly!",
-      "Upgrade your Fuel Tank (Pro Permit) once you hit Voyegger/Henerprise — a 100T+ tank holds weeks of launches.",
-      "Use Bock's Fuel Tank Planner for exact slider percentages and remaining launch counts.",
+      ["Per ExLiner", "2T Tachyon plus 6T each of the other three fuels."],
+      ["Storage", "Tank three fuels and farm the fourth directly."],
+      ["Planning", "Use Bock’s Fuel Tank Planner for slider settings."],
     ],
     sections: [
       {
@@ -179,7 +178,7 @@ export const shipsGuides = [
               },
               {
                 lead: "Standard Permit (2B tank):",
-                text: "Without Pro Permit tank upgrades, you'll prestige through the fuel eggs as needed to load each launch. Stick to Shorts until Henliner so fuel needs stay tiny as long as possible.",
+                text: "On Standard, prestige through the fuel eggs as needed. Short missions keep fuel costs low until Henliner.",
               },
               {
                 lead: "Watch the 100% slider rounding:",
@@ -218,9 +217,9 @@ export const shipsGuides = [
       "henliner stars",
     ],
     tldr: [
-      "Higher ship stars raise BOTH artifact capacity and maximum drop quality (better odds at T4s and Legendaries).",
-      "Leave Extended Henliners UNTARGETED at first — targeting lowers overall drop quality across other slots.",
-      "Only target later when chasing a specific crafting bottleneck (Books, Gold Meteorites, Tau Ceti Geodes, Gussets, Deflectors).",
+      ["More stars", "Increase cargo capacity and potential loot quality."],
+      ["Early flights", "Leave extended Henliners untargeted for variety."],
+      ["Later flights", "Target a specific missing ingredient or artifact."],
     ],
     sections: [
       {
@@ -233,11 +232,11 @@ export const shipsGuides = [
             items: [
               {
                 lead: "0★ – 4★ Henliner → Go Untargeted:",
-                text: "You need a little of everything — Necklaces, Ankhs, Cubes, Chalices, Metronomes, Compasses, Stones, and Ingredients. Untargeted ExLiners give the best overall T4 & Legendary drop rate.",
+                text: "Start untargeted to build a range of gear, including Necklaces, Ankhs, Cubes, Chalices and Metronomes.",
               },
               {
                 lead: "Late Game → Target Specific Bottlenecks:",
-                text: "Once you own most common Legendaries and are crafting endgame T4L pieces, targeting Books of Basan (for T4 Book / T4 Feather / T4 Deflector), Gold Meteorites, or Tau Ceti Geodes speeds up those specific crafts dramatically.",
+                text: "Target Books of Basan for T4 Books, Feathers and Deflectors. Target Gold Meteorites or Tau Ceti Geodes when short on ingredients.",
               },
               {
                 lead: "How targeting affects drops:",
@@ -267,9 +266,9 @@ export const shipsGuides = [
       "sunday",
     ],
     tldr: [
-      "2x Capacity ('DubCap') doubles every artifact returned by ships LAUNCHED during the event — send Extended Henliners!",
-      "Ships launched even 1 minute before DubCap ends still get 2x capacity when they return days later.",
-      "Never leave empty launch pads for days waiting for a rumored event — keeping ships flying almost always beats idling.",
+      ["During DubCap", "Launch extended Henliners for double cargo."],
+      ["Deadline", "Launch before the event ends. Return time doesn’t matter."],
+      ["Between events", "Keep ships flying while you wait."],
     ],
     sections: [
       {
@@ -282,7 +281,7 @@ export const shipsGuides = [
             items: [
               {
                 lead: "2x Capacity (DubCap):",
-                text: "Always launch Extended Henliners during DubCap (usually lasts 48 hours). If your ships are returning just before the event ends, check in so you squeeze in a second full wave of 3 ExLiners!",
+                text: "Launch extended Henliners during DubCap. If they return before it ends, send a second wave immediately.",
               },
               {
                 lead: "75% Mission Duration:",
@@ -290,7 +289,7 @@ export const shipsGuides = [
               },
               {
                 lead: "Staggered vs. Synced launches:",
-                text: "Sending 1 ship per day (staggered) guarantees you'll always have at least 1–2 free pads when a surprise DubCap drops, while synced waves (all 3 at once) are easier to manage. Pick whichever fits your schedule!",
+                text: "Stagger launches daily for more chances to catch DubCap, or launch all three together for easier scheduling.",
               },
             ],
           },

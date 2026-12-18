@@ -47,10 +47,9 @@ export const endgameRefGuides = [
       "prophecy eggs",
     ],
     tldr: [
-      "Always hunt Trophies BACKWARDS starting at Universe and working down toward Edible!",
-      "Higher eggs pay far more cash, so you can afford 10B hab space (Wormhole Dampening) much earlier.",
-      "Edible through Tachyon Diamond (10B) trophies reward 19 total Prophecy Eggs (Edible alone gives 5 PE!).",
-      "Knock out multiple trophies on one 1000x Prism + 10x Beacon once your EB lets you afford 10B habs on lower eggs.",
+      ["Order", "Start at Universe and work back toward Edible."],
+      ["Diamond", "Build enough hab space for 10B chickens."],
+      ["Reward", "Edible through Tachyon award 19 PE in total."],
     ],
     sections: [
       {
@@ -92,7 +91,7 @@ export const endgameRefGuides = [
               },
               {
                 lead: "Sweeping multiple trophies cheaply:",
-                text: "Once your EB lets you unlock 10B hab space on e.g. Graviton → Universe easily, you can equip a Dilithium Set, pop a 1000x Prism + 10x Beacon, fill habs offline on one egg, upgrade to the next egg, and sweep 2–3 Diamond trophies on a single boost set!",
+                text: "If you can afford 10B habs, use Dilithium gear, a 1000× Prism and a 10× Beacon. Fill offline, then move up an egg while boosts last.",
               },
             ],
           },
@@ -119,10 +118,9 @@ export const endgameRefGuides = [
       "150%",
     ],
     tldr: [
-      "Enlightenment Egg is worth $0.0000001 (10⁻⁷), bans ALL boosts, and disables normal artifacts unless they hold Clarity Stones.",
-      "Light of Eggendil is the one exception — it ALWAYS works on Enlightenment with zero Clarity Stones needed!",
-      "Clarity Stones ADD together — three T3 Clarity Stones (50% each) give 150% artifact power!",
-      "Grab Bronze → Platinum (1B chickens) early for 11 easy Prophecy Eggs in ~1–2 weeks (this also unlocks Path of Virtue!).",
+      ["First target", "Reach 1B chickens for 11 PE across four tiers."],
+      ["Boosts", "Disabled on Enlightenment."],
+      ["Gear", "Use Clarity Stones. Light of Eggendil works without them."],
     ],
     sections: [
       {
@@ -151,7 +149,7 @@ export const endgameRefGuides = [
                 title: "Early Platinum (1B)",
                 badge: "+11 PE!",
                 tone: "green",
-                text: "Bronze (1) + Silver (2) + Gold (3) + Platinum (5) = 11 PE in ~1–2 weeks once you have a Light + basic Clarity Stones. Also delivers the 100T eggs needed to unlock Path of Virtue!",
+                text: "Bronze through Platinum award 1, 2, 3 and 5 PE. Allow 1–2 weeks with a Light and Clarity Stones. Deliver 100T eggs to unlock PoV.",
               },
               {
                 icon: "afx_clarity_stone_4.png",
@@ -165,7 +163,7 @@ export const endgameRefGuides = [
             type: "callout",
             tone: "tip",
             tag: "Mix Clarity + Life Stones!",
-            text: "On a 3-slot Legendary artifact (like T4L Necklace/Ankh/Brooch), slotting 1× T3 Clarity + 2× T4 Life Stones gives you active Life Stone growth on Enlightenment — much faster than waiting bare!",
+            text: "For faster growth, fit one T3 Clarity and two T4 Life Stones in a three-slot legendary.",
           },
         ],
       },
@@ -193,10 +191,9 @@ export const endgameRefGuides = [
       "friday",
     ],
     tldr: [
-      "Diamond Enlightenment (10B chickens) awards 10 Prophecy Eggs and takes ~50–70 days depending on your Chalice & Life Stones.",
-      "Your shiny Gusset is the biggest factor in how much EB you need — a T4E or T4L Gusset slashes required EB dramatically!",
-      "Always buy expensive Wormhole Dampening levels on Friday's 70% Common Research Sale with your Puzzle Cube equipped!",
-      "NEVER guess if you're ready — check Bock's Enlightenment Planner before starting so you don't get stuck at 9B chickens!",
+      ["Target", "Reach 10B chickens for 10 PE. Allow 50–70 days."],
+      ["Readiness", "Check your Gusset and EB in Bock’s planner."],
+      ["Research", "Buy Wormhole Dampening with a Cube during Friday’s sale."],
     ],
     sections: [
       {
@@ -242,7 +239,7 @@ export const endgameRefGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Load your ID in Bock and open the Enlightenment Planner — it uses your EXACT artifacts, Cube, Totem, and Friday sale discounts to tell you if 10B hab space is guaranteed and your exact finish date!",
+            text: "Check your EB, gear and capacity in Bock’s Enlightenment Planner before committing to a run.",
           },
         ],
       },
@@ -292,9 +289,9 @@ export const endgameRefGuides = [
       "endgame",
     ],
     tldr: [
-      "These are 100% optional community bragging-rights milestones with NO extra in-game rewards — ignore them until after EnD!",
-      "NAHE = Nobel Prize in Animal Husbandry (max 19.845B chickens on Enlightenment with a T4L Gusset + 3× T4 Clarity Stones!).",
-      "ACRE = All Common Research on Enlightenment; ASC = All-Stars Club (max stars on every spaceship).",
+      ["When", "Try these optional goals after Diamond Enlightenment."],
+      ["Farm goals", "Max out population (NAHE) or common research (ACRE)."],
+      ["Ship goal", "Max every ship’s stars for All-Stars Club."],
     ],
     sections: [
       {
@@ -356,7 +353,9 @@ export const endgameRefGuides = [
       "tips",
     ],
     tldr: [
-      "Skim this 1-minute list once and you'll dodge the exact traps that cost new players millions of GE and months of progress.",
+      ["Golden Eggs", "Wait for sales and free ship drops."],
+      ["Boosts", "Equip Dilithium before activating boosts."],
+      ["Contracts", "Check in to credit offline eggs."],
     ],
     sections: [
       {
@@ -451,8 +450,9 @@ export const endgameRefGuides = [
       "dubcap",
     ],
     tldr: [
-      "Artifact shorthand = Tier + Rarity (e.g., T4L = Tier 4 Legendary, T4E = Tier 4 Epic, T3R = Tier 3 Rare).",
-      "Watch capitalization in big numbers: lowercase is SMALLER than uppercase — q (10¹⁵) < Q (10¹⁸), s (10²¹) < S (10²⁴)!",
+      ["Gear", "T4L means Tier 4 Legendary. T3R means Tier 3 Rare."],
+      ["Eggs", "SE = Soul Eggs, PE = Prophecy Eggs, TE = Truth Eggs."],
+      ["Numbers", "Case matters. One Q equals 1,000 q."],
     ],
     sections: [
       {
