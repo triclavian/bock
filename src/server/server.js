@@ -9,7 +9,11 @@ import {
 import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
 import ASSET_FILES from "../data/assets.json" with { type: "json" };
-import { saveProgress, trackedAscensionShifts } from "./history.js";
+import {
+  restoreSnapshot,
+  saveProgress,
+  trackedAscensionShifts,
+} from "./history.js";
 import {
   validPlayerId,
   trackingSettings,
@@ -21,7 +25,7 @@ import {
   removeUnverifiedTracking,
   markTrackingCollected,
 } from "./tracking.js";
-import { CHART_VERSION, projectChart } from "./chart.js";
+import { projectChart } from "./chart.js";
 import { normalize } from "../domain/profile.js";
 import { fetchProfileBackup } from "./upstream.js";
 import { readJsonBody, json, isSameOrigin } from "./http.js";
@@ -81,6 +85,7 @@ async function handleTracking(req, env, url) {
   }
 }
 
+const PROGRESS_PAGE_SIZE = 250;
 async function handleProgress(req, env) {
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
   try {
@@ -95,20 +100,21 @@ async function handleProgress(req, env) {
       return json({ error: "Progress is temporarily unavailable." }, 503);
     // Only chart fields leave the server, never raw backup documents or other IDs.
     const rows = await env.DB.prepare(
-      `SELECT chart,CASE WHEN chart IS NULL OR json_extract(chart,'$.v') IS NOT ? THEN data END AS data,saved_at FROM progress_snapshots
-          WHERE eid=? AND saved_at<? AND saved_at>? ORDER BY saved_at DESC LIMIT 500`,
+      `SELECT saved_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,snapshot_version,data
+        FROM progress_snapshots WHERE eid=? AND saved_at<? AND saved_at>?
+        ORDER BY saved_at DESC LIMIT ${PROGRESS_PAGE_SIZE}`,
     )
-      .bind(CHART_VERSION, eid, before ?? Number.MAX_VALUE, after ?? 0)
+      .bind(eid, before ?? Number.MAX_VALUE, after ?? 0)
       .all();
-    const snapshots = (rows.results || []).map((row) => ({
-      ...(row.data
-        ? projectChart(JSON.parse(row.data))
-        : JSON.parse(row.chart)),
-      t: row.saved_at,
-    }));
+    const snapshots = (rows.results || []).map((row) => {
+      const chart = projectChart(restoreSnapshot(row));
+      chart.t = row.saved_at;
+      return chart;
+    });
     return json({
       snapshots,
-      nextCursor: snapshots.length === 500 ? snapshots.at(-1).t : null,
+      nextCursor:
+        snapshots.length === PROGRESS_PAGE_SIZE ? snapshots.at(-1).t : null,
     });
   } catch (error) {
     console.error("Progress read failed");
@@ -191,7 +197,6 @@ async function handleProfile(req, env) {
             : { enabled: false, known: false, available: true };
         }
         if (tracking.enabled) {
-          await touchTracking(env.DB, eid, communityContracts === true);
           const normalized = normalize(enriched);
           progressHistory = await saveProgress(
             env.DB,
@@ -209,7 +214,12 @@ async function handleProfile(req, env) {
             console.error("Ascension shift lookup failed");
           }
           if (progressHistory.status !== "unavailable")
-            await markTrackingCollected(env.DB, eid);
+            await markTrackingCollected(
+              env.DB,
+              eid,
+              communityContracts === true,
+            );
+          else await touchTracking(env.DB, eid, communityContracts === true);
         }
         if (tracking.enabled) {
           const currentTracking = await trackingSettings(env.DB, eid);

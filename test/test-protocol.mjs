@@ -1,3 +1,4 @@
+import { restoreSnapshot } from "../src/server/history.js";
 import assert from "node:assert/strict";
 import worker from "./helpers/worker.mjs";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
@@ -80,19 +81,7 @@ globalThis.fetch = async (url, init) => {
   return new Response(response);
 };
 try {
-  let persisted = null;
-  const { db: realDb } = testDatabase();
-  const DB = {
-    prepare(query) {
-      const statement = realDb.prepare(query);
-      const bind = statement.bind;
-      statement.bind = (...args) => {
-        if (query.includes("INSERT INTO progress_snapshots")) persisted = args;
-        return bind(...args);
-      };
-      return statement;
-    },
-  };
+  const { db: DB, sql } = testDatabase();
   const res = await worker.fetch(
     new Request("https://example.test/api/profile", {
       method: "POST",
@@ -104,8 +93,9 @@ try {
   assert.equal(res.headers.get("cache-control"), "no-store");
   const data = await res.json();
   assert.equal(data.progressHistory.status, "saved");
-  assert.equal(persisted[0], "EI0000000000000000");
-  const history = JSON.parse(persisted[11]);
+  const persisted = sql.prepare("SELECT * FROM progress_snapshots").get();
+  assert.equal(persisted.eid, "EI0000000000000000");
+  const history = restoreSnapshot(persisted);
   assert.equal(history.se, 2.4e17);
   assert.equal(history.te, 33);
   assert.equal(history.savedAt, 1792792800);

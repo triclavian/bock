@@ -3,26 +3,49 @@ import { setTimeout as delay } from "node:timers/promises";
 import { database, api } from "./cloudflare.mjs";
 const { id } = await database();
 const path = "workers/scripts/bock";
-const form = new FormData();
-const settings = {
-  main_module: "index.js",
-  compatibility_date: "2026-06-01",
-  bindings: [{ type: "d1", name: "DB", id }],
-  observability: { enabled: false },
-};
-form.set(
-  "metadata",
-  new Blob([JSON.stringify(settings)], { type: "application/json" }),
-  "metadata.json",
-);
-form.set(
-  "index.js",
-  new Blob([readFileSync("dist/server/index.js")], {
-    type: "application/javascript+module",
-  }),
-  "index.js",
-);
-await api(path, "PUT", form);
+const service = "bock-collector";
+async function upload(scriptPath, privateService) {
+  const form = new FormData();
+  const settings = {
+    main_module: privateService ? "collector.js" : "index.js",
+    compatibility_date: "2026-06-01",
+    bindings: [
+      { type: "d1", name: "DB", id },
+      ...(privateService
+        ? []
+        : [{ type: "service", name: "COLLECTOR", service }]),
+    ],
+    observability: { enabled: false },
+  };
+  form.set(
+    "metadata",
+    new Blob([JSON.stringify(settings)], { type: "application/json" }),
+    "metadata.json",
+  );
+  form.set(
+    "index.js",
+    new Blob([readFileSync("dist/server/index.js")], {
+      type: "application/javascript+module",
+    }),
+    "index.js",
+  );
+  if (privateService)
+    form.set(
+      "collector.js",
+      new Blob(['export { collector as default } from "./index.js";'], {
+        type: "application/javascript+module",
+      }),
+      "collector.js",
+    );
+  await api(scriptPath, "PUT", form);
+}
+const privatePath = "workers/scripts/" + service;
+await upload(privatePath, true);
+await api(privatePath + "/subdomain", "POST", {
+  enabled: false,
+  previews_enabled: false,
+});
+await upload(path, false);
 console.log("Worker ready");
 await api(path + "/subdomain", "POST", {
   enabled: true,

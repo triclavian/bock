@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
+  restoreSnapshot,
   progressSnapshot,
   saveProgress,
   trackedAscensionShifts,
@@ -44,8 +45,10 @@ assert.equal(first.status, "saved");
 assert.equal((await saveProgress(db, backup, eid)).status, "skipped");
 const row = sql.prepare("SELECT * FROM progress_snapshots").get();
 assert.equal(row.pov_shifts, 120);
-const data = JSON.parse(row.data);
-assert.equal(data.version, 3);
+const data = restoreSnapshot(row);
+assert.deepEqual(data, progressSnapshot(backup, eid));
+assert.ok(row.data.length < JSON.stringify(data).length);
+assert.equal(data.version, 4);
 assert.equal(data.virtue.shiftCount, 120);
 assert.equal(data.virtue.lockedByEgg.length, 5);
 assert.ok(!("deliveredByEgg" in data.virtue));

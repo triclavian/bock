@@ -1,0 +1,278 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "fa247d74-fb2b-4df0-870a-0fb4e07b5b51",
+  "prevId": "7245ec00-cb27-497d-a089-f83a683048a8",
+  "tables": {
+    "player_accounts": {
+      "name": "player_accounts",
+      "columns": {
+        "eid": {
+          "name": "eid",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tracking_enabled": {
+          "name": "tracking_enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "community_contracts": {
+          "name": "community_contracts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_collected_at": {
+          "name": "last_collected_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_collected_day": {
+          "name": "last_collected_day",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "next_attempt_at": {
+          "name": "next_attempt_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "lease_until": {
+          "name": "lease_until",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "player_accounts_collection_due": {
+          "name": "player_accounts_collection_due",
+          "columns": [
+            "tracking_enabled",
+            "lease_until",
+            "next_attempt_at",
+            "last_collected_day"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "player_accounts_eid": {
+          "name": "player_accounts_eid",
+          "value": "length(\"player_accounts\".\"eid\") = 18 AND substr(\"player_accounts\".\"eid\", 1, 2) = 'EI' AND substr(\"player_accounts\".\"eid\", 3) NOT GLOB '*[^0-9]*'"
+        },
+        "player_accounts_tracking": {
+          "name": "player_accounts_tracking",
+          "value": "\"player_accounts\".\"tracking_enabled\" IN (0, 1)"
+        },
+        "player_accounts_community": {
+          "name": "player_accounts_community",
+          "value": "\"player_accounts\".\"community_contracts\" IN (0, 1)"
+        }
+      }
+    },
+    "progress_snapshots": {
+      "name": "progress_snapshots",
+      "columns": {
+        "eid": {
+          "name": "eid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "base_eb": {
+          "name": "base_eb",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "soul_eggs": {
+          "name": "soul_eggs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prophecy_eggs": {
+          "name": "prophecy_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "truth_eggs": {
+          "name": "truth_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "golden_eggs": {
+          "name": "golden_eggs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prestiges": {
+          "name": "prestiges",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pov_shifts": {
+          "name": "pov_shifts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "snapshot_version": {
+          "name": "snapshot_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chart": {
+          "name": "chart",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "progress_snapshots_eid_player_accounts_eid_fk": {
+          "name": "progress_snapshots_eid_player_accounts_eid_fk",
+          "tableFrom": "progress_snapshots",
+          "tableTo": "player_accounts",
+          "columnsFrom": [
+            "eid"
+          ],
+          "columnsTo": [
+            "eid"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "progress_snapshots_eid_saved_at_pk": {
+          "columns": [
+            "eid",
+            "saved_at"
+          ],
+          "name": "progress_snapshots_eid_saved_at_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "progress_snapshots_chart_json": {
+          "name": "progress_snapshots_chart_json",
+          "value": "\"progress_snapshots\".\"chart\" IS NULL OR json_valid(\"progress_snapshots\".\"chart\")"
+        },
+        "progress_snapshots_time": {
+          "name": "progress_snapshots_time",
+          "value": "\"progress_snapshots\".\"saved_at\" > 0 AND \"progress_snapshots\".\"recorded_at\" >= 0"
+        },
+        "progress_snapshots_counts": {
+          "name": "progress_snapshots_counts",
+          "value": "\"progress_snapshots\".\"prophecy_eggs\" >= 0 AND \"progress_snapshots\".\"truth_eggs\" >= 0 AND \"progress_snapshots\".\"prestiges\" >= 0 AND (\"progress_snapshots\".\"pov_shifts\" IS NULL OR \"progress_snapshots\".\"pov_shifts\" >= 0)"
+        },
+        "progress_snapshots_version": {
+          "name": "progress_snapshots_version",
+          "value": "\"progress_snapshots\".\"snapshot_version\" >= 1"
+        },
+        "progress_snapshots_json": {
+          "name": "progress_snapshots_json",
+          "value": "json_valid(\"progress_snapshots\".\"data\")"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

@@ -37,9 +37,9 @@ export const playerAccounts = sqliteTable(
     ),
     index("player_accounts_collection_due").on(
       table.trackingEnabled,
-      table.lastCollectedDay,
-      table.nextAttemptAt,
       table.leaseUntil,
+      table.nextAttemptAt,
+      table.lastCollectedDay,
     ),
   ],
 );
