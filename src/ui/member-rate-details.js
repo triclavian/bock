@@ -1,5 +1,5 @@
-import { FARM_FACTS } from "../farm.js";
-import { effectOf } from "../effects.js";
+import { FARM_FACTS } from "../domain/farm.js";
+import { effectOf } from "../domain/effects.js";
 import { bonusPercent, displayNumber, esc } from "./display.js";
 
 const valid = (n) => Number.isFinite(n) && n >= 0;

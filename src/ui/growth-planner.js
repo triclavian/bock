@@ -1,5 +1,8 @@
-import { growthPlannerContext, compareGrowthPlans } from "../growth-planner.js";
-import { RARITIES } from "../catalog.js";
+import {
+  growthPlannerContext,
+  compareGrowthPlans,
+} from "../domain/growth-planner.js";
+import { RARITIES } from "../domain/catalog.js";
 import { bonusPercent, displayNumber, esc, image } from "./display.js";
 
 function setHtml(items) {

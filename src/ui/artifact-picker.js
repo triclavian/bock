@@ -1,4 +1,4 @@
-import { RARITIES } from "../catalog.js";
+import { RARITIES } from "../domain/catalog.js";
 import { esc, image } from "./display.js";
 
 export const artifactTitle = (a) =>

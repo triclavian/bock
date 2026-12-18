@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { isPov } from "../pov.js";
+import { isPov } from "../domain/pov.js";
 
 function farmItems(farm = chosenFarm()) {
   return state.profile.items.filter(

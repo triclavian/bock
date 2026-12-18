@@ -1,4 +1,4 @@
-import { povTimers } from "../pov.js";
+import { povTimers } from "../domain/pov.js";
 import {
   displayNumber,
   durationMinutes,

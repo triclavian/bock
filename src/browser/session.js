@@ -1,7 +1,7 @@
 import { $, displayNumber } from "../ui/display.js";
 import { state } from "./state.js";
-import { normalize } from "../profile.js";
-import { validPlayerId } from "../shared.js";
+import { normalize } from "../domain/profile.js";
+import { validPlayerId } from "../domain/shared.js";
 import { ProgressView } from "../ui/progress.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
 // Own network cancellation, per-ID preferences and account event handlers.

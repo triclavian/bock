@@ -1,5 +1,5 @@
-import { productionAdvice } from "../advice.js";
-import { povAnalysis } from "../pov.js";
+import { productionAdvice } from "../domain/advice.js";
+import { povAnalysis } from "../domain/pov.js";
 let caches = new WeakMap();
 // Profile replacement owns invalidation. Overrides are explicit scalar inputs;
 // no inventory serialization or large strings on a render/cache hit.

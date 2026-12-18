@@ -163,3 +163,11 @@
   color: var(--accent);
   background: var(--bg);
 }
+@media (max-width: 480px) {
+  .ship-flights {
+    padding-inline: 10px;
+  }
+  .ship-flight-group li {
+    column-gap: 0.65rem;
+  }
+}

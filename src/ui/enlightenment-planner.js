@@ -1,11 +1,11 @@
 import {
   enlightenmentForecast,
   enlightenmentTrophies,
-} from "../enlightenment-planner.js";
-import { enlightenmentCapacity } from "../enlightenment-capacity.js";
-import { ENLIGHTENMENT_EGG } from "../shared.js";
-import { RARITIES } from "../catalog.js";
-import { stoneSettingCost } from "../stone-setting.js";
+} from "../domain/enlightenment-planner.js";
+import { enlightenmentCapacity } from "../domain/enlightenment-capacity.js";
+import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
+import { RARITIES } from "../domain/catalog.js";
+import { stoneSettingCost } from "../domain/stone-setting.js";
 import {
   bonusPercent,
   displayNumber,
@@ -171,10 +171,12 @@ function growthEta(minutes, now) {
   if (!(minutes > 0)) return duration;
   const finish = new Date(now + minutes * 60000);
   if (!Number.isFinite(finish.getTime())) return duration;
-  const date = finish.toLocaleDateString(undefined, {
+  const date = finish.toLocaleString(undefined, {
     month: "short",
     day: "numeric",
     year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
   return duration + "<small>" + esc(date) + "</small>";
 }

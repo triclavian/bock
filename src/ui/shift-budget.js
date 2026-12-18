@@ -1,6 +1,6 @@
-import { shiftBudget } from "../pov.js";
+import { shiftBudget } from "../domain/pov.js";
 import { refreshJoke } from "./tooltip-humor.js";
-import { read } from "../farm.js";
+import { read } from "../domain/farm.js";
 import { displayNumber, esc, fmt } from "./display.js";
 
 const W = 720,
@@ -143,9 +143,4 @@ function mountShiftBudget(dialog) {
   };
 }
 
-export {
-  shiftBudgetTicks,
-  shiftBudgetChart,
-  shiftBudgetHtml,
-  mountShiftBudget,
-};
+export { shiftBudgetTicks, shiftBudgetHtml, mountShiftBudget };

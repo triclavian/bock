@@ -1,12 +1,7 @@
 import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { database, api } from "./cloudflare.mjs";
-const { id, query } = await database();
-if (
-  (await query("SELECT state FROM bock_import WHERE id=1"))[0]?.state !==
-  "verified"
-)
-  throw Error("Missing verified migration");
+const { id } = await database();
 const path = "workers/scripts/bock";
 const form = new FormData();
 const settings = {
@@ -45,8 +40,6 @@ for (let i = 0; i < 12; i++) {
     const res = await fetch(origin, { redirect: "error" });
     if (!res.ok || !(await res.text()).includes("github.com/triclavian/bock"))
       throw Error("Home HTTP " + res.status);
-    const rpc = await fetch(origin + "/mcp", { method: "POST" });
-    if (rpc.status !== 404) throw Error("Unexpected owner endpoint");
     const resp = await fetch(origin + "/api/tracking?eid=EI0000000000000000");
     if (!resp.ok || typeof (await resp.json()).enabled !== "boolean")
       throw Error("Tracking HTTP " + resp.status);

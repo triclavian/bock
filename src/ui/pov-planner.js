@@ -1,8 +1,8 @@
-import { researchPlan } from "../pov-research-plan.js";
-import { DEFAULT_GIFT_PERCENT, povIncome } from "../pov-income.js";
+import { researchPlan } from "../domain/pov-research-plan.js";
+import { DEFAULT_GIFT_PERCENT, povIncome } from "../domain/pov-income.js";
 import { timersHtml, goalHtml } from "./pov-timers.js";
-import { shopTargets, POV_ACTIONS, shippingGoal } from "../pov-shop.js";
-import { POV_FACTS } from "../pov.js";
+import { shopTargets, POV_ACTIONS, shippingGoal } from "../domain/pov-shop.js";
+import { POV_FACTS } from "../domain/pov.js";
 import {
   $,
   esc,

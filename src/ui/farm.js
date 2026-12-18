@@ -1,9 +1,9 @@
 import { createCoopMemberView } from "./coop-members.js";
-import { estimateBacklog } from "../contract-shipping.js";
-import { productionStatus } from "../advice.js";
+import { estimateBacklog } from "../domain/contract-shipping.js";
+import { productionStatus } from "../domain/advice.js";
 import { contractRules } from "./contract-rules.js";
 import { stableJoke } from "./tooltip-humor.js";
-import { meaningfulGain as hasGain } from "../comparison.js";
+import { meaningfulGain as hasGain } from "../domain/comparison.js";
 import { fuelTankHtml, tankSummary, fuelHeadroom } from "./fuel-tank.js";
 import { renderShipFlights, updateShipCountdowns } from "./ship-flights.js";
 import { eggIcon } from "./eggs.js";
@@ -22,8 +22,8 @@ import {
   fmt,
 } from "../ui/display.js";
 import { state } from "../browser/state.js";
-import { isPov } from "../pov.js";
-import { ENLIGHTENMENT_EGG } from "../shared.js";
+import { isPov } from "../domain/pov.js";
+import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
 
 import { renderPoV } from "../ui/pov.js";
 import { cachedProductionAdvice } from "../browser/analysis.js";
@@ -580,6 +580,5 @@ export {
   contractFinish,
   contractProgressHtml,
   renderContractProgress,
-  renderTeamControls,
   renderUpgradeOptions,
 };

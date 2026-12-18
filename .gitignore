@@ -1,5 +1,4 @@
 dist/
-site.tar.gz
 node_modules/
 build/
 
@@ -10,4 +9,3 @@ build/
 *.sqlite*
 *.pem
 *.key
-.openai/

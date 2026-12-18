@@ -2,7 +2,7 @@
 // Usage: node scripts/update-prophecy-target.mjs /absolute/path/to/egg 2026-10-24
 import fs from "node:fs";
 import path from "node:path";
-import { wire, first, str } from "../src/protocol.js";
+import { wire, first, str } from "../src/server/protocol.js";
 const [sourceRoot, verifiedAt] = process.argv.slice(2);
 if (!sourceRoot || !/^\d{4}-\d{2}-\d{2}$/.test(verifiedAt || ""))
   throw Error(
@@ -49,7 +49,7 @@ for (const entry of JSON.parse(
     amount = Math.max(0, ...(m[2] || []).map((z) => reward(wire(z)[2] || [])));
   if (id && amount) seasons.set(id, { id, released, amount });
 }
-const file = "src/completion-facts.json",
+const file = "src/data/completion-facts.json",
   facts = JSON.parse(fs.readFileSync(file, "utf8"));
 facts.version = 2;
 facts.prophecy = {

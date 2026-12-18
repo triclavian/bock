@@ -3,7 +3,7 @@ import {
   HOME_DRONE_RULES,
   POV_DRONE_RULES,
   povDroneEstimate,
-} from "../drones.js";
+} from "../domain/drones.js";
 import { displayNumber, fmt, esc } from "./display.js";
 export function droneSummaryHtml(state, selectedPov, rules = POV_DRONE_RULES) {
   if (state.goal !== "drones") return "";

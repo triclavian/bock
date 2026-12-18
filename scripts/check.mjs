@@ -11,14 +11,20 @@ await buildSite();
 for (const file of ["build/browser.js", "build/worker.js"]) {
   run(process.execPath, ["--check", file]);
 }
-run(process.execPath, ["node_modules/eslint/bin/eslint.js", "src", "scripts"]);
-const suites = readdirSync("scripts")
+run(process.execPath, [
+  "node_modules/eslint/bin/eslint.js",
+  "src",
+  "scripts",
+  "test",
+  "ops",
+]);
+const suites = readdirSync("test")
   .filter((name) => /^test(?:-.*)?\.mjs$/.test(name))
   .sort();
 run(process.execPath, [
   "--test",
   "--test-concurrency=1",
-  ...suites.map((file) => "scripts/" + file),
+  ...suites.map((file) => "test/" + file),
 ]);
 
 if (process.argv.includes("--package")) await packageSite();

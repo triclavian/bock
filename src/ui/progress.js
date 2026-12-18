@@ -24,9 +24,9 @@ import {
 } from "./progress-format.js";
 import { createProgressClient } from "../browser/progress-client.js";
 import { esc, statIcon } from "./display.js";
-import { ProgressData } from "../progress-data.js";
-import { progressChanged } from "../comparison.js";
-import { progressDemo } from "../progress-demo.js";
+import { ProgressData } from "../domain/progress-data.js";
+import { progressChanged } from "../domain/comparison.js";
+import { progressDemo } from "../domain/progress-demo.js";
 import { setJoke, stableJoke } from "./tooltip-humor.js";
 const ProgressView = (() => {
   const root = document.getElementById("progress-view");
@@ -510,6 +510,13 @@ const ProgressView = (() => {
       "/>"
     );
   }
+  const toggleButtons = (attr, items, active) =>
+    items
+      .map(
+        ([k, label = k]) =>
+          `<button type="button" data-${attr}="${k}" aria-pressed="${active === k}">${label}</button>`,
+      )
+      .join("");
   function renderHero() {
     const m = M[state.metric],
       el = $("hero-chart"),
@@ -528,59 +535,38 @@ const ProgressView = (() => {
     );
     let svg = "",
       chart;
-    $("view").innerHTML = [
-      ["total", "Total"],
-      ["weekly", "Weekly gain"],
-    ]
-      .map(
-        ([k, n]) =>
-          '<button type="button" data-view="' +
-          k +
-          '" aria-pressed="' +
-          (state.view === k) +
-          '">' +
-          n +
-          "</button>",
-      )
-      .join("");
+    $("view").innerHTML = toggleButtons(
+      "view",
+      [
+        ["total", "Total"],
+        ["weekly", "Weekly gain"],
+      ],
+      state.view,
+    );
     // Artifacts swap the scale switch for a rarity switch; only EB and SE offer log vs. linear.
     if (m.key === "artifacts") {
       $("scale").setAttribute("aria-label", "Rarity");
-      $("scale").innerHTML = [
-        ["all", "All"],
-        ["rare", "Rare"],
-        ["epic", "Epic"],
-        ["legendary", "Legendary"],
-      ]
-        .map(
-          ([k, n]) =>
-            '<button type="button" data-rarity="' +
-            k +
-            '" aria-pressed="' +
-            (state.rarity === k) +
-            '">' +
-            n +
-            "</button>",
-        )
-        .join("");
+      $("scale").innerHTML = toggleButtons(
+        "rarity",
+        [
+          ["all", "All"],
+          ["rare", "Rare"],
+          ["epic", "Epic"],
+          ["legendary", "Legendary"],
+        ],
+        state.rarity,
+      );
       $("scale").style.display = "";
     } else {
       $("scale").setAttribute("aria-label", "Scale");
-      $("scale").innerHTML = [
-        ["log", "Log"],
-        ["linear", "Linear"],
-      ]
-        .map(
-          ([k, n]) =>
-            '<button type="button" data-scale="' +
-            k +
-            '" aria-pressed="' +
-            (scaleOf(m) === k) +
-            '">' +
-            n +
-            "</button>",
-        )
-        .join("");
+      $("scale").innerHTML = toggleButtons(
+        "scale",
+        [
+          ["log", "Log"],
+          ["linear", "Linear"],
+        ],
+        scaleOf(m),
+      );
       $("scale").style.display =
         state.view === "weekly" || !m.log ? "none" : "";
     }
@@ -1029,23 +1015,16 @@ const ProgressView = (() => {
     if (state.filter === "milestones")
       rows = rows.filter((r) => r.events.some(isMilestone));
     rows.reverse();
-    $("table-filter").innerHTML = [
-      ["all", "All"],
-      ["daily", "Daily"],
-      ["prestige", "Prestiges"],
-      ["milestones", "Milestones"],
-    ]
-      .map(
-        ([k, n]) =>
-          '<button type="button" data-filter="' +
-          k +
-          '" aria-pressed="' +
-          (state.filter === k) +
-          '">' +
-          n +
-          "</button>",
-      )
-      .join("");
+    $("table-filter").innerHTML = toggleButtons(
+      "filter",
+      [
+        ["all", "All"],
+        ["daily", "Daily"],
+        ["prestige", "Prestiges"],
+        ["milestones", "Milestones"],
+      ],
+      state.filter,
+    );
     const shown = rows.slice(0, state.limit);
     $("table").innerHTML = historyTableMarkup(shown);
     $("more").innerHTML =
@@ -1097,16 +1076,11 @@ const ProgressView = (() => {
   function renderAll() {
     if (!SNAPS.length) return;
     view = inRange();
-    $("range").innerHTML = RANGES.map(
-      ([k]) =>
-        '<button type="button" data-range="' +
-        k +
-        '" aria-pressed="' +
-        (state.range === k) +
-        '">' +
-        k +
-        "</button>",
-    ).join("");
+    $("range").innerHTML = toggleButtons(
+      "range",
+      RANGES.map(([k]) => [k]),
+      state.range,
+    );
     $("coverage").textContent =
       "Tracking since " + DATEY.format(SNAPS[0].t * 1000);
     renderRail({ redrawSparks: true });

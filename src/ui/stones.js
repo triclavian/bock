@@ -1,15 +1,15 @@
 import { farmItems, farmStones, chosenFarm } from "../browser/selectors.js";
 import { $, displayNumber, esc, image } from "../ui/display.js";
 import { state } from "../browser/state.js";
-import { isPov } from "../pov.js";
+import { isPov } from "../domain/pov.js";
 
-import { STONE_FAMILIES, materialNames } from "../catalog.js";
+import { STONE_FAMILIES, materialNames } from "../domain/catalog.js";
 
 import {
   STONE_AND_MATERIAL_RECIPES,
   craftableCount,
   craftingPlanCost,
-} from "../crafting.js";
+} from "../domain/crafting.js";
 import { craftBadge } from "./inventory.js";
 
 const materials = Object.entries(materialNames).map(([id, name]) => ({

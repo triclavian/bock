@@ -7,7 +7,7 @@ import {
 } from "../ui/display.js";
 import { state } from "../browser/state.js";
 
-import { earningsBonus } from "../shared.js";
+import { earningsBonus } from "../domain/shared.js";
 
 function ebTips() {
   const bonus = (factor) => "+" + displayNumber((factor - 1) * 100) + "%";
@@ -140,10 +140,4 @@ function renderCompletion() {
         .join("")
     : "<p>No milestone data in this save.</p>";
 }
-export {
-  ebTips,
-  overallStats,
-  completionTile,
-  completionRemaining,
-  renderCompletion,
-};
+export { overallStats, renderCompletion };

@@ -29,7 +29,7 @@ for (const level of mission.levels) {
   levels[level.level] = items;
 }
 writeFileSync(
-  new URL("../src/ship-drop-facts.json", import.meta.url),
+  new URL("../src/data/ship-drop-facts.json", import.meta.url),
   JSON.stringify({
     source:
       "https://github.com/wasmegg-carpet/egg/blob/main/wasmegg/artifact-explorer/data/loot.json",

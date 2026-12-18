@@ -7,9 +7,9 @@ import {
   contractComplete,
   estimateBacklog,
   teamShipping,
-} from "../contract-shipping.js";
-import { resolveMemberArtifact } from "../member-progress.js";
-import { RARITIES } from "../catalog.js";
+} from "../domain/contract-shipping.js";
+import { resolveMemberArtifact } from "../domain/member-progress.js";
+import { RARITIES } from "../domain/catalog.js";
 import { image, esc, displayNumber, relativeAge } from "./display.js";
 import { artifactHeader, stoneDetails } from "./inventory.js";
 

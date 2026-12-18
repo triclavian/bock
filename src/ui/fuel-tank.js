@@ -1,4 +1,4 @@
-import { tankLaunchCounts } from "../fuel-planner.js";
+import { tankLaunchCounts } from "../domain/fuel-planner.js";
 import { displayNumber, EGG_SUFFIXES, esc } from "./display.js";
 import { eggIcon } from "./eggs.js";
 // Stable across tanks and the fuel planner, even when an egg is missing.

@@ -1,9 +1,9 @@
-import { RARITIES } from "../catalog.js";
-import { farmStats, read, FARM_FACTS } from "../farm.js";
-import { COMPLETION_FACTS, shipStarProgress } from "../completion.js";
-import { TANK_CAPACITIES } from "../fuel-tank.js";
-import { POV_FACTS, isPov, pendingTruthEggs } from "../pov.js";
-import { earningsBonus } from "../shared.js";
+import { RARITIES } from "../domain/catalog.js";
+import { farmStats, read, FARM_FACTS } from "../domain/farm.js";
+import { COMPLETION_FACTS, shipStarProgress } from "../domain/completion.js";
+import { TANK_CAPACITIES } from "../domain/fuel-tank.js";
+import { POV_FACTS, isPov, pendingTruthEggs } from "../domain/pov.js";
+import { earningsBonus } from "../domain/shared.js";
 import { displayNumber } from "./display.js";
 
 const number = (value) =>

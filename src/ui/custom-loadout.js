@@ -1,7 +1,7 @@
 import { card } from "./inventory.js";
 import { esc, displayNumber, bonusPercent, fmt } from "./display.js";
 import { artifactTitle } from "./artifact-picker.js";
-import { meaningfulChange } from "../comparison.js";
+import { meaningfulChange } from "../domain/comparison.js";
 
 export function customSetKey(farm) {
   const domain = farm?.eggId >= 50 && farm?.eggId <= 54 ? "virtue:" : "normal:";

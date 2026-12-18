@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { decodeContract } from "../src/protocol.js";
+import { decodeContract } from "../src/server/protocol.js";
 const [sourceRoot, verifiedAt] = process.argv.slice(2);
 if (!sourceRoot || !/^\d{4}-\d{2}-\d{2}$/.test(verifiedAt || ""))
   throw Error(
@@ -33,11 +33,11 @@ if (!contracts.length)
     "The archive yielded no released contracts; existing facts were preserved.",
   );
 writeFileSync(
-  "src/contract-facts.json",
+  "src/data/contract-facts.json",
   JSON.stringify(contracts, null, 2) + "\n",
 );
 writeFileSync(
-  "src/contract-facts-source.json",
+  "src/data/contract-facts-source.json",
   JSON.stringify(
     { source: "https://github.com/wasmegg-carpet/egg", revision, verifiedAt },
     null,

@@ -1,4 +1,4 @@
-import { ProgressData } from "../progress-data.js";
+import { ProgressData } from "../domain/progress-data.js";
 import {
   linScale,
   linTicks,

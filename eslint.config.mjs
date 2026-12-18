@@ -2,7 +2,7 @@ import globals from "globals";
 export default [
   { ignores: ["build/**", "dist/**"] },
   {
-    files: ["src/**/*.js", "scripts/**/*.mjs"],
+    files: ["src/**/*.js", "scripts/**/*.mjs", "test/**/*.mjs", "ops/**/*.mjs"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
@@ -10,7 +10,10 @@ export default [
     },
     rules: {
       "no-undef": "error",
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "none" }],
+      "no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", caughtErrors: "none" },
+      ],
       "no-shadow": "error",
       "no-import-assign": "error",
       "no-unreachable": "error",
@@ -18,10 +21,22 @@ export default [
     },
   },
   {
-    files: ["src/*.js"],
-    ignores: ["src/app.js"],
+    files: ["src/domain/**/*.js"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: ["./browser/*", "./ui/*", "./app.js"] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: ["../browser/*", "../ui/*", "../server/*"] },
+      ],
+      "no-restricted-globals": ["error", "document", "window", "localStorage"],
+    },
+  },
+  {
+    files: ["src/server/**/*.js"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: ["../browser/*", "../ui/*"] },
+      ],
       "no-restricted-globals": ["error", "document", "window", "localStorage"],
     },
   },

@@ -2,7 +2,7 @@ import {
   checkedInAfterFinish,
   estimateBacklog,
   teamShipping,
-} from "../contract-shipping.js";
+} from "../domain/contract-shipping.js";
 import { displayNumber, durationMinutes, esc } from "./display.js";
 
 function memberShippedDetails(member, coop, now = Date.now() / 1000) {

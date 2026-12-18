@@ -1,73 +1,47 @@
-# Game data and contract integration
+# Game API and data sources
 
-The reference tracker is built from https://github.com/wasmegg-carpet/egg.
-The checked research revision is `f2cd417245dee677ca0f746ecde16ad4660e2f71`.
-The deployed tracker bundle `assets/index-u96NW9-8.js` was inspected and has the same request helpers and routing.
+Game protocol definitions, artifact values, and community reference data come from [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg).
 
-## Read-only routes
+## Read-only endpoints
 
-| Data                                     | Request                            | Encoding                                                    | Reference destination                                                          |
-| ---------------------------------------- | ---------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Backup and normal/Virtue inventories     | `/ei/bot_first_contact`            | `EggIncFirstContactRequest`, unwrapped response             | Auxbrain, directly in this app                                                 |
-| Live co-op state and teammate buffs      | `/ei/coop_status_bot`              | `ContractCoopStatusRequest`, authenticated response wrapper | `egg-forwarder.carpet.workers.dev/?url=https://www.auxbrain.com`               |
-| Contract definitions and grade modifiers | `/ei_ctx/get_contracts_info`       | `ContractsInfoRequest`, authenticated wrapper               | `egg-auth-worker.carpet.workers.dev`                                           |
-| Contract grade, CXP and season progress  | `/ei_ctx/get_contract_player_info` | `BasicRequestInfo`, authenticated wrapper                   | Same authenticated worker; not yet requested by this app                       |
-| Historical evaluations                   | `/ei_ctx/get_contracts_archive`    | `BasicRequestInfo`, authenticated wrapper                   | Tracker routes this through its forwarding root; not yet requested by this app |
-| Current public definitions/events        | `/ei/get_periodicals`              | `GetPeriodicalsRequest`, authenticated wrapper              | Direct Auxbrain in this app                                                    |
+| Data                        | Endpoint                     | Routing                                                 |
+| --------------------------- | ---------------------------- | ------------------------------------------------------- |
+| Cloud backup & inventories  | `/ei/bot_first_contact`      | Direct to Auxbrain                                      |
+| Live co-op status & buffs   | `/ei/coop_status_bot`        | Direct Auxbrain, or `egg-forwarder.carpet.workers.dev`  |
+| Public periodicals & events | `/ei/get_periodicals`        | Direct to Auxbrain                                      |
+| Contract defs & grade rules | `/ei_ctx/get_contracts_info` | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
 
-`AuthenticatedMessage` is a protobuf envelope, not an app-held credential. Its `message` bytes are zlib-inflated when `compressed` is true. This app does not fabricate authentication signatures or retain a game credential. It only implements read operations; it never joins contracts, changes game state, shifts or prestiges.
+- All requests are read-only; the app never mutates game state or holds game credentials.
+- `AuthenticatedMessage` envelopes are decoded and zlib-inflated when `compressed` is set.
+- **Community routing:** Opt-in per Egg ID under **Contract connection**. Turning it on routes co-op/contract lookups through wasmegg's community endpoints; turning it off uses direct Auxbrain requests. Backup loading always goes directly to Auxbrain.
 
-The direct co-op route returned HTTP 403 when it was queried as the player. The reference tracker instead uses its explicitly published volunteer tool identity and lowercases co-op codes. This app now follows that public-query pattern in both direct and community modes. The actual player identity is retained only for ownership filtering; it is not replaced in backups. Synthetic nonexistent-contract requests were accepted by both direct and community endpoints (HTTP 200, protocol CONTRACT_NOT_FOUND), without requesting player data. A failed lookup must not become a fabricated zero bonus. Existing snapshot data stays usable and the UI reports the reason. The received laying multiplier is `1 + sum(other members' current Deflector multiplier - 1)`; the player's own outgoing bonus is excluded. Other members' identifiers are removed from the response.
+## Co-op and teammate modeling
 
-Public co-op responses can anonymize both member identifiers, preventing an account-ID match. The decoder marks whether it excluded the player. If it could not, farm normalization subtracts the outgoing Deflector on that farm's saved equipped set from the team total. This uses the same snapshot as production and keeps the received bonus fixed when comparing hypothetical loadouts. Identified responses already exclude the player and are not reduced twice. A changed live loadout can differ from the saved snapshot until the next sync. Local contract co-op IDs are also retained for responses that expose a matching user ID or UUID.
+- **Received Deflector bonus:** `1 + sum(other members' latest Deflector bonus - 1)`. Buff histories are ordered oldest-to-newest, so the final entry is always used. When a public co-op response anonymizes member IDs, the player's own equipped Deflector is subtracted once from the team total.
+- **Shipped backlog:** `src/domain/contract-shipping.js` estimates unreported eggs from reported delivery rate × elapsed time since the member's last save, capped by silo uptime, 30 hours, and the contract deadline.
+- **Calculated Truth Eggs:** `src/ui/member-eb.js` optionally infers TE from a teammate's reported SE, PE, EB, research, and recognized artifacts only when the inverted result matches a whole integer within `0.005` TE. Otherwise it is omitted.
 
-Co-op rate tooltips use the same response: `FarmProductionParams` supplies population, habitat capacity, laying per hen and shipping per second; `PlayerFarmInfo` supplies research, vehicles, train lengths and equipped artifacts; `PlayerColleggtibleInfo` supplies personal collectible modifiers. Each member's received Deflector bonus sums the final buff-history entry for every other member, independently of account-ID matching. Research uses the shared farm facts; fleet research is weighted by each vehicle's base capacity and train length. Equipped stones multiply, and grade-specific contract rules stay separate from team and collectible bonuses. Reported rates remain authoritative: these details explain them without replacing them with a second calculation. The UI computes tooltip content on demand, keeps table rows stable, and uses a single viewport-clamped tooltip outside the horizontal scroll area. These fields require no extra requests and are excluded from contract-history persistence.
+## Key game models
 
-Shipped tooltips lead with the member's percentage of reported team contribution and show reported shipped eggs. Active contracts also show an estimated check-in backlog: `contract-shipping.js` multiplies reported delivery (not raw shipping capacity) by time since the member's saved farm, capped by silo uptime, 30 hours, and the contract deadline. Cached replies keep their original observation time, and the live estimate advances locally without more requests. A small plus marks an active backlog. Finished contracts show only whether the member has checked in after completion, using the finalized flag or a saved farm timestamp at or after the known finish time. The co-op heading summarizes that count. Historical unbanked eggs are not reconstructed or restored, since later check-ins replace the required timestamps. Member identifiers remain absent from serialized responses.
+- **Path of Virtue (`src/domain/pov.js`, `src/data/pov-facts.json`):**
+  - Eggs 50–54 (Curiosity, Integrity, Humility, Resilience, Kindness) use separate `v:` inventory/stone namespaces.
+  - Shift cost for shift count `s` and Soul Eggs `SE`: `basis = SE * (0.02 * (s / 120)^3 + 0.0001)`, `cost = 1e11 + 0.6 * basis + (0.4 * basis)^0.9`.
+  - Delivery projections integrate `min(population * layingPerHen, shippingCapacity)` analytically across habitat fills and shipping saturation.
+- **Enlightenment (`src/domain/enlightenment*.js`, `src/data/enlightenment-prices.json`):**
+  - Uses standard bock prices for research, habitats, and vehicles with saved Epic Research, colleggtibles, sale toggles, and usable Puzzle Cube/Lunar Totem setups.
+- **Fuel tanks (`src/domain/fuel-tank.js`, `fuel-planner.js`):**
+  - Both normal (slot 0 = Edible) and Virtue (slots 20–24 = eggs 50–54) share `backup.artifacts.tankLevel` (levels 0–7 → 2 B through 500 T). Exact floating-point amounts are preserved without rounding away shortfalls.
+- **Crafting & ship drops (`src/domain/crafting.js`, `ship-drops.js`):**
+  - Rarity odds follow [Auxbrain's published formula](https://medium.com/@kevin_67107/how-artifact-rarity-is-determined-6e9c1c772a08).
+  - Extended Henliner drop chance uses `1 - (1 - p)^n` where `n = floor((86 + 10 * stars) * (1 + 0.05 * zeroGLevel))`.
 
-The EB tooltip reads SE from `PlayerFarmInfo.soul_eggs` (field 1) and PE from `ContributionInfo.eop` (25), falling back to `PlayerFarmInfo.eggs_of_prophecy` (2). Explicit zero is preserved; missing SE/PE display as a dash. The schema's optional `ContributionInfo.eot` field is not used as a reliably populated count. Instead, `ui/member-eb.js` inverts the EB formula only when positive SE/EB, PE, explicit Soul Food and Prophecy Bonus research levels, and completely recognized equipped artifacts/stones are available. It uses the shared effect model and EB formula, subtracts the no-TE log EB, and divides by `log(1.01)`. The result must match a whole count within 0.005 TE and lie within the game's threshold-derived maximum. Only then does the tooltip add **Truth eggs (calc.)**; missing or inconsistent inputs omit the row. The displayed EB remains the reported `soul_power` value. The formulas are documented in wasmegg's [base EB code](https://github.com/wasmegg-carpet/egg/blob/main/lib/earning_bonus.ts), blob `eb7ed2138866ac386e1d36a0b392d9682fd16188`, and [artifact-adjusted EB code](https://github.com/wasmegg-carpet/egg/blob/main/lib/farm/earning_bonus.ts), blob `d1dc670ef82c92de55cf532a616de8f00e229b57`. This is an inference from shared inputs, not a reported TE count. It requires no individual player lookup and is not added to contract-history persistence.
+## Refreshing bundled reference data
 
-Community routing is an explicit per-ID opt-in under **Contract connection**, accompanied by a notice that the ID and co-op are sent to wasmegg's services. Direct backup loading stays on Auxbrain. Changing IDs does not transfer consent. Turning the checkbox off returns to direct requests. The manual team-bonus override remains available. Synthetic fixtures verify destinations, payloads, rules, compressed messages, failures and consent. The October 27 comparison also checked the user-authorized live backup: the received bonus changes from 78% to 70%, and the resulting laying rate agrees with CoopTracker.
+Game build/version constants live in `src/data/game-config.json`. Refresh archive-derived JSON tables from a local `wasmegg-carpet/egg` checkout:
 
-## Path of Virtue model
-
-Sources in the same repository:
-
-- `protobuf/ei.proto`: `Backup.virtue`, `ArtifactsDB.virtue_afx_db` and saved farm fields.
-- `wasmegg/virtue-companion/src/lib/virtue.ts`: 98 TE delivery thresholds per virtue egg.
-- `lib/earning_bonus.ts`: next-shift cost and TE earnings multipliers.
-- `wasmegg/virtue-companion/src/lib/farmcalc/internal_hatchery.ts`: PoV IHR multiplier `1.1 ** lockedTE`.
-- Shared research, vehicle and habitat constants, plus silo duration `60 + 6 * silo_capacity_level` minutes per silo.
-
-The five eggs are Curiosity (50), Integrity (51), Humility (52), Resilience (53), and Kindness (54). Locked counts and delivered eggs come from parallel arrays in the save. Confirmed pending TEs are the number of reached thresholds minus locked TEs for each egg, bounded below by zero. They are not added to the active TE multiplier until a hypothetical prestige comparison.
-
-The shift cost uses current shift count `s` and Soul Eggs `SE`:
-
+```sh
+node scripts/update-contract-facts.mjs /path/to/egg YYYY-MM-DD
+node scripts/update-prophecy-target.mjs /path/to/egg YYYY-MM-DD
+node scripts/import-ship-drops.mjs /path/to/egg/wasmegg/artifact-explorer/data/loot.json
+npm test
 ```
-basis = SE * (0.02 * (s / 120)^3 + 0.0001)
-cost = 1e11 + 0.6 * basis + (0.4 * basis)^0.9
-```
-
-Projection integrates `min(population * perChickenLayingRate, shippingCapacity)` while population grows. Each habitat fills separately. Full/unbuilt hatcheries share the researched fraction of their IHR with open habitats. The curve changes at habitat fills and shipping saturation; no time-step approximation is used. Past away growth is limited to silo uptime. Future ETAs assume continued silo refills, fixed research and fixed gear. Existing boosts are read from the save; no future boost activation is assumed.
-
-Per-egg counts and prestige gains confirmed by the save are kept separate from elapsed-time estimates. The next-five list starts after the currently estimated reached thresholds for the selected egg. Potential upgrade savings compare each individual research/gear/vehicle/habitat change from the same estimated current population. Purchase time and affordability are not included. Prestige comparisons isolate the TE multiplier and do not pretend the farm retains its research or population after a reset.
-
-Normal and Virtue inventories have independent namespaces (`v:` IDs for Virtue) and stone pools. Soul/Prophecy effects and normal prestige/dilithium goals are not applied to PoV. PoV drone builds use virtue-only gear and compare relative frequency × reward × gold-chance scores against both no artifacts and the equipped virtue set. Drone artifact behavior is assumed to match the home farm; PoV drop sizes and event/research rules remain unknown, so absolute rewards and their inputs are hidden. The unknown fields are recorded as null in `POV_DRONE_RULES`. The normal-farm tool remains available when switching back.
-
-## Enlightenment forecasts
-
-The planner uses regular bock prices from the Wasmegg game-data tables for [research](https://github.com/wasmegg-carpet/egg/blob/e7386e8b742f1e926378cdaa64a2b350278e2765/lib/researches.json), [habitats](https://github.com/wasmegg-carpet/egg/blob/e7386e8b742f1e926378cdaa64a2b350278e2765/lib/farm/hab_space.ts), and [vehicles and train cars](https://github.com/wasmegg-carpet/egg/blob/e7386e8b742f1e926378cdaa64a2b350278e2765/wasmegg/enl-planner/src/lib/vehicleCosts.ts). The prices are independent of the Virtue shop and apply the farm's Epic Research, purchase colleggtibles, and the chosen sale scenario. Research quotes use the usable owned Puzzle Cube with its saved stones.
-
-Away forecasts swap in an active Lunar Totem where the saved population fits, assume repeated check-ins within silo capacity, and integrate egg sales while habitats fill. If the Totem needs Clarity, the forecast uses one loose owned stone and shows the setting fee. Trophy estimates use the saved internal hatchery rate and assume enough room for the target. The separate capacity plan projects habitat purchases and capacity research, including estimated lower-tier unlock purchases, from the saved balance and current Away earnings. It offers an equipped or owned Gusset and a hypothetical T4L with three T3 Clarity Stones. General purchases have independent sales and quantity-based habitat and vehicle prices.
-
-Active income can include the entered running bonus, expected drone payouts and cash gifts. Drone payouts use the [Enlightenment farm value model](https://github.com/wasmegg-carpet/egg/blob/main/wasmegg/enlightenment/src/lib/farmcalc/farm_value.ts) and its [drone payout bands](https://github.com/wasmegg-carpet/egg/blob/main/wasmegg/enlightenment/src/lib/farmcalc/drones.ts) at the saved population. Gift amounts use the same average as the Virtue forecast.
-
-## Fuel tanks
-
-`Backup.Artifacts` fields 15/16/18 contain the tank level, saved fuel doubles and per-egg limits. `Backup.Virtue.afx` (Virtue field 5) uses the same message. Decode both packed and unpacked repeated doubles without rounding them. See [the protocol](https://github.com/wasmegg-carpet/egg/blob/main/protobuf/ei.proto), blob `b842cb62d8bbdbf386631eff4fd4d86908fa3d0c`.
-
-Standard fuel slot zero maps to Edible (egg 1). Virtue uses slots 20–24 for eggs 50–54; slot 19 is reserved, confirmed by [the ascension planner's backup reader](https://github.com/wasmegg-carpet/egg/blob/main/wasmegg/ascension-planner/src/stores/initialState.ts), blob `ce6927f31e7274a7253e514c957fde85cfc4930d`. Both tanks use the home artifact state's `tankLevel` upgrade: levels 0–7 map to 2 B, 200 B, 10 T, 100 T, 200 T, 300 T, 400 T and 500 T, from [lib/missions.ts](https://github.com/wasmegg-carpet/egg/blob/main/lib/missions.ts), blob `c297f6742942100590d90f79d64de9962458593a`. The planner reads this shared level from `backup.artifacts.tankLevel`, separately reads PoV balances from `backup.virtue.afx.tankFuels`, and maps the level through its [fuel tank store](https://github.com/wasmegg-carpet/egg/blob/main/wasmegg/ascension-planner/src/stores/fuelTank.ts), blob `4a8bba1bc8e56b54ac103804c9a48a9c0bb8923c`. `savedFuelTanks()` follows that mapping without combining the balances or trusting a separate Virtue artifact level. Missing or unknown shared levels remain unknown; absent PoV tank data stays absent. Both known-capacity tanks show the remaining amount and patterned empty segment, including a completely empty tank. References retrieved October 29, 2026.
-
-`fuel-tank.js` normalizes separate balances. Farm details shows the relevant tank as a compact capacity/composition bar with matching egg icons and fuel labels, including saved PoV progress; contract Team production omits personal tanks. `ui/fuel-tank.js` uses the standard compact formatter and warns when rounding hides a deficit below a whole displayed amount or a saved tank limit. It says “Just under” and exposes the saved amount and shortfall on hover/focus. It does not claim to diagnose the source of the discrepancy or infer ship launch counts. Exact comparisons use no epsilon: a positive fractional shortfall remains a shortfall. Tank data is read-only and does not add collection requests or change history sampling.
-
-Fuel icons use the exact filenames in [lib/eggs.ts](https://github.com/wasmegg-carpet/egg/blob/main/lib/eggs.ts), blob `2b57376b04078834d420189c6c3914a359b65000`, and the 64px artwork from `https://eggincassets.pages.dev/64/egginc/`. They are bundled in `assets.json` and served locally. Gray bar space represents unused known capacity; when capacity is unknown the bar shows proportions of stored fuel only. Colors match the fuel labels and are visual identifiers, not new game effects.

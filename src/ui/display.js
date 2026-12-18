@@ -1,4 +1,4 @@
-import { assetUrl } from "../asset-url.js";
+import { assetUrl } from "./asset-url.js";
 
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
@@ -241,14 +241,7 @@ function statIcon(name) {
 export {
   $,
   esc,
-  sigDigits,
-  numberFormats,
-  wholeNumberFormat,
-  numberFormat,
-  roundDisplay,
   fmt,
-  ART_CODES,
-  STONE_CODES,
   image,
   EGG_SUFFIXES,
   displayNumber,

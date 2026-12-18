@@ -41,17 +41,15 @@ export const assetVersions = (assets) =>
 export function pageWithScript(template, script) {
   if (/<\/script|<!--|[\u2028\u2029]/i.test(script))
     throw Error("Unsafe inline script output");
-  const PAGE = template
-    .replace("__ENGINE__", "")
-    .replace("__APP__", () => script);
-  if (/__(?:APP|ENGINE|STYLES)__/.test(PAGE))
+  const PAGE = template.replace("__APP__", () => script);
+  if (/__(?:APP|STYLES)__/.test(PAGE))
     throw Error("Unexpanded page placeholder");
   const embedded = PAGE.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   if (embedded === undefined) throw Error("Missing page script");
   const digest = createHash("sha256").update(embedded).digest("base64");
   return {
     PAGE,
-    CSP: `default-src 'self'; script-src 'sha256-${digest}'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self' https://chatgpt.com https://chat.openai.com; form-action 'self'`,
+    CSP: `default-src 'self'; script-src 'sha256-${digest}'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
   };
 }
 export const escapeInlineScript = (script) =>
@@ -59,7 +57,7 @@ export const escapeInlineScript = (script) =>
 export async function buildSite() {
   await mkdir(path.join(root, "build"), { recursive: true });
   const assets = JSON.parse(
-    await readFile(path.join(root, "src/assets.json"), "utf8"),
+    await readFile(path.join(root, "src/data/assets.json"), "utf8"),
   );
   await writeFile(
     path.join(root, "build/asset-versions.js"),
@@ -95,7 +93,7 @@ export async function buildSite() {
   await writeFile(path.join(root, "build/browser.js"), script);
   await build({
     ...common,
-    entryPoints: ["src/worker/index.js"],
+    entryPoints: ["src/server/worker.js"],
     platform: "browser",
     format: "esm",
     outfile: "build/worker.js",

@@ -3,10 +3,10 @@ import {
   planFuelTank,
   tankLaunchCounts,
   voyageSeconds,
-} from "../fuel-planner.js";
-import { TANK_CAPACITIES } from "../fuel-tank.js";
-import { FARM_FACTS } from "../farm.js";
-import { isPov } from "../shared.js";
+} from "../domain/fuel-planner.js";
+import { TANK_CAPACITIES } from "../domain/fuel-tank.js";
+import { FARM_FACTS } from "../domain/farm.js";
+import { isPov } from "../domain/shared.js";
 import { displayNumber, esc } from "./display.js";
 import { fuelAppearance } from "./fuel-tank.js";
 

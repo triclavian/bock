@@ -1,9 +1,9 @@
 import { $, displayNumber, fmt } from "../ui/display.js";
 import { state } from "../browser/state.js";
 
-import { earningsBonus } from "../shared.js";
+import { earningsBonus } from "../domain/shared.js";
 
-import { value as scoreLoadout } from "../engine.js";
+import { value as scoreLoadout } from "../domain/engine.js";
 
 const PRELOAD_REFERENCE = {
   se: 30_904_856_433_023_144,

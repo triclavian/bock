@@ -1,18 +1,21 @@
-# Production deployment
+# Deployment
 
-The live site is [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). The Worker serves the dashboard, images and API from the same bundle. Its D1 binding is `DB`. Player records stay out of Git, logs from the deployment scripts, and build artifacts.
+Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). The Cloudflare Worker serves the page, assets, and API from one bundle (`dist/server/index.js`) bound to the `bock-progress` D1 database (`DB`).
 
-## Release process
+## CI and release flow
 
-1. Run `npm ci` and `npm run verify` with Node 24. The tests use local fixtures. Review any change to the workflows, package lock, migrations and deployment scripts before merging it.
-2. Pull requests run checks without Cloudflare secrets. Only the original repository on `main` can run the production workflow. The build runs without deployment credentials and uploads only the tested Worker.
-3. The production job uses the GitHub Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the release step. It validates the account subdomain, checks existing SQL checksums, applies pending migrations and requires the initial transfer to be verified.
-4. The release uploads the module, binds D1, enables workers.dev and registers the schedule. It checks the homepage, a synthetic read-only tracking query and the absence of the old owner endpoint.
+- **Pull requests (`.github/workflows/checks.yml`):** Run `npm ci` and `npm run verify` on Node 22 and 24 without Cloudflare credentials.
+- **Production (`.github/workflows/deploy.yml`):** Runs on pushes to `main` (or manual dispatch) in `triclavian/bock`:
+  1. Builds and verifies the Worker artifact (`dist/server/index.js`) with no secrets.
+  2. Uses `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the `production` environment to run:
+     - `node ops/schema.mjs` — validates applied migration checksums, applies pending SQL from `drizzle/`, and runs `PRAGMA foreign_key_check`.
+     - `node ops/deploy.mjs` — uploads the Worker with D1 binding `DB`, enables `workers.dev`, registers the cron schedule (`* 2,3,4 * * *`), and smoke-tests `/` and `/api/tracking`.
 
-The schedule covers 02:00 through 04:59 UTC. The handler filters to 21:00 through 22:59 in America/Chicago so winter and summer start at the same local time. It claims at most one due account each minute. This gives 120 attempts a night. Check Worker metrics for CPU failures and the count of enabled accounts still due as enrollment grows.
+## Cron schedule
+
+`* 2,3,4 * * *` (02:00–04:59 UTC) invokes `scheduled` in `src/server/worker.js`, which filters to 21:00–22:59 `America/Chicago` so collection runs at the same local time year-round (up to 120 single-account attempts per night).
 
 ## Recovery
 
-For a code regression, revert the offending change on main and deploy again. Keep applied database migrations unchanged. Use a new forward migration for schema fixes. Before a destructive operation, verify a D1 backup and a recovery plan. Do not repeat the initial import into a live database.
-
-The legacy site has a separate database. Changes and deletions after the initial copy apply only to the site where they are made.
+- **Code regression:** Revert the commit on `main` and let the deploy workflow re-publish.
+- **Schema fix:** Never modify applied migrations in `drizzle/`; create a new forward migration instead. Verify a D1 backup before any destructive database operation.

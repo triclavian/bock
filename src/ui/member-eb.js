@@ -1,5 +1,5 @@
 import { displayNumber, esc, statIcon } from "./display.js";
-import { inferredTruthEggs } from "../member-progress.js";
+import { inferredTruthEggs } from "../domain/member-progress.js";
 
 function memberEarningsDetails(member, items = null) {
   const count = (n) =>

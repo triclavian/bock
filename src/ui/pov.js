@@ -1,6 +1,6 @@
 import { renderPovPlanner } from "./pov-planner.js";
 import { cachedPovAnalysis } from "../browser/analysis.js";
-import { assetUrl } from "../asset-url.js";
+import { assetUrl } from "./asset-url.js";
 import {
   approximateDurationMinutes,
   bonusPercent,
@@ -13,14 +13,14 @@ import {
   $,
 } from "./display.js";
 import { state } from "../browser/state.js";
-import { read, numeric } from "../farm.js";
+import { read, numeric } from "../domain/farm.js";
 import {
   POV_FACTS,
   pendingTruthEggs,
   passedTruthThresholds,
   isPov,
   shiftCost,
-} from "../pov.js";
+} from "../domain/pov.js";
 import { farmItems, farmStones } from "../browser/selectors.js";
 // PoV presentation uses the existing saved-progress and growth calculations.
 function povStat(label, value, sub, claim = false, action = false) {
@@ -282,12 +282,4 @@ function renderPoVProgress() {
     povEggTiles(rows);
 }
 
-export {
-  povStat,
-  povClock,
-  povProgressRows,
-  povEggTiles,
-  povTargets,
-  renderPoV,
-  renderPoVProgress,
-};
+export { renderPoV, renderPoVProgress };

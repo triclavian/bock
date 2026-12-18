@@ -1,5 +1,5 @@
-import { FARM_FACTS } from "../farm.js";
-import { assetUrl } from "../asset-url.js";
+import { FARM_FACTS } from "../domain/farm.js";
+import { assetUrl } from "./asset-url.js";
 
 // Icon names follow wasmegg-carpet/egg lib/eggs.ts. Files are served locally.
 const specialIcons = { 3: "medical2", 8: "crispr", 17: "vision" };

@@ -1,5 +1,5 @@
 import { analysisCache } from "./analysis.js";
-import { demoProfile } from "../engine.js";
+import { demoProfile } from "../domain/engine.js";
 // Mutable dashboard state. Views import this object; domain modules remain stateless.
 const state = {
   prestigeEvent: 2,

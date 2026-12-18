@@ -114,8 +114,7 @@
         </div>
         <div class="connect-links">
           <button class="text-button" id="find-id">Find ID</button>
-          <a class="text-button" href="https://github.com/triclavian/bock" target="_blank" rel="noreferrer">Source</a>
-          <a class="text-button" href="https://github.com/triclavian/bock/blob/main/docs/tracking.md" target="_blank" rel="noreferrer">Privacy</a>
+          <button class="text-button" id="donate-btn" type="button">Donate</button>
         </div>
       </div>
       <div class="message" id="message" role="alert"></div>
@@ -613,6 +612,20 @@
               hidden
             ></div>
           </div>
+          <a
+            class="footer-link"
+            href="https://github.com/triclavian/bock"
+            target="_blank"
+            rel="noreferrer"
+            >Source</a
+          >
+          <a
+            class="footer-link"
+            href="https://github.com/triclavian/bock/blob/main/docs/tracking.md"
+            target="_blank"
+            rel="noreferrer"
+            >Privacy</a
+          >
           <span>The Bock Stops Here</span>
         </div>
       </footer>
@@ -791,9 +804,34 @@
       </p>
       <button class="primary" id="close-help">Close</button>
     </dialog>
+    <dialog
+      id="donate-dialog"
+      class="donate-dialog"
+      aria-labelledby="donate-title"
+    >
+      <h2 id="donate-title">Support a good cause</h2>
+      <p>
+        If you enjoy The Bock Stops Here, please consider donating to
+        <a
+          href="https://www.thetrevorproject.org/"
+          target="_blank"
+          rel="noreferrer"
+          >The Trevor Project</a
+        >.
+      </p>
+      <div class="donate-actions">
+        <a
+          class="primary donate-link"
+          href="https://www.thetrevorproject.org/"
+          target="_blank"
+          rel="noreferrer"
+          >Donate to The Trevor Project</a
+        >
+        <button type="button" id="close-donate">Close</button>
+      </div>
+    </dialog>
     <div id="toast" class="toast hidden" role="status"></div>
     <script>
-      __ENGINE__;
       __APP__;
     </script>
   </body>

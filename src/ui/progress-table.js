@@ -1,6 +1,6 @@
-import { ProgressData } from "../progress-data.js";
+import { ProgressData } from "../domain/progress-data.js";
 import { egg, int, signed, WDAY, TIME, fmtDate } from "./progress-format.js";
-import { progressChanged } from "../comparison.js";
+import { progressChanged } from "../domain/comparison.js";
 const same = ProgressData.same;
 
 function uniqueRows(list, snapshots) {

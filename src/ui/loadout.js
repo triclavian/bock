@@ -1,6 +1,6 @@
-import { GOALS } from "../catalog.js";
-import { ENLIGHTENMENT_EGG } from "../shared.js";
-import { isPov } from "../pov.js";
+import { GOALS } from "../domain/catalog.js";
+import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
+import { isPov } from "../domain/pov.js";
 import { esc } from "./display.js";
 import { card } from "./inventory.js";
 export function loadoutHtml(

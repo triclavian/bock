@@ -1,6 +1,6 @@
-import { stoneChanges } from "../plan-effort.js";
-import { CRAFTING_FACTS, nextCraftCost } from "../crafting.js";
-import { stoneSettingCost } from "../stone-setting.js";
+import { stoneChanges } from "../domain/plan-effort.js";
+import { CRAFTING_FACTS, nextCraftCost } from "../domain/crafting.js";
+import { stoneSettingCost } from "../domain/stone-setting.js";
 import { image, esc, displayNumber, fmt, $ } from "./display.js";
 import {
   CATALOG,
@@ -8,10 +8,10 @@ import {
   STONE_FAMILIES,
   materialNames,
   catalogMap,
-} from "../catalog.js";
+} from "../domain/catalog.js";
 import { state } from "../browser/state.js";
 import { farmItems, chosenFarm } from "../browser/selectors.js";
-import { isPov } from "../pov.js";
+import { isPov } from "../domain/pov.js";
 function stoneDetails(stones) {
   return stones
     .map(
@@ -695,11 +695,7 @@ export {
   card,
   compareLoadout,
   combineInventory,
-  ownedCount,
   craftBadge,
-  inventoryCard,
-  craftPreviewCard,
-  inventoryCards,
   inventoryFamily,
   renderInventory,
 };

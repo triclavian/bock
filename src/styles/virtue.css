@@ -297,3 +297,228 @@
     transition: none;
   }
 }
+
+#pov-planner {
+  margin: 18px 20px 26px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+#pov-caption:empty {
+  display: none;
+}
+.pov-plan-title,
+.pov-play-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+.pov-plan-title {
+  justify-content: space-between;
+}
+.pov-plan-title h3 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+.pov-plan-title span,
+.pov-plan-note,
+.pov-plan-rules p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.pov-play-controls {
+  margin: 14px 0;
+  align-items: end;
+}
+.pov-play-controls label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+.pov-play-controls select {
+  min-width: 110px;
+}
+.pov-play-controls .pov-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+}
+#pov-planner h4 {
+  margin: 16px 0 8px;
+  font-size: 0.95rem;
+}
+.pov-hourly {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+}
+.pov-hourly > div {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+}
+.pov-hourly span,
+.pov-hourly strong,
+.pov-shop small {
+  display: block;
+}
+.pov-hourly span,
+.pov-shop small {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.pov-hourly strong {
+  font-size: 1.2rem;
+}
+.pov-hourly .pov-selected-mode,
+.pov-hourly .pov-reward-on {
+  outline: 2px solid var(--truth-deep);
+  outline-offset: -2px;
+}
+.pov-hourly .pov-selected-mode {
+  background: var(--truth-tint);
+}
+.pov-hourly .pov-reward {
+  background: linear-gradient(
+    to right,
+    var(--truth-tint) var(--reward-fill),
+    transparent var(--reward-fill)
+  );
+}
+.pov-plan-total,
+.pov-plan-note {
+  margin: 8px 0;
+}
+.pov-shop {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.pov-shop td,
+.pov-shop th {
+  padding: 8px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.pov-shop th:first-child {
+  text-align: left;
+}
+.pov-shop thead th,
+.pov-shop small {
+  color: var(--muted);
+}
+.pov-plan-rules {
+  margin: 10px 0;
+}
+.pov-plan-rules summary {
+  cursor: pointer;
+  color: var(--truth-deep);
+  font-size: 0.875rem;
+}
+.pov-target-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.pov-eta-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+}
+.pov-eta-note label,
+.pov-eta-note small {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.pov-eta-note select {
+  margin-left: 0.25rem;
+  font: inherit;
+}
+.pov-silo-status {
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+  font-weight: 650;
+}
+.pov-times {
+  margin-bottom: 0.85rem;
+}
+.pov-stop {
+  background: var(--truth-tint);
+  padding: 0.8rem 1rem;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+.pov-stop details {
+  margin-top: 0.6rem;
+}
+.pov-stop summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.pov-stop details dl {
+  margin-top: 0.5rem;
+}
+.metric-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.55rem 1.35rem;
+  margin: 0;
+}
+.metric-pairs dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.metric-pairs dd {
+  margin: 0.12rem 0 0;
+  color: var(--ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.metric-pairs.pov-plan-total {
+  margin: 0.7rem 0;
+}
+#pov-shifts dd {
+  font-size: 1.1rem;
+}
+.pov-action dd,
+#pov-shifts > div[title] dd {
+  color: var(--truth-deep);
+}
+@media (min-width: 701px) {
+  .pov-active-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  #pov-planner {
+    margin: 14px 12px;
+  }
+  .pov-play-controls {
+    gap: 8px 12px;
+  }
+}
+@media (max-width: 600px) {
+  .pov-times {
+    table-layout: fixed;
+  }
+  .pov-times td,
+  .pov-times th {
+    font-size: 0.8125rem;
+    padding: 0.55rem 0.2rem;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 480px) {
+  .pov-action .metric-pairs {
+    flex-basis: 100%;
+    order: 1;
+  }
+}

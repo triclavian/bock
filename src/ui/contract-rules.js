@@ -1,4 +1,4 @@
-import { FARM_FACTS } from "../farm.js";
+import { FARM_FACTS } from "../domain/farm.js";
 import { fmt } from "./display.js";
 
 const labels = {
