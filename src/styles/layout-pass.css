@@ -571,6 +571,13 @@ footer .footer-link.text-button:hover {
   font-weight: 550;
   border-radius: 7px;
 }
+.egg-code,
+.goal-short {
+  display: none;
+}
+abbr.art-grade {
+  text-decoration: none;
+}
 .loadout-header .goal.active {
   background: #ffffff;
   color: var(--accent);
@@ -1131,66 +1138,56 @@ footer .footer-link.text-button:hover {
     padding: 10px 12px 26px;
   }
 
-  /* Compact 2-Row Mobile Account Card (saves ~270px above the fold) */
+  /* Three wide stats above four compact stats, including zero Truth Eggs. */
   .overall {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     margin-bottom: 12px;
     border-radius: 13px;
   }
   .overall .stat {
-    padding: 8px 7px;
+    grid-column: span 3;
+    padding: 9px 6px;
+  }
+  .overall .stat[data-stat="prestige"] {
+    border-right: 0;
+  }
+  .overall .stat[data-stat="earnings"],
+  .overall .stat[data-stat="soul"],
+  .overall .completion-stat {
+    grid-column: span 4;
     border-bottom: 1px solid var(--line-soft);
   }
   .overall .stat[data-stat="earnings"] {
-    order: -2;
-    grid-column: 1 / span 2;
+    order: -3;
     border-radius: 12px 0 0 0;
-    border-right: 1px solid var(--line-soft);
-    padding: 10px 11px;
+  }
+  .overall .stat[data-stat="soul"] {
+    order: -2;
   }
   .overall .completion-stat {
     order: -1;
-    grid-column: 3 / span 2;
     display: block;
     border-top: 0;
-    border-left: 0;
-    border-right: 0;
     border-radius: 0 12px 0 0;
-    padding: 10px 11px;
-  }
-  .overall .completion-stat .stat-label {
-    justify-content: space-between;
-    margin-bottom: 3px;
-  }
-  .overall .completion-stat .stat-value {
-    font-size: 19px;
   }
   .overall .completion-stat > .completion-track {
     margin-top: 5px;
   }
-  .overall .stat[data-stat="earnings"] .stat-value {
-    font-size: 19px;
-  }
-  .overall .stat:not([data-stat="earnings"]):not(.completion-stat) .stat-label {
-    font-size: 10px;
-    margin-bottom: 2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .overall .stat .stat-label {
+    font-size: 11px;
+    margin-bottom: 4px;
   }
   .overall .stat:has(.stat-tooltip) .stat-label::after {
     display: none;
   }
-  .overall .stat:not([data-stat="earnings"]):not(.completion-stat) .stat-value {
-    font-size: 13.5px;
+  .overall .stat .stat-value {
+    font-size: clamp(12px, 17cqi, 17px);
     letter-spacing: -0.3px;
-    gap: 4px;
+    gap: 3px;
   }
-  .overall .stat:not([data-stat="earnings"]):not(.completion-stat) .stat-icon {
+  .overall .stat .stat-icon {
     width: 13px;
     height: 13px;
-  }
-  .overall .stat[data-stat="truth"][data-zero="true"] {
-    display: none;
   }
 
   /* Touch-friendly Farm Pills & Compact Mobile Hero */
@@ -1244,6 +1241,32 @@ footer .footer-link.text-button:hover {
   .loadout-body {
     padding: 12px 14px 14px;
   }
+  .loadout-header .goal {
+    padding: 9px 2px;
+    min-width: 0;
+  }
+  .goal-full,
+  .materials-label {
+    display: none;
+  }
+  .goal-short {
+    display: inline;
+  }
+  .loadout .artifact-header {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .loadout .art-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .loadout .loadout-change {
+    grid-column: 1 / -1;
+    margin-left: 0;
+    justify-self: start;
+    white-space: normal;
+  }
   .loadout-header .goal[data-goal="current"] {
     margin-right: 0;
   }
@@ -1257,6 +1280,22 @@ footer .footer-link.text-button:hover {
   .inventory-hub-head {
     padding: 11px 14px;
   }
+  .inventory-subtabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .inventory-subtabs button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 3px;
+  }
+  .inventory-subtabs .subtab-count {
+    background: transparent;
+    padding: 0;
+    white-space: normal;
+  }
   .inventory-hub .inventory-section {
     padding: 0 12px 14px;
   }
@@ -1266,5 +1305,28 @@ footer .footer-link.text-button:hover {
   }
   .inventory-hub .inventory-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .loadout {
+    grid-template-columns: 1fr;
+  }
+  .overall .stat .stat-label {
+    font-size: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .overall .stat {
+    padding-inline: 3px;
+  }
+  .egg-code {
+    display: inline;
+    text-decoration: none;
+  }
+  .egg-label,
+  .overall .stat .stat-icon,
+  .overall .completion-stat .stat-label > span {
+    display: none;
   }
 }

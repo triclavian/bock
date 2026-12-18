@@ -127,7 +127,10 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     }
     const grades = [...$("inventory-grid").querySelectorAll(".art-grade")];
     assert.ok(grades.length > 1);
-    assert.ok(grades.every((grade) => grade.textContent === "T4 · Epic"));
+    for (const grade of grades) {
+      assert.equal(grade.textContent, "T4E");
+      assert.equal(grade.getAttribute("aria-label"), "Tier 4 Epic");
+    }
     $("clear-inventory-filters").click();
     assert.equal($("tier-filter").value, "all");
     assert.equal($("rarity-filter").value, "all");

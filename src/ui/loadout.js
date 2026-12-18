@@ -56,6 +56,19 @@ export function goalAvailable(key, farm) {
   return true;
 }
 
+const mobileGoals = {
+  wealth: "Cash",
+  growth: "Growth",
+  duration: "Duration",
+};
+
+function goalLabel(key) {
+  const label = GOALS[key].short;
+  return mobileGoals[key]
+    ? `<span class="goal-full">${label}</span><span class="goal-short">${mobileGoals[key]}</span>`
+    : label;
+}
+
 export function renderGoals(container, active, farm) {
   const keys = Object.keys(GOALS).filter((key) => goalAvailable(key, farm));
   // Keep keyboard focus when only the active goal changes.
@@ -66,7 +79,7 @@ export function renderGoals(container, active, farm) {
     container.innerHTML = keys
       .map(
         (key) =>
-          `<button type="button" class="goal" data-goal="${key}">${GOALS[key].short}</button>`,
+          `<button type="button" class="goal" data-goal="${key}" title="${GOALS[key].name}">${goalLabel(key)}</button>`,
       )
       .join("");
   }
