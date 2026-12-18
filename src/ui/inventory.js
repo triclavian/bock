@@ -35,8 +35,8 @@ function grade({ tier, rarity }) {
 }
 
 function craftLabel(craft, context) {
-  if (!craft?.count && !craft?.ingredients?.length) return "";
-  return ' <span class="tier-craft">· ' + craftBadge(craft, context) + "</span>";
+  const badge = craft && craftBadge(craft, context);
+  return badge ? ` <span class="tier-craft">· ${badge}</span>` : "";
 }
 
 function artifactHeader(a, craft = null, change = null, badges = "") {
