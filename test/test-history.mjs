@@ -45,17 +45,26 @@ assert.equal((await saveProgress(db, backup, eid)).status, "skipped");
 const row = sql.prepare("SELECT * FROM progress_snapshots").get();
 assert.equal(row.pov_shifts, 120);
 const data = JSON.parse(row.data);
+assert.equal(data.version, 3);
 assert.equal(data.virtue.shiftCount, 120);
 assert.equal(data.virtue.lockedByEgg.length, 5);
-assert.equal(data.virtue.deliveredByEgg.length, 5);
+assert.ok(!("deliveredByEgg" in data.virtue));
 assert.equal(data.te, 58);
 assert.equal(Number(row.base_eb), earningsBonus(normalize(backup)));
 assert.equal(data.inventory.normal.total, 1);
-assert.equal(data.inventory.virtue.total, 7);
+assert.ok(!("virtue" in data.inventory));
+assert.deepEqual(data.legendaryMap, {});
 assert.equal(data.farms.length, 2);
-assert.ok(data.farms.every((f) => f.equipment.length > 0));
-assert.ok(data.farms.every((f) => f.deliveryPerMinute >= 0));
-assert.ok(data.completion.categories.length > 0);
+assert.ok(
+  data.farms.every(
+    (f) =>
+      typeof f.type === "number" &&
+      typeof f.eggId === "number" &&
+      !("equipment" in f),
+  ),
+);
+assert.equal(typeof data.completion.score, "number");
+assert.ok(!("categories" in data.completion));
 assert.equal(
   JSON.stringify(backup),
   before,
