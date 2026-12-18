@@ -220,6 +220,46 @@ export function renderSecondaryCharts({
         colors[i] +
         '" stroke-width="2" stroke-linejoin="round"/>';
     });
+    // Direct end-of-line labels grouped by identical final value with collision avoidance.
+    const latestTe = list.at(-1)?.te;
+    if (latestTe && f.W >= 260) {
+      const byVal = new Map();
+      VIRTUE.forEach((v, i) => {
+        const val = latestTe[i];
+        if (!byVal.has(val)) byVal.set(val, []);
+        byVal.get(val).push({ name: v.name, color: colors[i], val });
+      });
+      const tags = [...byVal.values()]
+        .map((group) => ({
+          val: group[0].val,
+          y: y(group[0].val),
+          color: group[0].color,
+          text:
+            group.length === 1
+              ? group[0].name + " " + group[0].val
+              : group.map((g) => g.name.slice(0, 3)).join("/") +
+                " " +
+                group[0].val,
+        }))
+        .sort((a, b) => a.y - b.y);
+      const minGap = 15;
+      let nextY = f.t + 10;
+      for (const [i, tag] of tags.entries()) {
+        const maxY = f.b - 4 - (tags.length - 1 - i) * minGap;
+        const ty = Math.min(maxY, Math.max(nextY, tag.y - 5));
+        nextY = ty + minGap;
+        svg +=
+          '<text x="' +
+          (f.W - f.r - 4) +
+          '" y="' +
+          ty +
+          '" text-anchor="end" font-size="10.5" font-weight="650" fill="' +
+          tag.color +
+          '" stroke="#fff" stroke-width="3.5" paint-order="stroke">' +
+          tag.text +
+          "</text>";
+      }
+    }
     svg += '<g class="cursor"></g>';
     el.innerHTML =
       '<svg viewBox="0 0 ' +
@@ -296,8 +336,21 @@ export function renderSecondaryCharts({
     }
     const hi = Math.max(...weeks.map((w) => w.earned)),
       lo = -Math.max(...weeks.map((w) => w.spent));
+    const fmtCompactGe = (v) => {
+      if (v === 0) return "0";
+      const sign = v > 0 ? "+" : "-";
+      const abs = Math.abs(v);
+      if (abs >= 1e6) return sign + egg(abs).replace(/\s+/g, "");
+      if (abs >= 1e3)
+        return (
+          sign +
+          (abs >= 1e5 ? Math.round(abs / 1e3) : +(abs / 1e3).toPrecision(3)) +
+          "K"
+        );
+      return sign + int(abs);
+    };
     const ticks = linTicks(lo, hi, 4),
-      fmtTick = (v) => (v === 0 ? "0" : egg(v)),
+      fmtTick = fmtCompactGe,
       labelWidth = Math.max(...ticks.map((v) => fmtTick(v).length)) * 7 + 10,
       f = { ...baseFrame, l: Math.max(baseFrame.l, labelWidth) },
       x = linScale(from, to, f.l, f.W - f.r),

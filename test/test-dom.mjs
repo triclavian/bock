@@ -208,7 +208,7 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     assert.ok($("drone-summary").classList.contains("hidden"));
     assert.ok(!$("drone-assumption").classList.contains("hidden"));
     assert.ok($("stone-optimization").classList.contains("hidden"));
-    assert.match($("metric-unit").textContent, /vs\. no artifacts/);
+    assert.match($("metric-unit").textContent, /vs\. currently equipped/);
     $("tab-progress").click();
     const advice = $("progress-advice");
     advice.open = true;

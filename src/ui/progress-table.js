@@ -157,7 +157,14 @@ function historyTableMarkup(shown) {
   let html =
     '<colgroup><col class="history-date"><col span="' +
     COLS.length +
-    '"></colgroup><thead><tr><th scope="col">When</th>' +
+    '"></colgroup><thead>' +
+    '<tr class="history-super-head">' +
+    '<th scope="colgroup">Snapshot</th>' +
+    '<th scope="colgroup" colspan="3">Earnings</th>' +
+    '<th scope="colgroup" colspan="2">Virtue</th>' +
+    '<th scope="colgroup" colspan="2">Activity</th>' +
+    '<th scope="colgroup" colspan="5">Artifacts &amp; Completion</th>' +
+    '</tr><tr class="history-col-head"><th scope="col">When</th>' +
     COLS.map((c) => '<th scope="col">' + c.name + "</th>").join("") +
     "</tr></thead><tbody>";
   for (const r of shown) {

@@ -23,21 +23,42 @@ function ebTips() {
 function overallStats() {
   const eb = earningsBonus(state.profile);
   const stats = [
-    ["soul", "Soul eggs", displayNumber(state.profile.se)],
-    ["prophecy", "Prophecy eggs", displayNumber(state.profile.pe)],
-    ["truth", "Truth eggs", displayNumber(state.profile.te ?? 0)],
-    ["earnings", "Base EB", displayNumber(eb) + "%"],
-    ["gold", "Golden eggs", displayNumber(state.profile.gold ?? 0)],
-    ["prestige", "Prestiges", displayNumber(state.profile.prestiges ?? 0)],
+    ["soul", "Soul eggs", displayNumber(state.profile.se), state.profile.se],
+    [
+      "prophecy",
+      "Prophecy eggs",
+      displayNumber(state.profile.pe),
+      state.profile.pe,
+    ],
+    [
+      "truth",
+      "Truth eggs",
+      displayNumber(state.profile.te ?? 0),
+      state.profile.te ?? 0,
+    ],
+    ["earnings", "Base EB", displayNumber(eb) + "%", eb],
+    [
+      "gold",
+      "Golden eggs",
+      displayNumber(state.profile.gold ?? 0),
+      state.profile.gold ?? 0,
+    ],
+    [
+      "prestige",
+      "Prestiges",
+      displayNumber(state.profile.prestiges ?? 0),
+      state.profile.prestiges ?? 0,
+    ],
   ];
   const tips = ebTips();
   $("overall-stats").innerHTML =
     stats
       .map(
-        ([key, label, value]) =>
+        ([key, label, value, raw]) =>
           '<div class="stat" data-stat="' +
           key +
           '"' +
+          (raw === 0 ? ' data-zero="true"' : "") +
           (tips[key]
             ? ' tabindex="0" aria-describedby="stat-tip-' + key + '"'
             : "") +

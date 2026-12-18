@@ -44,20 +44,33 @@
               /></svg
           ></span>
           <h1>The Bock Stops Here</h1>
-          <span id="profile-name"></span
-          ><span class="permit-badge" id="permit-label"></span
-          ><span class="tag" id="profile-tag">Demo</span
-          ><button
-            id="refresh-btn"
-            class="text-button hidden"
-            type="button"
-            aria-label="Refresh farm"
-            title="Refresh farm"
-          >
-            ↻
-          </button>
         </div>
         <div class="header-actions">
+          <div class="profile-pill" id="profile-pill">
+            <span class="profile-dot" aria-hidden="true"></span>
+            <span id="profile-name"></span>
+            <span class="permit-badge" id="permit-label"></span>
+            <span class="tag" id="profile-tag">Demo</span>
+            <span class="profile-divider" aria-hidden="true"></span>
+            <button
+              id="connect-toggle"
+              class="connect-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="connect-drawer"
+            >
+              Connect ID
+            </button>
+            <button
+              id="refresh-btn"
+              class="text-button hidden"
+              type="button"
+              aria-label="Refresh farm"
+              title="Refresh farm"
+            >
+              ↻
+            </button>
+          </div>
           <div class="section-tabs" role="tablist" aria-label="Sections">
             <button
               id="tab-dashboard"
@@ -81,7 +94,7 @@
       </div>
     </header>
     <main>
-      <div class="connect">
+      <div class="connect is-collapsed" id="connect-drawer">
         <form id="connect-form">
           <input
             id="eid"
@@ -113,8 +126,15 @@
           </span>
         </div>
         <div class="connect-links">
-          <button class="text-button" id="find-id">Find ID</button>
-          <button class="text-button" id="donate-btn" type="button">Donate</button>
+          <button class="text-button" id="find-id" type="button">Find ID</button>
+          <button
+            class="text-button connect-close"
+            id="connect-close"
+            type="button"
+            aria-label="Close connection bar"
+          >
+            ✕
+          </button>
         </div>
       </div>
       <div class="message" id="message" role="alert"></div>
@@ -129,32 +149,46 @@
           class="panel farm-panel"
           aria-label="Farm laying and shipping"
         >
-          <div class="farm-toolbar">
-            <div class="farm-picker">
-              <label for="farm-select"
-                ><svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  aria-hidden="true"
-                >
-                  <path d="m3 11 9-7 9 7M5 10v10h14V10M9 20v-6h6v6" /></svg
-                >Farm</label
-              >
-              <div class="farm-selection">
-                <img id="farm-egg" class="farm-egg hidden" width="24" height="28" alt="" aria-hidden="true">
-                <select id="farm-select"></select>
+          <div class="farm-hero-surface">
+            <div class="farm-toolbar">
+              <div class="farm-picker">
+                <div
+                  id="farm-pills"
+                  class="farm-pills"
+                  role="group"
+                  aria-label="Choose farm"
+                ></div>
+                <div class="farm-select-wrap">
+                  <label for="farm-select"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      aria-hidden="true"
+                    >
+                      <path d="m3 11 9-7 9 7M5 10v10h14V10M9 20v-6h6v6" /></svg
+                    >Farm</label
+                  >
+                  <div class="farm-selection">
+                    <img id="farm-egg" class="farm-egg hidden" width="24" height="28" alt="" aria-hidden="true">
+                    <select id="farm-select"></select>
+                  </div>
+                </div>
+              </div>
+              <div class="farm-context">
+                <div class="cash-stat">
+                  <span id="farm-cash-label">Cash</span><b id="farm-cash"></b>
+                </div>
+                <div class="snapshot" id="farm-snapshot"></div>
               </div>
             </div>
-            <div class="farm-context">
-              <div class="cash-stat">
-                <span id="farm-cash-label">Cash</span><b id="farm-cash"></b>
-              </div>
-              <div class="snapshot" id="farm-snapshot"></div>
-            </div>
+            <div id="farm-metrics" class="farm-metrics"></div>
           </div>
-          <div id="farm-metrics" class="farm-metrics"></div>
+          <div id="farm-actions-tray" class="farm-actions-tray">
+            <div id="bottleneck" class="bottleneck" role="status" aria-live="polite" aria-atomic="true" aria-label="Farm status"></div>
+            <div id="upgrade-options" class="upgrade-options"></div>
+          </div>
           <details id="contract-connection" class="contract-connection" data-joke-details="contractConnection">
             <summary>Contract connection</summary>
             <label class="socket-option"
@@ -178,8 +212,6 @@
               Clear
             </button>
           </div>
-          <div id="bottleneck" class="bottleneck" role="status" aria-live="polite" aria-atomic="true" aria-label="Farm status"></div>
-          <div id="upgrade-options" class="upgrade-options"></div>
           <div id="contract-progress" class="contract-progress-panel" hidden></div>
           <details id="farm-more" class="farm-more">
             <summary>Farm details</summary>
@@ -246,159 +278,178 @@
           <div id="ship-flights-list" class="ship-flight-groups"></div>
         </details>
         <section id="loadout-section">
-          <div class="section-heading">
-            <h2 class="section-title">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                aria-hidden="true"
-              >
-                <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                <rect x="14" y="14" width="7" height="7" rx="1.5" /></svg
-              >Artifact set
-            </h2>
-            <div class="goals" role="group" id="goals" aria-label="Artifact set type"></div>
-          </div>
           <div class="panel loadout-panel">
-            <div class="loadout-toolbar">
-              <div class="loadout-left">
-                <span class="multiplier" id="multiplier"></span
-                ><span class="metric-unit" id="metric-unit"></span>
-              </div>
-              <div class="mode-controls">
-                <div class="segmented" id="play-mode" aria-label="Play mode">
-                  <button
-                    type="button"
-                    data-away="false"
-                    class="active"
-                    aria-pressed="true"
-                  >
-                    Active</button
-                  ><button type="button" data-away="true" aria-pressed="false">
-                    Away
-                  </button>
+            <div class="section-heading loadout-header">
+              <h2 class="section-title">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" /></svg
+                >Artifact set
+              </h2>
+              <div class="goals" role="group" id="goals" aria-label="Artifact set type"></div>
+            </div>
+            <div class="loadout-body">
+              <div class="loadout-summary-bar">
+                <div class="loadout-toolbar">
+                  <div class="loadout-left">
+                    <span class="multiplier" id="multiplier"></span
+                    ><span class="metric-unit" id="metric-unit"></span>
+                  </div>
+                  <div class="mode-controls">
+                    <div class="segmented" id="play-mode" aria-label="Play mode">
+                      <button
+                        type="button"
+                        data-away="false"
+                        class="active"
+                        aria-pressed="true"
+                      >
+                        Active</button
+                      ><button type="button" data-away="true" aria-pressed="false">
+                        Away
+                      </button>
+                    </div>
+                    <label class="socket-option" id="multistige-option" hidden>
+                      <input type="checkbox" id="multistige" />Multistige
+                    </label>
+                    <label class="socket-option hidden" id="deflector-option"
+                      title="Keep your strongest owned Deflector in delivery calculations."
+                      ><input type="checkbox" id="require-deflector" />Require deflector</label
+                    >
+                    <label class="socket-option" id="stone-optimization"
+                      ><input type="checkbox" id="resocket" />Optimize stones</label
+                    >
+                  </div>
                 </div>
-                <label class="socket-option" id="multistige-option" hidden>
-                  <input type="checkbox" id="multistige" />Multistige
-                </label>
-                <label class="socket-option hidden" id="deflector-option"
-                  title="Keep your strongest owned Deflector in delivery calculations."
-                  ><input type="checkbox" id="require-deflector" />Require deflector</label
-                >
-                <label class="socket-option" id="stone-optimization"
-                  ><input type="checkbox" id="resocket" />Optimize stones</label
-                >
+                <p id="loadout-impact" role="status"></p>
               </div>
+              <div id="custom-controls" class="custom-controls hidden">
+                <div><button type="button" id="custom-equipped">Use equipped set</button><button type="button" id="custom-clear">Clear set</button></div>
+              </div>
+              <div class="loadout" id="loadout"></div>
+              <div id="custom-comparison" class="custom-comparison hidden"></div>
+              <div id="drone-summary" class="drone-summary hidden"></div>
+              <p id="drone-assumption" class="hidden">PoV drone drop sizes are unknown; values are relative.</p>
+              <div id="duration-summary" class="duration-summary" hidden></div>
+              <div id="prestige-estimate" class="prestige-estimate hidden"></div>
             </div>
-            <p id="loadout-impact" role="status"></p>
-            <div id="custom-controls" class="custom-controls hidden">
-              <div><button type="button" id="custom-equipped">Use equipped set</button><button type="button" id="custom-clear">Clear set</button></div>
-            </div>
-            <div class="loadout" id="loadout"></div>
-            <div id="custom-comparison" class="custom-comparison hidden"></div>
-            <div id="drone-summary" class="drone-summary hidden"></div>
-            <p id="drone-assumption" class="hidden">PoV drone drop sizes are unknown; values are relative.</p>
-            <div id="duration-summary" class="duration-summary" hidden></div>
-            <div id="prestige-estimate" class="prestige-estimate hidden"></div>
           </div>
         </section>
-        <section id="inventory" class="inventory-section">
-          <div class="section-heading">
-            <h2>Inventory <span class="muted" id="inventory-count"></span></h2>
-            <div class="inventory-actions">
+        <section id="inventory-hub" class="panel inventory-hub" aria-label="Inventory and crafting">
+          <div class="inventory-hub-head">
+            <div class="inventory-subtabs" role="tablist" aria-label="Inventory sections">
               <button
-                id="clear-inventory-filters"
+                id="inv-tab-artifacts"
                 type="button"
-                class="text-button"
-                hidden
+                role="tab"
+                aria-selected="true"
+                aria-controls="inventory"
               >
-                Clear filters
+                Artifacts <span class="subtab-count" id="inventory-count"></span>
               </button>
-              <select id="inventory-view" aria-label="Inventory layout">
-                <option value="auto">Auto view</option>
-                <option value="overview">Overview</option>
-                <option value="cards">Cards</option>
-              </select>
-              <select
-                id="inventory-sort"
-                aria-label="Sort artifacts"
-                title="Legendary, Epic, Rare, Common; highest tier first. Other sorts apply within each rarity and tier."
+              <button
+                id="inv-tab-stones"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="stone-inventory"
               >
-                <option value="best">Best first</option>
-                <option value="slots-desc">Most slots</option>
-                <option value="inventory">Inventory order</option>
-                <option value="slots-asc">Fewest slots</option>
-                <option value="empty-desc">Most empty slots</option>
-              </select>
-            </div>
-          </div>
-          <div class="inventory-toolbar">
-            <div class="inventory-tools" role="group" aria-label="Filter inventory">
-              <input
-                type="search"
-                id="search"
-                placeholder="Search inventory"
-                aria-label="Search artifacts or attached stones"
-              /><select
-                id="rarity-filter"
-                title="Counts are artifacts owned matching the other filters"
-                aria-label="Filter rarity"
-              >
-                <option value="all">All rarities</option>
-                <option value="3">Legendary</option>
-                <option value="2">Epic</option>
-                <option value="1">Rare</option>
-                <option value="0">Common</option></select
-              ><select
-                id="tier-filter"
-                title="Counts are artifacts owned matching the other filters"
-                aria-label="Filter tier"
-              >
-                <option value="all">All tiers</option>
-                <option value="1">T1</option>
-                <option value="2">T2</option>
-                <option value="3">T3</option>
-                <option value="4">T4</option></select
-              ><select
-                id="slot-filter"
-                title="Counts are artifacts owned matching the other filters"
-                aria-label="Filter stone slots"
-              >
-                <option value="all">Any slots</option>
-                <option value="1">1+ slots</option>
-                <option value="2">2+ slots</option>
-                <option value="3">3 slots</option>
-                <option value="0">No slots</option></select>
+                Stones &amp; materials <span class="subtab-count" id="stone-inventory-count"></span>
+              </button>
             </div>
             <div class="craft-options" role="group" aria-label="Crafting and inventory display">
               <label><input type="checkbox" id="craft-sale"> Crafting sale (30% off)</label>
               <label><input type="checkbox" id="show-all-tiers" checked> Show all tiers</label>
             </div>
           </div>
-          <div class="inventory-grid" id="inventory-grid"></div>
-          <p id="inventory-caption" class="inventory-caption">
-            ✓ In set · × Copies
-            <span class="tracking-help" data-joke="inSet" tabindex="0"
-              aria-label="About artifact grouping" aria-describedby="inventory-set-tooltip">ⓘ
-              <span class="tracking-tooltip" id="inventory-set-tooltip" role="tooltip">Identical copies share a card.</span>
-            </span>
-          </p>
-        </section>
-        <section
-          id="stone-inventory"
-          class="inventory-section"
-          aria-label="Stones and crafting materials"
-        >
-          <div class="section-heading">
-            <h2>
-              Stones &amp; crafting materials <span id="stone-inventory-count" class="muted"></span>
-            </h2>
+          <div id="inventory" class="inventory-section" role="tabpanel" aria-labelledby="inv-tab-artifacts">
+            <div class="inventory-toolbar">
+              <div class="inventory-tools" role="group" aria-label="Filter inventory">
+                <input
+                  type="search"
+                  id="search"
+                  placeholder="Search artifacts or stones"
+                  aria-label="Search artifacts or attached stones"
+                /><select
+                  id="rarity-filter"
+                  title="Counts are artifacts owned matching the other filters"
+                  aria-label="Filter rarity"
+                >
+                  <option value="all">All rarities</option>
+                  <option value="3">Legendary</option>
+                  <option value="2">Epic</option>
+                  <option value="1">Rare</option>
+                  <option value="0">Common</option></select
+                ><select
+                  id="tier-filter"
+                  title="Counts are artifacts owned matching the other filters"
+                  aria-label="Filter tier"
+                >
+                  <option value="all">All tiers</option>
+                  <option value="1">T1</option>
+                  <option value="2">T2</option>
+                  <option value="3">T3</option>
+                  <option value="4">T4</option></select
+                ><select
+                  id="slot-filter"
+                  title="Counts are artifacts owned matching the other filters"
+                  aria-label="Filter stone slots"
+                >
+                  <option value="all">Any slots</option>
+                  <option value="1">1+ slots</option>
+                  <option value="2">2+ slots</option>
+                  <option value="3">3 slots</option>
+                  <option value="0">No slots</option></select
+                ><select id="inventory-view" aria-label="Inventory layout">
+                  <option value="auto">Auto view</option>
+                  <option value="overview">Overview</option>
+                  <option value="cards">Cards</option>
+                </select><select
+                  id="inventory-sort"
+                  aria-label="Sort artifacts"
+                  title="Legendary, Epic, Rare, Common; highest tier first. Other sorts apply within each rarity and tier."
+                >
+                  <option value="best">Best first</option>
+                  <option value="slots-desc">Most slots</option>
+                  <option value="inventory">Inventory order</option>
+                  <option value="slots-asc">Fewest slots</option>
+                  <option value="empty-desc">Most empty slots</option>
+                </select>
+                <button
+                  id="clear-inventory-filters"
+                  type="button"
+                  class="text-button"
+                  hidden
+                >
+                  Clear filters
+                </button>
+              </div>
+            </div>
+            <div class="inventory-grid" id="inventory-grid"></div>
+            <p id="inventory-caption" class="inventory-caption">
+              ✓ In set · × Copies
+              <span class="tracking-help" data-joke="inSet" tabindex="0"
+                aria-label="About artifact grouping" aria-describedby="inventory-set-tooltip">ⓘ
+                <span class="tracking-tooltip" id="inventory-set-tooltip" role="tooltip">Identical copies share a card.</span>
+              </span>
+            </p>
           </div>
-          <div id="stone-inventory-grid" class="stone-inventory-grid"></div>
+          <div
+            id="stone-inventory"
+            class="inventory-section"
+            role="tabpanel"
+            aria-labelledby="inv-tab-stones"
+            hidden
+          >
+            <div id="stone-inventory-grid" class="stone-inventory-grid"></div>
+          </div>
         </section>
         <details id="assumptions-panel">
           <summary>Settings</summary>
@@ -527,6 +578,7 @@
               </div>
             </div>
             <div class="chart" id="progress-hero-chart"></div>
+            <div class="hero-event-legend" id="progress-hero-legend" hidden></div>
           </section>
 
           <div class="grid3">
@@ -612,6 +664,9 @@
               hidden
             ></div>
           </div>
+          <button class="text-button footer-link" id="donate-btn" type="button">
+            Donate
+          </button>
           <a
             class="footer-link"
             href="https://github.com/triclavian/bock"

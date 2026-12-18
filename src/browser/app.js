@@ -168,6 +168,9 @@ function setProfile(p) {
     $("profile-name").textContent = p.name;
     $("refresh-btn").classList.toggle("hidden", !p.sourceEid);
     $("profile-tag").textContent = p.demo ? "Demo" : "Connected";
+    if ($("connect-toggle"))
+      $("connect-toggle").textContent = p.demo ? "Connect ID" : "Switch ID";
+    $("profile-pill")?.classList.toggle("is-connected", !p.demo);
     $("permit-label").textContent =
       p.slots === 4 ? "Pro Permit" : "Standard Permit";
     state.selectedFarmIndex = p.farms?.some((f) => f.index === p.currentFarm)
@@ -309,24 +312,48 @@ function render() {
         slotIds,
         differences,
       });
+  const equippedScore =
+    !current && !custom && equipmentKnown
+      ? scoreLoadout(equipped, state.goal, state.params)
+      : null;
+  const hasEquippedBaseline =
+    equippedScore !== null &&
+    equippedScore > 0 &&
+    Number.isFinite(equippedScore);
+  const equippedRatio = hasEquippedBaseline
+    ? state.result.score / equippedScore
+    : null;
+  const sameAsEquipped =
+    hasEquippedBaseline && Math.abs(equippedRatio - 1) < 0.0001;
+  const goalUnit =
+    state.goal === "duration"
+      ? "boost duration"
+      : state.goal === "drones"
+        ? selectedPov
+          ? "drone yield"
+          : "Golden Egg yield"
+        : g.unit;
+
   $("multiplier").textContent = custom
     ? state.result.items.length + " / " + customSlots.length
     : current
       ? selected?.equipmentKnown
         ? state.result.items.length + " / " + state.profile.slots
         : "—"
-      : bonusPercent(state.result.score);
+      : hasEquippedBaseline
+        ? sameAsEquipped
+          ? "+0%"
+          : bonusPercent(equippedRatio)
+        : bonusPercent(state.result.score);
   $("metric-unit").textContent = custom
     ? "custom artifacts"
     : current
       ? "currently equipped"
-      : state.goal === "duration"
-        ? "boost duration"
-        : state.goal === "drones"
-          ? selectedPov
-            ? "drone yield vs. no artifacts"
-            : "Golden Egg yield vs. no artifacts"
-          : g.unit + " vs. no artifacts";
+      : hasEquippedBaseline
+        ? goalUnit + " vs. currently equipped"
+        : state.goal === "duration"
+          ? "boost duration"
+          : goalUnit + " vs. no artifacts";
 
   const droneHtml = droneSummaryHtml(state, selectedPov);
   $("drone-summary").classList.toggle("hidden", !droneHtml);
@@ -372,17 +399,8 @@ function render() {
     !differences?.unchanged
   )
     impact.push("Change equipment on Humility");
-  if (!current && !custom && equipmentKnown) {
-    const equippedScore = scoreLoadout(equipped, state.goal, state.params);
-    if (equippedScore > 0 && Number.isFinite(equippedScore)) {
-      const ratio = state.result.score / equippedScore;
-      const sameScore = Math.abs(ratio - 1) < 0.0001;
-      if (!sameScore || !differences.unchanged)
-        impact.push(
-          (sameScore ? "No improvement" : bonusPercent(ratio)) +
-            " vs. currently equipped",
-        );
-    }
+  if (hasEquippedBaseline && Math.abs(equippedScore - 1) >= 0.0001) {
+    impact.push(bonusPercent(state.result.score) + " vs. no artifacts");
   }
   if (!current && state.params.resocket) {
     const setting = stoneSettingPlan(
@@ -493,6 +511,44 @@ $("custom-comparison").onchange = (e) => {
   details.open = true;
   details.querySelector("[" + attribute + "]")?.focus({ preventScroll: true });
 };
+function setConnectDrawerOpen(open, { focus = false } = {}) {
+  const drawer = $("connect-drawer");
+  const toggle = $("connect-toggle");
+  if (!drawer || !toggle) return;
+  drawer.classList.toggle("is-collapsed", !open);
+  toggle.setAttribute("aria-expanded", String(open));
+  if (open && focus) $("eid")?.focus();
+}
+if ($("connect-toggle"))
+  $("connect-toggle").onclick = () => {
+    const isCollapsed = $("connect-drawer").classList.contains("is-collapsed");
+    setConnectDrawerOpen(isCollapsed, { focus: isCollapsed });
+  };
+if ($("connect-close"))
+  $("connect-close").onclick = () => {
+    setConnectDrawerOpen(false);
+    $("connect-toggle")?.focus();
+  };
+function selectInventoryTab(tab) {
+  const isStones = tab === "stones";
+  $("inv-tab-artifacts")?.setAttribute("aria-selected", String(!isStones));
+  $("inv-tab-stones")?.setAttribute("aria-selected", String(isStones));
+  if ($("inventory")) $("inventory").hidden = isStones;
+  if ($("stone-inventory")) $("stone-inventory").hidden = !isStones;
+}
+if ($("inv-tab-artifacts"))
+  $("inv-tab-artifacts").onclick = () => selectInventoryTab("artifacts");
+if ($("inv-tab-stones"))
+  $("inv-tab-stones").onclick = () => selectInventoryTab("stones");
+if ($("farm-pills"))
+  $("farm-pills").onclick = (e) => {
+    const btn = e.target.closest("[data-farm-index]");
+    if (!btn) return;
+    state.selectedFarmIndex = +btn.dataset.farmIndex;
+    $("farm-select").value = String(state.selectedFarmIndex);
+    applyFarm();
+    $("farm-pills").querySelector('[aria-pressed="true"]')?.focus();
+  };
 $("farm-select").onchange = () => {
   state.selectedFarmIndex = +$("farm-select").value;
   applyFarm();
@@ -503,6 +559,7 @@ const handleFarmUpgrade = (e) => {
   if (b.dataset.upgrade === "artifacts") {
     showArtifactSet("delivery", true);
   } else if (b.dataset.upgrade === "gusset") {
+    selectInventoryTab("artifacts");
     clearInventoryFilters("Gusset");
     $("search").focus();
   } else if (b.dataset.upgrade === "growth") showArtifactSet("growth");

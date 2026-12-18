@@ -915,6 +915,27 @@ const ProgressView = (() => {
         }
       });
     });
+    const legendEl = $("hero-legend");
+    if (legendEl) {
+      const showLegend = flagsOn && flags.length > 0;
+      legendEl.hidden = !showLegend;
+      if (showLegend) {
+        const legendTypes = EVENT_TYPES.filter((e) => e.key !== "prestige");
+        legendEl.innerHTML =
+          '<div class="hero-event-items"><span class="hero-event-heading">Milestones:</span>' +
+          legendTypes
+            .map(
+              (ev) =>
+                '<span class="hero-event-item"><svg viewBox="-8 -8 16 16" width="13" height="13" aria-hidden="true">' +
+                eventShape(ev.key, 0, 0, false) +
+                "</svg>" +
+                esc(ev.name) +
+                "</span>",
+            )
+            .join("") +
+          '</div><span class="hero-event-hint">Click any marker to pin</span>';
+      }
+    }
     const path = el.querySelector(".hero-line");
     if (path && state.animate) {
       const len = path.getTotalLength();

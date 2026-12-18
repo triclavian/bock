@@ -72,7 +72,7 @@ test("shipped export downloads the selected range beyond pagination with no requ
     window.eval(readFileSync("build/browser.js", "utf8"));
     const $ = (id) => window.document.getElementById(id);
     $("tab-progress").click();
-    assert.equal($("progress-table").rows.length, 26);
+    assert.equal($("progress-table").querySelectorAll("tbody tr").length, 25);
     const advice = $("progress-advice");
     assert.equal(advice.hidden, false);
     advice.open = true;
