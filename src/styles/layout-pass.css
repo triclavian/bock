@@ -29,6 +29,35 @@ header {
 .header-actions {
   gap: 12px;
 }
+.header-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.guides-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.guides-link:hover {
+  background: var(--primary-tint);
+  border-color: #c5c0f3;
+  color: var(--accent);
+}
 .profile-pill {
   display: inline-flex;
   align-items: center;
@@ -1106,13 +1135,24 @@ abbr.art-grade {
   .header-actions {
     display: contents !important;
   }
-  .section-tabs {
+  .header-nav {
     order: 1;
     margin-left: auto;
+    gap: 6px;
+  }
+  .section-tabs {
+    order: 0;
+    margin-left: 0;
   }
   .section-tabs button {
-    padding: 4px 9px;
+    padding: 4px 8px;
     font-size: 12px;
+  }
+  .guides-link {
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: 8px;
   }
   .profile-pill {
     order: 2;

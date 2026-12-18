@@ -12,6 +12,7 @@ ESLint enforces strict module boundaries:
 | `src/server/`  | Worker entrypoint, routes, protobufs, upstream API, D1 tracking  | No DOM, no browser/UI                  |
 | `src/browser/` | Entry point (`main.js`), controller (`app.js`), session, state   | Owns browser state, fetch, persistence |
 | `src/ui/`      | View markup builders and modal/panel controllers                 | Takes state/inputs; escapes user text  |
+| `src/guides/`  | Concise Egg, Inc. guides site served at `/guides` & `/guides/*`  | Separate IIFE bundle with own CSP      |
 | `src/styles/`  | Feature stylesheets concatenated in `scripts/build.mjs` order    | Register new files in `stylesheets`    |
 | `src/data/`    | Static JSON tables (catalog, contracts, crafting, assets)        | Read-only bundled data                 |
 

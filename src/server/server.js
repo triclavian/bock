@@ -6,6 +6,12 @@ import {
   PAGE_ETAG,
   FAVICON_VERSION,
 } from "../../build/page.js";
+import {
+  GUIDES_PAGE,
+  GUIDES_CSP,
+  GUIDES_ETAG,
+  GUIDES_SLUGS,
+} from "../../build/guides.js";
 import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
 import ASSET_FILES from "../data/assets.json" with { type: "json" };
@@ -282,6 +288,19 @@ function serveAsset(req, env, url) {
   });
 }
 
+const guideSlugs = new Set(GUIDES_SLUGS);
+function isGuidesRoute(pathname) {
+  if (pathname === "/guides" || pathname === "/guides/") return true;
+  if (!pathname.startsWith("/guides/")) return false;
+  const rest = pathname.slice(8).replace(/\/$/, "");
+  if (!rest || rest.includes("/")) return false;
+  try {
+    return guideSlugs.has(decodeURIComponent(rest));
+  } catch {
+    return false;
+  }
+}
+
 const routes = new Map([
   ["/api/tracking", handleTracking],
   ["/api/progress", handleProgress],
@@ -305,6 +324,15 @@ export default {
             ? "public, max-age=31536000, immutable"
             : "public, max-age=86400",
         etag: `"${FAVICON_VERSION}"`,
+      });
+    if (isGuidesRoute(url.pathname))
+      return cachedResponse(req, GUIDES_PAGE, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "private, no-cache",
+        etag: GUIDES_ETAG,
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": GUIDES_CSP,
       });
     if (url.pathname !== "/") return new Response("Not found", { status: 404 });
     return cachedResponse(req, PAGE, {

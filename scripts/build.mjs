@@ -92,6 +92,37 @@ export async function buildSite() {
       .join("\n"),
   );
   await writeFile(path.join(root, "build/browser.js"), script);
+  const { GUIDE_SLUGS } = await import("../src/guides/content/index.js");
+  const guidesBrowser = await build({
+    ...common,
+    entryPoints: ["src/guides/main.js"],
+    format: "iife",
+    write: false,
+  });
+  const guidesScript = escapeInlineScript(guidesBrowser.outputFiles[0].text);
+  const guidesStyles = await readFile(
+    path.join(root, "src/guides/styles.css"),
+    "utf8",
+  );
+  const guidesTemplate = (
+    await readFile(path.join(root, "src/guides/page.html"), "utf8")
+  )
+    .replace("__STYLES__", () => guidesStyles)
+    .replace(/\/favicon\.svg\?v=[^"\s]+/, `/favicon.svg?v=${faviconVersion}`);
+  const guidesPage = pageWithScript(guidesTemplate, guidesScript);
+  const guidesModule = {
+    GUIDES_PAGE: guidesPage.PAGE,
+    GUIDES_CSP: guidesPage.CSP,
+    GUIDES_ETAG: `"${contentVersion(guidesPage.PAGE)}"`,
+    GUIDES_SLUGS: GUIDE_SLUGS,
+  };
+  await writeFile(
+    path.join(root, "build/guides.js"),
+    Object.entries(guidesModule)
+      .map(([n, v]) => `export const ${n} = ${JSON.stringify(v)};`)
+      .join("\n"),
+  );
+  await writeFile(path.join(root, "build/guides-browser.js"), guidesScript);
   await build({
     ...common,
     entryPoints: ["src/server/worker.js"],

@@ -23,6 +23,7 @@ npm run verify
 - `src/domain/` — game math, optimizer, and planners
 - `src/server/` — Cloudflare Worker, API routes, protobufs, and D1 tracking
 - `src/browser/` & `src/ui/` — frontend controller, state, and views
+- `src/guides/` — Egg, Inc. guides site served at `/guides`
 - `src/styles/` & `src/data/` — CSS and bundled game data
 - `db/` & `drizzle/` — D1 schema and migrations
 - `scripts/`, `test/`, `ops/` — build/data scripts, tests, and deploy scripts

@@ -71,24 +71,34 @@
               ↻
             </button>
           </div>
-          <div class="section-tabs" role="tablist" aria-label="Sections">
-            <button
-              id="tab-dashboard"
-              type="button"
-              role="tab"
-              aria-selected="true"
-              aria-controls="dashboard-view"
+          <div class="header-nav">
+            <div class="section-tabs" role="tablist" aria-label="Sections">
+              <button
+                id="tab-dashboard"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="dashboard-view"
+              >
+                Dashboard</button
+              ><button
+                id="tab-progress"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="progress-view"
+              >
+                Progress
+              </button>
+            </div>
+            <a
+              id="guides-link"
+              class="guides-link"
+              href="/guides"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Guides <span aria-hidden="true">↗</span></a
             >
-              Dashboard</button
-            ><button
-              id="tab-progress"
-              type="button"
-              role="tab"
-              aria-selected="false"
-              aria-controls="progress-view"
-            >
-              Progress
-            </button>
           </div>
         </div>
       </div>
@@ -664,6 +674,13 @@
               hidden
             ></div>
           </div>
+          <a
+            class="footer-link"
+            href="/guides"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Guides</a
+          >
           <button class="text-button footer-link" id="donate-btn" type="button">
             Donate
           </button>
