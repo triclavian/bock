@@ -1,4 +1,10 @@
-import { CATEGORIES, GUIDES, GUIDE_MAP } from "./content/index.js";
+import {
+  CATEGORIES,
+  GUIDES,
+  GUIDE_MAP,
+  EPIC_CHECKLIST,
+  BOOST_COMBOS,
+} from "./content/index.js";
 import {
   renderSidebar,
   renderOverview,
@@ -51,51 +57,86 @@ function slugFromPath(pathname) {
   return GUIDE_MAP.has(slug) ? slug : "";
 }
 
-function collectGuideText(guide) {
-  const parts = [
-    guide.title,
-    guide.summary,
-    ...(guide.keywords || []),
-    ...(guide.tldr || []),
-  ];
-  for (const sec of guide.sections) {
-    parts.push(sec.title);
-    for (const b of sec.blocks) {
-      if (b.text) parts.push(b.text);
-      if (b.items) {
-        for (const it of b.items) {
-          if (it.lead) parts.push(it.lead);
-          if (it.title) parts.push(it.title);
-          if (it.text) parts.push(it.text);
-        }
-      }
-      if (b.rows) {
-        for (const r of b.rows) {
-          if (Array.isArray(r)) parts.push(r.join(" "));
-          else if (r.name) parts.push(r.name, r.note || "");
+function extractBlockText(b, parts) {
+  if (b.tag) parts.push(b.tag);
+  if (b.text) parts.push(b.text);
+  if (b.headers) parts.push(...b.headers);
+  if (b.items) {
+    for (const it of b.items) {
+      if (it.lead) parts.push(it.lead);
+      if (it.title) parts.push(it.title);
+      if (it.badge) parts.push(it.badge);
+      if (it.text) parts.push(it.text);
+    }
+  }
+  if (b.nodes) {
+    for (const n of b.nodes) {
+      if (n.label) parts.push(n.label);
+      if (n.sub) parts.push(n.sub);
+    }
+  }
+  if (b.rows) {
+    for (const r of b.rows) {
+      if (Array.isArray(r)) {
+        parts.push(...r);
+      } else {
+        if (r.name) parts.push(r.name);
+        if (r.note) parts.push(r.note);
+        if (r.items) {
+          for (const it of r.items) {
+            if (it.name) parts.push(it.name);
+            if (it.sub) parts.push(it.sub);
+          }
         }
       }
     }
   }
+  if (b.type === "epic-checklist") {
+    for (const tier of EPIC_CHECKLIST) {
+      parts.push(tier.tier);
+      for (const item of tier.items) {
+        parts.push(item.name, item.note);
+      }
+    }
+  }
+  if (b.type === "boost-combos" && BOOST_COMBOS[b.group]) {
+    for (const permitRows of Object.values(BOOST_COMBOS[b.group])) {
+      for (const row of permitRows) {
+        parts.push(row.name, row.note || "");
+        for (const item of row.items) {
+          parts.push(item.name, item.sub || "");
+        }
+      }
+    }
+  }
+}
+
+function extractSectionText(section) {
+  const parts = [section.title];
+  for (const b of section.blocks) extractBlockText(b, parts);
   return parts.join(" ").toLowerCase();
 }
 
-const SEARCH_INDEX = GUIDES.map((guide) => ({
-  guide,
-  fullText: collectGuideText(guide),
-  sections: guide.sections.map((s) => ({
+const SEARCH_INDEX = GUIDES.map((guide) => {
+  const sections = guide.sections.map((s) => ({
     id: s.id,
     title: s.title,
-    text: (
-      s.title +
-      " " +
-      s.blocks
-        .map((b) => b.text || "")
-        .filter(Boolean)
-        .join(" ")
-    ).toLowerCase(),
-  })),
-}));
+    text: extractSectionText(s),
+  }));
+  const headerText = [
+    guide.title,
+    guide.summary,
+    ...(guide.keywords || []),
+    ...(guide.tldr || []),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return {
+    guide,
+    fullText: headerText + " " + sections.map((s) => s.text).join(" "),
+    sections,
+  };
+});
 
 export function searchGuides(query) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -105,14 +146,11 @@ export function searchGuides(query) {
     if (!terms.every((t) => entry.fullText.includes(t))) continue;
     const titleLower = entry.guide.title.toLowerCase();
     let score = terms.every((t) => titleLower.includes(t)) ? 10 : 1;
-    let matchedSection = null;
-    for (const sec of entry.sections) {
-      if (terms.some((t) => sec.text.includes(t))) {
-        matchedSection = sec;
-        score += 2;
-        break;
-      }
-    }
+    const matchedSection =
+      entry.sections.find((sec) => terms.every((t) => sec.text.includes(t))) ||
+      entry.sections.find((sec) => terms.some((t) => sec.text.includes(t))) ||
+      null;
+    if (matchedSection) score += 2;
     results.push({
       score,
       guide: entry.guide,

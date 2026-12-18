@@ -233,7 +233,7 @@ export const povGuides = [
               {
                 icon: "egg_curiosity.png",
                 title: "0 → ~20 TE (1–2 days)",
-                text: "Fast warm-up run! Do one quick CIKCIKRH loop, grab the easy early thresholds (50M, 1B, 10B, 70B, 500B — about 4 TE per egg), and Prestige to lock in ~20 TE. That instantly multiplies your PoV EB & IHR by ~6.7x!",
+                text: "Fast warm-up run! Do one quick CIKCIKRH loop, grab the first four thresholds (50M, 1B, 10B, 70B — 4 TE per egg across all 5 eggs), and Prestige to lock in 20 TE. That instantly multiplies your PoV EB & IHR by ~6.7x!",
               },
               {
                 icon: "egg_humility.png",

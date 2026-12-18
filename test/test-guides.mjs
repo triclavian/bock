@@ -156,8 +156,21 @@ test("guides site renders overview, filters categories, navigates, searches, and
       "true",
     );
 
-    // Search for a PoV keyword
+    // Search indexes checklist items and links directly to the checklist section
     const search = doc.getElementById("guide-search");
+    search.value = "Transportation Lobbyists";
+    search.dispatchEvent(new win.Event("input", { bubbles: true }));
+    const checklistResults = doc.querySelectorAll(".g-result-item");
+    assert.ok(
+      checklistResults.length >= 1,
+      "search should find Epic Research checklist items",
+    );
+    assert.equal(
+      checklistResults[0].getAttribute("href"),
+      "/guides/epic-research#priority-order",
+    );
+
+    // Search for a PoV keyword
     search.value = "cikcikrh";
     search.dispatchEvent(new win.Event("input", { bubbles: true }));
     const results = doc.querySelectorAll(".g-result-item");
@@ -189,14 +202,39 @@ test("guides site renders overview, filters categories, navigates, searches, and
     doc.querySelector('button[data-permit-choice="standard"]').click();
     assert.match(doc.body.textContent, /2× 10x Prism/);
 
-    // Navigate to PoV Shifts and test live Shift Cost Explorer math
+    // Navigate to PoV Shifts and test live Shift Cost Explorer math & consistent verdicts
     doc.querySelector('a[data-guide-slug="pov-shifts"]').click();
+    assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);
+
+    slider.value = "99";
+    slider.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.equal(doc.getElementById("shift-count-val").textContent, "99");
+    assert.equal(doc.getElementById("shift-remain-pct").textContent, "84.3%");
+    assert.doesNotMatch(
+      doc.getElementById("shift-verdict").textContent,
+      /over 90%/i,
+    );
+    assert.match(doc.getElementById("shift-verdict").textContent, /over 80%/i);
+
     slider.value = "100";
     slider.dispatchEvent(new win.Event("input", { bubbles: true }));
     assert.equal(doc.getElementById("shift-count-val").textContent, "100");
     assert.equal(doc.getElementById("shift-remain-pct").textContent, "83.7%");
+
+    slider.value = "220";
+    slider.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.equal(doc.getElementById("shift-count-val").textContent, "220");
+    assert.equal(doc.getElementById("shift-remain-pct").textContent, "1.5%");
+    assert.doesNotMatch(
+      doc.getElementById("shift-verdict").textContent,
+      /completely fine|couple Saturday prestiges/i,
+    );
+    assert.match(
+      doc.getElementById("shift-verdict").textContent,
+      /Heavy SE drain/i,
+    );
   } finally {
     await win.happyDOM.close();
   }

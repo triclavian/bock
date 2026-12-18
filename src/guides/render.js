@@ -36,15 +36,19 @@ export function shiftMetrics(count) {
   const stepPct = point ? point.percent : 0;
   const remainPct = point ? (point.after / SHIFT_REF_SE) * 100 : 0;
   let verdict =
-    "Barely a scratch — shift freely whenever waiting slows your loop down.";
-  if (n >= 150) {
+    "Barely a scratch — over 95% of your starting Soul Eggs remain untouched, so shift freely whenever waiting slows your loop.";
+  if (remainPct < 10) {
     verdict =
-      "Still completely fine! A couple Saturday prestiges recover these SE, while your Truth Eggs compound forever.";
-  } else if (n >= 100) {
+      "Heavy SE drain from your starting balance — still recoverable over time, so keep shifts purposeful and check Bock's Shift Budget for your own account.";
+  } else if (remainPct < 40) {
     verdict =
-      "Just starting to be noticeable — still very easy to prestige back later.";
-  } else if (n >= 50) {
-    verdict = "Tiny cost (over 90% of your Soul Eggs still untouched).";
+      "Steeper per-shift cost, though still recoverable with future prestiges — worth it when shifts unlock strong permanent Truth Eggs.";
+  } else if (remainPct < 80) {
+    verdict =
+      "Noticeable now, but very manageable — Soul Eggs can always be prestiged back later, while Truth Eggs compound permanently.";
+  } else if (remainPct < 95) {
+    verdict =
+      "Still modest — over 80% of your starting Soul Eggs remain untouched, so don't let shift anxiety stall your run.";
   }
   return { count: n, stepPct, remainPct, verdict };
 }
@@ -223,7 +227,7 @@ function renderShiftExplorer(shiftCount) {
 
   return `<div class="g-widget" id="shift-explorer-widget">
     <div class="g-widget-head">
-      <div><h3>Interactive Shift Cost Check</h3><p>Powered by the exact Path of Virtue shift formula used in Bock.</p></div>
+      <div><h3>Interactive Shift Cost Check</h3><p>Example starting at 1 s (10²¹) SE and 0 shifts, using Bock's exact shiftCost formula.</p></div>
     </div>
     <div class="g-shift-controls">
       <label for="shift-slider">Total shifts: <strong id="shift-count-val">${m.count}</strong></label>
