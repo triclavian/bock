@@ -415,36 +415,38 @@ h3 {
   color: #45435d;
   border-color: var(--line);
 }
-#farm-panel:not(.static-progress) .farm-toolbar,
+#farm-panel .farm-toolbar,
 #farm-panel:not(.static-progress) .farm-metrics,
 #farm-panel:not(.static-progress) .bottleneck {
   background: #1b1b32;
   color: #f3f2fc;
 }
-#farm-panel:not(.static-progress) .farm-toolbar {
+#farm-panel .farm-toolbar {
   border-radius: 15px 15px 0 0;
-  border-bottom: 1px solid #292845;
   padding: 16px 24px;
   background: #1e1e37;
+}
+#farm-panel:not(.static-progress) .farm-toolbar {
+  border-bottom: 1px solid #292845;
 }
 #farm-panel:not(.static-progress) .farm-metrics {
   padding: 18px 24px 24px;
 }
-#farm-panel:not(.static-progress) .farm-picker label {
+#farm-panel .farm-picker label {
   color: #b7b3d0;
 }
-#farm-panel:not(.static-progress) .farm-picker label svg {
+#farm-panel .farm-picker label svg {
   color: #b7a5ff;
 }
-#farm-panel:not(.static-progress) .farm-picker select {
+#farm-panel .farm-picker select {
   color: #f2efff;
   background-color: transparent;
   border-color: transparent;
   font-size: 17px;
   padding-left: 8px;
 }
-#farm-panel:not(.static-progress) .snapshot,
-#farm-panel:not(.static-progress) .cash-stat,
+#farm-panel .snapshot,
+#farm-panel .cash-stat,
 #farm-panel:not(.static-progress) .farm-metric .label {
   color: #b7b5cf;
 }
@@ -452,7 +454,7 @@ h3 {
   padding-left: 16px;
   border-left: 1px solid #302f4d;
 }
-#farm-panel:not(.static-progress) .cash-stat b {
+#farm-panel .cash-stat b {
   color: #f3f2fc;
   font-size: 15px;
   font-weight: 550;
@@ -765,7 +767,7 @@ select:focus-visible {
   .inventory-card .stone-effect {
     font-size: 12px;
   }
-  #farm-panel:not(.static-progress) .farm-toolbar {
+  #farm-panel .farm-toolbar {
     padding: 14px;
   }
   #farm-panel:not(.static-progress) .farm-context .snapshot:not(:empty) {
@@ -947,7 +949,7 @@ select:focus-visible {
 }
 
 .farm-picker select,
-#farm-panel:not(.static-progress) .farm-picker select {
+#farm-panel .farm-picker select {
   border: 1px solid #a39bc6;
   border-radius: 8px;
   background-color: #ffffff0c;
@@ -955,16 +957,12 @@ select:focus-visible {
   cursor: pointer;
   box-shadow: 0 1px 3px #0000000a;
 }
-.farm-picker select {
-  background-color: #f2f0fb;
-  border-color: #c9c4e5;
-}
 .farm-picker select:hover,
-#farm-panel:not(.static-progress) .farm-picker select:hover {
+#farm-panel .farm-picker select:hover {
   border-color: #c5b4ff;
   background-color: #8b7cf71a;
 }
-#farm-panel:not(.static-progress) .farm-picker select {
+#farm-panel .farm-picker select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c5b4ff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 .farm-selection {
@@ -980,7 +978,7 @@ select:focus-visible {
   pointer-events: none;
 }
 .farm-picker .farm-selection.has-egg select,
-#farm-panel:not(.static-progress) .farm-selection.has-egg select {
+#farm-panel .farm-selection.has-egg select {
   padding-left: 46px;
 }
 @media (max-width: 900px) {

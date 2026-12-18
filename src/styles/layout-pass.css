@@ -260,15 +260,17 @@ footer .footer-link.text-button:hover {
   box-shadow: 0 10px 30px rgba(25, 24, 52, 0.08);
   margin-bottom: 22px;
 }
-#farm-panel:not(.static-progress) .farm-hero-surface {
+#farm-panel .farm-hero-surface {
   background: var(--hero-gradient);
   color: #f3f2fc;
 }
-#farm-panel:not(.static-progress) .farm-toolbar {
+#farm-panel .farm-toolbar {
   background: rgba(16, 15, 36, 0.34);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 0;
   padding: 13px 22px;
+}
+#farm-panel:not(.static-progress) .farm-toolbar {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 #farm-panel:not(.static-progress) .farm-metrics {
   background: transparent;
@@ -308,6 +310,7 @@ footer .footer-link.text-button:hover {
   font-size: 13.5px;
   font-weight: 550;
   white-space: nowrap;
+  max-width: 100%;
 }
 .farm-pill:hover {
   background: rgba(255, 255, 255, 0.12);
@@ -326,10 +329,18 @@ footer .footer-link.text-button:hover {
   object-fit: contain;
   flex-shrink: 0;
 }
+.farm-pill-name {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .farm-pill-sub {
   font-size: 11.5px;
   font-weight: 450;
   opacity: 0.78;
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .farm-pill-dot {
   width: 7px;
@@ -347,21 +358,6 @@ footer .footer-link.text-button:hover {
 }
 .farm-pill-dot[data-level="green"] {
   background: var(--emerald);
-}
-#farm-panel.static-progress .farm-pill {
-  background: var(--soft);
-  border-color: transparent;
-  color: var(--muted);
-}
-#farm-panel.static-progress .farm-pill:hover {
-  background: #eae9f6;
-  color: var(--ink);
-}
-#farm-panel.static-progress .farm-pill.active {
-  background: var(--primary-tint);
-  border-color: #c9c4f5;
-  color: var(--accent);
-  box-shadow: none;
 }
 
 /* Semantic Bottleneck Meters */
@@ -395,6 +391,11 @@ footer .footer-link.text-button:hover {
   background: rgba(255, 127, 143, 0.18);
   color: #ff9ca8;
   border: 1px solid rgba(255, 127, 143, 0.42);
+}
+.limit-badge[data-tone="green"] {
+  background: rgba(74, 211, 149, 0.16);
+  color: #82e6b8;
+  border: 1px solid rgba(74, 211, 149, 0.36);
 }
 #farm-panel:not(.static-progress) .meter {
   height: 6px;
@@ -677,13 +678,18 @@ abbr.art-grade {
 .craft-options input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
-  width: 30px;
-  height: 17px;
+  display: inline-block;
+  width: 32px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
   border-radius: 99px;
   background: #cfd2df;
   border: 0;
   position: relative;
   cursor: pointer;
+  vertical-align: middle;
   transition: background-color 0.18s ease;
   flex-shrink: 0;
 }
@@ -691,13 +697,14 @@ abbr.art-grade {
 .craft-options input[type="checkbox"]::after {
   content: "";
   position: absolute;
-  top: 2px;
+  top: 50%;
   left: 2px;
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  transform: translateY(-50%);
   transition: transform 0.18s ease;
 }
 .socket-option input[type="checkbox"]:checked,
@@ -706,7 +713,12 @@ abbr.art-grade {
 }
 .socket-option input[type="checkbox"]:checked::after,
 .craft-options input[type="checkbox"]:checked::after {
-  transform: translateX(13px);
+  transform: translate(14px, -50%);
+}
+.socket-option input[type="checkbox"]:focus-visible,
+.craft-options input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Rarity Top Accents, Status Pills & Recessed Socket Tray */
@@ -882,27 +894,62 @@ abbr.art-grade {
   padding: 0 6px;
 }
 
-/* 2-Column Compact Family Matrix & Color-Coded Tier Pills */
+/* Single-Column Tier Matrix & Color-Coded Rarity Chips */
 .inventory-grid.inventory-overview {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  --overview-cols: minmax(235px, 1.55fr) minmax(0, 3.85fr) 82px;
 }
-.inventory-family.expanded {
-  grid-column: 1 / -1;
+.inventory-overview-head {
+  display: grid;
+  grid-template-columns: var(--overview-cols);
+  align-items: center;
+  gap: 14px;
+  padding: 2px 16px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line-soft);
+}
+.overview-head-tiers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.overview-head-total {
+  text-align: right;
+  padding-right: 25px;
 }
 .inventory-family.has-selected {
   border-color: #c8c5f3;
   background: linear-gradient(120deg, #faf9ff 0%, #ffffff 55%);
 }
 .family-expand {
-  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: var(--overview-cols);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+.family-identity {
+  display: flex;
+  align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+.family-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 .family-expand .art-icon {
   width: 42px;
   height: 44px;
+  flex-shrink: 0;
 }
 .family-title {
   font-size: 14.5px;
@@ -920,17 +967,51 @@ abbr.art-grade {
   color: var(--accent);
   font-weight: 650;
 }
+.family-sockets {
+  font-size: 12px;
+  color: var(--muted);
+}
 .family-variants {
-  gap: 5px 6px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+}
+.family-tier-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+.family-tier-col:empty::before {
+  content: "—";
+  color: #c6c8d6;
+  font-size: 12px;
+  padding-left: 4px;
+}
+.inventory-overview[data-active-tier] .overview-head-tiers,
+.inventory-overview[data-active-tier] .family-variants {
+  grid-template-columns: minmax(0, 1fr);
+}
+.inventory-overview[data-active-tier="1"] .family-tier-col:not([data-tier="1"]),
+.inventory-overview[data-active-tier="2"] .family-tier-col:not([data-tier="2"]),
+.inventory-overview[data-active-tier="3"] .family-tier-col:not([data-tier="3"]),
+.inventory-overview[data-active-tier="4"] .family-tier-col:not([data-tier="4"]) {
+  display: none;
 }
 .family-variant {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2.5px 8px;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  max-width: 100%;
+  padding: 3px 8px;
   border-radius: 7px;
   font-size: 11.5px;
   line-height: 1.35;
+  white-space: normal;
 }
 .family-variant:not(:has(.rarity)) {
   border: 1px dashed #dcdde8;
@@ -964,9 +1045,18 @@ abbr.art-grade {
   border: 1px solid #d6d8e5;
   color: #474a59;
 }
+.family-total-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
 .family-total {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 650;
+  margin-left: 0;
+  font-variant-numeric: tabular-nums;
 }
 #stone-inventory .stone-inventory-grid {
   padding-top: 16px;
@@ -1106,9 +1196,44 @@ abbr.art-grade {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 900px) {
-  .inventory-grid.inventory-overview {
-    grid-template-columns: 1fr;
+@media (max-width: 960px) {
+  .inventory-overview-head {
+    display: none;
+  }
+  .family-expand {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 12px;
+    padding: 12px 14px;
+  }
+  .family-identity {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .family-total-wrap {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .family-variants {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .family-tier-col {
+    position: relative;
+    padding-top: 15px;
+  }
+  .family-tier-col::after {
+    content: "T" attr(data-tier);
+    position: absolute;
+    top: 0;
+    left: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--muted);
   }
 }
 @media (max-width: 700px) {
@@ -1231,7 +1356,7 @@ abbr.art-grade {
   }
 
   /* Touch-friendly Farm Pills & Compact Mobile Hero */
-  #farm-panel:not(.static-progress) .farm-toolbar {
+  #farm-panel .farm-toolbar {
     padding: 10px 12px;
     gap: 8px;
   }
@@ -1246,11 +1371,15 @@ abbr.art-grade {
     display: none;
   }
   .farm-pill {
+    flex-shrink: 0;
     padding: 5px 9px;
     font-size: 12px;
   }
   .farm-pill-sub {
     display: none;
+  }
+  .farm-pill-contract .farm-pill-sub.farm-pill-coop {
+    display: inline;
   }
   #farm-panel:not(.static-progress) .farm-metrics {
     padding: 12px 13px 14px;

@@ -7,6 +7,7 @@ import { meaningfulGain as hasGain } from "../domain/comparison.js";
 import { fuelTankHtml, tankSummary, fuelHeadroom } from "./fuel-tank.js";
 import { renderShipFlights, updateShipCountdowns } from "./ship-flights.js";
 import { eggIcon } from "./eggs.js";
+import { assetUrl } from "./asset-url.js";
 import {
   farmItems,
   farmStones,
@@ -102,15 +103,31 @@ function renderFarmPills(selected) {
     .map((f) => {
       const active = f.index === selected?.index;
       const level = farmPillStatus(withTeamOverride(f));
-      const icon = f.snapshotOnly ? null : eggIcon(f.eggId, f.customEggId);
+      const icon = f.snapshotOnly
+        ? assetUrl("/assets/egg_truth.png")
+        : eggIcon(f.eggId, f.customEggId);
       const shortName = isPov(f)
         ? "Path of Virtue"
         : f.type === 3
-          ? f.eggName || f.name
+          ? f.name && f.name !== "Contract"
+            ? f.name
+            : f.coopIdentifier || f.eggName || f.name
           : "Home";
-      const sub = isPov(f) ? "" : f.type === 3 ? "Co-op" : f.eggName || "";
+      const hasCoop =
+        !isPov(f) &&
+        f.type === 3 &&
+        !!f.coopIdentifier &&
+        f.coopIdentifier !== shortName;
+      const sub = isPov(f)
+        ? ""
+        : f.type === 3
+          ? hasCoop
+            ? f.coopIdentifier
+            : "Co-op"
+          : f.eggName || "";
       return (
         '<button type="button" class="farm-pill' +
+        (f.type === 3 ? " farm-pill-contract" : "") +
         (active ? " active" : "") +
         '" data-farm-index="' +
         f.index +
@@ -132,7 +149,13 @@ function renderFarmPills(selected) {
         '<span class="farm-pill-name">' +
         esc(shortName) +
         "</span>" +
-        (sub ? '<span class="farm-pill-sub">· ' + esc(sub) + "</span>" : "") +
+        (sub
+          ? '<span class="farm-pill-sub' +
+            (hasCoop ? " farm-pill-coop" : "") +
+            '">· ' +
+            esc(sub) +
+            "</span>"
+          : "") +
         "</button>"
       );
     })
@@ -177,7 +200,7 @@ function renderFarm(farm, stats) {
     ? "enlightenment-trophy-dialog"
     : "growth-planner-dialog";
   const icon = farm?.snapshotOnly
-    ? null
+    ? assetUrl("/assets/egg_truth.png")
     : eggIcon(farm?.eggId, farm?.customEggId);
   const egg = $("farm-egg");
   egg.classList.toggle("hidden", !icon);
@@ -292,7 +315,7 @@ function renderFarm(farm, stats) {
       "</span>"
     : "";
   const popBadge = habitatLimited
-    ? '<span class="limit-badge" data-tone="amber">Habitats full</span>'
+    ? '<span class="limit-badge" data-tone="green">Habitats full</span>'
     : "";
   $("farm-metrics").innerHTML =
     row(
@@ -328,7 +351,7 @@ function renderFarm(farm, stats) {
         '% full <button type="button" class="growth-plan-open" data-open-growth-planner aria-haspopup="dialog" aria-controls="' +
         growthDialog +
         '">Plan growth</button>',
-      habitatLimited ? "limit-amber" : "healthy",
+      "healthy",
       popBadge,
     );
   if (isPov(farm) || enlightenment) {
