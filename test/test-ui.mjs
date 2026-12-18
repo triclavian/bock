@@ -50,8 +50,11 @@ assert.equal(
 );
 assert.equal(el("farm-more").open, false, "home farm details start collapsed");
 const initialFarmIndex = state.selectedFarmIndex;
-state.selectedFarmIndex = state.profile.farms.find((f) => f.type === 3).index;
-applyFarm();
+const contractIndex = state.profile.farms.find((f) => f.type === 3).index;
+const contractPill = () =>
+  el("farm-pills").querySelector(`[data-farm-index="${contractIndex}"]`);
+contractPill().click();
+assert.equal(window.document.activeElement, contractPill());
 assert.equal(
   el("farm-more").querySelector("summary").textContent,
   "Team production",
@@ -397,6 +400,9 @@ el("team-bonus").value = "120";
 el("team-bonus").onchange();
 assert.equal(chosenFarm().teamKnown, true);
 assert.equal(state.profile.farms[1].teamKnown, false);
+const pillLevel = () =>
+  contractPill().querySelector(".farm-pill-dot").dataset.level;
+assert.equal(pillLevel(), el("bottleneck").dataset.level);
 assert.ok(
   Math.abs(
     farmStats(chosenFarm(), state.profile).layingBare / baseLaying - 2.2,
@@ -404,6 +410,7 @@ assert.ok(
 );
 assert.match(el("team-status").textContent, /entered/);
 el("team-auto").onclick();
+assert.equal(pillLevel(), "unknown");
 assert.equal(chosenFarm().teamKnown, false);
 assert.equal(farmStats(chosenFarm(), state.profile).layingBare, baseLaying);
 // Clear the entered bonus rather than persisting a stale value into a new backup.

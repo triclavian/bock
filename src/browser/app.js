@@ -547,6 +547,7 @@ if ($("farm-pills"))
     state.selectedFarmIndex = +btn.dataset.farmIndex;
     $("farm-select").value = String(state.selectedFarmIndex);
     applyFarm();
+    $("farm-pills").querySelector('[aria-pressed="true"]')?.focus();
   };
 $("farm-select").onchange = () => {
   state.selectedFarmIndex = +$("farm-select").value;

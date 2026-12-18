@@ -243,12 +243,11 @@ export function renderSecondaryCharts({
         }))
         .sort((a, b) => a.y - b.y);
       const minGap = 15;
-      for (let i = 1; i < tags.length; i++) {
-        if (tags[i].y - tags[i - 1].y < minGap)
-          tags[i].y = tags[i - 1].y + minGap;
-      }
-      for (const tag of tags) {
-        const ty = Math.min(f.b - 4, Math.max(f.t + 10, tag.y - 5));
+      let nextY = f.t + 10;
+      for (const [i, tag] of tags.entries()) {
+        const maxY = f.b - 4 - (tags.length - 1 - i) * minGap;
+        const ty = Math.min(maxY, Math.max(nextY, tag.y - 5));
+        nextY = ty + minGap;
         svg +=
           '<text x="' +
           (f.W - f.r - 4) +

@@ -7,7 +7,12 @@ import { meaningfulGain as hasGain } from "../domain/comparison.js";
 import { fuelTankHtml, tankSummary, fuelHeadroom } from "./fuel-tank.js";
 import { renderShipFlights, updateShipCountdowns } from "./ship-flights.js";
 import { eggIcon } from "./eggs.js";
-import { farmItems, farmStones, chosenFarm } from "../browser/selectors.js";
+import {
+  farmItems,
+  farmStones,
+  chosenFarm,
+  withTeamOverride,
+} from "../browser/selectors.js";
 import {
   approximateDurationMinutes,
   bonusPercent,
@@ -96,7 +101,7 @@ function renderFarmPills(selected) {
   pillsEl.innerHTML = farms
     .map((f) => {
       const active = f.index === selected?.index;
-      const level = farmPillStatus(f);
+      const level = farmPillStatus(withTeamOverride(f));
       const icon = f.snapshotOnly ? null : eggIcon(f.eggId, f.customEggId);
       const shortName = isPov(f)
         ? "Path of Virtue"

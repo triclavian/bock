@@ -15,6 +15,9 @@ function chosenFarm() {
   const f = state.profile.farms?.find(
     (candidate) => candidate.index === state.selectedFarmIndex,
   );
+  return withTeamOverride(f);
+}
+export function withTeamOverride(f) {
   if (!f) return null;
   return state.teamOverrides.has(f.index)
     ? {
