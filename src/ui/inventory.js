@@ -28,6 +28,17 @@ function stoneDetails(stones) {
     )
     .join("");
 }
+function grade({ tier, rarity }) {
+  const name = RARITIES[rarity];
+  const label = `Tier ${tier} ${name}`;
+  return `<abbr class="art-grade rarity rarity-${rarity}" title="${label}" aria-label="${label}">T${tier}${name[0]}</abbr>`;
+}
+
+function craftLabel(craft, context) {
+  if (!craft?.count && !craft?.ingredients?.length) return "";
+  return ' <span class="tier-craft">· ' + craftBadge(craft, context) + "</span>";
+}
+
 function artifactHeader(a, craft = null, change = null, badges = "") {
   return (
     '<div class="artifact-header rarity-' +
@@ -36,16 +47,9 @@ function artifactHeader(a, craft = null, change = null, badges = "") {
     image(a) +
     '<div><div class="art-name">' +
     esc(a.family) +
-    '</div><div class="art-tier"><span class="art-grade">T' +
-    a.tier +
-    ' · <span class="rarity rarity-' +
-    a.rarity +
-    '">' +
-    RARITIES[a.rarity] +
-    "</span></span>" +
-    (craft
-      ? ' <span class="tier-craft">· ' + craftBadge(craft, "card") + "</span>"
-      : "") +
+    '</div><div class="art-tier">' +
+    grade(a) +
+    craftLabel(craft, "card") +
     "</div></div>" +
     (change
       ? '<span class="loadout-change ' +
@@ -256,8 +260,7 @@ function inventoryTiers(domain) {
 }
 
 function craftBadge(c, context) {
-  if (!c.count && !c.ingredients?.length)
-    return '<span class="muted" title="No crafting recipe">Base tier</span>';
+  if (!c.count && !c.ingredients?.length) return "";
   const sale = $("craft-sale").checked;
   const cost = c.count ? c.cost : nextCraftCost(c.key, c.previousCrafts, sale);
 
@@ -395,9 +398,9 @@ function craftPreviewCard(a, i) {
     esc(a.family) +
     '</div><div class="art-tier">T' +
     a.tier +
-    ' · <span class="not-owned">Not owned</span> <span class="tier-craft">· ' +
-    craftBadge(a, "preview") +
-    '</span></div></div></div><div class="art-effect">' +
+    ' · <span class="not-owned">Not owned</span>' +
+    craftLabel(a, "preview") +
+    '</div></div></div><div class="art-effect">' +
     esc(a.effect) +
     '</div><div class="inventory-slots"></div></div></article>'
   );
@@ -473,17 +476,12 @@ function inventoryFamily(items, sel, crafts = []) {
           : familyCrafts.find((c) => c.tier === t.tier);
       if (craft) craftShown.add(t.tier);
       return (
-        '<span class="family-variant">T' +
-        t.tier +
-        ' <span class="rarity rarity-' +
-        t.rarity +
-        '">' +
-        RARITIES[t.rarity] +
-        "</span>" +
+        '<span class="family-variant">' +
+        grade(t) +
         (t.quantity > 1 && tiers.size > 1
           ? " <b>×" + displayNumber(t.quantity) + "</b>"
           : "") +
-        (craft ? " · " + craftBadge(craft, "family") : "") +
+        craftLabel(craft, "family") +
         "</span>"
       );
     })

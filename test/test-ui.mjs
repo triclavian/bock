@@ -49,6 +49,8 @@ assert.equal(
   "Farm details",
 );
 assert.equal(el("farm-more").open, false, "home farm details start collapsed");
+assert.match(el("loadout").innerHTML, />T[1-4][CREL]<\/abbr>/);
+assert.equal(el("goals").querySelector(".goal-short").textContent, "Cash");
 const initialFarmIndex = state.selectedFarmIndex;
 const contractIndex = state.profile.farms.find((f) => f.type === 3).index;
 const contractPill = () =>
@@ -1312,6 +1314,7 @@ assert.equal(
   2,
   "one badge per tier",
 );
+assert.doesNotMatch(el("inventory-grid").textContent, /Base tier/);
 assert.match(el("inventory-grid").innerHTML, /Not owned/);
 assert.match(el("inventory-grid").innerHTML, /Can craft 2/);
 assert.match(el("inventory-grid").innerHTML, /Craft · Level 17/);
@@ -1385,7 +1388,7 @@ el("inventory-view").value = "overview";
 el("inventory-view").onchange();
 assert.match(
   el("inventory-grid").innerHTML,
-  /family-variant[^>]*>T4 [\s\S]*?Can craft 2/,
+  /family-variant[^>]*>[\s\S]*?T4R[\s\S]*?Can craft 2/,
 );
 assert.doesNotMatch(
   el("inventory-grid").innerHTML,
@@ -1468,10 +1471,7 @@ assert.doesNotMatch(
   /Can craft/,
 );
 assert.match(
-  variants.find(
-    (s) =>
-      s.includes("rarity-0") && s.startsWith('<span class="family-variant">T3'),
-  ),
+  variants.find((s) => s.includes(">T3C</abbr>")),
   /Can craft 11/,
 );
 console.log(
