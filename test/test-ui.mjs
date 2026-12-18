@@ -1463,15 +1463,14 @@ assert.match(el("inventory-grid").innerHTML, /\+30% shipping rate/);
 assert.match(el("inventory-grid").innerHTML, /8 direct · 3 via ingredients/);
 el("inventory-view").value = "overview";
 el("inventory-view").onchange();
-const variants = el("inventory-grid").innerHTML.match(
-  /<span class="family-variant">[\s\S]*?(?=<span class="family-variant">|<\/span><span class="family-sockets">|<\/span><\/div><span class="family-total">)/g,
-);
+const variants = [...el("inventory-grid").querySelectorAll(".family-variant")];
 assert.doesNotMatch(
-  variants.find((s) => s.includes("rarity-1")),
+  variants.find((s) => s.querySelector(".art-grade.rarity-1")).textContent,
   /Can craft/,
 );
 assert.match(
-  variants.find((s) => s.includes(">T3C</abbr>")),
+  variants.find((s) => s.querySelector(".art-grade")?.textContent === "T3C")
+    .textContent,
   /Can craft 11/,
 );
 console.log(

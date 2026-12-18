@@ -497,7 +497,7 @@ function inventoryFamily(items, sel, crafts = []) {
   const tierCols = [1, 2, 3, 4]
     .map((tier) => {
       const list = (byTier.get(tier) || []).sort(
-        (left, right) => (right.rarity ?? -1) - (left.rarity ?? -1),
+        (left, right) => (left.rarity ?? -1) - (right.rarity ?? -1),
       );
       return (
         '<span class="family-tier-col" data-tier="' +
