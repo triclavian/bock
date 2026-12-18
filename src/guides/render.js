@@ -76,7 +76,7 @@ export function renderSidebar(activeSlug, openGroups) {
   }).join("");
 
   return (
-    `<a class="g-nav-home${!activeSlug ? " active" : ""}" href="/guides" data-guide-slug=""${!activeSlug ? ' aria-current="page"' : ""}>All Guides Overview <span class="g-nav-count">${GUIDES.length}</span></a>` +
+    `<a class="g-nav-home${!activeSlug ? " active" : ""}" href="/guides" data-guide-slug=""${!activeSlug ? ' aria-current="page"' : ""}>All guides <span class="g-nav-count">${GUIDES.length}</span></a>` +
     groups
   );
 }
@@ -93,49 +93,42 @@ export function renderOverview(activeCategory = "all") {
     .map((f) => `<div class="g-hero-tile">${iconImg(f)}</div>`)
     .join("");
 
+  const category = categoryMap.get(activeCategory);
+  if (category) {
+    const links = GUIDES.filter((g) => g.category === category.id)
+      .map(
+        (g) =>
+          `<li><a href="/guides/${esc(g.slug)}" data-guide-slug="${esc(g.slug)}">${iconImg(g.icon)}<span class="g-link-title">${esc(g.title)}</span><span class="g-arrow" aria-hidden="true">→</span></a></li>`,
+      )
+      .join("");
+    return `<button class="g-back" type="button" data-cat-filter="all">← All topics</button>
+      <section class="g-cat-card"><h1>${esc(category.title)}</h1><ul class="g-cat-links">${links}</ul></section>`;
+  }
+
   const quick = QUICK_PATHS.map(
     (q) =>
-      `<a class="g-quick-card" href="/guides/${esc(q.slug)}" data-guide-slug="${esc(q.slug)}">${iconImg(q.icon)}<div><strong>${esc(q.title)}</strong><span>${esc(q.subtitle)}</span></div></a>`,
+      `<a href="/guides/${esc(q.slug)}" data-guide-slug="${esc(q.slug)}">${esc(q.title)}</a>`,
   ).join("");
 
-  const filterChips = [
-    `<button type="button" class="g-filter-chip${activeCategory === "all" ? " active" : ""}" data-cat-filter="all" aria-pressed="${activeCategory === "all"}">All (${GUIDES.length})</button>`,
-    ...CATEGORIES.map((cat) => {
-      const active = activeCategory === cat.id;
-      return `<button type="button" class="g-filter-chip${active ? " active" : ""}" data-cat-filter="${esc(cat.id)}" aria-pressed="${active}">${iconImg(cat.icon)}<span>${esc(cat.title)}</span></button>`;
-    }),
-  ].join("");
-
-  const visibleCats =
-    activeCategory === "all"
-      ? CATEGORIES
-      : CATEGORIES.filter((c) => c.id === activeCategory);
-
-  const cats = visibleCats
-    .map((cat) => {
-      const links = GUIDES.filter((g) => g.category === cat.id)
-        .map(
-          (g) =>
-            `<li><a href="/guides/${esc(g.slug)}" data-guide-slug="${esc(g.slug)}">${iconImg(g.icon)}<div><span class="g-link-title">${esc(g.title)}</span><span class="g-link-sub">${esc(g.summary)}</span></div><span class="g-arrow" aria-hidden="true">→</span></a></li>`,
-        )
-        .join("");
-      return `<section class="g-cat-card"><div class="g-cat-head"><div class="g-cat-icon">${iconImg(cat.icon)}</div><div><h3>${esc(cat.title)}</h3><p>${esc(cat.description)}</p></div></div><ul class="g-cat-links">${links}</ul></section>`;
-    })
-    .join("");
+  const topics = CATEGORIES.map(
+    (cat) =>
+      `<button class="g-cat-card" type="button" data-cat-filter="${esc(cat.id)}">
+        ${iconImg(cat.icon)}
+        <span><strong>${esc(cat.title)}</strong><small>${esc(cat.hint)}</small></span>
+        <span aria-hidden="true">→</span>
+      </button>`,
+  ).join("");
 
   return `
     <section class="g-hero">
       <div>
         <h1>Simple Egg, Inc. Guides</h1>
-        <p>Concise, practical basics covering every common Egg, Inc. question — from early eggs and prestiging methods to ships, contracts, Path of Virtue, and Enlightenment.</p>
+        <p>From your first farm to Diamond Enlightenment.</p>
       </div>
       <div class="g-hero-icons" aria-hidden="true">${heroIcons}</div>
     </section>
-    <div class="g-block-heading"><h2>Start by Goal</h2><span>Most popular starting points</span></div>
-    <div class="g-quick-grid">${quick}</div>
-    <div class="g-block-heading"><h2>All Topics</h2><span>${GUIDES.length} short guides across ${CATEGORIES.length} categories</span></div>
-    <div class="g-filter-bar" role="group" aria-label="Filter topics by category">${filterChips}</div>
-    <div class="g-cat-grid${visibleCats.length === 1 ? " is-single" : ""}">${cats}</div>
+    <nav class="g-start" aria-label="Getting started">${quick}</nav>
+    <div class="g-cat-grid">${topics}</div>
   `;
 }
 
@@ -327,11 +320,15 @@ export function renderGuide(guide, uiState) {
           .join("")}</nav>`
       : "";
 
-  const tldr = guide.tldr?.length
-    ? `<section class="g-tldr" aria-label="Quick summary"><div class="g-tldr-label">Quick Takeaway</div><ul>${guide.tldr
-        .map((line) => `<li>${esc(line)}</li>`)
-        .join("")}</ul></section>`
-    : "";
+  const tldr = `<section class="g-tldr" aria-label="Quick summary">
+    <h2>${guide.sequential ? "In order" : "At a glance"}</h2>
+    <ol${guide.sequential ? ' class="g-sequence"' : ""}>${guide.tldr
+      .map(
+        ([label, text]) =>
+          `<li><strong>${esc(label)}</strong>${esc(text)}</li>`,
+      )
+      .join("")}</ol>
+  </section>`;
 
   const sections = guide.sections
     .map(
@@ -352,7 +349,7 @@ export function renderGuide(guide, uiState) {
       <div class="g-crumbs">
         <a href="/guides" data-guide-slug="">Guides</a>
         <span aria-hidden="true">/</span>
-        <span>${esc(cat ? cat.title : "")}</span>
+        <button type="button" class="g-topic-link" data-cat-filter="${esc(guide.category)}">${esc(cat.title)}</button>
       </div>
       <button type="button" class="g-copy-btn" id="copy-guide-link">Copy link</button>
     </div>
@@ -360,11 +357,10 @@ export function renderGuide(guide, uiState) {
       <div class="g-article-icon">${iconImg(guide.icon)}</div>
       <div>
         <h1>${esc(guide.title)}</h1>
-        <p class="g-article-sub">${esc(guide.summary)}</p>
       </div>
     </div>
-    ${toc}
     ${tldr}
+    ${toc}
     ${sections}
     ${pager}
   `;

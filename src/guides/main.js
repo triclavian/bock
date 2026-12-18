@@ -127,7 +127,7 @@ const SEARCH_INDEX = GUIDES.map((guide) => {
     guide.title,
     guide.summary,
     ...(guide.keywords || []),
-    ...(guide.tldr || []),
+    ...guide.tldr.flat(),
   ]
     .join(" ")
     .toLowerCase();
@@ -169,7 +169,7 @@ const initialGuide = initialSlug ? GUIDE_MAP.get(initialSlug) : null;
 const uiState = {
   slug: initialSlug,
   query: "",
-  activeCategory: "all",
+  activeCategory: history.state?.topic || "all",
   openGroups: new Set(
     initialGuide ? [initialGuide.category] : [CATEGORIES[0].id],
   ),
@@ -237,6 +237,7 @@ function render(scrollTo = null) {
 
 function navigate(slug, sectionId = "", push = true) {
   const validSlug = slug && GUIDE_MAP.has(slug) ? slug : "";
+  uiState.activeCategory = "all";
   uiState.slug = validSlug;
   uiState.query = "";
   if (validSlug) {
@@ -289,9 +290,15 @@ document.addEventListener("click", (event) => {
 
   const filterChip = event.target.closest("button[data-cat-filter]");
   if (filterChip) {
+    const previous = uiState.activeCategory;
     uiState.activeCategory =
       filterChip.getAttribute("data-cat-filter") || "all";
-    render();
+    const topic = uiState.activeCategory;
+    uiState.slug = "";
+    history.pushState({ topic }, "", "/guides");
+    render("top");
+    const focus = uiState.activeCategory === "all" ? previous : "all";
+    rootEl.querySelector(`[data-cat-filter="${focus}"]`)?.focus();
     return;
   }
 
@@ -427,6 +434,7 @@ document.addEventListener("keydown", (event) => {
 
 window.addEventListener("popstate", () => {
   uiState.slug = slugFromPath(location.pathname);
+  uiState.activeCategory = history.state?.topic || "all";
   uiState.query = "";
   if (uiState.slug)
     uiState.openGroups.add(GUIDE_MAP.get(uiState.slug).category);

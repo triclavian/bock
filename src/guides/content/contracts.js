@@ -21,11 +21,11 @@ export const contractGuides = [
       "ship in a bottle",
       "silos",
     ],
+    sequential: true,
     tldr: [
-      "Start every contract by popping free 10x Tachyon Prisms (0 tokens!) immediately while building your farm.",
-      "Once you have tokens, pop a Soul Mirror to copy the top EB player in your co-op and max out common research.",
-      "Boost your population to full habs (CLOSE the app for 3x Calm!), then switch to Delivery set + Tachyon Deflector.",
-      "You MUST check in to sync your offline egg production — especially before the contract finishes!",
+      ["Build", "Start free 10× prisms. Mirror the top earner for research."],
+      ["Fill", "Boost offline, then equip delivery gear and a Deflector."],
+      ["Sync", "Open the farm before the contract finishes."],
     ],
     sections: [
       {
@@ -39,7 +39,7 @@ export const contractGuides = [
               {
                 icon: "egg_pegg.png",
                 title: "1. Join an active co-op & build up",
-                text: "Skip public auto-join! Grab a co-op code from Discord or r/EggsIncCoOp so everyone actually plays and finishes fast. Upgrade habs, vehicles, and research as far as you can.",
+                text: "Get a co-op code from Discord or r/EggsIncCoOp to find teammates with similar goals.",
               },
               {
                 icon: "b_icon_tachyon_prism_blue.png",
@@ -49,12 +49,12 @@ export const contractGuides = [
               {
                 icon: "b_icon_soul_mirror_blue.png",
                 title: "3. Pop a Soul Mirror to finish research",
-                text: "Soul Mirror copies the highest Earnings Bonus in your co-op (often millions of times higher!). Equip Necklace + Ankh + Puzzle Cube, pop a 10m Soul Mirror, and buy out research, habs, and Hyperloop trains.",
+                text: "Wear Necklace, Ankh and Cube. Use a 10-minute Soul Mirror to copy the top EB and buy research, habs and trains.",
               },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
                 title: "4. Fill your habs & close the app",
-                text: "Equip Dilithium Set → pop your growth combo (e.g. 1000x Prism + 10x Beacon) → immediately swap to Chalice + Monocle + Gusset + Life Stones → CLOSE the app so Internal Hatchery Calm triples your growth!",
+                text: "Start a 1000× Prism and 10× Beacon in Dilithium gear. Swap to Chalice, Monocle, Gusset and Life Stones. Close the app for Calm.",
               },
               {
                 icon: "afx_tachyon_deflector_4.png",
@@ -103,10 +103,9 @@ export const contractGuides = [
       "kick",
     ],
     tldr: [
-      "Never use public auto-join — find co-ops on the Egg, Inc. Discord, Cluckingham Palace Discord, or r/EggsIncCoOp.",
-      "Always equip your best Tachyon Deflector once boosted (and Ship in a Bottle early while folks build up).",
-      "Send Chicken Runs whenever the green button lights up — it's free population for teammates and boosts your Teamwork score!",
-      "Don't spam unwanted tokens at teammates who already have full habs!",
+      ["Join", "Find an organized co-op before starting."],
+      ["Help", "Equip a Deflector and send free Chicken Runs."],
+      ["Tokens", "Ask before sending spare tokens."],
     ],
     sections: [
       {
@@ -151,7 +150,7 @@ export const contractGuides = [
               },
               {
                 lead: "No token spamming:",
-                text: "Sending boost tokens NO LONGER adds Teamwork score, and spamming 1 token at a time spams notifications. Only send tokens if someone hasn't boosted yet or asks for them.",
+                text: "Tokens give no Teamwork points. Send them when requested and avoid repeated notifications.",
               },
             ],
           },
@@ -182,10 +181,9 @@ export const contractGuides = [
       "replay",
     ],
     tldr: [
-      "Co-op finish time is by far the #1 driver of Contract Score (CS) — finishing fast matters more than anything else.",
-      "Boost Teamwork by wearing a Tachyon Deflector (and Ship in a Bottle early) + sending Chicken Runs.",
-      "Sending boost tokens no longer gives Teamwork points — don't waste time token-swapping.",
-      "Grades (C → B → A → AA → AAA) depend on recent Contract Scores + your Earnings Bonus.",
+      ["Speed", "Finishing quickly matters most for score."],
+      ["Teamwork", "Use a Deflector and send Chicken Runs."],
+      ["Grades", "Improve recent scores and Earnings Bonus to reach AAA."],
     ],
     sections: [
       {
@@ -233,7 +231,7 @@ export const contractGuides = [
               },
               {
                 lead: "Seasonal Prophecy Egg:",
-                text: "New Monday contracts count toward the quarterly Seasonal CS ladder. Running Monday contracts in decent co-ops comfortably earns the Seasonal PE without needing hardcore speedruns.",
+                text: "Play new Monday contracts each quarter to earn the seasonal Prophecy Egg.",
               },
               {
                 lead: "Can you replay for better CS?",
@@ -266,9 +264,9 @@ export const contractGuides = [
       "leech",
     ],
     tldr: [
-      "Your offline eggs are NOT added to the co-op total until you actually open the contract farm!",
-      "Check in before your silos empty (every ~6h on Standard Permit, ~24h on Pro Permit) so production never stops.",
-      "When the co-op finishes, open the app during the 12-hour yellow scroll window to lock in your final eggs and receive your Contract Score.",
+      ["Sync", "Open the contract farm to credit offline eggs."],
+      ["Refill", "Check in before silos empty to keep production going."],
+      ["Finish", "Return during the 12-hour yellow scroll window."],
     ],
     sections: [
       {
@@ -291,7 +289,7 @@ export const contractGuides = [
               },
               {
                 lead: "The Yellow Scroll (Finish Window):",
-                text: "Once the co-op's synced eggs cross the final goal, a 12-hour reporting window starts so offline players can check in and upload their banked eggs. Checking in promptly ensures the exact fastest finish time locks in for everyone!",
+                text: "Once synced eggs meet the goal, everyone has 12 hours to report offline eggs. Check in promptly to record the fastest finish.",
               },
               {
                 lead: "Bock shows your true finish time:",
@@ -325,9 +323,9 @@ export const contractGuides = [
       "compass",
     ],
     tldr: [
-      "Always wear a Tachyon Deflector in co-ops — boosting 4–20 teammates' laying rate adds far more total eggs than a small personal artifact!",
-      "Your true contract output is the LOWER of your Egg Laying Rate and your Shipping Capacity.",
-      "Use Tachyon Stones when shipping > laying, and Quantum Stones when laying > shipping (Bock calculates the exact mix automatically!).",
+      ["Team gear", "Equip a Tachyon Deflector to boost teammates."],
+      ["Laying slower?", "Add Tachyon Stones."],
+      ["Shipping slower?", "Add Quantum Stones."],
     ],
     sections: [
       {
@@ -337,7 +335,7 @@ export const contractGuides = [
         blocks: [
           {
             type: "p",
-            text: "In a big co-op where everyone wears Tachyon Deflectors, your egg laying rate often jumps past what 17 Hyperloop trains can haul. Once your shipping bar turns red, extra laying rate does NOTHING — you need Shipping!",
+            text: "Teammates’ Deflectors can push laying above shipping capacity. A red shipping bar means you need more transport.",
           },
           {
             type: "icon-grid",
@@ -373,7 +371,7 @@ export const contractGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Load your contract in Bock with 'Require Deflector' checked — it automatically balances your exact Metronome, Compass, Gusset, Tachyon Stones, and Quantum Stones for max q/hr delivery!",
+            text: "Select Require Deflector in Bock to find the best stone mix for your co-op.",
           },
         ],
       },

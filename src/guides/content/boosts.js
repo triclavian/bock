@@ -20,10 +20,9 @@ export const boostsGuides = [
       "mistakes",
     ],
     tldr: [
-      "Boosts of the SAME type ADD together (two 50x Bird Feeds = 100x, NOT 2,500x).",
-      "Boosts of DIFFERENT types MULTIPLY together (50x Bird Feed × 50x Boost Beacon = 2,500x!).",
-      "Boost Beacons ONLY multiply other active boosts — running a Boost Beacon by itself does literally nothing!",
-      "Always CLOSE the app while running Tachyon Prisms so Internal Hatchery Calm triples your chicken growth.",
+      ["Same boost", "Two 50× Bird Feeds add up to 100×."],
+      ["With a beacon", "50× Feed × 50× Boost Beacon gives 2,500×."],
+      ["Beacon alone", "No benefit. It needs another active boost."],
     ],
     sections: [
       {
@@ -66,7 +65,7 @@ export const boostsGuides = [
             type: "callout",
             tone: "warn",
             tag: "Top 3 Boost Mistakes",
-            text: "1) Boost Beacons do NOT multiply Soul Mirrors! 2) Running a 10x/50x Boost Beacon with no other boosts wastes it completely. 3) Watching the screen during a Tachyon Prism loses 3x offline Calm growth — close the app!",
+            text: "Beacons have no effect on Soul Mirrors or on their own. For faster prism growth, close the app to use Calm.",
           },
         ],
       },
@@ -90,10 +89,11 @@ export const boostsGuides = [
       "tokens",
       "1000x prism",
     ],
+    sequential: true,
     tldr: [
-      "Toggle Pro Permit (5 boosts) or Standard Permit (2 boosts) below for slot-matched combos.",
-      "Always equip your Dilithium Set BEFORE pressing activate, then immediately swap to your real artifacts!",
-      "For Contracts, start with free 10x Prisms (0 tokens) right away before spending tokens on big combos.",
+      ["Pick a permit", "Standard has two slots. Pro has five."],
+      ["Activate", "Equip Dilithium gear before starting boosts."],
+      ["Swap", "Switch to gear for your goal while boosts run."],
     ],
     sections: [
       {
@@ -129,9 +129,9 @@ export const boostsGuides = [
       "ge",
     ],
     tldr: [
-      "ALWAYS buy boosts in 5-packs for an instant 20% discount — never buy singles.",
-      "Stack 5-packs with a Boost Sale event (25%–30% off) to save over 40% total!",
-      "Skip Quantum Warming Bulbs, Money Printers, and 2x/3x/10x low-tier junk — stick to the core staples.",
+      ["Quantity", "Buy five at a time for 20% off."],
+      ["Timing", "Stack that discount with a Boost Sale to save 40% or more."],
+      ["Priority", "Stock up on prisms, feed and beacons."],
     ],
     sections: [
       {
@@ -175,7 +175,7 @@ export const boostsGuides = [
             type: "callout",
             tone: "warn",
             tag: "Skip These",
-            text: "Don't buy Money Printers (Bird Feed + running chickens beats them massively), Quantum Warming Bulbs (wastes a boost slot), or expensive 1-hour/2-hour versions of 50x Beacons.",
+            text: "Skip Money Printers, Warming Bulbs and low-tier boosts. Run chickens with Bird Feed for cash.",
           },
         ],
       },
@@ -200,10 +200,11 @@ export const boostsGuides = [
       "boost timer",
       "swap",
     ],
+    sequential: true,
     tldr: [
-      "Dilithium Stones are ONLY checked at the exact moment you press Activate — equip them, pop boosts, and swap away immediately!",
-      "4 shiny artifacts filled with T4 Dilithium Stones stretch a 10-minute boost to 25 minutes (151% longer!).",
-      "Swap straight into your IHR Set (Chalice + Monocle + Life Stones + Gusset) and CLOSE the app for 3x Calm.",
+      ["Equip", "Wear as many Dilithium Stones as possible."],
+      ["Activate", "Start boosts to lock in the longer duration."],
+      ["Grow", "Swap to a Chalice and Life Stones, then close the app."],
     ],
     sections: [
       {
@@ -217,7 +218,7 @@ export const boostsGuides = [
               {
                 icon: "afx_dilithium_stone_4.png",
                 title: "Step 1 · Equip your Dilithium Set",
-                text: "Put your best Dilithium Stones into ANY 4 unused shiny artifacts (even common-drop Epic/Legendary Brooches, Medallions, or Totems!). The base artifact effect doesn't matter — only the stone slots!",
+                text: "Fill four spare shiny artifacts with your best Dilithium Stones. Choose gear by socket count.",
               },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
@@ -227,7 +228,7 @@ export const boostsGuides = [
               {
                 icon: "afx_the_chalice_4.png",
                 title: "Step 3 · Swap immediately to IHR or Prestige Set",
-                text: "Remove the Dilithium set right away (the extended timer stays locked in!). For population growth, equip Chalice + Dilithium Monocle + Gusset + Life Stones and close the app!",
+                text: "The timer stays extended. For growth, switch to Chalice, Monocle, Gusset and Life Stones, then close the app.",
               },
             ],
           },
