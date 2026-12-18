@@ -1216,24 +1216,20 @@ abbr.art-grade {
   .family-variants {
     grid-column: 1 / -1;
     grid-row: 2;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
     padding-top: 8px;
     border-top: 1px solid var(--line-soft);
   }
   .family-tier-col {
-    position: relative;
-    padding-top: 15px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
   }
-  .family-tier-col::after {
-    content: "T" attr(data-tier);
-    position: absolute;
-    top: 0;
-    left: 2px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    color: var(--muted);
+  .family-tier-col:empty {
+    display: none;
   }
 }
 @media (max-width: 700px) {
