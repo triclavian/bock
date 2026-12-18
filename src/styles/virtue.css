@@ -203,14 +203,24 @@
   background: none;
 }
 .pov-more summary {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--accent);
+  background: var(--primary-tint);
+  border-radius: 7px;
   cursor: pointer;
   font-size: 13px;
-  padding: 10px 0;
+  font-weight: 550;
+  padding: 5px 11px;
+  margin-top: 8px;
+  transition: background-color 0.15s ease;
+}
+.pov-more summary:hover {
+  background: #e5e2fe;
 }
 .pov-more[open] summary {
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 .pov-decisions {
   display: grid;
@@ -327,25 +337,49 @@
   font-size: 0.875rem;
 }
 .pov-play-controls {
-  margin: 14px 0;
+  margin: 10px 0 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
   align-items: end;
 }
 .pov-play-controls label {
   display: grid;
   gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.pov-play-controls select,
+.pov-play-controls input[type="number"] {
+  min-height: 36px;
+  padding: 6px 10px;
   font-size: 0.875rem;
+  color: var(--ink);
 }
 .pov-play-controls select {
-  min-width: 110px;
+  min-width: 112px;
+  padding-right: 32px;
 }
 .pov-play-controls .pov-check {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 0;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.pov-play-controls .pov-check input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
 }
 #pov-planner h4 {
-  margin: 16px 0 8px;
+  margin: 18px 0 8px;
   font-size: 0.95rem;
 }
 .pov-hourly {
@@ -355,7 +389,7 @@
 }
 .pov-hourly > div {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--surface, #fff);
   border: 1px solid var(--line);
 }
@@ -371,6 +405,7 @@
 }
 .pov-hourly strong {
   font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
 }
 .pov-hourly .pov-selected-mode,
 .pov-hourly .pov-reward-on {
@@ -398,15 +433,29 @@
 }
 .pov-shop td,
 .pov-shop th {
-  padding: 8px 4px;
+  padding: 9px 8px;
   text-align: right;
   border-bottom: 1px solid var(--line);
   font-size: 0.875rem;
 }
 .pov-shop th:first-child {
   text-align: left;
+  padding-left: 4px;
 }
-.pov-shop thead th,
+.pov-shop td:last-child,
+.pov-shop th:last-child {
+  padding-right: 4px;
+}
+.pov-shop thead th {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding-top: 6px;
+  padding-bottom: 7px;
+}
+.pov-shop tbody tr:hover {
+  background: var(--bg);
+}
 .pov-shop small {
   color: var(--muted);
 }

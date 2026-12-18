@@ -325,8 +325,9 @@ body {
   font-size: 16px;
 }
 header {
-  background: var(--bg);
-  border-bottom: 0;
+  background: #ffffffe6;
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
 }
 h1 {
   font-size: 19px;
@@ -342,7 +343,7 @@ h3 {
   border-radius: 16px;
 }
 .farm-panel {
-  box-shadow: 0 8px 25px #25213d05;
+  box-shadow: 0 8px 25px #25213d08;
 }
 .brand-mark {
   filter: none;
@@ -381,13 +382,17 @@ h3 {
 .stat {
   background: var(--panel);
   border: 1px solid var(--line);
-  padding: 18px clamp(12px, 1.2vw, 20px);
+  padding: 15px clamp(12px, 1.2vw, 18px);
   container-type: inline-size;
 }
 .stat-label {
   font-size: 13px;
   margin-bottom: 5px;
   white-space: nowrap;
+}
+.stat:has(.stat-tooltip) .stat-label {
+  text-decoration: underline dotted #c2c1d8;
+  text-underline-offset: 4px;
 }
 .stat-value {
   font-size: clamp(18px, 19cqi, 30px);
@@ -398,7 +403,7 @@ h3 {
 .stat-value .stat-icon {
   width: 18px;
   height: 18px;
-  opacity: 0.75;
+  opacity: 0.78;
 }
 .stat-icon.secondary-accent {
   color: var(--muted);
@@ -418,11 +423,12 @@ h3 {
 }
 #farm-panel:not(.static-progress) .farm-toolbar {
   border-radius: 15px 15px 0 0;
-  border-bottom: 0;
-  padding: 18px 24px;
+  border-bottom: 1px solid #292845;
+  padding: 16px 24px;
+  background: #1e1e37;
 }
 #farm-panel:not(.static-progress) .farm-metrics {
-  padding: 18px 24px 25px;
+  padding: 18px 24px 24px;
 }
 #farm-panel:not(.static-progress) .farm-picker label {
   color: #b7b3d0;
@@ -442,10 +448,14 @@ h3 {
 #farm-panel:not(.static-progress) .farm-metric .label {
   color: #b7b5cf;
 }
+#farm-panel:not(.static-progress) .farm-context .snapshot:not(:empty) {
+  padding-left: 16px;
+  border-left: 1px solid #302f4d;
+}
 #farm-panel:not(.static-progress) .cash-stat b {
   color: #f3f2fc;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 550;
 }
 #farm-panel:not(.static-progress) .farm-metric small {
   color: #a6a3bf;
@@ -509,7 +519,7 @@ h3 {
 .farm-status-text { align-self: center; min-width: 0; }
 .farm-status-condition { color: #b7b5cf; font-size: 12px; }
 #farm-panel .bottleneck button { background: #302d4c; color: #eeeaff; border-color: #5d567d; }
-#farm-panel .bottleneck button:hover { border-color: #b7a5ff; }
+#farm-panel .bottleneck button:hover { border-color: #b7a5ff; background: #39355c; }
 .farm-more {
   border-radius: 0 0 15px 15px;
 }
@@ -527,15 +537,41 @@ h3 {
   font-size: 13px;
   font-weight: 450;
   color: var(--muted);
-  margin-bottom: 9px;
+  margin-bottom: 7px;
 }
 .upgrade-value {
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 550;
   letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
 }
 .upgrade-option {
-  padding: 20px 24px;
+  padding: 18px 24px;
+}
+.upgrade-option:only-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding: 14px 24px;
+}
+.upgrade-option:only-child .upgrade-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 0;
+}
+.upgrade-option:only-child .upgrade-head b {
+  margin-bottom: 0;
+  font-weight: 550;
+  color: var(--ink);
+}
+.upgrade-option:only-child p {
+  margin: 0;
+}
+.upgrade-option:only-child button {
+  margin-top: 0;
+  margin-left: auto;
 }
 .upgrade-option button,
 .pov-action button {
@@ -544,15 +580,19 @@ h3 {
   border-color: transparent;
   font-weight: 550;
 }
+.upgrade-option button:hover,
+.pov-action button:hover {
+  background: #e4e1fe;
+}
 .upgrade-option p {
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 .goal.active {
   background: var(--primary-tint);
   color: var(--accent);
   border-color: transparent;
-  box-shadow: none;
+  box-shadow: 0 1px 2px #5654d714;
 }
 .goal:hover:not(.active) {
   background: #f0eff8;
@@ -690,8 +730,15 @@ select:focus-visible {
   border-color: var(--accent);
 }
 @media (max-width: 700px) {
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+  }
+  .identity {
+    gap: 7px;
+  }
   .stat {
-    padding: 14px 10px;
+    padding: 13px 10px;
   }
   .stat-value {
     font-size: clamp(18px, 19cqi, 25px);
@@ -705,7 +752,9 @@ select:focus-visible {
     font-size: 11px;
   }
   .identity h1 {
-    font-size: 17px;
+    font-size: 15px;
+    letter-spacing: -0.4px;
+    white-space: nowrap;
   }
   .inventory-card {
     padding: 14px;
@@ -718,6 +767,10 @@ select:focus-visible {
   }
   #farm-panel:not(.static-progress) .farm-toolbar {
     padding: 14px;
+  }
+  #farm-panel:not(.static-progress) .farm-context .snapshot:not(:empty) {
+    padding-left: 0;
+    border-left: 0;
   }
   #farm-panel:not(.static-progress) .farm-metrics {
     padding: 16px;
@@ -732,8 +785,26 @@ select:focus-visible {
   .pov-status {
     gap: 8px 16px;
   }
-  .upgrade-option {
-    padding: 16px;
+  .upgrade-option,
+  .upgrade-option:only-child {
+    display: block;
+    padding: 15px 16px;
+  }
+  .upgrade-option:only-child .upgrade-head {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .upgrade-option:only-child .upgrade-head b {
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-weight: 450;
+  }
+  .upgrade-option:only-child button {
+    margin-top: 8px;
+    margin-left: 0;
+  }
+  .farm-more {
+    padding: 11px 16px;
   }
   .pov-stat b {
     font-size: 24px;
@@ -778,11 +849,18 @@ select:focus-visible {
 .stat {
   border-radius: 12px;
 }
-.stat:hover,
-.stat:focus-within {
+.stat:has(.stat-tooltip):hover,
+.stat:has(.stat-tooltip):focus-within,
+.completion-stat:hover,
+.completion-stat:focus-visible {
   border-color: #8985df;
   background: #faf9ff;
   box-shadow: 0 4px 20px #7776e41a;
+}
+.artifact .stone-slots,
+.artifact .slot-caption {
+  border-top: 1px solid #f0eff6;
+  padding-top: 10px;
 }
 .stat-tooltip {
   top: calc(100% + 2px);

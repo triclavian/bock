@@ -72,7 +72,21 @@
 }
 .inventory-card.craft-preview {
   border-style: dashed;
-  background: linear-gradient(135deg, #fbfaff, #fff 70%);
+  background: linear-gradient(135deg, #faf9fe, #fff 75%);
+}
+.inventory-card.craft-preview .art-icon,
+.inventory-card.craft-preview .art-name,
+.inventory-card.craft-preview .art-effect {
+  opacity: 0.72;
+  transition: opacity 0.18s ease;
+}
+.inventory-card.craft-preview:hover .art-icon,
+.inventory-card.craft-preview:hover .art-name,
+.inventory-card.craft-preview:hover .art-effect,
+.inventory-card.craft-preview:focus-within .art-icon,
+.inventory-card.craft-preview:focus-within .art-name,
+.inventory-card.craft-preview:focus-within .art-effect {
+  opacity: 1;
 }
 .craft-preview .artifact-header {
   padding-right: 0;

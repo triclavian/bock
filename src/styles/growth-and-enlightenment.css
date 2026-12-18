@@ -1,11 +1,21 @@
 .growth-plan-open {
   margin-left: 6px;
-  padding: 0;
+  padding: 2px 7px;
   border: 0;
+  border-radius: 5px;
   background: transparent;
   color: var(--accent);
   font-size: inherit;
+  font-weight: 550;
   white-space: nowrap;
+}
+#farm-panel:not(.static-progress) .growth-plan-open {
+  color: #c7baff;
+  background: #ffffff12;
+}
+#farm-panel:not(.static-progress) .growth-plan-open:hover {
+  color: #fff;
+  background: #ffffff22;
 }
 .growth-rate-link {
   padding: 0;
@@ -169,11 +179,19 @@
   font-weight: 400;
   white-space: nowrap;
 }
-.enlightenment-play { margin-top: 10px; }
+.enlightenment-play {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
 .enlightenment-purchase-controls {
-  border-top: 1px solid var(--line);
   margin-top: 12px;
-  padding-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
 }
 .enlightenment-trophy-toolbar { margin: 10px 0; }
 .enlightenment-diamond {

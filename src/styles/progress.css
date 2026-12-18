@@ -134,10 +134,12 @@
   min-width: 0;
   transition:
     border-color 0.15s,
-    box-shadow 0.15s;
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 #progress-view .metric:hover {
-  border-color: #cfd0dc;
+  border-color: #c5c4db;
+  box-shadow: 0 3px 10px #2021270a;
 }
 #progress-view .metric[aria-pressed="true"] {
   border-color: transparent;
@@ -485,13 +487,13 @@
   text-align: right;
   font-size: 12px;
   color: var(--muted);
-  font-weight: 550;
-  padding: 8px 10px;
+  font-weight: 600;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
   position: sticky;
   top: 0;
-  background: #fff;
+  background: #fafafd;
 }
 #progress-view th:first-child,
 #progress-view td:first-child {
@@ -503,6 +505,7 @@
   z-index: 1;
 }
 #progress-view th:first-child {
+  background: #fafafd;
   z-index: 2;
 }
 #progress-view tr.gap td:first-child {
@@ -694,9 +697,11 @@
 }
 #progress-demo {
   font-size: 13px;
-  padding: 6px 10px;
-  min-height: 32px;
-  background: var(--soft);
+  font-weight: 550;
+  padding: 6px 12px;
+  min-height: 38px;
+  border-radius: 10px;
+  background: var(--panel);
   color: var(--muted);
   border-color: var(--line);
   transition:
@@ -707,7 +712,7 @@
 #progress-demo[aria-pressed="true"] {
   background: var(--primary-tint);
   color: var(--accent);
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 #progress-demo.demo-suggested {
   border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
@@ -783,6 +788,11 @@
   }
   .header-inner {
     flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+  .section-tabs button {
+    padding: 5px 9px;
+    font-size: 12.5px;
   }
 }
 
@@ -794,12 +804,13 @@
 }
 #progress-view .export-csv {
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
-  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  min-height: 38px;
+  padding: 6px 12px;
   color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 550;
   cursor: pointer;
 }
 #progress-view .export-csv:hover {

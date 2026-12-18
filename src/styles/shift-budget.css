@@ -67,6 +67,7 @@
   color: var(--muted);
 }
 .shift-budget-heading button:hover {
+  background: var(--primary-tint);
   color: var(--accent);
 }
 .shift-budget-summary {

@@ -315,7 +315,8 @@ option {
   transform: scale(1.1);
   filter: drop-shadow(0 2px 4px #4b7bec38);
 }
-.stat:hover .stat-icon {
+.stat:has(.stat-tooltip):hover .stat-icon,
+.completion-stat:hover .stat-icon {
   transform: translateY(-1px) scale(1.08);
 }
 button,

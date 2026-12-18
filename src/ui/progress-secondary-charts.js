@@ -279,11 +279,10 @@ export function renderSecondaryCharts({
   }
   function renderGE() {
     const el = $("ge-chart"),
-      f = frame(el);
+      baseFrame = frame(el);
     if (!snapshots.some((s) => s.geEarned != null && s.geSpent != null)) {
       return clearGoldenEggs(el);
     }
-    const x = linScale(from, to, f.l, f.W - f.r);
     const income = ProgressData.weekly(snapshots, from, to, (s) => s.geEarned);
     const expense = ProgressData.weekly(snapshots, from, to, (s) => s.geSpent);
     const weeks = income
@@ -298,15 +297,17 @@ export function renderSecondaryCharts({
     const hi = Math.max(...weeks.map((w) => w.earned)),
       lo = -Math.max(...weeks.map((w) => w.spent));
     const ticks = linTicks(lo, hi, 4),
+      fmtTick = (v) => (v === 0 ? "0" : egg(v)),
+      labelWidth = Math.max(...ticks.map((v) => fmtTick(v).length)) * 7 + 10,
+      f = { ...baseFrame, l: Math.max(baseFrame.l, labelWidth) },
+      x = linScale(from, to, f.l, f.W - f.r),
       y = linScale(
         Math.min(lo, ticks[0]),
         Math.max(hi, ticks.at(-1)),
         f.b,
         f.t,
       );
-    let svg =
-      axisY(f, ticks, y, (v) => (v === 0 ? "0" : egg(v))) +
-      axisX(f, x, from, to);
+    let svg = axisY(f, ticks, y, fmtTick) + axisX(f, x, from, to);
     for (const [index, w] of weeks.entries()) {
       const barMotion =
         ' class="progress-bar" style="transform-origin:0 ' +
