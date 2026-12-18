@@ -8,7 +8,11 @@ const run = (command, args) => {
   if (result.status !== 0) process.exit(result.status || 1);
 };
 await buildSite();
-for (const file of ["build/browser.js", "build/worker.js"]) {
+for (const file of [
+  "build/browser.js",
+  "build/guides-browser.js",
+  "build/worker.js",
+]) {
   run(process.execPath, ["--check", file]);
 }
 run(process.execPath, [

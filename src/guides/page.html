@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Concise, visual Egg, Inc. guides for everyday players — Home Farm, Epic Research, Ships, Artifacts, Contracts, Path of Virtue, and Enlightenment."
+    />
+    <title>Guides — The Bock Stops Here</title>
+    <meta name="theme-color" content="#5654d7" />
+    <link rel="icon" href="/favicon.svg?v=indigo3" type="image/svg+xml" />
+    <style>
+      __STYLES__
+    </style>
+  </head>
+  <body>
+    <header class="g-header">
+      <div class="g-header-inner">
+        <div class="g-header-left">
+          <button
+            type="button"
+            id="nav-toggle"
+            class="g-menu-btn"
+            aria-label="Open guide menu"
+            aria-expanded="false"
+            aria-controls="guides-sidebar"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <a href="/guides" class="g-brand" id="brand-home">
+            <span class="g-brand-mark" aria-hidden="true"
+              ><svg
+                viewBox="0 0 48 48"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect
+                  x="1"
+                  y="1"
+                  width="46"
+                  height="46"
+                  rx="13"
+                  fill="#5654d7"
+                />
+                <path
+                  d="M25 12C19 7 23 2 27 8c1-7 7-5 6 1 7-3 9 4 2 6"
+                  fill="#b7a5ff"
+                />
+                <path d="m35 18 8 4-8 4Z" fill="#b7a5ff" />
+                <path
+                  d="M36 20c0-6-4-10-9-10-5 0-8 4-9 8-7 1-11 6-11 13 0 8 6 12 14 12 10 0 16-6 15-15Z"
+                  fill="#fff"
+                />
+                <circle cx="29.5" cy="18" r="1.7" fill="#153d93" />
+                <path
+                  d="M14 29c0 6 5 9 10 7 3-1 5-4 5-7-3 3-7 3-10 1"
+                  stroke="#5654d7"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg
+            ></span>
+            <span class="g-brand-text">
+              <strong>Bock Guides</strong>
+              <span>Egg, Inc. Basics</span>
+            </span>
+          </a>
+        </div>
+        <div class="g-search-wrap">
+          <svg
+            class="g-search-icon"
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            id="guide-search"
+            class="g-search-input"
+            placeholder="Search guides, boosts, PoV, ships…"
+            aria-label="Search guides"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <kbd class="g-search-kbd" aria-hidden="true">/</kbd>
+        </div>
+        <div class="g-header-right">
+          <a href="/" class="g-bock-btn" id="open-bock-link">
+            <span aria-hidden="true">←</span> Open Bock
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="g-shell">
+      <div class="g-backdrop" id="nav-backdrop" hidden></div>
+      <aside
+        class="g-sidebar"
+        id="guides-sidebar"
+        aria-label="Guide topics"
+      ></aside>
+      <main class="g-main" id="guide-main" tabindex="-1">
+        <div id="guide-root" class="g-content"></div>
+        <footer class="g-footer">
+          <div class="g-footer-inner">
+            <span>The Bock Stops Here · Egg, Inc. Guides</span>
+            <div class="g-footer-links">
+              <a href="/">Artifact Optimizer</a>
+              <a
+                href="https://wasmegg-carpet.netlify.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Wasmegg-Carpet</a
+              >
+              <a
+                href="https://github.com/triclavian/bock"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Source</a
+              >
+            </div>
+          </div>
+          <p class="g-footer-credit">
+            Game artwork © Auxbrain via Egg, Inc. assets. Built for clarity over
+            completeness.
+          </p>
+        </footer>
+      </main>
+    </div>
+
+    <div id="g-toast" class="g-toast" role="status" aria-live="polite" hidden></div>
+    <script>
+      __APP__;
+    </script>
+  </body>
+</html>

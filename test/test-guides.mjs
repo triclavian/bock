@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { Window } from "happy-dom";
+import worker from "../build/worker.js";
+import {
+  CATEGORIES,
+  GUIDES,
+  GUIDE_SLUGS,
+  QUICK_PATHS,
+  EPIC_CHECKLIST,
+  BOOST_COMBOS,
+} from "../src/guides/content/index.js";
+
+const ASSETS = JSON.parse(
+  readFileSync(new URL("../src/data/assets.json", import.meta.url), "utf8"),
+);
+
+function collectIcons() {
+  const icons = new Set();
+  for (const c of CATEGORIES) icons.add(c.icon);
+  for (const q of QUICK_PATHS) icons.add(q.icon);
+  for (const t of EPIC_CHECKLIST) {
+    for (const i of t.items) icons.add(i.icon);
+  }
+  for (const group of Object.values(BOOST_COMBOS)) {
+    for (const permit of Object.values(group)) {
+      for (const row of permit) {
+        for (const item of row.items) icons.add(item.icon);
+      }
+    }
+  }
+  for (const g of GUIDES) {
+    icons.add(g.icon);
+    for (const s of g.sections) {
+      if (s.icon) icons.add(s.icon);
+      for (const b of s.blocks) {
+        if (b.items) {
+          for (const it of b.items) if (it.icon) icons.add(it.icon);
+        }
+        if (b.nodes) {
+          for (const n of b.nodes) if (n.icon) icons.add(n.icon);
+        }
+        if (b.rows) {
+          for (const r of b.rows) {
+            if (r.items) {
+              for (const it of r.items) if (it.icon) icons.add(it.icon);
+            }
+          }
+        }
+      }
+    }
+  }
+  return icons;
+}
+
+async function openGuidesDom(path = "/guides") {
+  const res = await worker.fetch(new Request("https://example.test" + path));
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const window = new Window({
+    url: "https://example.test" + path,
+    settings: {
+      enableJavaScriptEvaluation: true,
+      suppressInsecureJavaScriptEnvironmentWarning: true,
+      disableJavaScriptFileLoading: true,
+      disableCSSFileLoading: true,
+      disableComputedStyleRendering: true,
+    },
+  });
+  window.scrollTo = () => {};
+  window.document.write(html.replace(/<script>[\s\S]*?<\/script>/, ""));
+  window.eval(script);
+  return window;
+}
+
+test("all icons referenced by guides exist in bundled assets.json", () => {
+  const icons = collectIcons();
+  assert.ok(icons.size >= 30, "guides should use rich bundled game icons");
+  for (const file of icons) {
+    assert.ok(
+      Object.hasOwn(ASSETS, file),
+      `Missing bundled asset in src/data/assets.json: ${file}`,
+    );
+  }
+});
+
+test("worker serves /guides routes with strict CSP and ETag, and 404s unknown slugs", async () => {
+  for (const path of [
+    "/guides",
+    "/guides/",
+    ...GUIDE_SLUGS.map((s) => `/guides/${s}`),
+  ]) {
+    const res = await worker.fetch(new Request("https://example.test" + path));
+    assert.equal(res.status, 200, `${path} should return 200`);
+    assert.match(res.headers.get("content-type"), /text\/html/);
+    assert.match(
+      res.headers.get("content-security-policy"),
+      /script-src 'sha256-[^']+'/,
+    );
+    assert.match(res.headers.get("content-security-policy"), /img-src 'self'/);
+    const etag = res.headers.get("etag");
+    assert.ok(etag, "guides response should include an ETag");
+    const cached = await worker.fetch(
+      new Request("https://example.test" + path, {
+        headers: { "if-none-match": etag },
+      }),
+    );
+    assert.equal(cached.status, 304);
+  }
+
+  for (const bad of ["/guides/not-a-real-guide", "/guides/home-farm/extra"]) {
+    const res = await worker.fetch(new Request("https://example.test" + bad));
+    assert.equal(res.status, 404, `${bad} should return 404`);
+  }
+});
+
+test("main Bock page links to /guides in a new tab", async () => {
+  const res = await worker.fetch(new Request("https://example.test/"));
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(
+    html,
+    /id="guides-link"[^>]*href="\/guides"[^>]*target="_blank"/,
+  );
+});
+
+test("guides site renders overview, filters categories, navigates, searches, and runs interactive widgets", async () => {
+  const win = await openGuidesDom("/guides");
+  try {
+    const doc = win.document;
+    assert.ok(GUIDES.length >= 40, "should provide broad FAQ coverage");
+    assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
+    assert.equal(doc.querySelectorAll(".g-nav-link").length, GUIDES.length);
+    assert.ok(
+      doc.querySelector('img[src^="/assets/egg_truth.png?v="]'),
+      "images should use versioned /assets/ URLs",
+    );
+
+    // Filter overview by category chip
+    doc.querySelector('button[data-cat-filter="prestige"]').click();
+    assert.equal(doc.querySelectorAll(".g-cat-card").length, 1);
+    assert.match(doc.body.textContent, /Lunarstige/);
+    doc.querySelector('button[data-cat-filter="all"]').click();
+    assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
+
+    // Toggle collapsible sidebar group
+    const shipsToggle = doc.querySelector('button[data-toggle-cat="ships"]');
+    assert.equal(shipsToggle.getAttribute("aria-expanded"), "false");
+    shipsToggle.click();
+    assert.equal(
+      doc
+        .querySelector('button[data-toggle-cat="ships"]')
+        .getAttribute("aria-expanded"),
+      "true",
+    );
+
+    // Search indexes checklist items and links directly to the checklist section
+    const search = doc.getElementById("guide-search");
+    search.value = "Transportation Lobbyists";
+    search.dispatchEvent(new win.Event("input", { bubbles: true }));
+    const checklistResults = doc.querySelectorAll(".g-result-item");
+    assert.ok(
+      checklistResults.length >= 1,
+      "search should find Epic Research checklist items",
+    );
+    assert.equal(
+      checklistResults[0].getAttribute("href"),
+      "/guides/epic-research#priority-order",
+    );
+
+    // Search for a PoV keyword
+    search.value = "cikcikrh";
+    search.dispatchEvent(new win.Event("input", { bubbles: true }));
+    const results = doc.querySelectorAll(".g-result-item");
+    assert.ok(results.length >= 1, "search should find CIKCIKRH guide");
+    assert.match(results[0].getAttribute("href"), /\/guides\/pov-routes/);
+
+    // Click result to navigate
+    results[0].click();
+    assert.equal(win.location.pathname, "/guides/pov-routes");
+    assert.match(doc.title, /PoV Quick Routes/);
+    assert.match(doc.body.textContent, /CIKCIKRH/);
+
+    // Navigate to Epic Research and verify checklist persistence
+    doc.querySelector('a[data-guide-slug="epic-research"]').click();
+    assert.equal(win.location.pathname, "/guides/epic-research");
+    const firstCheck = doc.querySelector('input[data-epic-id="hold_to_hatch"]');
+    assert.ok(firstCheck);
+    firstCheck.checked = true;
+    firstCheck.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.match(doc.getElementById("epic-progress-text").textContent, /^1 \//);
+    assert.match(
+      win.localStorage.getItem("bock.guides.epicDone"),
+      /hold_to_hatch/,
+    );
+
+    // Navigate to Contracts and switch permit toggle
+    doc.querySelector('a[data-guide-slug="contracts-basics"]').click();
+    assert.match(doc.body.textContent, /5× 10x Prism/);
+    doc.querySelector('button[data-permit-choice="standard"]').click();
+    assert.match(doc.body.textContent, /2× 10x Prism/);
+
+    // Navigate to PoV Shifts and test live Shift Cost Explorer math & consistent verdicts
+    doc.querySelector('a[data-guide-slug="pov-shifts"]').click();
+    assert.match(doc.body.textContent, /10²¹.*0 shifts/);
+    const slider = doc.getElementById("shift-slider");
+    assert.ok(slider);
+
+    slider.value = "99";
+    slider.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.equal(doc.getElementById("shift-count-val").textContent, "99");
+    assert.equal(doc.getElementById("shift-remain-pct").textContent, "84.3%");
+    assert.doesNotMatch(
+      doc.getElementById("shift-verdict").textContent,
+      /over 90%/i,
+    );
+    assert.match(doc.getElementById("shift-verdict").textContent, /over 80%/i);
+
+    slider.value = "100";
+    slider.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.equal(doc.getElementById("shift-count-val").textContent, "100");
+    assert.equal(doc.getElementById("shift-remain-pct").textContent, "83.7%");
+
+    slider.value = "220";
+    slider.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.equal(doc.getElementById("shift-count-val").textContent, "220");
+    assert.equal(doc.getElementById("shift-remain-pct").textContent, "1.5%");
+    assert.doesNotMatch(
+      doc.getElementById("shift-verdict").textContent,
+      /completely fine|couple Saturday prestiges/i,
+    );
+    assert.match(
+      doc.getElementById("shift-verdict").textContent,
+      /Heavy SE drain/i,
+    );
+  } finally {
+    await win.happyDOM.close();
+  }
+});

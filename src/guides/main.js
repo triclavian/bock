@@ -1,0 +1,437 @@
+import {
+  CATEGORIES,
+  GUIDES,
+  GUIDE_MAP,
+  EPIC_CHECKLIST,
+  BOOST_COMBOS,
+} from "./content/index.js";
+import {
+  renderSidebar,
+  renderOverview,
+  renderGuide,
+  renderSearchResults,
+  shiftMetrics,
+} from "./render.js";
+
+const EPIC_KEY = "bock.guides.epicDone";
+const PERMIT_KEY = "bock.guides.permit";
+
+function loadEpicDone() {
+  try {
+    const raw = localStorage.getItem(EPIC_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveEpicDone(set) {
+  try {
+    localStorage.setItem(EPIC_KEY, JSON.stringify([...set]));
+  } catch {
+    // Ignore storage quota / privacy mode errors.
+  }
+}
+
+function loadPermit() {
+  try {
+    return localStorage.getItem(PERMIT_KEY) === "standard" ? "standard" : "pro";
+  } catch {
+    return "pro";
+  }
+}
+
+function savePermit(permit) {
+  try {
+    localStorage.setItem(PERMIT_KEY, permit);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+function slugFromPath(pathname) {
+  const match = pathname.match(/^\/guides\/([^/]+)\/?$/);
+  if (!match) return "";
+  const slug = decodeURIComponent(match[1]);
+  return GUIDE_MAP.has(slug) ? slug : "";
+}
+
+function extractBlockText(b, parts) {
+  if (b.tag) parts.push(b.tag);
+  if (b.text) parts.push(b.text);
+  if (b.headers) parts.push(...b.headers);
+  if (b.items) {
+    for (const it of b.items) {
+      if (it.lead) parts.push(it.lead);
+      if (it.title) parts.push(it.title);
+      if (it.badge) parts.push(it.badge);
+      if (it.text) parts.push(it.text);
+    }
+  }
+  if (b.nodes) {
+    for (const n of b.nodes) {
+      if (n.label) parts.push(n.label);
+      if (n.sub) parts.push(n.sub);
+    }
+  }
+  if (b.rows) {
+    for (const r of b.rows) {
+      if (Array.isArray(r)) {
+        parts.push(...r);
+      } else {
+        if (r.name) parts.push(r.name);
+        if (r.note) parts.push(r.note);
+        if (r.items) {
+          for (const it of r.items) {
+            if (it.name) parts.push(it.name);
+            if (it.sub) parts.push(it.sub);
+          }
+        }
+      }
+    }
+  }
+  if (b.type === "epic-checklist") {
+    for (const tier of EPIC_CHECKLIST) {
+      parts.push(tier.tier);
+      for (const item of tier.items) {
+        parts.push(item.name, item.note);
+      }
+    }
+  }
+  if (b.type === "boost-combos" && BOOST_COMBOS[b.group]) {
+    for (const permitRows of Object.values(BOOST_COMBOS[b.group])) {
+      for (const row of permitRows) {
+        parts.push(row.name, row.note || "");
+        for (const item of row.items) {
+          parts.push(item.name, item.sub || "");
+        }
+      }
+    }
+  }
+}
+
+function extractSectionText(section) {
+  const parts = [section.title];
+  for (const b of section.blocks) extractBlockText(b, parts);
+  return parts.join(" ").toLowerCase();
+}
+
+const SEARCH_INDEX = GUIDES.map((guide) => {
+  const sections = guide.sections.map((s) => ({
+    id: s.id,
+    title: s.title,
+    text: extractSectionText(s),
+  }));
+  const headerText = [
+    guide.title,
+    guide.summary,
+    ...(guide.keywords || []),
+    ...(guide.tldr || []),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return {
+    guide,
+    fullText: headerText + " " + sections.map((s) => s.text).join(" "),
+    sections,
+  };
+});
+
+export function searchGuides(query) {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  const results = [];
+  for (const entry of SEARCH_INDEX) {
+    if (!terms.every((t) => entry.fullText.includes(t))) continue;
+    const titleLower = entry.guide.title.toLowerCase();
+    let score = terms.every((t) => titleLower.includes(t)) ? 10 : 1;
+    const matchedSection =
+      entry.sections.find((sec) => terms.every((t) => sec.text.includes(t))) ||
+      entry.sections.find((sec) => terms.some((t) => sec.text.includes(t))) ||
+      null;
+    if (matchedSection) score += 2;
+    results.push({
+      score,
+      guide: entry.guide,
+      sectionId: matchedSection?.id || "",
+      sectionTitle: matchedSection?.title || "",
+      snippet: entry.guide.summary,
+    });
+  }
+  results.sort((a, b) => b.score - a.score);
+  return results;
+}
+
+const initialSlug = slugFromPath(location.pathname);
+const initialGuide = initialSlug ? GUIDE_MAP.get(initialSlug) : null;
+
+const uiState = {
+  slug: initialSlug,
+  query: "",
+  activeCategory: "all",
+  openGroups: new Set(
+    initialGuide ? [initialGuide.category] : [CATEGORIES[0].id],
+  ),
+  epicDone: loadEpicDone(),
+  permit: loadPermit(),
+  shiftCount: 50,
+};
+
+const sidebarEl = document.getElementById("guides-sidebar");
+const rootEl = document.getElementById("guide-root");
+const searchInput = document.getElementById("guide-search");
+const navToggle = document.getElementById("nav-toggle");
+const navBackdrop = document.getElementById("nav-backdrop");
+const toastEl = document.getElementById("g-toast");
+let toastTimer = null;
+
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+  }, 2000);
+}
+
+function setDrawer(open) {
+  if (!sidebarEl || !navToggle || !navBackdrop) return;
+  sidebarEl.classList.toggle("is-open", open);
+  navToggle.setAttribute("aria-expanded", String(open));
+  navBackdrop.hidden = !open;
+}
+
+function updateTitle() {
+  const guide = uiState.slug ? GUIDE_MAP.get(uiState.slug) : null;
+  document.title = uiState.query
+    ? `Search “${uiState.query}” — Bock Guides`
+    : guide
+      ? `${guide.title} — Bock Guides`
+      : "Guides — The Bock Stops Here";
+}
+
+function render(scrollTo = null) {
+  if (!sidebarEl || !rootEl) return;
+  sidebarEl.innerHTML = renderSidebar(
+    uiState.query ? "" : uiState.slug,
+    uiState.openGroups,
+  );
+  if (uiState.query.trim()) {
+    const matches = searchGuides(uiState.query);
+    rootEl.innerHTML = renderSearchResults(uiState.query.trim(), matches);
+  } else if (uiState.slug && GUIDE_MAP.has(uiState.slug)) {
+    rootEl.innerHTML = renderGuide(GUIDE_MAP.get(uiState.slug), uiState);
+  } else {
+    rootEl.innerHTML = renderOverview(uiState.activeCategory);
+  }
+  updateTitle();
+  if (scrollTo === "top") {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  } else if (typeof scrollTo === "string" && scrollTo) {
+    const target = document.getElementById(scrollTo);
+    if (target) target.scrollIntoView({ behavior: "smooth" });
+  }
+}
+
+function navigate(slug, sectionId = "", push = true) {
+  const validSlug = slug && GUIDE_MAP.has(slug) ? slug : "";
+  uiState.slug = validSlug;
+  uiState.query = "";
+  if (validSlug) {
+    uiState.openGroups.add(GUIDE_MAP.get(validSlug).category);
+  }
+  if (searchInput && searchInput.value) searchInput.value = "";
+  setDrawer(false);
+  if (push) {
+    const url =
+      "/guides" +
+      (validSlug ? "/" + encodeURIComponent(validSlug) : "") +
+      (sectionId ? "#" + encodeURIComponent(sectionId) : "");
+    history.pushState({ slug: validSlug }, "", url);
+  }
+  render(sectionId || "top");
+}
+
+function updateShiftDisplay(value) {
+  uiState.shiftCount = Number(value) || 1;
+  const m = shiftMetrics(uiState.shiftCount);
+  const countEl = document.getElementById("shift-count-val");
+  const stepEl = document.getElementById("shift-step-pct");
+  const remainEl = document.getElementById("shift-remain-pct");
+  const teEl = document.getElementById("shift-te-target");
+  const verdictEl = document.getElementById("shift-verdict");
+  if (countEl) countEl.textContent = String(m.count);
+  if (stepEl) {
+    stepEl.textContent =
+      (m.stepPct < 0.1 ? m.stepPct.toFixed(3) : m.stepPct.toFixed(2)) + "%";
+    const label = stepEl.previousElementSibling;
+    if (label) label.textContent = `Cost of shift #${m.count}`;
+  }
+  if (remainEl) remainEl.textContent = m.remainPct.toFixed(1) + "%";
+  if (teEl) teEl.textContent = `~${m.count * 2} TE`;
+  if (verdictEl) verdictEl.textContent = m.verdict;
+}
+
+document.addEventListener("click", (event) => {
+  const toggleCat = event.target.closest("button[data-toggle-cat]");
+  if (toggleCat) {
+    const catId = toggleCat.getAttribute("data-toggle-cat");
+    if (uiState.openGroups.has(catId)) uiState.openGroups.delete(catId);
+    else uiState.openGroups.add(catId);
+    sidebarEl.innerHTML = renderSidebar(
+      uiState.query ? "" : uiState.slug,
+      uiState.openGroups,
+    );
+    return;
+  }
+
+  const filterChip = event.target.closest("button[data-cat-filter]");
+  if (filterChip) {
+    uiState.activeCategory =
+      filterChip.getAttribute("data-cat-filter") || "all";
+    render();
+    return;
+  }
+
+  const link = event.target.closest("a[data-guide-slug]");
+  if (
+    link &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.button === 0
+  ) {
+    event.preventDefault();
+    navigate(
+      link.getAttribute("data-guide-slug") || "",
+      link.getAttribute("data-section-id") || "",
+      true,
+    );
+    return;
+  }
+
+  const brand = event.target.closest("#brand-home");
+  if (
+    brand &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    event.button === 0
+  ) {
+    event.preventDefault();
+    uiState.activeCategory = "all";
+    navigate("", "", true);
+    return;
+  }
+
+  const clearBtn = event.target.closest("#clear-search");
+  if (clearBtn) {
+    uiState.query = "";
+    if (searchInput) {
+      searchInput.value = "";
+      searchInput.focus();
+    }
+    render("top");
+    return;
+  }
+
+  const permitBtn = event.target.closest("button[data-permit-choice]");
+  if (permitBtn) {
+    uiState.permit =
+      permitBtn.getAttribute("data-permit-choice") === "standard"
+        ? "standard"
+        : "pro";
+    savePermit(uiState.permit);
+    render();
+    return;
+  }
+
+  const resetBtn = event.target.closest("#epic-reset-btn");
+  if (resetBtn) {
+    uiState.epicDone.clear();
+    saveEpicDone(uiState.epicDone);
+    render();
+    showToast("Checklist reset");
+    return;
+  }
+
+  const copyBtn = event.target.closest("#copy-guide-link");
+  if (copyBtn) {
+    const href = location.href;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(href).then(
+        () => showToast("Guide link copied"),
+        () => showToast("Copy failed"),
+      );
+    } else {
+      showToast("Link ready in address bar");
+    }
+  }
+});
+
+document.addEventListener("change", (event) => {
+  const checkbox = event.target.closest("input[data-epic-id]");
+  if (checkbox) {
+    const id = checkbox.getAttribute("data-epic-id");
+    if (checkbox.checked) uiState.epicDone.add(id);
+    else uiState.epicDone.delete(id);
+    saveEpicDone(uiState.epicDone);
+    render();
+  }
+});
+
+document.addEventListener("input", (event) => {
+  if (event.target.id === "guide-search") {
+    uiState.query = event.target.value;
+    render("top");
+    return;
+  }
+  if (event.target.id === "shift-slider") {
+    updateShiftDisplay(event.target.value);
+  }
+});
+
+if (navToggle) {
+  navToggle.addEventListener("click", () => {
+    setDrawer(!sidebarEl.classList.contains("is-open"));
+  });
+}
+
+if (navBackdrop) {
+  navBackdrop.addEventListener("click", () => setDrawer(false));
+}
+
+document.addEventListener("keydown", (event) => {
+  if (
+    event.key === "/" &&
+    searchInput &&
+    document.activeElement !== searchInput &&
+    !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")
+  ) {
+    event.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  } else if (event.key === "Escape") {
+    if (sidebarEl?.classList.contains("is-open")) {
+      setDrawer(false);
+    } else if (uiState.query && document.activeElement === searchInput) {
+      uiState.query = "";
+      searchInput.value = "";
+      render("top");
+    }
+  }
+});
+
+window.addEventListener("popstate", () => {
+  uiState.slug = slugFromPath(location.pathname);
+  uiState.query = "";
+  if (uiState.slug)
+    uiState.openGroups.add(GUIDE_MAP.get(uiState.slug).category);
+  if (searchInput) searchInput.value = "";
+  render(location.hash ? location.hash.slice(1) : "top");
+});
+
+render(location.hash ? location.hash.slice(1) : null);
