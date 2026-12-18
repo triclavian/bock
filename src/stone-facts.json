@@ -1,0 +1,598 @@
+[
+  {
+    "id": 33,
+    "name": "Lunar stone",
+    "effect": "Increases away earnings",
+    "tiers": [
+      {
+        "key": "46:0:0",
+        "id": 46,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_lunar_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "33:0:0",
+        "id": 33,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_lunar_stone_2.png",
+        "effect": "+20% away earnings",
+        "recipe": [
+          {
+            "key": "46:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "33:1:0",
+        "id": 33,
+        "tier": 3,
+        "label": "Eggsquisite",
+        "image": "/assets/afx_lunar_stone_3.png",
+        "effect": "+30% away earnings",
+        "recipe": [
+          {
+            "key": "33:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "33:2:0",
+        "id": 33,
+        "tier": 4,
+        "label": "Meggnificent",
+        "image": "/assets/afx_lunar_stone_4.png",
+        "effect": "+40% away earnings",
+        "recipe": [
+          {
+            "key": "33:1:0",
+            "count": 25
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "name": "Shell stone",
+    "effect": "Increases egg value",
+    "tiers": [
+      {
+        "key": "45:0:0",
+        "id": 45,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_shell_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "32:0:0",
+        "id": 32,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_shell_stone_2.png",
+        "effect": "+5% egg value",
+        "recipe": [
+          {
+            "key": "45:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "32:1:0",
+        "id": 32,
+        "tier": 3,
+        "label": "Eggsquisite",
+        "image": "/assets/afx_shell_stone_3.png",
+        "effect": "+8% egg value",
+        "recipe": [
+          {
+            "key": "32:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "32:2:0",
+        "id": 32,
+        "tier": 4,
+        "label": "Flawless",
+        "image": "/assets/afx_shell_stone_4.png",
+        "effect": "+10% egg value",
+        "recipe": [
+          {
+            "key": "32:1:0",
+            "count": 10
+          },
+          {
+            "key": "31:1:0",
+            "count": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "name": "Tachyon stone",
+    "effect": "Increases egg laying rate",
+    "tiers": [
+      {
+        "key": "2:0:0",
+        "id": 2,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_tachyon_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "1:0:0",
+        "id": 1,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_tachyon_stone_2.png",
+        "effect": "+2% laying rate",
+        "recipe": [
+          {
+            "key": "2:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "1:1:0",
+        "id": 1,
+        "tier": 3,
+        "label": "Eggsquisite",
+        "image": "/assets/afx_tachyon_stone_3.png",
+        "effect": "+4% laying rate",
+        "recipe": [
+          {
+            "key": "1:0:0",
+            "count": 15
+          }
+        ]
+      },
+      {
+        "key": "1:2:0",
+        "id": 1,
+        "tier": 4,
+        "label": "Brilliant",
+        "image": "/assets/afx_tachyon_stone_4.png",
+        "effect": "+5% laying rate",
+        "recipe": [
+          {
+            "key": "1:1:0",
+            "count": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "name": "Terra stone",
+    "effect": "Increases max running chicken bonus",
+    "tiers": [
+      {
+        "key": "50:0:0",
+        "id": 50,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_terra_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "37:0:0",
+        "id": 37,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_terra_stone_2.png",
+        "effect": "+10 running bonus",
+        "recipe": [
+          {
+            "key": "50:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "37:1:0",
+        "id": 37,
+        "tier": 3,
+        "label": "Rich",
+        "image": "/assets/afx_terra_stone_3.png",
+        "effect": "+50 running bonus",
+        "recipe": [
+          {
+            "key": "37:0:0",
+            "count": 15
+          }
+        ]
+      },
+      {
+        "key": "37:2:0",
+        "id": 37,
+        "tier": 4,
+        "label": "Eggceptional",
+        "image": "/assets/afx_terra_stone_4.png",
+        "effect": "+100 running bonus",
+        "recipe": [
+          {
+            "key": "37:1:0",
+            "count": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "name": "Soul stone",
+    "effect": "Increases soul egg bonus",
+    "tiers": [
+      {
+        "key": "47:0:0",
+        "id": 47,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_soul_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "34:0:0",
+        "id": 34,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_soul_stone_2.png",
+        "effect": "+5% SE bonus",
+        "recipe": [
+          {
+            "key": "47:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "34:1:0",
+        "id": 34,
+        "tier": 3,
+        "label": "Eggsquisite",
+        "image": "/assets/afx_soul_stone_3.png",
+        "effect": "+10% SE bonus",
+        "recipe": [
+          {
+            "key": "34:0:0",
+            "count": 15
+          }
+        ]
+      },
+      {
+        "key": "34:2:0",
+        "id": 34,
+        "tier": 4,
+        "label": "Radiant",
+        "image": "/assets/afx_soul_stone_4.png",
+        "effect": "+25% SE bonus",
+        "recipe": [
+          {
+            "key": "34:1:0",
+            "count": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "name": "Dilithium stone",
+    "effect": "Increases boost duration",
+    "tiers": [
+      {
+        "key": "44:0:0",
+        "id": 44,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_dilithium_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "31:0:0",
+        "id": 31,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_dilithium_stone_2.png",
+        "effect": "+3% boost duration",
+        "recipe": [
+          {
+            "key": "44:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "31:1:0",
+        "id": 31,
+        "tier": 3,
+        "label": "Eggsquisite",
+        "image": "/assets/afx_dilithium_stone_3.png",
+        "effect": "+6% boost duration",
+        "recipe": [
+          {
+            "key": "31:0:0",
+            "count": 12
+          }
+        ]
+      },
+      {
+        "key": "31:2:0",
+        "id": 31,
+        "tier": 4,
+        "label": "Brilliant",
+        "image": "/assets/afx_dilithium_stone_4.png",
+        "effect": "+8% boost duration",
+        "recipe": [
+          {
+            "key": "31:1:0",
+            "count": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "name": "Quantum stone",
+    "effect": "Increases shipping capacity",
+    "tiers": [
+      {
+        "key": "49:0:0",
+        "id": 49,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_quantum_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "36:0:0",
+        "id": 36,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_quantum_stone_2.png",
+        "effect": "+2% shipping rate",
+        "recipe": [
+          {
+            "key": "49:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "36:1:0",
+        "id": 36,
+        "tier": 3,
+        "label": "Phased",
+        "image": "/assets/afx_quantum_stone_3.png",
+        "effect": "+4% shipping rate",
+        "recipe": [
+          {
+            "key": "36:0:0",
+            "count": 15
+          }
+        ]
+      },
+      {
+        "key": "36:2:0",
+        "id": 36,
+        "tier": 4,
+        "label": "Meggnificent",
+        "image": "/assets/afx_quantum_stone_4.png",
+        "effect": "+5% shipping rate",
+        "recipe": [
+          {
+            "key": "36:1:0",
+            "count": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "name": "Life stone",
+    "effect": "Improves internal hatcheries",
+    "tiers": [
+      {
+        "key": "51:0:0",
+        "id": 51,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_life_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "38:0:0",
+        "id": 38,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_life_stone_2.png",
+        "effect": "+2% hatchery rate",
+        "recipe": [
+          {
+            "key": "51:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "38:1:0",
+        "id": 38,
+        "tier": 3,
+        "label": "Good",
+        "image": "/assets/afx_life_stone_3.png",
+        "effect": "+3% hatchery rate",
+        "recipe": [
+          {
+            "key": "38:0:0",
+            "count": 12
+          }
+        ]
+      },
+      {
+        "key": "38:2:0",
+        "id": 38,
+        "tier": 4,
+        "label": "Eggceptional",
+        "image": "/assets/afx_life_stone_4.png",
+        "effect": "+4% hatchery rate",
+        "recipe": [
+          {
+            "key": "38:1:0",
+            "count": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "name": "Clarity stone",
+    "effect": "Enables effect of host artifact on enlightenment egg farm",
+    "tiers": [
+      {
+        "key": "52:0:0",
+        "id": 52,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_clarity_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "40:0:0",
+        "id": 40,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_clarity_stone_2.png",
+        "effect": "25% effect on Enlightenment",
+        "recipe": [
+          {
+            "key": "52:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "40:1:0",
+        "id": 40,
+        "tier": 3,
+        "label": "Eggsquisite",
+        "image": "/assets/afx_clarity_stone_3.png",
+        "effect": "50% effect on Enlightenment",
+        "recipe": [
+          {
+            "key": "40:0:0",
+            "count": 10
+          },
+          {
+            "key": "39:0:0",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "key": "40:2:0",
+        "id": 40,
+        "tier": 4,
+        "label": "Eggceptional",
+        "image": "/assets/afx_clarity_stone_4.png",
+        "effect": "100% effect on Enlightenment",
+        "recipe": [
+          {
+            "key": "40:1:0",
+            "count": 20
+          },
+          {
+            "key": "39:2:0",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "name": "Prophecy stone",
+    "effect": "Increases egg of prophecy bonus",
+    "tiers": [
+      {
+        "key": "48:0:0",
+        "id": 48,
+        "tier": 1,
+        "label": "Fragment",
+        "image": "/assets/afx_prophecy_stone_1.png",
+        "effect": "",
+        "recipe": []
+      },
+      {
+        "key": "39:0:0",
+        "id": 39,
+        "tier": 2,
+        "label": "Regular",
+        "image": "/assets/afx_prophecy_stone_2.png",
+        "effect": "+0.05% PE bonus",
+        "recipe": [
+          {
+            "key": "48:0:0",
+            "count": 20
+          }
+        ]
+      },
+      {
+        "key": "39:1:0",
+        "id": 39,
+        "tier": 3,
+        "label": "Eggsquisite",
+        "image": "/assets/afx_prophecy_stone_3.png",
+        "effect": "+0.1% PE bonus",
+        "recipe": [
+          {
+            "key": "39:0:0",
+            "count": 10
+          }
+        ]
+      },
+      {
+        "key": "39:2:0",
+        "id": 39,
+        "tier": 4,
+        "label": "Radiant",
+        "image": "/assets/afx_prophecy_stone_4.png",
+        "effect": "+0.15% PE bonus",
+        "recipe": [
+          {
+            "key": "39:1:0",
+            "count": 12
+          },
+          {
+            "key": "34:2:0",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  }
+]

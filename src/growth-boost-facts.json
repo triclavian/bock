@@ -1,0 +1,60 @@
+{
+  "source": "https://github.com/EggIncTools/EggSharp/blob/main/EggSharp.GameData/Data/boosts.json",
+  "sha": "65d4bca8c4218b83a61f6227a37b2acee491bff2",
+  "priceSource": "https://github.com/EggIncTools/EggSharp/blob/main/EggSharp.GameData/Data/boost-catalog.json",
+  "priceSha": "e974307d20476296025bbe55fdf910812bb552d2",
+  "binaryVersion": "1.37.2",
+  "retrieved": "2026-11-01",
+  "strategySources": [
+    {
+      "url": "https://majeggstics.com/guide/",
+      "supports": "Up to five 10x 4h prisms; two 100x 2h prisms; one 1000x 1h prism; one 1000x 10m prism with one 10x beacon."
+    },
+    {
+      "url": "https://www.reddit.com/r/EggsInc/comments/1la2p1a/",
+      "supports": "One 1000x 1h prism with one 2x 30m beacon."
+    }
+  ],
+  "seconds": {
+    "tachyon_prism_blue": 1800,
+    "tachyon_prism_blue_v2": 600,
+    "tachyon_prism_blue_big": 14400,
+    "tachyon_prism_purple": 1200,
+    "tachyon_prism_purple_v2": 600,
+    "tachyon_prism_purple_big": 7200,
+    "tachyon_prism_orange": 600,
+    "tachyon_prism_orange_big": 3600,
+    "boost_beacon_blue": 1800,
+    "boost_beacon_purple": 600,
+    "boost_beacon_blue_big": 3600,
+    "boost_beacon_orange": 600
+  },
+  "tokens": {
+    "tachyon_prism_blue": 1,
+    "tachyon_prism_blue_v2": 0,
+    "tachyon_prism_blue_big": 0,
+    "tachyon_prism_purple": 3,
+    "tachyon_prism_purple_v2": 2,
+    "tachyon_prism_purple_big": 2,
+    "tachyon_prism_orange": 4,
+    "tachyon_prism_orange_big": 4,
+    "boost_beacon_blue": 1,
+    "boost_beacon_purple": 4,
+    "boost_beacon_blue_big": 3,
+    "boost_beacon_orange": 8
+  },
+  "goldenEggs": {
+    "tachyon_prism_blue": 200,
+    "tachyon_prism_blue_v2": 50,
+    "tachyon_prism_blue_big": 500,
+    "tachyon_prism_purple": 1000,
+    "tachyon_prism_purple_v2": 1000,
+    "tachyon_prism_purple_big": 5000,
+    "tachyon_prism_orange": 12000,
+    "tachyon_prism_orange_big": 25000,
+    "boost_beacon_blue": 1000,
+    "boost_beacon_purple": 8000,
+    "boost_beacon_blue_big": 15000,
+    "boost_beacon_orange": 50000
+  }
+}

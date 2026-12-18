@@ -1,0 +1,13 @@
+dist/
+site.tar.gz
+node_modules/
+build/
+
+.env*
+.dev.vars*
+.wrangler/
+*.db
+*.sqlite*
+*.pem
+*.key
+.openai/

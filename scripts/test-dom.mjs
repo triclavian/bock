@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { Window } from "happy-dom";
+import worker from "../build/worker.js";
+import { normalize } from "../src/profile.js";
+
+test("shipped browser bundle supports real DOM navigation and PoV drones", async () => {
+  const window = new Window({
+    url: "https://example.test/",
+    settings: {
+      enableJavaScriptEvaluation: true,
+      suppressInsecureJavaScriptEnvironmentWarning: true,
+      disableJavaScriptFileLoading: true,
+      disableCSSFileLoading: true,
+      disableComputedStyleRendering: true,
+    },
+  });
+  try {
+    const page = await worker.fetch(new Request("https://example.test/"));
+    const html = await page.text();
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+    window.document.write(html.replace(/<script>[\s\S]*?<\/script>/, ""));
+    window.setInterval = () => 0;
+    const fixture = JSON.parse(
+      readFileSync("scripts/fixtures/pov.json", "utf8"),
+    );
+    const eid = "EI1234567890123456";
+    fixture.eiUserId = eid;
+    window.fetch = async (url) =>
+      new window.Response(
+        JSON.stringify(
+          url === "/api/profile"
+            ? fixture
+            : url === "/api/progress"
+              ? { snapshots: [], nextCursor: null }
+              : { known: false, enabled: true },
+        ),
+      );
+    window.eval(script);
+    const $ = (id) => window.document.getElementById(id);
+    assert.equal($("profile-tag").textContent, "Demo");
+    assert.equal($("show-all-tiers").checked, true);
+    assert.equal($("craft-sale").checked, false);
+    assert.equal(
+      $("inventory-grid").querySelectorAll(".inventory-family").length,
+      21,
+    );
+    assert.equal(
+      $("inventory-grid").querySelectorAll(".family-variant").length,
+      84,
+    );
+    assert.equal(
+      $("stone-inventory-grid").querySelectorAll(".stone-tier").length,
+      49,
+    );
+    assert.deepEqual(
+      [...$("inventory-grid").querySelector(".family-variants").children].map(
+        (el) => el.textContent.slice(0, 2),
+      ),
+      ["T1", "T2", "T3", "T4"],
+    );
+    const cost = (id) =>
+      $(id)
+        .textContent.match(/Item craft([\d,]+) GE/)[1]
+        .replaceAll(",", "");
+    const ids = [
+      "craft-normal-8-1-0-family",
+      "craft-normal-37-1-0-stone",
+      "craft-normal-18-2-0-stone",
+    ];
+    const prices = ids.map(cost);
+    const owned = $("inventory-count").textContent;
+    $("craft-sale").click();
+    ids.forEach((id, i) => {
+      assert.match($(id).textContent, /Ingredients for one craft/);
+      assert.equal(+cost(id), Math.floor((prices[i] * 70) / 100));
+    });
+    $("craft-sale").click();
+    assert.deepEqual(ids.map(cost), prices);
+    $("show-all-tiers").click();
+    assert.equal($("inventory-count").textContent, owned);
+    assert.equal($("inventory-grid").querySelector(".recipe-only"), null);
+    $("goals").querySelector('[data-goal="prestige"]').click();
+    $("multistige").click();
+    assert.match($("prestige-estimate").textContent, /without a Gusset/);
+    assert.doesNotMatch($("prestige-estimate").textContent, /single preload/);
+    $("multistige").click();
+    assert.match($("prestige-estimate").textContent, /single preload/);
+    const earnings = $("goals").querySelector('[data-goal="wealth"]');
+    earnings.focus();
+    earnings.click();
+    assert.equal(window.document.activeElement, earnings);
+    assert.equal(earnings.getAttribute("aria-pressed"), "true");
+    assert.match($("loadout-impact").textContent, /1 swap/);
+    assert.doesNotMatch($("loadout-impact").textContent, /eggs \/ h/);
+    $("goals").querySelector('[data-goal="delivery"]').click();
+    assert.match($("loadout-impact").textContent, /eggs \/ h delivery/);
+    $("goals").querySelector('[data-goal="drones"]').click();
+    assert.doesNotMatch($("loadout-impact").textContent, /Stone setting: 0 GE/);
+    $("goals").querySelector('[data-goal="current"]').click();
+    assert.equal($("loadout-impact").textContent, "");
+    for (const [filter, value] of [
+      ["tier-filter", "4"],
+      ["rarity-filter", "2"],
+    ]) {
+      $(filter).value = value;
+      $(filter).dispatchEvent(new window.Event("change", { bubbles: true }));
+    }
+    const grades = [...$("inventory-grid").querySelectorAll(".art-grade")];
+    assert.ok(grades.length > 1);
+    assert.ok(grades.every((grade) => grade.textContent === "T4 · Epic"));
+    $("clear-inventory-filters").click();
+    assert.equal($("tier-filter").value, "all");
+    assert.equal($("rarity-filter").value, "all");
+    const inventorySearch = $("search");
+    for (const query of [
+      "shell stone",
+      "  T4 ShELL StOnE  ",
+      "flawless shell",
+    ]) {
+      inventorySearch.value = query;
+      inventorySearch.dispatchEvent(
+        new window.Event("input", { bubbles: true }),
+      );
+      const matches = [...$("inventory-grid").querySelectorAll("[data-entry]")];
+      assert.deepEqual(
+        matches.map((entry) => entry.dataset.entry),
+        ["demo0"],
+      );
+    }
+    inventorySearch.value = "quantum stone";
+    inventorySearch.dispatchEvent(new window.Event("input", { bubbles: true }));
+    assert.match($("inventory-grid").textContent, /No matches/);
+    $("clear-inventory-filters").click();
+    window.document.querySelector('[data-goal="custom"]').click();
+    assert.equal($("custom-comparison").classList.contains("hidden"), false);
+    assert.equal($("loadout").querySelectorAll("[data-custom-slot]").length, 4);
+    $("custom-clear").click();
+    const customSlot = $("custom-slot-0");
+    customSlot.click();
+    const search = $("custom-search-0");
+    search.value = "necklace";
+    search.dispatchEvent(new window.Event("input", { bubbles: true }));
+    assert.equal(
+      $("custom-results-0").querySelectorAll('[role="option"]').length,
+      1,
+    );
+    search.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    assert.equal(
+      $("loadout").querySelectorAll(".artifact:not(.empty-artifact)").length,
+      1,
+    );
+    assert.ok(
+      $("custom-comparison").querySelector('[data-custom-stat="preload"]'),
+    );
+    const droneButton = window.document.querySelector('[data-goal="drones"]');
+    droneButton.click();
+    assert.equal(
+      window.document
+        .querySelector('[data-goal="drones"]')
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.match($("drone-summary").textContent, /GE \/ hour/);
+    $("completion-open").click();
+    assert.equal($("completion-dialog").open, true);
+    $("close-completion").click();
+    assert.equal($("completion-dialog").open, false);
+    $("eid").value = eid;
+    $("load-btn").click();
+    for (
+      let i = 0;
+      i < 20 && $("profile-tag").textContent !== "Connected";
+      i++
+    ) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    assert.equal($("profile-tag").textContent, "Connected");
+    const activePov = normalize(fixture).farms.find(
+      (f) => f.eggId >= 50 && f.eggId <= 54 && !f.snapshotOnly,
+    );
+    $("farm-select").value = String(activePov.index);
+    $("farm-select").dispatchEvent(
+      new window.Event("change", { bubbles: true }),
+    );
+    window.document.querySelector('[data-goal="drones"]').click();
+    assert.ok($("drone-summary").classList.contains("hidden"));
+    assert.ok(!$("drone-assumption").classList.contains("hidden"));
+    assert.ok($("stone-optimization").classList.contains("hidden"));
+    assert.match($("metric-unit").textContent, /vs\. no artifacts/);
+    $("tab-progress").click();
+    const advice = $("progress-advice");
+    advice.open = true;
+    advice.dispatchEvent(new window.Event("toggle"));
+    const prompt = $("progress-advice-text").value;
+    assert.match(prompt, /Truth Eggs \(TE\): 58/);
+    assert.match(prompt, /Locked TE by virtue: Curiosity 12/);
+    assert.match(prompt, /TE to claim on PoV prestige: 6/);
+    await new Promise((resolve) => setImmediate(resolve));
+  } finally {
+    await window.happyDOM.close();
+  }
+});

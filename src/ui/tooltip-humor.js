@@ -1,0 +1,58 @@
+import { nextJoke } from "./tooltip-jokes.js";
+
+export function setJoke(container, text) {
+  if (!container) return;
+  let line = container.querySelector(".tooltip-joke");
+  if (!line) {
+    line = container.ownerDocument.createElement("em");
+    line.className = "tooltip-joke";
+    container.append(line);
+  }
+  line.textContent = text;
+}
+
+export function refreshJoke(container, key) {
+  if (container) setJoke(container, nextJoke(key));
+}
+
+// Owner is the current loaded profile/view, so ordinary redraws retain the line
+// while a new farm load gets a fresh shuffle-bag entry.
+const stableJokes = new WeakMap();
+export function stableJoke(owner, scope, key) {
+  let scopes = stableJokes.get(owner);
+  if (!scopes) stableJokes.set(owner, (scopes = new Map()));
+  let jokes = scopes.get(scope);
+  if (!jokes) scopes.set(scope, (jokes = new Map()));
+  if (!jokes.has(key)) jokes.set(key, nextJoke(key));
+  return jokes.get(key);
+}
+
+export function mountTooltipHumor(doc) {
+  const states = new WeakMap();
+  function change(event, mode, entered) {
+    const trigger = event.target.closest?.("[data-joke]");
+    if (!trigger || trigger.contains(event.relatedTarget)) return;
+    const state = states.get(trigger) || { hover: false, focus: false };
+    const wasOpen = state.hover || state.focus;
+    state[mode] = entered;
+    states.set(trigger, state);
+    if (!wasOpen && (state.hover || state.focus))
+      refreshJoke(
+        trigger.querySelector('[role="tooltip"]'),
+        trigger.dataset.joke,
+      );
+  }
+  doc.addEventListener("mouseover", (event) => change(event, "hover", true));
+  doc.addEventListener("mouseout", (event) => change(event, "hover", false));
+  doc.addEventListener("focusin", (event) => change(event, "focus", true));
+  doc.addEventListener("focusout", (event) => change(event, "focus", false));
+  doc.addEventListener(
+    "toggle",
+    (event) => {
+      const details = event.target;
+      if (details.matches?.("details[data-joke-details]") && details.open)
+        refreshJoke(details.querySelector("p"), details.dataset.jokeDetails);
+    },
+    true,
+  );
+}

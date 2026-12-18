@@ -1,0 +1,117 @@
+.footer-tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+.units-help {
+  position: static;
+}
+.units-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  padding: 3px 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: inherit;
+}
+.units-trigger:hover,
+.units-trigger[aria-expanded="true"] {
+  color: var(--accent);
+}
+.units-help::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: 12px;
+}
+.units-tooltip {
+  position: absolute;
+  z-index: 50;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(560px, calc(100vw - 56px));
+  max-height: calc(100dvh - 56px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 40px #242c4824;
+  color: var(--ink);
+  animation: units-appear 130ms ease-out;
+}
+.units-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.units-intro {
+  margin: 3px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.units-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.units-grid li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--bg);
+}
+.units-grid b {
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+}
+.units-power {
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.units-name {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+@keyframes units-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 650px) {
+  .units-tooltip {
+    position: fixed;
+    right: 16px;
+    bottom: 24px;
+    width: calc(100vw - 32px);
+  }
+  .units-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .units-tooltip {
+    animation: none;
+  }
+}

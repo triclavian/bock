@@ -1,0 +1,28 @@
+import globals from "globals";
+export default [
+  { ignores: ["build/**", "dist/**"] },
+  {
+    files: ["src/**/*.js", "scripts/**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: { ...globals.browser, ...globals.node },
+    },
+    rules: {
+      "no-undef": "error",
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "none" }],
+      "no-shadow": "error",
+      "no-import-assign": "error",
+      "no-unreachable": "error",
+      "no-duplicate-imports": "error",
+    },
+  },
+  {
+    files: ["src/*.js"],
+    ignores: ["src/app.js"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: ["./browser/*", "./ui/*", "./app.js"] }],
+      "no-restricted-globals": ["error", "document", "window", "localStorage"],
+    },
+  },
+];

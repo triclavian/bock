@@ -1,0 +1,360 @@
+/* Keep small units on the number baseline; icons remain vertically centered. */
+.stat-value {
+  align-items: baseline;
+}
+.stat-number {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+.stat-value .stat-icon {
+  align-self: center;
+}
+.stat-value .suffix,
+.farm-metric .suffix,
+.farm-metric .unit {
+  vertical-align: baseline;
+}
+
+.stone-family h3 {
+  margin-bottom: 11px;
+}
+.stone-tiers {
+  gap: 5px;
+}
+.stone-tier {
+  padding: 4px 0;
+  gap: 8px;
+}
+.stone-tier-title {
+  line-height: 1.4;
+}
+.stone-tier-title > span {
+  white-space: nowrap;
+}
+.stone-family:hover,
+.stone-family:focus-within {
+  z-index: 5;
+}
+.stone-craft .artifact-craft {
+  font-size: inherit;
+}
+.stone-tier-effect .stone-craft {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.artifact-craft {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.artifact-craft[tabindex] {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.artifact-craft:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.inventory-card.craft-preview {
+  border-style: dashed;
+  background: linear-gradient(135deg, #fbfaff, #fff 70%);
+}
+.craft-preview .artifact-header {
+  padding-right: 0;
+}
+.not-owned {
+  color: var(--accent);
+  font-weight: 500;
+}
+.tier-craft {
+  white-space: nowrap;
+}
+.family-expand {
+  cursor: pointer;
+}
+.family-title-button {
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  line-height: inherit;
+  cursor: pointer;
+}
+.family-title-button:hover {
+  background: none;
+}
+.family-title-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.inventory-family {
+  overflow: visible;
+}
+.inventory-card:focus-within,
+.inventory-card:hover,
+.inventory-family:focus-within,
+.inventory-family:hover {
+  z-index: 5;
+}
+.artifact-craft-tip,
+.tank-tip,
+.socket-fee-tip,
+.ship-flight-tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  width: 224px;
+  max-width: calc(100vw - 48px);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 6px 22px #38347724;
+  color: var(--ink);
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  translate: var(--tip-shift, 0px) 0;
+  transform: translateY(3px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s,
+    visibility 0.15s;
+  white-space: normal;
+  pointer-events: none;
+  font-weight: 450;
+}
+.artifact-craft:is(:hover, :focus-within) .artifact-craft-tip,
+.tank-amount:hover .tank-tip,
+.tank-amount:focus .tank-tip,
+.socket-fee:hover .socket-fee-tip,
+.socket-fee:focus .socket-fee-tip,
+.ship-flight-details:is(:hover, :focus-within) .ship-flight-tip {
+  display: block;
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+:is(.artifact-craft-tip, .ship-flight-tip) {
+  max-width: var(--anchored-tip-width, calc(100vw - 24px));
+  max-height: var(--anchored-tip-height, calc(100vh - 24px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  transform: none;
+  transition: none;
+}
+:is(.artifact-craft-tip, .ship-flight-tip)[data-placement="below"] {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+/* The browser top layer keeps the bubble above isolated and transformed cards. */
+:is(.artifact-craft-tip, .ship-flight-tip)[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+}
+:is(.artifact-craft-tip, .ship-flight-tip)[popover]:not(:popover-open) {
+  display: none;
+}
+:is(.artifact-craft, .ship-flight-details):is(:hover, :focus-within)
+  :is(.artifact-craft-tip, .ship-flight-tip) {
+  pointer-events: auto;
+}
+:is(.artifact-craft, .ship-flight-details) :is(.artifact-craft-tip, .ship-flight-tip)[data-offscreen] {
+  visibility: hidden;
+}
+:is(.artifact-craft, .ship-flight-details):hover:has(> :is(.artifact-craft-tip, .ship-flight-tip):not([data-offscreen]))::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0 auto;
+  height: 8px;
+}
+:is(.artifact-craft, .ship-flight-details):hover:has(> :is(.artifact-craft-tip, .ship-flight-tip)[data-placement="below"])::before {
+  top: 100%;
+}
+.socket-fee {
+  position: relative;
+  cursor: help;
+}
+.socket-fee:hover,
+.socket-fee:focus { z-index: 10; }
+.socket-fee:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.socket-fee-tip {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  text-align: left;
+}
+.socket-fee-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.socket-fee-row > span { min-width: 0; overflow-wrap: anywhere; }
+.socket-fee-row > b { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.artifact:has(.socket-fee:hover),
+.artifact:has(.socket-fee:focus) { z-index: 6; }
+.craft-tip-title {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.craft-tip-heading {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+.craft-tip-section {
+  display: block;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.craft-tip-section > .craft-tip-heading {
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+.craft-tip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 15px;
+  margin-top: 5px;
+  font-size: 13px;
+}
+.craft-tip-row b {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.craft-tip-row .rarity {
+  padding: 0;
+  background: none;
+}
+@media (max-width: 650px) {
+  .artifact-craft-tip {
+    width: 208px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .artifact-craft-tip,
+  .tank-tip,
+  .socket-fee-tip {
+    transition: none;
+  }
+}
+.rarity.rarity-1 {
+  color: var(--rare);
+}
+.rarity.rarity-2 {
+  color: var(--epic);
+}
+.rarity.rarity-3 {
+  color: var(--legendary);
+}
+.loadout .art-icon {
+  width: 64px;
+  height: 64px;
+}
+.loadout .art-icon img {
+  max-width: 52px;
+  max-height: 52px;
+}
+.loadout .art-name {
+  font-size: 17px;
+  font-weight: 600;
+}
+.stone-box:not(.empty) {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 4px 0;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.stat[data-stat="soul"] .stat-icon {
+  color: var(--soul);
+}
+.stat[data-stat="prophecy"] .stat-icon {
+  color: var(--prophecy);
+}
+.stat[data-stat="truth"] .stat-icon {
+  color: var(--truth);
+}
+.stat[data-stat="earnings"] .stat-icon {
+  color: var(--earnings);
+}
+.stat[data-stat="gold"] .stat-icon {
+  color: var(--gold);
+}
+@media (max-width: 700px) {
+  .loadout .artifact-header {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .loadout .artifact-header > div {
+    display: contents;
+  }
+  .loadout .art-name {
+    grid-column: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+  }
+  .loadout .art-tier {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .loadout .art-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .loadout .art-icon img {
+    width: 34px;
+    height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .artifact:hover .art-icon img,
+  .inventory-card:hover .art-icon img {
+    transform: none;
+  }
+}

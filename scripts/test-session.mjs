@@ -1,0 +1,466 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { setupDom } from "./helpers/dom.mjs";
+import { displayNumber, relativeAge, fmt } from "../src/ui/display.js";
+const windows = [];
+const html = await readFile("src/page.html", "utf8");
+const code = await readFile("build/browser.js", "utf8");
+const fixture = (name) => ({
+  userName: name,
+  approxTime: Math.floor(Date.now() / 1000) - 120,
+  game: { permitLevel: 1, soulEggsD: 1e10, epicResearch: [] },
+  farms: [
+    {
+      eggType: 18,
+      farmType: 2,
+      numChickens: 1000,
+      habs: [7],
+      vehicles: [0],
+      lastStepTime: Math.floor(Date.now() / 1000) - 120,
+    },
+  ],
+  artifactsDb: { inventoryItems: [], activeArtifactSets: [{ slots: [] }] },
+});
+function boot(storage, handler, address = "https://example.test/") {
+  const { window } = setupDom(html, storage, address, false);
+  windows.push(window);
+  const calls = [],
+    timers = [];
+  window.fetch = async (url, options) => {
+    calls.push({ url, ...options });
+    return handler(url, options);
+  };
+  window.setInterval = (fn) => {
+    timers.push(fn);
+    return 0;
+  };
+  window.eval(code);
+  return { el: (id) => window.document.getElementById(id), calls, timers };
+}
+
+const key = "egg-forge-eid",
+  id = "EI0000000000000000",
+  storage = new Map([[key, id]]),
+  response = (name) => ({ ok: true, json: async () => fixture(name) });
+const automatic = boot(storage, async () => response("Remembered farm"));
+await new Promise(setImmediate);
+assert.equal(automatic.calls.length, 1);
+assert.equal(JSON.parse(automatic.calls[0].body).eid, id);
+assert.equal(automatic.el("eid").value, id);
+assert.equal(automatic.el("profile-name").textContent, "Remembered farm");
+assert.match(automatic.el("farm-snapshot").textContent, /Saved 2 min ago/);
+assert.match(
+  automatic.el("profile-sync").textContent,
+  /Backup saved 2 min ago/,
+);
+const manual = boot(new Map(), async () => response("Manual farm"));
+assert.equal(manual.calls.length, 0);
+manual.el("eid").value = id.toLowerCase();
+await manual.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(manual.el("profile-name").textContent, "Manual farm");
+const failedStorage = new Map([[key, id]]),
+  failed = boot(failedStorage, async () => {
+    throw Error("Network unavailable");
+  });
+await new Promise(setImmediate);
+assert.equal(failedStorage.get(key), id);
+assert.equal(failed.el("load-btn").disabled, false);
+assert.match(failed.el("message").textContent, /Network unavailable/);
+const bad = boot(new Map([[key, "invalid"]]), async () =>
+  response("Should not load"),
+);
+assert.equal(bad.calls.length, 0);
+const bookmarkId = "EI0000000000000001";
+for (const address of [
+  "https://example.test/?eid=" + bookmarkId.toLowerCase(),
+  "https://example.test/#eid=" + bookmarkId,
+  "https://example.test/?eid=" + id + "#eid=" + bookmarkId,
+]) {
+  const saved = new Map([
+    [key, id],
+    ["egg-forge-tracking:" + bookmarkId, "false"],
+  ]);
+  const bookmarked = boot(
+    saved,
+    async () => response("Bookmarked farm"),
+    address,
+  );
+  await new Promise(setImmediate);
+  assert.equal(bookmarked.calls.length, 1);
+  const request = JSON.parse(bookmarked.calls[0].body);
+  assert.equal(
+    request.eid,
+    bookmarkId,
+    "bookmark takes precedence over last ID",
+  );
+  assert.equal(
+    request.trackProgress,
+    false,
+    "bookmark preserves tracking choice",
+  );
+  assert.equal(bookmarked.el("eid").value, bookmarkId);
+  assert.equal(saved.get(key), bookmarkId);
+}
+const invalidBookmark = boot(
+  new Map([[key, id]]),
+  async () => response("Remembered farm"),
+  "https://example.test/?eid=invalid#eid=also-invalid",
+);
+await new Promise(setImmediate);
+assert.equal(JSON.parse(invalidBookmark.calls[0].body).eid, id);
+assert.equal(
+  boot(
+    new Map(),
+    async () => response("Should not load"),
+    "https://example.test/?eid=invalid",
+  ).calls.length,
+  0,
+);
+for (const [n, want] of [
+  [123456, "123,456"],
+  [123.456, "123.5"],
+  [0.000123456, "0.000123"],
+  [999999, "999,999"],
+  [1.234567e24, "1.23 S"],
+]) {
+  assert.equal(displayNumber(n), want);
+}
+for (const [age, want] of [
+  [20, "just now"],
+  [120, "2 min ago"],
+  [7200, "2 hr ago"],
+  [172800, "2 d ago"],
+]) {
+  assert.equal(relativeAge(100000 - age, 100000), want);
+}
+assert.match(
+  automatic.el("overall-stats").innerHTML,
+  /<div class="stat-label">Soul eggs<\/div><div class="stat-value"><span class="stat-icon/,
+);
+console.log(
+  "Session checks pass: startup restore, manual save, failure recovery, display precision, relative ages and icon placement.",
+);
+
+assert.equal(
+  JSON.parse(automatic.calls[0].body).communityContracts,
+  false,
+  "direct is the default",
+);
+const consented = boot(
+  new Map([
+    [key, id],
+    ["egg-forge-community-eid", id],
+  ]),
+  async () => response("Connected tracker"),
+);
+await new Promise(setImmediate);
+assert.equal(JSON.parse(consented.calls[0].body).communityContracts, true);
+assert.equal(consented.el("community-contracts").checked, true);
+consented.el("community-contracts").checked = false;
+consented.el("community-contracts").onchange();
+await new Promise(setImmediate);
+assert.equal(JSON.parse(consented.calls.at(-1).body).communityContracts, false);
+const other = "EI0000000000000001",
+  isolated = boot(
+    new Map([
+      [key, other],
+      ["egg-forge-community-eid", id],
+    ]),
+    async () => response("Different account"),
+  );
+await new Promise(setImmediate);
+assert.equal(
+  JSON.parse(isolated.calls[0].body).communityContracts,
+  false,
+  "consent is scoped to the loaded ID",
+);
+console.log(
+  "Community connection consent is explicit, remembered per ID, revocable and never enabled for another ID.",
+);
+
+for (const [n, want] of [
+  [1.2345, "1.23"],
+  [12.345, "12.3"],
+  [123.45, "123.5"],
+  [1012, "1,012"],
+  [-1234.5, "-1,235"],
+  [1234.5, "1,235"],
+  [12345, "12,345"],
+  [123450, "123,450"],
+  [999949, "999,949"],
+  [999950, "999,950"],
+  [-12345, "-12,345"],
+  [0.012345, "0.0123"],
+]) {
+  assert.equal(displayNumber(n), want);
+}
+for (const [n, want] of [
+  [1.2345, "1.23"],
+  [12.345, "12.3"],
+  [123.45, "123.5"],
+  [99.99, "100"],
+  [999.95, "1,000"],
+  [77.16, "77.2"],
+  [6.152, "6.15"],
+]) {
+  assert.equal(fmt(n), want);
+}
+console.log(
+  "Display precision passes: commas below a million, compact larger suffixes and decimal precision.",
+);
+const savedViewKey = "egg-forge-view-v1:" + id;
+const persistent = new Map([
+  [key, id],
+  [
+    savedViewKey,
+    JSON.stringify({
+      farm: "pov-progress",
+      goal: "wealth",
+      away: true,
+      resocket: true,
+      options: {
+        "slot-filter": "all",
+        "inventory-sort": "slots-asc",
+        "display-mode": "initials",
+        "rarity-filter": "2",
+        search: "necklace",
+        "boost-context": "0",
+        team: "no",
+      },
+    }),
+  ],
+]);
+const restored = boot(persistent, async () => response("Remembered farm"));
+await new Promise(setImmediate);
+assert.equal(restored.el("farm-select").value, "-1");
+assert.equal(
+  restored.el("goals").querySelector("[aria-pressed=true]").dataset.goal,
+  "wealth",
+);
+assert.equal(
+  restored.el("play-mode").querySelector("[aria-pressed=true]").dataset.away ===
+    "true",
+  true,
+);
+assert.equal(restored.el("resocket").checked, true);
+assert.equal(restored.el("slot-filter").value, "all");
+assert.equal(restored.el("search").value, "necklace");
+await restored.el("refresh-btn").onclick();
+await new Promise(setImmediate);
+assert.equal(restored.el("farm-select").value, "-1");
+assert.equal(restored.el("slot-filter").value, "all");
+assert.equal(
+  restored.el("goals").querySelector("[aria-pressed=true]").dataset.goal,
+  "wealth",
+);
+assert.equal(automatic.el("slot-filter").value, "all");
+console.log(
+  "Account-scoped farm and option restoration passes startup and refresh; new views default to all artifacts.",
+);
+
+const legacyDefaults = boot(
+  new Map([
+    [key, id],
+    [savedViewKey, JSON.stringify({ options: { "slot-filter": "1" } })],
+  ]),
+  async () => response("Updated defaults"),
+);
+await new Promise(setImmediate);
+assert.equal(
+  legacyDefaults.el("slot-filter").value,
+  "all",
+  "old implicit 1+ default migrates to all",
+);
+legacyDefaults.el("slot-filter").value = "1";
+legacyDefaults.el("slot-filter").onchange();
+await legacyDefaults.el("refresh-btn").onclick();
+await new Promise(setImmediate);
+assert.equal(
+  legacyDefaults.el("slot-filter").value,
+  "1",
+  "new explicit filter choices remain remembered",
+);
+console.log(
+  "All-artifact default migration preserves subsequent explicit slot filters.",
+);
+
+// Tracking requires opt-in initially, follows the saved account preference, and can
+// be changed without another game-backup lookup.
+const trackedStorage = new Map();
+const tracked = boot(trackedStorage, async (url, options) => {
+  if (url === "/api/tracking")
+    return {
+      ok: true,
+      json: async () => ({
+        enabled: JSON.parse(options.body).enabled,
+        available: true,
+      }),
+    };
+  return {
+    ok: true,
+    json: async () => ({
+      ...fixture("Tracked farm"),
+      tracking: { enabled: false, available: true },
+    }),
+  };
+});
+assert.equal(tracked.el("track-progress").checked, false);
+tracked.el("eid").value = id;
+await tracked.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(tracked.el("track-progress").checked, false);
+tracked.el("track-progress").checked = true;
+await tracked.el("track-progress").onchange();
+assert.equal(tracked.calls.filter((c) => c.url === "/api/profile").length, 1);
+assert.equal(JSON.parse(tracked.calls.at(-1).body).enabled, true);
+const optOutStorage = new Map();
+const optedOut = boot(optOutStorage, async (url, options) =>
+  url === "/api/tracking"
+    ? {
+        ok: true,
+        json: async () => ({
+          enabled: JSON.parse(options.body).enabled,
+          known: false,
+          available: true,
+        }),
+      }
+    : response("Untracked farm"),
+);
+optedOut.el("eid").value = id;
+optedOut.el("track-progress").checked = false;
+let deletion = optedOut.el("track-progress").onchange();
+assert.equal(optedOut.el("delete-history-dialog").open, true);
+assert.equal(optedOut.el("delete-history-id").textContent, id);
+assert.equal(optedOut.el("track-progress").checked, true);
+assert.equal(
+  optedOut.calls.length,
+  0,
+  "opening the warning sends no deletion request",
+);
+assert.equal(
+  optOutStorage.get("egg-forge-tracking:" + id),
+  undefined,
+  "pending confirmation does not persist an opt-out",
+);
+optedOut.el("delete-history-dialog").close("cancel");
+await deletion;
+assert.equal(optedOut.calls.length, 0, "Cancel leaves history untouched");
+assert.equal(optedOut.el("track-progress").checked, true);
+assert.equal(optOutStorage.get("egg-forge-tracking:" + id), undefined);
+optedOut.el("track-progress").checked = false;
+deletion = optedOut.el("track-progress").onchange();
+optedOut.el("delete-history-dialog").close("delete");
+await deletion;
+assert.equal(
+  optedOut.calls.length,
+  1,
+  "pre-load opt-out deletes any existing history",
+);
+assert.equal(optedOut.calls[0].url, "/api/tracking");
+assert.equal(JSON.parse(optedOut.calls[0].body).enabled, false);
+assert.equal(optedOut.el("track-progress").checked, false);
+assert.equal(optOutStorage.get("egg-forge-tracking:" + id), "false");
+await optedOut.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(JSON.parse(optedOut.calls.at(-1).body).trackProgress, false);
+const restoredOptOut = boot(optOutStorage, async () =>
+  response("Still untracked"),
+);
+await new Promise(setImmediate);
+assert.equal(
+  JSON.parse(restoredOptOut.calls[0].body).trackProgress,
+  false,
+  "opt-out survives reload",
+);
+// A prior destructive return value must never turn Escape into confirmation.
+optedOut.el("track-progress").checked = true;
+await optedOut.el("track-progress").onchange();
+const beforeEscape = optedOut.calls.length;
+optedOut.el("track-progress").checked = false;
+deletion = optedOut.el("track-progress").onchange();
+assert.equal(optedOut.el("delete-history-dialog").returnValue, "cancel");
+optedOut.el("delete-history-dialog").close();
+await deletion;
+assert.equal(optedOut.calls.length, beforeEscape);
+assert.equal(optedOut.el("track-progress").checked, true);
+assert.equal(optOutStorage.get("egg-forge-tracking:" + id), "true");
+// Confirmation is tied to the ID shown in the warning.
+optedOut.el("track-progress").checked = false;
+deletion = optedOut.el("track-progress").onchange();
+optedOut.el("eid").value = bookmarkId;
+optedOut.el("delete-history-dialog").close("delete");
+await deletion;
+assert.equal(
+  optedOut.calls.length,
+  beforeEscape,
+  "switching IDs cannot apply a stale confirmation",
+);
+const failedDeletion = boot(new Map(), async (url, options) =>
+  options?.method === "POST"
+    ? { ok: false, json: async () => ({ error: "Deletion failed" }) }
+    : {
+        ok: true,
+        json: async () => ({ enabled: true, known: true, available: true }),
+      },
+);
+failedDeletion.el("eid").value = id;
+failedDeletion.el("track-progress").checked = false;
+deletion = failedDeletion.el("track-progress").onchange();
+failedDeletion.el("delete-history-dialog").close("delete");
+await deletion;
+assert.equal(failedDeletion.el("track-progress").checked, true);
+assert.equal(failedDeletion.el("track-progress").disabled, false);
+assert.match(failedDeletion.el("message").textContent, /Deletion failed/);
+assert.match(html, /value="cancel" autofocus/);
+console.log(
+  "Tracking UI passes unchecked default, local opt-out, preference-only updates, deletion confirmation, Cancel/Escape without writes, ID isolation and failed-deletion recovery.",
+);
+
+// A stale on preference from another browser must not re-enable a remote opt-out.
+const staleOnStorage = new Map([
+  [key, id],
+  ["egg-forge-tracking:" + id, "true"],
+]);
+const staleOn = boot(staleOnStorage, async () => ({
+  ok: true,
+  json: async () => ({
+    ...fixture("Still opted out"),
+    tracking: { enabled: false, available: true },
+  }),
+}));
+await new Promise(setImmediate);
+assert.equal(JSON.parse(staleOn.calls[0].body).trackProgress, undefined);
+assert.equal(staleOn.el("track-progress").checked, false);
+assert.equal(staleOnStorage.get("egg-forge-tracking:" + id), "false");
+
+// Checking an unloaded ID is an explicit opt-in, consumed once when sent.
+const newChoice = boot(new Map(), async () => ({
+  ok: true,
+  json: async () => ({
+    ...fixture("Explicit opt-in"),
+    tracking: { enabled: true, available: true },
+  }),
+}));
+newChoice.el("eid").value = id;
+newChoice.el("track-progress").checked = true;
+await newChoice.el("track-progress").onchange();
+assert.equal(newChoice.calls.length, 0);
+await newChoice.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(JSON.parse(newChoice.calls[0].body).trackProgress, true);
+newChoice.el("refresh-btn").onclick();
+await new Promise(setImmediate);
+assert.equal(JSON.parse(newChoice.calls.at(-1).body).trackProgress, undefined);
+
+const unavailable = boot(new Map([[key, id]]), async () => ({
+  ok: true,
+  json: async () => ({
+    ...fixture("Usable farm"),
+    tracking: { enabled: true, available: false },
+  }),
+}));
+await new Promise(setImmediate);
+assert.equal(unavailable.el("profile-name").textContent, "Usable farm");
+assert.match(
+  unavailable.el("message").textContent,
+  /Progress tracking is temporarily unavailable/,
+);
+
+await Promise.all(windows.map((w) => w.happyDOM.close()));

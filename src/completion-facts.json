@@ -1,0 +1,1070 @@
+{
+  "version": 2,
+  "epic": [
+    {
+      "id": "hold_to_hatch",
+      "name": "Hold to Hatch",
+      "max": 15
+    },
+    {
+      "id": "epic_hatchery",
+      "name": "Epic Hatchery",
+      "max": 20
+    },
+    {
+      "id": "epic_internal_incubators",
+      "name": "Epic Int. Hatcheries",
+      "max": 20
+    },
+    {
+      "id": "video_doubler_time",
+      "name": "Video Doubler Time",
+      "max": 12
+    },
+    {
+      "id": "epic_clucking",
+      "name": "Epic Clucking",
+      "max": 20
+    },
+    {
+      "id": "epic_multiplier",
+      "name": "Epic Multiplier",
+      "max": 100
+    },
+    {
+      "id": "cheaper_contractors",
+      "name": "Cheaper Contractors",
+      "max": 10
+    },
+    {
+      "id": "bust_unions",
+      "name": "Bust Unions",
+      "max": 10
+    },
+    {
+      "id": "cheaper_research",
+      "name": "Lab Upgrade",
+      "max": 10
+    },
+    {
+      "id": "silo_capacity",
+      "name": "Silo Capacity",
+      "max": 20
+    },
+    {
+      "id": "int_hatch_sharing",
+      "name": "Internal Hatchery Sharing",
+      "max": 10
+    },
+    {
+      "id": "int_hatch_calm",
+      "name": "Internal Hatchery Calm",
+      "max": 20
+    },
+    {
+      "id": "accounting_tricks",
+      "name": "Accounting Tricks",
+      "max": 20
+    },
+    {
+      "id": "soul_eggs",
+      "name": "Soul Food",
+      "max": 140
+    },
+    {
+      "id": "prestige_bonus",
+      "name": "Prestige Bonus",
+      "max": 20
+    },
+    {
+      "id": "drone_rewards",
+      "name": "Drone Rewards",
+      "max": 20
+    },
+    {
+      "id": "epic_egg_laying",
+      "name": "Epic Comfy Nests",
+      "max": 20
+    },
+    {
+      "id": "transportation_lobbyist",
+      "name": "Transportation Lobbyists",
+      "max": 30
+    },
+    {
+      "id": "prophecy_bonus",
+      "name": "Prophecy Bonus",
+      "max": 5
+    },
+    {
+      "id": "hold_to_research",
+      "name": "Hold to Research",
+      "max": 20
+    },
+    {
+      "id": "afx_mission_time",
+      "name": "FTL Drive Upgrades",
+      "max": 60
+    },
+    {
+      "id": "afx_mission_capacity",
+      "name": "Zero-g Quantum Containment",
+      "max": 10
+    }
+  ],
+  "ships": [
+    {
+      "id": 1,
+      "enum": "CHICKEN_NINE",
+      "name": "Chicken Nine",
+      "requirements": [
+        4,
+        10
+      ]
+    },
+    {
+      "id": 2,
+      "enum": "CHICKEN_HEAVY",
+      "name": "Chicken Heavy",
+      "requirements": [
+        5,
+        15,
+        25
+      ]
+    },
+    {
+      "id": 3,
+      "enum": "BCR",
+      "name": "BCR",
+      "requirements": [
+        5,
+        15,
+        25,
+        40
+      ]
+    },
+    {
+      "id": 4,
+      "enum": "MILLENIUM_CHICKEN",
+      "name": "Quintillion Chicken",
+      "requirements": [
+        10,
+        25,
+        40,
+        50
+      ]
+    },
+    {
+      "id": 5,
+      "enum": "CORELLIHEN_CORVETTE",
+      "name": "Cornish-Hen Corvette",
+      "requirements": [
+        10,
+        25,
+        40,
+        50
+      ]
+    },
+    {
+      "id": 6,
+      "enum": "GALEGGTICA",
+      "name": "Galeggtica",
+      "requirements": [
+        10,
+        25,
+        40,
+        50,
+        60
+      ]
+    },
+    {
+      "id": 7,
+      "enum": "CHICKFIANT",
+      "name": "Defihent",
+      "requirements": [
+        10,
+        25,
+        40,
+        50,
+        60
+      ]
+    },
+    {
+      "id": 8,
+      "enum": "VOYEGGER",
+      "name": "Voyegger",
+      "requirements": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        70
+      ]
+    },
+    {
+      "id": 9,
+      "enum": "HENERPRISE",
+      "name": "Henerprise",
+      "requirements": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        70,
+        80,
+        100
+      ]
+    },
+    {
+      "id": 10,
+      "enum": "ATREGGIES",
+      "name": "Atreggies Henliner",
+      "requirements": [
+        20,
+        40,
+        80,
+        120,
+        160,
+        200,
+        300,
+        500
+      ]
+    }
+  ],
+  "prophecy": {
+    "verifiedAt": "2026-10-24",
+    "trophies": 40,
+    "calendar": 24,
+    "contracts": [
+      {
+        "id": "engage",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "easter-real",
+        "released": 0,
+        "amount": 2
+      },
+      {
+        "id": "chocolate-real",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "quant-blitz",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "super-food-drive",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "new-solar-system",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "prime-directive",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "mday-brunch",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "laurel-v-yanny",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "time-tourism",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "housing-boom",
+        "released": 0,
+        "amount": 2
+      },
+      {
+        "id": "schools-out-2018",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "tool-time",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fday-ouch",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "last-min-fireworks",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "long-days-fwork",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "long-days-wb",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "anni-solo",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "anniversary-edible",
+        "released": 0,
+        "amount": 2
+      },
+      {
+        "id": "terraform-heavy",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fusion-exclusion",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "back-to-school-2018",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "graviton-project",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "build-a-house",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "anxiety-attack",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "all-or-nothing",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "waterballoon-final",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "sometimes",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fall-festival",
+        "released": 0,
+        "amount": 2
+      },
+      {
+        "id": "complex-costumes",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "drought",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "pumpkin-1",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "pumpkin-pie",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "firefighters",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "leftovers",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fusion-tankers",
+        "released": 0,
+        "amount": 2
+      },
+      {
+        "id": "winter-break-2018",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "xmas-trash",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "ny-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "world-record",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "mlk-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "moon-trouble",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "moon-trouble-food",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "thaw-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "valentines-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "space-tourism",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "spring-cleaning-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "teslegg-cheap",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "violet-birth",
+        "released": 0,
+        "amount": 2
+      },
+      {
+        "id": "april-fools-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "taxes-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "mothers-day-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "cinco-mayo-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "new-moon",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "starlink",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "mac-pro-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "heat-wave-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fourth-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "lego-tower",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "federal-reggserve",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "boost-madness",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "summer-heat",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fillament-shortage",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "mystery-buyer",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "kissing-chickens",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "starship-mk1",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fire-season-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "halloween-2019",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "tummy-aches",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "ten-ten",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "stuffed",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "xmas-lights",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "hangover",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "folding-screens",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "leo-internet",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "valentines-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "leap-year-fest",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "good-ol-fusion",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "quant-egg",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "shop-at-home",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "easter-2020-refill",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "arts-and-crafts-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "mothers-day-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "memorial-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "shipping-surge",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fireworks-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "firework-burns",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "summer-fitness",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "video-games",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "heat-wave-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "bluetooth-pigs",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "made-in-space",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "fall-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "trick-or-treat-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "halloween-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "tachyon-deflector-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "small-reactors-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "toy-builders-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "deep-foods-2020",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "2021-year-hangover",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "lost-div-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "clean-crypto",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "moon-belly-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "ev-startups-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "coco-shortage-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "massive-mothers-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "cicada-escape-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "heat-wave-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "eggetarian-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "billionaire-boon-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "first-day-school-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "boat-building-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "halloween-2021",
+        "released": 0,
+        "amount": 1
+      },
+      {
+        "id": "pre-diet-2021",
+        "released": 1634569200,
+        "amount": 1
+      },
+      {
+        "id": "team-seas-2021",
+        "released": 1636387200,
+        "amount": 1
+      },
+      {
+        "id": "largest-omelette-2021",
+        "released": 1638201600,
+        "amount": 1
+      },
+      {
+        "id": "fancy-wrap-2021",
+        "released": 1640016000,
+        "amount": 1
+      },
+      {
+        "id": "rn-egg-2022",
+        "released": 1641830400,
+        "amount": 1
+      },
+      {
+        "id": "pocket-plow-2022",
+        "released": 1643644800,
+        "amount": 1
+      },
+      {
+        "id": "parking-2022",
+        "released": 1645459200,
+        "amount": 1
+      },
+      {
+        "id": "pi-day-2022",
+        "released": 1647270000,
+        "amount": 1
+      },
+      {
+        "id": "spring-break-2022",
+        "released": 1648998000,
+        "amount": 1
+      },
+      {
+        "id": "study-diet-2022",
+        "released": 1650898800,
+        "amount": 1
+      },
+      {
+        "id": "eggclipse-2022",
+        "released": 1652713200,
+        "amount": 1
+      },
+      {
+        "id": "bake-sale-2022",
+        "released": 1654527600,
+        "amount": 1
+      },
+      {
+        "id": "epic-fireworks-2022",
+        "released": 1656342000,
+        "amount": 1
+      },
+      {
+        "id": "doughnuts",
+        "released": 1658156400,
+        "amount": 1
+      },
+      {
+        "id": "Luncheggbles-2022",
+        "released": 1659970800,
+        "amount": 1
+      },
+      {
+        "id": "heat-wave-2022",
+        "released": 1662390000,
+        "amount": 1
+      },
+      {
+        "id": "space-boom",
+        "released": 1664809200,
+        "amount": 1
+      },
+      {
+        "id": "tooth-paste-2022",
+        "released": 1667836800,
+        "amount": 1
+      },
+      {
+        "id": "snow-blower-2022",
+        "released": 1670256000,
+        "amount": 1
+      },
+      {
+        "id": "inflation-reduction",
+        "released": 1672668000,
+        "amount": 1
+      },
+      {
+        "id": "quantum-vacation-2023",
+        "released": 1675699200,
+        "amount": 1
+      },
+      {
+        "id": "disaster-surge-2023",
+        "released": 1678118400,
+        "amount": 1
+      },
+      {
+        "id": "easter-2023",
+        "released": 1680534000,
+        "amount": 1
+      },
+      {
+        "id": "summer-construction-2023",
+        "released": 1683561600,
+        "amount": 1
+      },
+      {
+        "id": "f1-trs-2023",
+        "released": 1685980800,
+        "amount": 1
+      },
+      {
+        "id": "egg-day-2023",
+        "released": 1688400000,
+        "amount": 1
+      },
+      {
+        "id": "delugge-2023",
+        "released": 1691424000,
+        "amount": 1
+      },
+      {
+        "id": "burning-hen",
+        "released": 1693843200,
+        "amount": 1
+      },
+      {
+        "id": "quantum-pump-2023",
+        "released": 1696262400,
+        "amount": 1
+      },
+      {
+        "id": "daylight-savings-2023",
+        "released": 1699290000,
+        "amount": 1
+      },
+      {
+        "id": "long-distance-gifts-2023",
+        "released": 1701709200,
+        "amount": 1
+      },
+      {
+        "id": "best-moments-2023",
+        "released": 1704214800,
+        "amount": 1
+      },
+      {
+        "id": "powers-out-2024",
+        "released": 1707152400,
+        "amount": 1
+      },
+      {
+        "id": "heavy-regulation-2024",
+        "released": 1709571600,
+        "amount": 1
+      },
+      {
+        "id": "pool-heater-2024",
+        "released": 1711987200,
+        "amount": 1
+      },
+      {
+        "id": "orbital-colony-2024",
+        "released": 1715011200,
+        "amount": 1
+      },
+      {
+        "id": "moon-artifacts-2024",
+        "released": 1717430400,
+        "amount": 1
+      },
+      {
+        "id": "brain-drain-2024",
+        "released": 1719849600,
+        "amount": 1
+      },
+      {
+        "id": "rn-egg",
+        "released": 1720195200,
+        "amount": 1
+      },
+      {
+        "id": "ioc-ac-2024",
+        "released": 1722873600,
+        "amount": 1
+      },
+      {
+        "id": "muscle-mesh-2024",
+        "released": 1725292800,
+        "amount": 1
+      },
+      {
+        "id": "ultimate-counter-2024",
+        "released": 1728316800,
+        "amount": 1
+      },
+      {
+        "id": "nothing-2024",
+        "released": 1730739600,
+        "amount": 1
+      },
+      {
+        "id": "infinite-slopes-2024",
+        "released": 1733158800,
+        "amount": 1
+      }
+    ],
+    "seasons": [
+      {
+        "id": "winter_2025",
+        "released": 1734969600,
+        "amount": 1
+      },
+      {
+        "id": "spring_2025",
+        "released": 1742830200,
+        "amount": 1
+      },
+      {
+        "id": "summer_2025",
+        "released": 1750687200,
+        "amount": 1
+      },
+      {
+        "id": "fall_2025",
+        "released": 1758549600,
+        "amount": 1
+      },
+      {
+        "id": "winter_2026",
+        "released": 1766415600,
+        "amount": 1
+      },
+      {
+        "id": "spring_2026",
+        "released": 1774274400,
+        "amount": 1
+      },
+      {
+        "id": "summer_2026",
+        "released": 1782140400,
+        "amount": 1
+      },
+      {
+        "id": "fall_2026",
+        "released": 1790002800,
+        "amount": 1
+      }
+    ]
+  }
+}

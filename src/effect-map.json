@@ -1,0 +1,101 @@
+{
+  "23": {
+    "dimension": "cost",
+    "combine": "multiply"
+  },
+  "0": {
+    "dimension": "away",
+    "combine": "multiply"
+  },
+  "6": {
+    "dimension": "egg",
+    "combine": "multiply"
+  },
+  "7": {
+    "dimension": "terra",
+    "combine": "add"
+  },
+  "21": {
+    "dimension": "droneRewards",
+    "combine": "multiply"
+  },
+  "12": {
+    "dimension": "egg",
+    "combine": "multiply"
+  },
+  "8": {
+    "dimension": "hab",
+    "combine": "multiply"
+  },
+  "3": {
+    "dimension": "droneFrequency",
+    "combine": "multiply"
+  },
+  "4": {
+    "dimension": "droneGold",
+    "combine": "multiply",
+    "guaranteedVariants": [
+      "4:3:3"
+    ]
+  },
+  "27": {
+    "dimension": "ship",
+    "combine": "multiply"
+  },
+  "9": {
+    "dimension": "hatch",
+    "combine": "multiply"
+  },
+  "11": {
+    "dimension": "feather",
+    "combine": "multiply"
+  },
+  "24": {
+    "dimension": "lay",
+    "combine": "multiply"
+  },
+  "28": {
+    "dimension": "boost",
+    "combine": "multiply"
+  },
+  "10": {
+    "dimension": "prop",
+    "combine": "add"
+  },
+  "33": {
+    "dimension": "away",
+    "combine": "multiply"
+  },
+  "32": {
+    "dimension": "egg",
+    "combine": "multiply"
+  },
+  "1": {
+    "dimension": "lay",
+    "combine": "multiply"
+  },
+  "37": {
+    "dimension": "terra",
+    "combine": "add"
+  },
+  "34": {
+    "dimension": "soul",
+    "combine": "add"
+  },
+  "31": {
+    "dimension": "duration",
+    "combine": "multiply"
+  },
+  "36": {
+    "dimension": "ship",
+    "combine": "multiply"
+  },
+  "38": {
+    "dimension": "hatch",
+    "combine": "multiply"
+  },
+  "39": {
+    "dimension": "prop",
+    "combine": "add"
+  }
+}

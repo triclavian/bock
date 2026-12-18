@@ -1,0 +1,443 @@
+{
+  "userName": "PoV preview",
+  "approxTime": 1792809583,
+  "game": {
+    "permitLevel": 1,
+    "currentFarm": 0,
+    "soulEggsD": 1000000000000000000,
+    "eggsOfProphecy": 150,
+    "hyperloopStation": true,
+    "epicResearch": [
+      {
+        "id": "soul_eggs",
+        "level": 140
+      },
+      {
+        "id": "prophecy_bonus",
+        "level": 5
+      },
+      {
+        "id": "epic_internal_incubators",
+        "level": 20
+      },
+      {
+        "id": "int_hatch_calm",
+        "level": 20
+      },
+      {
+        "id": "int_hatch_sharing",
+        "level": 10
+      },
+      {
+        "id": "silo_capacity",
+        "level": 20
+      },
+      {
+        "id": "epic_egg_laying",
+        "level": 20
+      }
+    ]
+  },
+  "virtue": {
+    "shiftCount": 120,
+    "resets": 0,
+    "eovEarned": [
+      12,
+      11,
+      13,
+      12,
+      10
+    ],
+    "eggsDelivered": [
+      10000000000000000,
+      1500000000000000,
+      10000000000000000,
+      4000000000000000,
+      500000000000000
+    ]
+  },
+  "farms": [
+    {
+      "farmType": 2,
+      "eggType": 50,
+      "numChickens": 5000000000,
+      "habs": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "habPopulation": [
+        1300000000,
+        1300000000,
+        1200000000,
+        1200000000
+      ],
+      "vehicles": [
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11
+      ],
+      "trainLength": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "silosOwned": 10,
+      "lastStepTime": 1792809583,
+      "cashEarned": 3.2e+41,
+      "cashSpent": 1e+41,
+      "commonResearch": [
+        {
+          "id": "comfy_nests",
+          "level": 32
+        },
+        {
+          "id": "hen_house_ac",
+          "level": 32
+        },
+        {
+          "id": "improved_genetics",
+          "level": 19
+        },
+        {
+          "id": "time_compress",
+          "level": 13
+        },
+        {
+          "id": "timeline_diversion",
+          "level": 32
+        },
+        {
+          "id": "relativity_optimization",
+          "level": 6
+        },
+        {
+          "id": "leafsprings",
+          "level": 19
+        },
+        {
+          "id": "lightweight_boxes",
+          "level": 26
+        },
+        {
+          "id": "driver_training",
+          "level": 19
+        },
+        {
+          "id": "super_alloy",
+          "level": 32
+        },
+        {
+          "id": "quantum_storage",
+          "level": 13
+        },
+        {
+          "id": "hover_upgrades",
+          "level": 16
+        },
+        {
+          "id": "dark_containment",
+          "level": 16
+        },
+        {
+          "id": "neural_net_refine",
+          "level": 16
+        },
+        {
+          "id": "hyper_portalling",
+          "level": 16
+        },
+        {
+          "id": "hab_capacity1",
+          "level": 5
+        },
+        {
+          "id": "microlux",
+          "level": 6
+        },
+        {
+          "id": "grav_plating",
+          "level": 16
+        },
+        {
+          "id": "wormhole_dampening",
+          "level": 16
+        },
+        {
+          "id": "internal_hatchery1",
+          "level": 6
+        },
+        {
+          "id": "internal_hatchery2",
+          "level": 6
+        },
+        {
+          "id": "internal_hatchery3",
+          "level": 9
+        },
+        {
+          "id": "internal_hatchery4",
+          "level": 19
+        },
+        {
+          "id": "internal_hatchery5",
+          "level": 162
+        },
+        {
+          "id": "neural_linking",
+          "level": 19
+        }
+      ]
+    },
+    {
+      "farmType": 2,
+      "eggType": 18,
+      "numChickens": 1000,
+      "habs": [
+        0
+      ],
+      "vehicles": [
+        0
+      ],
+      "lastStepTime": 1792809583,
+      "commonResearch": []
+    }
+  ],
+  "artifactsDb": {
+    "inventoryItems": [
+      {
+        "itemId": 1,
+        "quantity": 1,
+        "artifact": {
+          "spec": {
+            "name": 11,
+            "level": 3,
+            "rarity": 0
+          },
+          "stones": []
+        }
+      }
+    ],
+    "activeArtifactSets": [
+      {
+        "slots": []
+      },
+      {
+        "slots": [
+          {
+            "occupied": true,
+            "itemId": 1
+          }
+        ]
+      }
+    ],
+    "virtueAfxDb": {
+      "inventoryItems": [
+        {
+          "itemId": 1,
+          "quantity": 1,
+          "artifact": {
+            "spec": {
+              "name": 24,
+              "level": 3,
+              "rarity": 1
+            },
+            "stones": [
+              {
+                "name": 1,
+                "level": 2,
+                "rarity": 0
+              }
+            ]
+          }
+        },
+        {
+          "itemId": 2,
+          "quantity": 1,
+          "artifact": {
+            "spec": {
+              "name": 27,
+              "level": 3,
+              "rarity": 1
+            },
+            "stones": [
+              {
+                "name": 36,
+                "level": 2,
+                "rarity": 0
+              }
+            ]
+          }
+        },
+        {
+          "itemId": 3,
+          "quantity": 1,
+          "artifact": {
+            "spec": {
+              "name": 8,
+              "level": 3,
+              "rarity": 2
+            },
+            "stones": [
+              {
+                "name": 38,
+                "level": 2,
+                "rarity": 0
+              },
+              {
+                "name": 38,
+                "level": 2,
+                "rarity": 0
+              }
+            ]
+          }
+        },
+        {
+          "itemId": 4,
+          "quantity": 1,
+          "artifact": {
+            "spec": {
+              "name": 9,
+              "level": 3,
+              "rarity": 2
+            },
+            "stones": [
+              {
+                "name": 38,
+                "level": 2,
+                "rarity": 0
+              },
+              {
+                "name": 38,
+                "level": 2,
+                "rarity": 0
+              }
+            ]
+          }
+        },
+        {
+          "itemId": 5,
+          "quantity": 1,
+          "artifact": {
+            "spec": {
+              "name": 6,
+              "level": 3,
+              "rarity": 2
+            },
+            "stones": [
+              {
+                "name": 32,
+                "level": 2,
+                "rarity": 0
+              },
+              {
+                "name": 32,
+                "level": 2,
+                "rarity": 0
+              }
+            ]
+          }
+        },
+        {
+          "itemId": 6,
+          "quantity": 1,
+          "artifact": {
+            "spec": {
+              "name": 23,
+              "level": 3,
+              "rarity": 2
+            },
+            "stones": []
+          }
+        },
+        {
+          "itemId": 7,
+          "quantity": 1,
+          "artifact": {
+            "spec": {
+              "name": 0,
+              "level": 3,
+              "rarity": 2
+            },
+            "stones": []
+          }
+        },
+        {
+          "itemId": 8,
+          "quantity": 8,
+          "artifact": {
+            "spec": {
+              "name": 38,
+              "level": 3,
+              "rarity": 0
+            },
+            "stones": []
+          }
+        },
+        {
+          "itemId": 9,
+          "quantity": 6,
+          "artifact": {
+            "spec": {
+              "name": 1,
+              "level": 3,
+              "rarity": 0
+            },
+            "stones": []
+          }
+        },
+        {
+          "itemId": 10,
+          "quantity": 6,
+          "artifact": {
+            "spec": {
+              "name": 36,
+              "level": 3,
+              "rarity": 0
+            },
+            "stones": []
+          }
+        }
+      ],
+      "activeArtifacts": {
+        "slots": [
+          {
+            "occupied": true,
+            "itemId": 1
+          },
+          {
+            "occupied": true,
+            "itemId": 2
+          },
+          {
+            "occupied": true,
+            "itemId": 3
+          },
+          {
+            "occupied": true,
+            "itemId": 4
+          }
+        ]
+      }
+    }
+  }
+}

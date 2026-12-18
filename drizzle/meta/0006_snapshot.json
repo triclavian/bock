@@ -1,0 +1,445 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "a50d12ff-f605-4389-8d5c-d27b306cff6a",
+  "prevId": "8a9eb059-1532-49b7-b7cb-4759bd71f98c",
+  "tables": {
+    "contract_snapshots": {
+      "name": "contract_snapshots",
+      "columns": {
+        "eid": {
+          "name": "eid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "contract_id": {
+          "name": "contract_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "coop_id": {
+          "name": "coop_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "observed_at": {
+          "name": "observed_at",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "contract_snapshots_eid_player_accounts_eid_fk": {
+          "name": "contract_snapshots_eid_player_accounts_eid_fk",
+          "tableFrom": "contract_snapshots",
+          "tableTo": "player_accounts",
+          "columnsFrom": [
+            "eid"
+          ],
+          "columnsTo": [
+            "eid"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "contract_snapshots_eid_contract_id_coop_id_observed_at_pk": {
+          "columns": [
+            "eid",
+            "contract_id",
+            "coop_id",
+            "observed_at"
+          ],
+          "name": "contract_snapshots_eid_contract_id_coop_id_observed_at_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "contract_snapshots_time": {
+          "name": "contract_snapshots_time",
+          "value": "\"contract_snapshots\".\"observed_at\" > 0"
+        },
+        "contract_snapshots_identity": {
+          "name": "contract_snapshots_identity",
+          "value": "length(\"contract_snapshots\".\"contract_id\") > 0 AND length(\"contract_snapshots\".\"coop_id\") > 0"
+        },
+        "contract_snapshots_json": {
+          "name": "contract_snapshots_json",
+          "value": "json_valid(\"contract_snapshots\".\"data\")"
+        }
+      }
+    },
+    "player_accounts": {
+      "name": "player_accounts",
+      "columns": {
+        "eid": {
+          "name": "eid",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tracking_enabled": {
+          "name": "tracking_enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "community_contracts": {
+          "name": "community_contracts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_collected_at": {
+          "name": "last_collected_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_collected_day": {
+          "name": "last_collected_day",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "next_attempt_at": {
+          "name": "next_attempt_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "lease_until": {
+          "name": "lease_until",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "player_accounts_collection_due": {
+          "name": "player_accounts_collection_due",
+          "columns": [
+            "tracking_enabled",
+            "last_collected_day",
+            "next_attempt_at",
+            "lease_until"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "player_accounts_eid": {
+          "name": "player_accounts_eid",
+          "value": "length(\"player_accounts\".\"eid\") = 18 AND substr(\"player_accounts\".\"eid\", 1, 2) = 'EI' AND substr(\"player_accounts\".\"eid\", 3) NOT GLOB '*[^0-9]*'"
+        },
+        "player_accounts_tracking": {
+          "name": "player_accounts_tracking",
+          "value": "\"player_accounts\".\"tracking_enabled\" IN (0, 1)"
+        },
+        "player_accounts_community": {
+          "name": "player_accounts_community",
+          "value": "\"player_accounts\".\"community_contracts\" IN (0, 1)"
+        }
+      }
+    },
+    "progress_snapshots": {
+      "name": "progress_snapshots",
+      "columns": {
+        "eid": {
+          "name": "eid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "base_eb": {
+          "name": "base_eb",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "soul_eggs": {
+          "name": "soul_eggs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prophecy_eggs": {
+          "name": "prophecy_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "truth_eggs": {
+          "name": "truth_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "golden_eggs": {
+          "name": "golden_eggs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prestiges": {
+          "name": "prestiges",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pov_shifts": {
+          "name": "pov_shifts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "snapshot_version": {
+          "name": "snapshot_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chart": {
+          "name": "chart",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "progress_snapshots_eid_player_accounts_eid_fk": {
+          "name": "progress_snapshots_eid_player_accounts_eid_fk",
+          "tableFrom": "progress_snapshots",
+          "tableTo": "player_accounts",
+          "columnsFrom": [
+            "eid"
+          ],
+          "columnsTo": [
+            "eid"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "progress_snapshots_eid_saved_at_pk": {
+          "columns": [
+            "eid",
+            "saved_at"
+          ],
+          "name": "progress_snapshots_eid_saved_at_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "progress_snapshots_chart_json": {
+          "name": "progress_snapshots_chart_json",
+          "value": "\"progress_snapshots\".\"chart\" IS NULL OR json_valid(\"progress_snapshots\".\"chart\")"
+        },
+        "progress_snapshots_time": {
+          "name": "progress_snapshots_time",
+          "value": "\"progress_snapshots\".\"saved_at\" > 0 AND \"progress_snapshots\".\"recorded_at\" >= 0"
+        },
+        "progress_snapshots_counts": {
+          "name": "progress_snapshots_counts",
+          "value": "\"progress_snapshots\".\"prophecy_eggs\" >= 0 AND \"progress_snapshots\".\"truth_eggs\" >= 0 AND \"progress_snapshots\".\"prestiges\" >= 0 AND (\"progress_snapshots\".\"pov_shifts\" IS NULL OR \"progress_snapshots\".\"pov_shifts\" >= 0)"
+        },
+        "progress_snapshots_version": {
+          "name": "progress_snapshots_version",
+          "value": "\"progress_snapshots\".\"snapshot_version\" >= 1"
+        },
+        "progress_snapshots_json": {
+          "name": "progress_snapshots_json",
+          "value": "json_valid(\"progress_snapshots\".\"data\")"
+        }
+      }
+    }
+  },
+  "views": {
+    "teammate_history": {
+      "columns": {
+        "contract_id": {
+          "name": "contract_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "coop_id": {
+          "name": "coop_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "observed_at": {
+          "name": "observed_at",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "member_key": {
+          "name": "member_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "player_key": {
+          "name": "player_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "soul_eggs": {
+          "name": "soul_eggs",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "prophecy_eggs": {
+          "name": "prophecy_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "inferred_truth_eggs": {
+          "name": "inferred_truth_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "earnings_bonus": {
+          "name": "earnings_bonus",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "artifact_tiers": {
+          "name": "artifact_tiers",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sample": {
+          "name": "sample",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "name": "teammate_history",
+      "isExisting": false,
+      "definition": "\n  WITH members AS (\n    SELECT contract_id, coop_id, observed_at, member.value AS sample,\n      json_extract(member.value, '$.member') AS member_key,\n      json_extract(member.value, '$.playerKey') AS player_key\n    FROM contract_snapshots, json_each(data, '$.members') AS member\n  ), links AS (\n    SELECT member_key, MIN(player_key) AS player_key\n    FROM members\n    WHERE member_key IS NOT NULL AND player_key IS NOT NULL\n    GROUP BY member_key HAVING COUNT(DISTINCT player_key) = 1\n  )\n  SELECT members.contract_id, members.coop_id, members.observed_at,\n    members.member_key, COALESCE(members.player_key, links.player_key) AS player_key,\n    json_extract(sample, '$.se') AS soul_eggs,\n    json_extract(sample, '$.pe') AS prophecy_eggs,\n    json_extract(sample, '$.inferredTe') AS inferred_truth_eggs,\n    json_extract(sample, '$.eb') AS earnings_bonus,\n    json_extract(sample, '$.artifactTiers') AS artifact_tiers,\n    sample\n  FROM members LEFT JOIN links ON links.member_key = members.member_key\n"
+    }
+  },
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

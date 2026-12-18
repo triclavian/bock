@@ -1,0 +1,299 @@
+/* Path of Virtue: progress, milestones and prestige decisions. */
+.pov-eggs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 20px 16px;
+}
+.pov-egg {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--panel);
+}
+.pov-egg.is-current {
+  border-color: var(--truth);
+  box-shadow:
+    0 0 0 1px var(--truth),
+    0 4px 16px color-mix(in srgb, var(--truth) 12%, transparent);
+}
+.pov-egg-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pov-egg-heading img {
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.pov-egg-heading > div {
+  display: grid;
+  gap: 2px;
+}
+.pov-egg-heading h3 {
+  margin: 0;
+  line-height: 1.2;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pov-egg-heading .pov-purpose {
+  display: block;
+  line-height: 1.2;
+  font-size: 11px;
+  margin: 0;
+}
+.pov-egg-count {
+  font-size: 30px;
+  font-weight: 600;
+  margin: 12px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pov-egg-count small {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 450;
+}
+.pov-ready {
+  float: right;
+  font-size: 13px;
+  color: var(--truth-deep);
+  margin-top: 12px;
+}
+.pov-progress {
+  height: 5px;
+  border-radius: 5px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.pov-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--truth);
+  transition: width 0.25s ease;
+}
+.pov-egg-target {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pov-egg-target b {
+  font-weight: 550;
+  white-space: nowrap;
+}
+.pov-stat.has-claim b {
+  color: var(--truth-deep);
+}
+.pov-locked-bonuses {
+  margin: 12px 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pov-locked-bonuses b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.pov-targets {
+  margin: 20px;
+}
+.pov-targets > h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.pov-timeline {
+  height: 70px;
+  margin: 14px 24px 12px;
+  position: relative;
+}
+.pov-timeline::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+.pov-now,
+.pov-marker {
+  position: absolute;
+  top: 25px;
+  font-size: 11px;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+.pov-now {
+  left: 0;
+  color: var(--muted);
+}
+.pov-now::before,
+.pov-marker::before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: var(--truth);
+  border-radius: 50%;
+}
+.pov-marker small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 2px;
+}
+.pov-marker b {
+  font-weight: 600;
+}
+.pov-target {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  gap: 24px;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.pov-target.is-next {
+  background: var(--truth-tint);
+  border: 0;
+  border-radius: 10px;
+}
+.pov-target small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pov-target-progress > b {
+  font-size: 16px;
+}
+.pov-target-progress > small:first-of-type {
+  float: right;
+  padding-top: 4px;
+}
+.pov-target-progress .pov-progress {
+  margin: 7px 0 5px;
+}
+.pov-target-time > b {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pov-target-claim > b {
+  display: block;
+  color: var(--truth-deep);
+  font-size: 20px;
+  font-weight: 600;
+}
+.pov-target-claim > span {
+  font-size: 12px;
+  color: var(--truth-deep);
+}
+.pov-more {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+.pov-more summary {
+  display: inline-block;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 10px 0;
+}
+.pov-more[open] summary {
+  margin-bottom: 4px;
+}
+.pov-decisions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px;
+}
+.pov-decision {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.pov-decision h3 {
+  font-size: 14px;
+  margin: 0 0 5px;
+  font-weight: 550;
+}
+.pov-decision > b {
+  display: block;
+  font-size: 26px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+.pov-decision.has-claim > b,
+.pov-decision.has-claim strong {
+  color: var(--truth-deep);
+}
+.pov-decision > div {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pov-decision strong {
+  font-weight: 550;
+}
+.pov-decision > small {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pov-decision-ihr {
+  margin-top: 5px;
+}
+@media (max-width: 700px) {
+  .pov-eggs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .pov-egg-heading {
+    min-height: 54px;
+  }
+  .pov-egg:last-child {
+    grid-column: 1 / -1;
+  }
+  .pov-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pov-target {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+    padding: 14px 12px;
+  }
+  .pov-target-progress {
+    grid-column: 1 / -1;
+  }
+  .pov-target-time > b {
+    font-size: 22px;
+  }
+  .pov-timeline {
+    margin-left: 12px;
+    margin-right: 12px;
+    height: 48px;
+  }
+  .pov-marker small {
+    display: none;
+  }
+  .pov-decisions {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pov-progress > span {
+    transition: none;
+  }
+}

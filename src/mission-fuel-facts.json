@@ -1,0 +1,984 @@
+{
+  "sources": {
+    "fuels": {
+      "url": "https://github.com/wasmegg-carpet/egg/blob/main/lib/missions.ts",
+      "sha": "c297f6742942100590d90f79d64de9962458593a"
+    },
+    "durations": {
+      "url": "https://github.com/wasmegg-carpet/egg/blob/main/lib/eiafx-config.json",
+      "sha": "ded63407d6bbee8a0146288d18c2d15d4e19cdaa"
+    },
+    "funding": "https://egg-inc.fandom.com/wiki/Spaceships#Spaceship_statistics",
+    "slider": "https://egg-inc.fandom.com/wiki/Spaceships#Fuel_Tank",
+    "retrieved": "2026-10-31"
+  },
+  "limitStepPercent": 1,
+  "ships": [
+    {
+      "id": 0,
+      "name": "Chicken One",
+      "fundingCost": 7.2e9,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 1200,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 2000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 5000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 3600,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 3000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 10000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 7200,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 10000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 20000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Chicken Nine",
+      "fundingCost": 130e12,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 1800,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 10000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 10000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 3600,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 15000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 20000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 10800,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 25000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 50000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Chicken Heavy",
+      "fundingCost": 2.1e18,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 2700,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 100000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 50000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 5400,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 50000000
+            },
+            {
+              "egg": 6,
+              "amount": 5000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 100000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 14400,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 75000000
+            },
+            {
+              "egg": 6,
+              "amount": 25000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 150000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "BCR",
+      "fundingCost": 32e21,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 5400,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 250000000
+            },
+            {
+              "egg": 6,
+              "amount": 50000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 100000000
+            },
+            {
+              "egg": 51,
+              "amount": 10000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 14400,
+          "normal": [
+            {
+              "egg": 4,
+              "amount": 400000000
+            },
+            {
+              "egg": 6,
+              "amount": 75000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 150000000
+            },
+            {
+              "egg": 51,
+              "amount": 20000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 28800,
+          "normal": [
+            {
+              "egg": 2,
+              "amount": 5000000
+            },
+            {
+              "egg": 4,
+              "amount": 300000000
+            },
+            {
+              "egg": 6,
+              "amount": 100000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 200000000
+            },
+            {
+              "egg": 51,
+              "amount": 30000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Quintillion Chicken",
+      "fundingCost": 3.9e24,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 10800,
+          "normal": [
+            {
+              "egg": 6,
+              "amount": 5000000000
+            },
+            {
+              "egg": 10,
+              "amount": 1000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 10000000000
+            },
+            {
+              "egg": 51,
+              "amount": 10000000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 21600,
+          "normal": [
+            {
+              "egg": 6,
+              "amount": 7000000000
+            },
+            {
+              "egg": 10,
+              "amount": 5000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 20000000000
+            },
+            {
+              "egg": 51,
+              "amount": 20000000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 43200,
+          "normal": [
+            {
+              "egg": 2,
+              "amount": 10000000
+            },
+            {
+              "egg": 6,
+              "amount": 10000000000
+            },
+            {
+              "egg": 10,
+              "amount": 15000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 50000000000
+            },
+            {
+              "egg": 51,
+              "amount": 50000000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Cornish-Hen Corvette",
+      "fundingCost": 4.9e27,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 14400,
+          "normal": [
+            {
+              "egg": 6,
+              "amount": 15000000000
+            },
+            {
+              "egg": 10,
+              "amount": 2000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 20000000000
+            },
+            {
+              "egg": 51,
+              "amount": 5000000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 43200,
+          "normal": [
+            {
+              "egg": 6,
+              "amount": 20000000000
+            },
+            {
+              "egg": 10,
+              "amount": 3000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 40000000000
+            },
+            {
+              "egg": 51,
+              "amount": 8000000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 86400,
+          "normal": [
+            {
+              "egg": 2,
+              "amount": 500000000
+            },
+            {
+              "egg": 6,
+              "amount": 25000000000
+            },
+            {
+              "egg": 10,
+              "amount": 5000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 70000000000
+            },
+            {
+              "egg": 51,
+              "amount": 10000000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Galeggtica",
+      "fundingCost": 5.7e30,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 21600,
+          "normal": [
+            {
+              "egg": 6,
+              "amount": 50000000000
+            },
+            {
+              "egg": 10,
+              "amount": 10000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 200000000000
+            },
+            {
+              "egg": 51,
+              "amount": 200000000000
+            },
+            {
+              "egg": 50,
+              "amount": 200000000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 57600,
+          "normal": [
+            {
+              "egg": 6,
+              "amount": 75000000000
+            },
+            {
+              "egg": 10,
+              "amount": 25000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 400000000000
+            },
+            {
+              "egg": 51,
+              "amount": 400000000000
+            },
+            {
+              "egg": 50,
+              "amount": 400000000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 108000,
+          "normal": [
+            {
+              "egg": 6,
+              "amount": 100000000000
+            },
+            {
+              "egg": 10,
+              "amount": 50000000000
+            },
+            {
+              "egg": 14,
+              "amount": 1000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 600000000000
+            },
+            {
+              "egg": 51,
+              "amount": 600000000000
+            },
+            {
+              "egg": 50,
+              "amount": 600000000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Defihent",
+      "fundingCost": 6.5e33,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 28800,
+          "normal": [
+            {
+              "egg": 11,
+              "amount": 200000000000
+            },
+            {
+              "egg": 14,
+              "amount": 50000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 1000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 1000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 1000000000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 86400,
+          "normal": [
+            {
+              "egg": 11,
+              "amount": 250000000000
+            },
+            {
+              "egg": 14,
+              "amount": 150000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 2000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 2000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 2000000000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 172800,
+          "normal": [
+            {
+              "egg": 9,
+              "amount": 25000000000
+            },
+            {
+              "egg": 11,
+              "amount": 250000000000
+            },
+            {
+              "egg": 14,
+              "amount": 250000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 3000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 3000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 3000000000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Voyegger",
+      "fundingCost": 65e36,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 43200,
+          "normal": [
+            {
+              "egg": 11,
+              "amount": 1000000000000
+            },
+            {
+              "egg": 14,
+              "amount": 1000000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 5000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 10000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 5000000000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 129600,
+          "normal": [
+            {
+              "egg": 11,
+              "amount": 1500000000000
+            },
+            {
+              "egg": 14,
+              "amount": 1500000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 10000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 20000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 10000000000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 259200,
+          "normal": [
+            {
+              "egg": 9,
+              "amount": 100000000000
+            },
+            {
+              "egg": 11,
+              "amount": 2000000000000
+            },
+            {
+              "egg": 14,
+              "amount": 2000000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 15000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 25000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 15000000000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Henerprise",
+      "fundingCost": 2.5e42,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 86400,
+          "normal": [
+            {
+              "egg": 11,
+              "amount": 2000000000000
+            },
+            {
+              "egg": 14,
+              "amount": 2000000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 10000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 15000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 10000000000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 172800,
+          "normal": [
+            {
+              "egg": 11,
+              "amount": 3000000000000
+            },
+            {
+              "egg": 14,
+              "amount": 3000000000000
+            },
+            {
+              "egg": 15,
+              "amount": 3000000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 15000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 20000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 15000000000000
+            },
+            {
+              "egg": 53,
+              "amount": 10000000000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 345600,
+          "normal": [
+            {
+              "egg": 9,
+              "amount": 1000000000000
+            },
+            {
+              "egg": 11,
+              "amount": 3000000000000
+            },
+            {
+              "egg": 14,
+              "amount": 3000000000000
+            },
+            {
+              "egg": 15,
+              "amount": 3000000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 25000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 25000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 25000000000000
+            },
+            {
+              "egg": 53,
+              "amount": 20000000000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Atreggies Henliner",
+      "fundingCost": 15e45,
+      "durations": [
+        {
+          "id": "short",
+          "name": "Short",
+          "seconds": 172800,
+          "normal": [
+            {
+              "egg": 11,
+              "amount": 4000000000000
+            },
+            {
+              "egg": 14,
+              "amount": 4000000000000
+            },
+            {
+              "egg": 15,
+              "amount": 3000000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 20000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 25000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 20000000000000
+            }
+          ]
+        },
+        {
+          "id": "long",
+          "name": "Standard",
+          "seconds": 259200,
+          "normal": [
+            {
+              "egg": 11,
+              "amount": 6000000000000
+            },
+            {
+              "egg": 14,
+              "amount": 6000000000000
+            },
+            {
+              "egg": 15,
+              "amount": 4000000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 30000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 40000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 30000000000000
+            },
+            {
+              "egg": 53,
+              "amount": 20000000000000
+            }
+          ]
+        },
+        {
+          "id": "epic",
+          "name": "Extended",
+          "seconds": 345600,
+          "normal": [
+            {
+              "egg": 9,
+              "amount": 2000000000000
+            },
+            {
+              "egg": 11,
+              "amount": 6000000000000
+            },
+            {
+              "egg": 14,
+              "amount": 6000000000000
+            },
+            {
+              "egg": 15,
+              "amount": 6000000000000
+            }
+          ],
+          "virtue": [
+            {
+              "egg": 52,
+              "amount": 75000000000000
+            },
+            {
+              "egg": 50,
+              "amount": 50000000000000
+            },
+            {
+              "egg": 54,
+              "amount": 75000000000000
+            },
+            {
+              "egg": 53,
+              "amount": 40000000000000
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,429 @@
+/* Compact inventory cards share the artifact palette and hover treatment. */
+.stone-inventory-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.stone-family {
+  background: var(--panel);
+  padding: 16px;
+  border-radius: 13px;
+  position: relative;
+  isolation: isolate;
+}
+.stone-family h3 {
+  font-size: 15px;
+  letter-spacing: -0.2px;
+}
+.stone-family > p {
+  font-size: 12px;
+  line-height: 1.4;
+  margin-bottom: 12px;
+  min-height: 34px;
+}
+.stone-tier {
+  min-height: 35px;
+  border-top: 1px solid #f0eff5;
+}
+.stone-tier:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.stone-portrait {
+  width: 33px;
+  height: 33px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.stone-portrait .stone-code {
+  width: 28px;
+  height: 28px;
+}
+.stone-portrait .stone-code img {
+  width: 27px;
+  height: 27px;
+}
+.stone-tier-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+.stone-tier-title > span {
+  color: var(--ink);
+  font-weight: 500;
+}
+.stone-tier-effect,
+.stone-stock {
+  font-size: 11px;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+.stone-craft {
+  font-size: 11px;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.stone-tier.unowned:not(:hover):not(:focus-within) {
+  opacity: 0.5;
+}
+.stone-family:hover {
+  box-shadow:
+    0 7px 24px #5654d711,
+    0 0 15px #9e84dd12;
+}
+.stone-family .stone-portrait img {
+  transition: transform 0.2s;
+}
+.stone-family:hover .stone-portrait img {
+  transform: scale(1.05);
+}
+@media (max-width: 1150px) {
+  .stone-inventory-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .stone-inventory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .stone-inventory-grid {
+    grid-template-columns: 1fr;
+  }
+  .stone-family > p {
+    min-height: 0;
+  }
+  .stone-family {
+    padding: 16px;
+  }
+  .stone-tier-title {
+    font-size: 14px;
+  }
+  .stone-tier-effect,
+  .stone-stock {
+    font-size: 12px;
+  }
+}
+
+.drone-summary {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.drone-summary > div:first-child {
+  background: var(--primary-tint);
+}
+.drone-summary > div:first-child b {
+  color: var(--accent);
+}
+@media (max-width: 1000px) {
+  .drone-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .drone-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .drone-summary > div:first-child {
+    grid-column: 1/-1;
+  }
+}
+.prestige-estimate {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.preload-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.preload-calibration {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.preload-heading h3 {
+  font-size: 16px;
+}
+.preload-heading label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.preload-heading select {
+  font-size: 13px;
+  min-height: 32px;
+  padding: 5px 30px 5px 8px;
+  margin-left: 7px;
+}
+.preload-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-top: 15px;
+}
+.preload-stats > div {
+  background: var(--soft);
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+.preload-stats span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.preload-stats b {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.preload-reference {
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  margin: 8px 0 0;
+}
+.preload-reference summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+.preload-reference p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+  max-width: 850px;
+}
+@media (max-width: 650px) {
+  .preload-stats {
+    grid-template-columns: 1fr;
+  }
+  .preload-heading {
+    flex-wrap: wrap;
+  }
+}
+/* Compact family overview, with the existing socket cards on demand. */
+.inventory-tools {
+  grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(0, 1fr));
+}
+.inventory-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.inventory-badges {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  align-self: flex-start;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.selected-mark {
+  color: var(--accent);
+  font-weight: 650;
+}
+.inventory-grid.inventory-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inventory-family {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+  min-width: 0;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.inventory-family:hover,
+.inventory-family.expanded {
+  border-color: #aaa7e8;
+  box-shadow: 0 4px 18px #5654d710;
+}
+.family-overview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: 45px;
+}
+.family-expand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 17px 16px;
+  min-width: 0;
+}
+.family-expand:hover {
+  background: linear-gradient(110deg, #f7f6ff, transparent);
+}
+.family-expand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.family-expand .art-icon {
+  width: 44px;
+  height: 48px;
+  flex-shrink: 0;
+}
+.family-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+.family-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.family-in-set {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: 12px;
+  white-space: nowrap;
+}
+.family-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 15px;
+  line-height: 1.5;
+}
+.family-variant {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.family-variant b {
+  font-weight: 500;
+  color: var(--ink);
+  margin-left: 3px;
+}
+.family-sockets {
+  font-size: 12px;
+  color: var(--muted);
+}
+.family-total {
+  font-size: 23px;
+  font-weight: 550;
+  line-height: 1.2;
+  text-align: right;
+  flex-shrink: 0;
+  margin-left: 10px;
+}
+.family-total small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.family-chevron {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+.expanded .family-chevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.family-cards {
+  border-top: 1px solid var(--line);
+  padding: 15px;
+  background: #fafafd;
+}
+.family-cards[hidden] {
+  display: none;
+}
+.inventory-more {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.inventory-more button {
+  color: var(--accent);
+  font-size: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+}
+@media (max-width: 850px) {
+  .inventory-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .inventory-actions { width: 100%; }
+  .inventory-actions select { flex: 1 1 40%; }
+  #clear-inventory-filters { flex-basis: 100%; text-align: left; }
+  .inventory-tools { gap: 8px; }
+  .family-expand {
+    gap: 10px;
+    padding: 14px 10px;
+  }
+  .family-expand .art-icon {
+    width: 32px;
+    height: 38px;
+  }
+  .family-title {
+    font-size: 15px;
+  }
+  .family-variants {
+    gap: 5px 9px;
+  }
+  .family-total {
+    font-size: 20px;
+    margin-left: 0;
+  }
+  .family-in-set {
+    display: block;
+    margin-left: 0;
+  }
+  .family-overview {
+    padding-right: 35px;
+  }
+  .family-cards {
+    padding: 10px;
+  }
+  .inventory-more {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+.craft-options, .craft-options label {
+  display: flex;
+  align-items: center;
+}
+.craft-options {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 14px;
+  font-size: .875rem;
+}
+.craft-options label { gap: 6px; cursor: pointer; }
+.craft-options input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.artifact-craft.recipe-only { color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }
