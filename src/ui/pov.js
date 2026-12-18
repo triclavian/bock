@@ -120,7 +120,8 @@ function povTargets(a) {
     return `<div class="pov-target${i === 0 ? " is-next" : ""}"><div class="pov-target-progress"><b>TE ${t.te}</b><small>${displayNumber(t.target)} eggs</small><div class="pov-progress"><span style="width:${percent}%"></span></div><small>${displayNumber(t.remaining)} to go</small></div><div class="pov-target-time"><b>${needsSilo ? "Needs a silo" : durationMinutes(t.minutes)}</b>${clock ? `<small>${esc(clock)}</small>` : ""}</div><div class="pov-target-claim"><small>On prestige</small><b>+${displayNumber(count)} TEs</b><span>PoV EB & IHR ${bonusPercent(1.1 ** count)} · Home EB & IHR ${bonusPercent(1.01 ** count)}</span></div></div>`;
   });
   return (
-    '<section class="pov-targets"><div class="pov-target-heading"><h3>Truth Egg forecast</h3></div>' +
+    '<section class="pov-targets"><div class="pov-target-heading"><h3>Truth Egg forecast</h3>' +
+    `<label class="pov-forecast-mode">Forecast <select data-forecast-mode><option value="here"${a.away ? "" : " selected"}>Here</option><option value="away"${a.away ? " selected" : ""}>Away</option></select></label></div>` +
     (visible
       ? rows.slice(0, visible).join("")
       : '<p class="muted">None due in the next 7 days.</p>') +
@@ -133,7 +134,7 @@ function povTargets(a) {
         rows.slice(visible).join("") +
         "</details>"
       : "") +
-    `<div class="pov-eta-note"><label>Forecast <select data-forecast-mode><option value="here"${a.away ? "" : " selected"}>Here</option><option value="away"${a.away ? " selected" : ""}>Away</option></select></label><small>Current upgrades · No fueling</small></div></section>`
+    "</section>"
   );
 }
 function renderShiftStats(locked = null, pending = null, active = false) {

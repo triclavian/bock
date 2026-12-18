@@ -25,8 +25,6 @@ function memberRateDetails(member, items, farm, kind, rates) {
   if (kind === "delivered") {
     body += amount("Laying / h", rates.production);
     body += amount("Shipping / h", rates.shipping);
-    body +=
-      '<span class="member-rate-limit">Delivery rate: the lower of laying and shipping.</span>';
   } else if (kind === "lay") {
     body += amount("Chickens", member.population);
     body += amount("Hab capacity", member.capacity);

@@ -43,7 +43,7 @@ function renderPrestigeEstimate() {
   if (state.goal !== "prestige") return;
   if (state.params.multistige) {
     box.innerHTML =
-      '<p class="muted">Multistige · Best Soul Egg gain per leg without a Gusset. Switch after prestige if your current farm needs the extra habitat space.</p>';
+      '<p class="muted">Multistige · Best SE gain per leg without a Gusset.</p>';
     return;
   }
   const p = { ...state.profile, rcb: state.params.rcb },

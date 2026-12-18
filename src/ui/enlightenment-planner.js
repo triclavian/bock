@@ -158,7 +158,7 @@ function purchasesHtml(model, expanded) {
         return `<div class="enlightenment-shop unavailable"><div class="enlightenment-category">${title}</div><p>${empty}</p></div>`;
       return `<details class="enlightenment-shop" data-enlightenment-shop="${key}"${expanded.has(key) ? " open" : ""}>
       <summary><span class="enlightenment-category">${title}<span class="enlightenment-soonest">${esc(time(soonest.minutesToBuy))}</span></span><span class="enlightenment-next">${esc(purchaseName(soonest))} · ${esc(budget(soonest.price))}${ready && soonest.minutesToBuy > 0 ? " · " + ready + " ready" : ""}</span></summary>
-      <div class="enlightenment-shop-list">${key === "ships" ? '<p class="enlightenment-note">Bocks to fund one ship. Fuel is separate.</p>' : ""}<table aria-label="${name} prices and wait times"><thead><tr><th scope="col">Upgrade</th><th scope="col">Price</th><th scope="col">Wait</th></tr></thead><tbody>
+      <div class="enlightenment-shop-list"><table aria-label="${name} prices and wait times"><thead><tr><th scope="col">Upgrade</th><th scope="col">Price</th><th scope="col">Wait</th></tr></thead><tbody>
       ${displayRows.map((item) => `<tr><th scope="row">${esc(purchaseName(item))}${item.levels ? ` <span class="enlightenment-levels">${esc(item.levels)}</span>` : ""}${key === "ships" ? "" : `<small>${esc(purchaseDetail(item))}</small>`}</th><td>${esc(budget(item.price))}</td><td>${esc(Number.isFinite(item.minutesToBuy) ? time(item.minutesToBuy) : "No income")}</td></tr>`).join("")}
       </tbody></table></div>
     </details>`;
@@ -333,24 +333,22 @@ export function mountEnlightenmentPlanner(panel, dialog) {
     start.textContent = displayNumber(model.stats.population) + " chickens now";
     main.innerHTML = `<div><b>Diamond</b><small>10B chickens</small></div><strong>${growthEta(diamond.minutes, now)}</strong>
       <div class="enlightenment-hatch-rates">
-        <small>${esc(displayNumber(model.growthRate))} chickens/min</small>
         <small>${esc(displayNumber(model.growthRate * 60))} chickens/hr</small>
         <small>${esc(displayNumber(model.growthRate * 1440))} chickens/day</small>
       </div>`;
     results.innerHTML = trophyHtml(trophies.slice(0, -1), now);
-    const room =
+    const noteParts = [
       model.growthCapacity < diamond.target
         ? "Assumes room for 10B chickens."
-        : "Uses your saved hatchery gear and research.";
-    const hatchBonuses = ` Hatchery bonuses · ${displayNumber(model.truthHatch)}× from ${displayNumber(model.truthEggs)} Truth Eggs · ${displayNumber(model.colleggtibleHatch)}× from Colleggtibles.`;
-    note.textContent =
-      room +
-      hatchBonuses +
-      (model.away
+        : "",
+      `Hatchery bonuses · ${displayNumber(model.truthHatch)}× from ${displayNumber(model.truthEggs)} TE · ${displayNumber(model.colleggtibleHatch)}× from Colleggtibles.`,
+      model.away
         ? model.siloMinutes
-          ? " Refill silos every " + time(model.siloMinutes) + "."
-          : " Offline growth requires a silo."
-        : "");
+          ? "Refill silos every " + time(model.siloMinutes) + "."
+          : "Offline growth requires a silo."
+        : "",
+    ].filter(Boolean);
+    note.textContent = noteParts.join(" ");
     renderCapacity();
   }
   function quantity(field) {

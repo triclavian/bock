@@ -272,7 +272,7 @@ assert.equal(row("duration"), null);
 assert.equal(row("droneHourly"), null);
 assert.ok(row("droneYield"));
 assert.ok(cells("delivery").every((cell) => cell === "—"));
-assert.match($("custom-comparison").textContent, /Equipped gear is missing/);
+assert.match($("custom-comparison").textContent, /Equipped gear unavailable/);
 $("custom-slot-0").click();
 const ownedOptions = [
   ...$("custom-results-0").querySelectorAll("[data-custom-choice]"),

@@ -459,6 +459,52 @@
 .pov-shop small {
   color: var(--muted);
 }
+.pov-hourly .pov-reward:not(.pov-reward-on) {
+  opacity: 0.54;
+}
+.pov-shop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 18px 0 8px;
+}
+.pov-shop-head h4 {
+  margin: 0;
+}
+.pov-shop-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.pov-shop-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pov-shop-controls input[type="number"],
+.pov-shop-controls input[type="text"] {
+  width: 68px;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+.pov-shop-controls .pov-check {
+  color: var(--ink);
+  cursor: pointer;
+}
+.pov-shop-controls .pov-check input {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
 .pov-plan-rules {
   margin: 10px 0;
 }
@@ -469,25 +515,24 @@
 }
 .pov-target-heading {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.pov-eta-note {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem 1rem;
-  margin-top: 0.75rem;
+  margin-bottom: 10px;
 }
-.pov-eta-note label,
-.pov-eta-note small {
+.pov-forecast-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 0.8125rem;
   color: var(--muted);
 }
-.pov-eta-note select {
-  margin-left: 0.25rem;
-  font: inherit;
+.pov-forecast-mode select {
+  min-height: 32px;
+  padding: 4px 30px 4px 9px;
+  font-size: 0.84rem;
+  color: var(--ink);
 }
 .pov-silo-status {
   margin: 0 0 0.6rem;

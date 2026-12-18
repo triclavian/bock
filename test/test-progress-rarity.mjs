@@ -68,7 +68,7 @@ for (const empty of [false, true]) {
         assert.doesNotMatch(chart.innerHTML, /NaN|Infinity|progress-area/);
         assert.match(
           $("progress-rar-legend").textContent,
-          /own linear count scale/,
+          /Separate scale per rarity/,
         );
         assert.equal(chart.querySelector("svg").getAttribute("height"), "360");
         assert.equal(

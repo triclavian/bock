@@ -85,12 +85,17 @@ export function renderPovPlanner(farm, profile) {
   <label class="pov-check"><input type="checkbox" data-pov-drone-event> 4× drone rewards</label>
   <label class="pov-check"><input type="checkbox" data-double> 2× video earnings</label>
   ${policy.sale ? `<label class="pov-check"><input type="checkbox" data-sale> ${policy.sale}</label>` : ""}</div>
-  ${[50, 51, 54].includes(farm.eggId) ? `<div class="pov-play-controls"><label>${farm.eggId === 50 ? "Price lookup quantity" : "Quantity"}<input data-quantity type="number" min="1" max="500" step="1" value="1"></label><label class="pov-check"><input type="checkbox" data-all ${farm.eggId === 54 ? "checked" : ""}> ${farm.eggId === 50 ? "All remaining levels" : "All eligible slots"}</label></div>` : ""}
-  <div data-plan-results aria-live="polite"></div>
+  <div data-plan-results aria-live="polite">
+    <div data-plan-income></div>
+    <div class="pov-shop-head">
+      <h4>${farm.eggId === 50 ? "Research prices" : policy.shop}</h4>
+      ${[50, 51, 54].includes(farm.eggId) ? `<div class="pov-shop-controls"><label>Qty <input data-quantity type="number" min="1" max="500" step="1" value="1"></label><label class="pov-check"><input type="checkbox" data-all ${farm.eggId === 54 ? "checked" : ""}> ${farm.eggId === 50 ? "All remaining" : "All eligible"}</label></div>` : ""}
+    </div>
+    <div data-plan-shop></div>
+  </div>
   <details class="pov-plan-rules"><summary>Planner settings</summary>
   <div class="pov-play-controls"><label>Running bonus (×)<input type="number" data-rcb min="1" max="${model.maxRCB}" step="any" value="${model.rcb}"></label><label>Chickens/sec<input type="number" data-hatch min="0.01" max="${model.refill}" step="any" value="${model.hatchRate}"></label></div>
-  <div class="pov-play-controls"><label>Gem gifts/hr<input type="number" data-gifts-hour min="0" step="any" value="${giftsPerHour}"></label><label>Average gift (% of farm value)<input type="number" data-gift-value min="0" max="100" step="any" value="${giftValuePercent}"></label></div>
-  <p>Gift mix · 90% small, 9% medium, 1% large.</p></details>`;
+  <div class="pov-play-controls"><label>Gem gifts/hr<input type="number" data-gifts-hour min="0" step="any" value="${giftsPerHour}"></label><label>Average gift (% of farm value)<input type="number" data-gift-value min="0" max="100" step="any" value="${giftValuePercent}"></label></div></details>`;
   const mode = panel.querySelector("[data-play]"),
     catches = panel.querySelector("[data-catch]");
   const gifts = panel.querySelector("[data-gift]");
@@ -260,13 +265,15 @@ export function renderPovPlanner(farm, profile) {
           ? `<table class="pov-shop"><thead><tr><th>Next level</th><th>Gems</th><th>Cumulative time</th><th>Gain in 1 hr</th></tr></thead><tbody>${steps.map((s, i) => `<tr><th scope="row">${i + 1}. ${esc(s.name)} · Lv ${s.level}<small>${esc(s.reason)}</small></th><td>${money(s.price)}</td><td>${s.minutes === 0 ? "Now" : durationMinutes(s.minutes)}</td><td>${s.gain > 0 ? "+" + money(s.gain) : "—"}</td></tr>`).join("")}</tbody></table>`
           : '<p class="pov-plan-note">No further reachable earnings upgrade.</p>');
     }
-    results.innerHTML = `<h4>Gems in one hour</h4><div class="pov-hourly">${stats}${rewards}</div>
+    panel.querySelector("[data-plan-income]").innerHTML =
+      `<h4>Gems in one hour</h4><div class="pov-hourly">${stats}${rewards}</div>
       <dl class="metric-pairs pov-plan-total">
         ${active && (catchRate || giftRate) ? metricPair("1-hour total", money(amount(play, 60, catchRate, giftRate)) + " gems") : ""}
         ${metricPair("24-hour total", money(amount(play, 1440, catchRate, giftRate)) + " gems")}
       </dl>
-      ${purchasePlan}<h4>${farm.eggId === 50 ? "Research prices" : policy.shop}</h4>
-      ${featured.length ? table(featured) : distant.length ? "" : '<p class="pov-plan-note">Fully upgraded.</p>'}
+      ${purchasePlan}`;
+    panel.querySelector("[data-plan-shop]").innerHTML =
+      `${featured.length ? table(featured) : distant.length ? "" : '<p class="pov-plan-note">Fully upgraded.</p>'}
       ${distant.length ? `<details data-distant class="pov-plan-rules" ${distantOpen ? "open" : ""}><summary>Over 30 days · ${distant.length}</summary>${table(distant)}</details>` : ""}
       ${other.length ? `<details data-other class="pov-plan-rules" ${expanded ? "open" : ""}><summary>${other.length} other targets</summary>${table(other)}</details>` : ""}`;
   }

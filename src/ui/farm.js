@@ -218,14 +218,13 @@ function renderFarm(farm, stats) {
               ? bonusPercent(farm.teamLay) +
                 (farm.teamSource === "manual" ? " · entered" : "")
               : "Unavailable",
-            "Combined laying bonus received; excludes your own Deflector.",
           ],
           [
             "Contract rules",
             contractRules(farm),
             farm.rulesKnown === false
               ? "Contract details missing. Refresh your farm to retry."
-              : "Modifiers for your contract grade.",
+              : "",
             contractRules(farm) === "Standard rules."
               ? stableJoke(state.profile, farm.index, "contractStandardRules")
               : "",
@@ -259,10 +258,15 @@ function renderFarm(farm, stats) {
             "</button>"
           : esc(value)) +
         "</b>" +
-        (note
+        (note || joke
           ? '<small class="farm-detail-note">' +
-            esc(note) +
-            (joke ? ' <em class="tooltip-joke">' + esc(joke) + "</em>" : "") +
+            (note ? esc(note) : "") +
+            (joke
+              ? (note ? " " : "") +
+                '<em class="tooltip-joke">' +
+                esc(joke) +
+                "</em>"
+              : "") +
             "</small>"
           : "") +
         "</div>",
@@ -334,9 +338,7 @@ function contractProgressHtml(a, now = Date.now() / 1000) {
   const finishTitle = complete
     ? "All contract goals reached."
     : [
-        late
-          ? "Not projected to finish before the deadline."
-          : "Estimated finish at the reported delivery rate.",
+        late ? "Not projected to finish before the deadline." : "",
         finishAt !== null
           ? "Estimated finish: " +
             (longFinish ? "in " + longFinish : eventTime(finishAt, now)) +
@@ -347,7 +349,6 @@ function contractProgressHtml(a, now = Date.now() / 1000) {
             eventTime(c.observedAt + c.secondsRemaining, now) +
             "."
           : "",
-        "Assumes current rates, without future boosts or growth.",
       ]
         .filter(Boolean)
         .join(" ");
@@ -358,7 +359,7 @@ function contractProgressHtml(a, now = Date.now() / 1000) {
     label +
     "</span><b" +
     (late ? ' class="is-late"' : "") +
-    ' title="Expected total by the contract deadline at current rates, without future boosts or growth">' +
+    ' title="Projected total by deadline at current rates">' +
     (hasDeadline && !complete
       ? displayNumber(projectedTotal) + " projected"
       : fmt((shipped / target) * 100) + "%") +
@@ -449,7 +450,7 @@ function renderFarmStatus(status, condition = "") {
     detail +=
       " for " +
       bonusPercent(status.capacity / status.baseline) +
-      " habitat space. Delivery rises as the new space fills.";
+      " habitat space.";
   const symbol =
     status.level === "green"
       ? '<path d="m5 12 4 4L19 6"/>'

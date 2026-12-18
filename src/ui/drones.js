@@ -27,7 +27,7 @@ export function droneSummaryHtml(state, selectedPov, rules = POV_DRONE_RULES) {
   return (
     [
       [
-        "GE / hour · all drones",
+        "GE / hour",
         displayNumber(
           (HOME_DRONE_RULES.regularPerHour +
             HOME_DRONE_RULES.elitePerHour *
@@ -43,7 +43,7 @@ export function droneSummaryHtml(state, selectedPov, rules = POV_DRONE_RULES) {
         displayNumber(drop * HOME_DRONE_RULES.eliteRewardMultiplier) + " GE",
       ],
       [
-        "Drone arrivals · average",
+        "Avg. arrival",
         "Every " +
           fmt(
             3600 /
@@ -60,7 +60,7 @@ export function droneSummaryHtml(state, selectedPov, rules = POV_DRONE_RULES) {
           "<div><span>" + name + "</span><b>" + value + "</b></div>",
       )
       .join("") +
-    '<div class="drone-inputs"><label>Base GE / regular drop <select aria-label="Base drone gold" title="Base drop before artifacts and events" data-drone-base>' +
+    '<div class="drone-inputs"><label>Base GE / drop <select aria-label="Base drone gold" data-drone-base>' +
     [3, 6, 12, 24]
       .map(
         (n) =>

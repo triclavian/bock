@@ -159,71 +159,66 @@ export function customComparisonHtml(
       );
     })
     .join("");
+  const hasSettings = normal || droneBase !== null;
   return (
-    '<div class="custom-comparison-heading"><h3>Set comparison</h3><span>Same farm, population & research</span></div>' +
+    '<div class="custom-comparison-heading"><h3>Set comparison</h3></div>' +
     (!equipmentKnown
-      ? '<p class="custom-notice">Equipped gear is missing from this save; that comparison is unavailable.</p>'
+      ? '<p class="custom-notice">Equipped gear unavailable.</p>'
       : "") +
     (exceedsCapacity
-      ? '<p class="custom-notice">This set cannot hold the farm’s current population. Production rates are theoretical until you add enough habitat space.</p>'
+      ? '<p class="custom-notice">Doesn’t fit current population—rates require more hab space.</p>'
       : "") +
-    '<p class="custom-table-note">× values are multipliers over no artifacts. Lower research cost is better.</p>' +
     '<div class="custom-table-scroll" role="region" aria-label="Custom artifact stat comparison" tabindex="0"><table class="custom-stat-table"><caption class="sr-only">Custom set compared with currently equipped gear and no artifacts</caption><thead><tr><th scope="col">Stat</th><th scope="col">Custom</th><th scope="col">Equipped</th><th scope="col">No artifacts</th><th scope="col">Δ vs. equipped</th><th scope="col">Δ vs. none</th></tr></thead><tbody>' +
     body +
     "</tbody></table></div>" +
-    '<details class="custom-assumptions"><summary>Comparison assumptions</summary><div>' +
-    (normal
-      ? '<label>Prestige event <select data-custom-prestige-event aria-label="Custom prestige event">' +
-        [1, 2, 3, 4]
-          .map(
-            (n) =>
-              '<option value="' +
-              n +
-              '"' +
-              (n === prestigeEvent ? " selected" : "") +
-              ">" +
-              n +
-              "×</option>",
-          )
-          .join("") +
-        "</select></label>"
-      : "") +
-    (droneBase !== null
-      ? '<label>Base drone gold <select data-custom-drone-base aria-label="Custom base drone gold">' +
-        [3, 6, 12, 24]
-          .map(
-            (n) =>
-              '<option value="' +
-              n +
-              '"' +
-              (n === droneBase ? " selected" : "") +
-              ">" +
-              n +
-              " GE</option>",
-          )
-          .join("") +
-        '</select></label><label>Drone reward event <select data-custom-drone-event aria-label="Custom drone reward event">' +
-        [1, 2, 3, 4]
-          .map(
-            (n) =>
-              '<option value="' +
-              n +
-              '"' +
-              (n === droneEvent ? " selected" : "") +
-              ">" +
-              n +
-              "×</option>",
-          )
-          .join("") +
-        "</select></label>"
-      : "") +
-    "</div><p>Artifact stones stay as saved. Farm rates include current active boosts and hold population fixed. Earnings and buying power use the Boosts setting." +
-    (normal
-      ? " Preload rows assume Bird Feed + Soul Beacon and use your prestige calibration."
-      : "") +
-    (droneBase === null
-      ? " PoV drone rewards are relative; drop sizes are unknown."
-      : " Drone estimates use the same arrival assumptions as the Drones tab.") +
-    "</p></details>"
+    (hasSettings
+      ? '<details class="custom-assumptions"><summary>Event &amp; drone settings</summary><div>' +
+        (normal
+          ? '<label>Prestige event <select data-custom-prestige-event aria-label="Custom prestige event">' +
+            [1, 2, 3, 4]
+              .map(
+                (n) =>
+                  '<option value="' +
+                  n +
+                  '"' +
+                  (n === prestigeEvent ? " selected" : "") +
+                  ">" +
+                  n +
+                  "×</option>",
+              )
+              .join("") +
+            "</select></label>"
+          : "") +
+        (droneBase !== null
+          ? '<label>Base drone gold <select data-custom-drone-base aria-label="Custom base drone gold">' +
+            [3, 6, 12, 24]
+              .map(
+                (n) =>
+                  '<option value="' +
+                  n +
+                  '"' +
+                  (n === droneBase ? " selected" : "") +
+                  ">" +
+                  n +
+                  " GE</option>",
+              )
+              .join("") +
+            '</select></label><label>Drone reward event <select data-custom-drone-event aria-label="Custom drone reward event">' +
+            [1, 2, 3, 4]
+              .map(
+                (n) =>
+                  '<option value="' +
+                  n +
+                  '"' +
+                  (n === droneEvent ? " selected" : "") +
+                  ">" +
+                  n +
+                  "×</option>",
+              )
+              .join("") +
+            "</select></label>"
+          : "") +
+        "</div></details>"
+      : "")
   );
 }

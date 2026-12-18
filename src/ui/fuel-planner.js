@@ -34,7 +34,7 @@ export function fuelPlanHtml(plan, activeEgg = null) {
     return '<div class="fuel-plan-message"><strong>This tank is too small for one mission.</strong><p>Choose a larger tank, a shorter voyage, or an egg you can fuel directly from your farm.</p></div>';
   const unusedFarm =
     activeEgg !== null && !plan.fuels.some((f) => f.fromFarm)
-      ? `<p class="fuel-plan-note">${esc(names.get(activeEgg) || "This egg")} is not used by this mission, so all fuel comes from the tank.</p>`
+      ? `<p class="fuel-plan-note">${esc(names.get(activeEgg) || "This egg")} isn’t used by this ship.</p>`
       : "";
   return `<div class="fuel-plan-summary"><div><strong>${plan.unlimited ? "No tank needed" : whole(plan.count) + " " + (plan.count === 1 ? "mission" : "missions")}</strong><span>${plan.unlimited ? "Fuel every launch directly from your farm" : "from one tank fill"}</span></div>${plan.unlimited ? "" : `<div class="fuel-plan-space"><b>${esc(displayNumber(plan.total))} / ${esc(displayNumber(plan.capacity))}</b><span>reserved · ${esc(displayNumber(plan.free))} free</span></div>`}</div>
     ${warning}<div class="fuel-plan-rows"><div class="fuel-plan-columns"><span>Fuel</span><span>Set tank limit</span><span>Buffer included</span></div>${plan.fuels
@@ -42,9 +42,7 @@ export function fuelPlanHtml(plan, activeEgg = null) {
         const look = fuelAppearance(f.egg);
         return `<div class="fuel-plan-row" style="--fuel-color:${look.color}"><div class="fuel-plan-egg"><img src="${esc(look.icon)}" width="28" height="32" alt=""><div><b>${esc(names.get(f.egg))}</b><small>${esc(displayNumber(f.amount))} / mission</small></div></div><div class="fuel-plan-limit"><b>${f.fromFarm ? "0" : esc(displayNumber(f.limit))}</b><small>${f.fromFarm ? "Fuel from farm" : f.percent + "% of tank"}</small>${plan.manualFill && !f.fromFarm ? `<small class="fuel-plan-target">Fill target: ${whole(f.target)} eggs</small>` : ""}</div><span class="fuel-plan-buffer${!f.fromFarm && f.buffer === 0 ? " is-unbuffered" : ""}">${f.fromFarm ? "—" : f.buffer === 0 ? "No buffer" : "+" + esc(displayNumber(f.buffer))}</span></div>`;
       })
-      .join("")}</div>
-    ${plan.fuels.some((f) => f.fromFarm) ? `<p class="fuel-plan-note">Stay on ${esc(names.get(activeEgg))} and fuel it directly into each ship. Its tank limit can stay at 0.</p>` : ""}
-    ${plan.unlimited ? "" : '<p class="fuel-plan-note">Limits use 1% slider steps, with extra fuel where space allows. Clear other stored egg types before filling.</p>'}${unusedFarm}`;
+      .join("")}</div>${unusedFarm}`;
 }
 
 // Community suggestions for specific drops and fuel budgets.

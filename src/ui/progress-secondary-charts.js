@@ -146,7 +146,7 @@ export function renderSecondaryCharts({
       '" role="img" aria-label="Artifact counts over time, each rarity on its own scale">' +
       svg +
       '</svg><div class="tip"></div>';
-    $("rar-legend").textContent = "Each rarity has its own linear count scale.";
+    $("rar-legend").textContent = "Separate scale per rarity";
     attachHover("rar-chart", {
       w: f.W,
       l: f.l,

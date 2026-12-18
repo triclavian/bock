@@ -73,7 +73,7 @@ assert.match(
   /selected-mark/,
   "selected member survives grouping",
 );
-assert.match(el("inventory-count").textContent, /10,000 owned · 1 arrangement/);
+assert.match(el("inventory-count").textContent, /10,000 owned · 1 group/);
 assert.match(
   el("rarity-filter").innerHTML,
   /10,000/,

@@ -88,15 +88,10 @@ export function mountGrowthPlanner(dialog) {
     });
     const result = find("growth-plan-results");
     result.innerHTML = growthResultsHtml(rows);
-    find("growth-plan-method").textContent =
-      `Compared by chickens, GE, ${context?.usesTokens ? "tokens and " : "and "}duration. GE excludes bulk discounts.`;
     inputs.dilithium.parentElement.hidden = !context?.canBoost;
     find("growth-plan-start").textContent = context
       ? `${displayNumber(context.stats.population)} now · up to ${displayNumber(Math.max(context.stats.capacity, ...rows.map((r) => r.capacity)))} chickens`
       : "Saved farm data unavailable";
-    find("growth-plan-stone-note").textContent = resocket
-      ? "May require moving or setting stones."
-      : "Uses stones already set in your artifacts.";
     const fresh = rows?.find((r) => !r.existing);
     const growing = fresh || rows?.[0];
     const durationNote = find("growth-plan-duration-note");
@@ -107,8 +102,8 @@ export function mountGrowthPlanner(dialog) {
       : context.durationFactor > 1
         ? `Dilithium adds ${bonusPercent(context.durationFactor).replace(/^\+/, "")} duration to new boosts.`
         : resocket
-          ? "No Dilithium duration bonus is available for this set."
-          : "No Dilithium duration bonus with the current sockets. To include loose stones, enable Allow stone changes.";
+          ? "No Dilithium duration bonus available."
+          : "No slotted Dilithium. Enable Allow stone changes to include loose stones.";
     find("growth-plan-sets").innerHTML = !context
       ? ""
       : (context.canBoost && fresh

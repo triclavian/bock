@@ -466,7 +466,7 @@ for (const setting of ["away", "here"]) {
   forecastSelect().value = setting;
   el("pov-content").onchange({ target: forecastSelect() });
   assert.equal(forecastSelect().value, setting);
-  assert.match(el("pov-content").textContent, /Current upgrades/);
+  assert.match(el("pov-content").textContent, /Truth Egg forecast/);
   assert.doesNotMatch(
     el("pov-content").textContent,
     /Plan purchases|silo refills/,
@@ -901,17 +901,11 @@ state.droneBase = 24;
 state.droneEvent = 1;
 
 clickGoal("drones");
-assert.match(
-  el("drone-summary").innerHTML,
-  /GE \/ hour · all drones<\/span><b>3,078 GE/,
-);
+assert.match(el("drone-summary").innerHTML, /GE \/ hour<\/span><b>3,078 GE/);
 state.droneEvent = 4;
 render();
 
-assert.match(
-  el("drone-summary").innerHTML,
-  /GE \/ hour · all drones<\/span><b>12,312 GE/,
-);
+assert.match(el("drone-summary").innerHTML, /GE \/ hour<\/span><b>12,312 GE/);
 console.log(
   "Drone hourly gold estimate weights regular and elite arrivals, gold probability, artifact rewards and event multiplier.",
 );
@@ -1079,7 +1073,7 @@ assert.match(
 );
 assert.match(
   progressBar.querySelector(".contract-progress-finish").title,
-  /Estimated finish: in 4 months\. Deadline:.*without future boosts or growth/,
+  /Not projected to finish before the deadline\. Estimated finish: in 4 months\. Deadline:/,
 );
 progressBar.innerHTML = contractProgressHtml(
   { ...shortfall, c: { ...shortfall.c, secondsRemaining: null } },
@@ -1275,7 +1269,7 @@ el("slot-filter").value = "all";
 el("search").value = "";
 el("inventory-view").value = "cards";
 el("inventory-view").onchange();
-assert.match(el("inventory-count").textContent, /23 owned · 3 arrangements/);
+assert.match(el("inventory-count").textContent, /23 owned · 3 groups/);
 assert.equal(
   (el("inventory-grid").innerHTML.match(/data-craft-preview=/g) || []).length,
   1,
@@ -1310,7 +1304,7 @@ const regularPrice = necklacePrice();
 el("craft-sale").click();
 assert.equal(necklacePrice(), Math.floor((regularPrice * 70) / 100));
 assert.match(necklaceTip(), /Cost · 30% off/);
-assert.match(el("inventory-count").textContent, /23 owned · 3 arrangements/);
+assert.match(el("inventory-count").textContent, /23 owned · 3 groups/);
 el("craft-sale").click();
 assert.equal(necklacePrice(), regularPrice);
 assert.match(el("inventory-grid").innerHTML, /Cost · no sale/);
@@ -2043,10 +2037,7 @@ assert.ok(el("stone-optimization").classList.contains("hidden"));
 assert.ok(el("drone-summary").classList.contains("hidden"));
 assert.equal(el("drone-summary").innerHTML, "");
 assert.ok(!el("drone-assumption").classList.contains("hidden"));
-assert.match(
-  html,
-  /Assumes drone artifacts work on PoV like on the home farm\. PoV drop sizes are unknown\./,
-);
+assert.match(html, /PoV drone drop sizes are unknown; values are relative\./);
 // A custom contract egg is not a PoV farm.
 setProfile({
   ...povDroneProfile,

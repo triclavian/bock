@@ -429,7 +429,7 @@ function inventoryCards(items, sel, key, crafts = []) {
         Math.min(state.INVENTORY_PAGE, items.length - limit) +
         " more</button><span>" +
         displayNumber(items.length - limit) +
-        " arrangements remaining</span></div>"
+        " remaining</span></div>"
       : "")
   );
 }
@@ -659,7 +659,7 @@ function renderInventory() {
     (arrangements < shown
       ? " · " +
         displayNumber(arrangements) +
-        (arrangements === 1 ? " arrangement" : " arrangements")
+        (arrangements === 1 ? " group" : " groups")
       : "");
   $("clear-inventory-filters").hidden =
     !term && rar === "all" && tier === "all" && slot === "all";
