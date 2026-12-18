@@ -2288,4 +2288,80 @@ assert.equal(ready.textContent, "Ready to collect");
 setProfile(demoProfile());
 assert.equal(flights.hidden, true);
 
+// UI cleanup: PoV Truth Egg icon, contract/coop pill labels, green Habitats full state,
+// and single-column T1-T4 artifact overview headers.
+const cleanupProfile = normalize({
+  artifactsDb: {
+    inventoryItems: [craftItem(8, 0, 2), craftItem(8, 3, 1, 2)],
+  },
+  farms: [
+    {
+      farmType: 2,
+      eggType: 18,
+      habs: [1, 0, 0, 0],
+      numChickens: 1000,
+      vehicles: [0],
+      commonResearch: [],
+    },
+    {
+      farmType: 3,
+      eggType: 12,
+      contractId: "winter-warmth-2026",
+      habs: [18, 0, 0, 0],
+      numChickens: 600000750,
+      vehicles: Array(17).fill(11),
+      trainLength: Array(17).fill(10),
+      commonResearch: [],
+    },
+  ],
+  contracts: {
+    contracts: [
+      {
+        contractIdentifier: "winter-warmth-2026",
+        coopIdentifier: "egg-gang",
+        contract: { identifier: "winter-warmth-2026", name: "Winter Warmth" },
+      },
+    ],
+  },
+});
+setProfile(cleanupProfile);
+const povPill = el("farm-pills").querySelector('[data-farm-index="-1"]');
+assert.ok(povPill.querySelector('img[src^="/assets/egg_truth.png"]'));
+const namedCoopPill = el("farm-pills").querySelector('[data-farm-index="1"]');
+assert.equal(
+  namedCoopPill.querySelector(".farm-pill-name").textContent,
+  "Winter Warmth",
+);
+assert.equal(
+  namedCoopPill.querySelector(".farm-pill-sub").textContent,
+  "· egg-gang",
+);
+assert.doesNotMatch(namedCoopPill.textContent, /Dilithium/);
+el("farm-select").value = "1";
+el("farm-select").onchange();
+const popMetric = el("farm-metrics").querySelectorAll(".farm-metric")[2];
+assert.equal(popMetric.dataset.state, "healthy");
+assert.equal(popMetric.querySelector(".limit-badge").dataset.tone, "green");
+assert.equal(
+  popMetric.querySelector(".limit-badge").textContent,
+  "Habitats full",
+);
+el("inventory-view").value = "overview";
+el("inventory-view").onchange();
+assert.ok(el("inventory-grid").querySelector(".inventory-overview-head"));
+assert.deepEqual(
+  [
+    ...el("inventory-grid")
+      .querySelector(".family-variants")
+      .querySelectorAll(".family-tier-col"),
+  ].map((c) => c.dataset.tier),
+  ["1", "2", "3", "4"],
+);
+el("tier-filter").value = "4";
+el("tier-filter").onchange();
+assert.equal(el("inventory-grid").dataset.activeTier, "4");
+console.log(
+  "UI cleanup passes: PoV Truth Egg icon, contract/co-op pill labels, green Habitats full indicator and T1-T4 overview columns.",
+);
+
 await window.happyDOM.close();

@@ -461,27 +461,49 @@ function inventoryFamily(items, sel, crafts = []) {
   const catalog = $("show-all-tiers").checked;
   if (catalog)
     variants.sort((left, b) => left.tier - b.tier || b.rarity - left.rarity);
-  const chips = variants
-    .map((t) => {
-      if (t.preview) {
-        const badge =
-          t.preview.ingredients?.length || t.preview.count
-            ? craftBadge(t.preview, "family")
-            : '<span class="not-owned">Not owned</span>';
-        return `<span class="family-variant">T${t.tier} · ${badge}</span>`;
-      }
-      const craft =
-        craftShown.has(t.tier) || (t.rarity !== 0 && tiers.has(t.tier + ":0"))
-          ? null
-          : familyCrafts.find((c) => c.tier === t.tier);
-      if (craft) craftShown.add(t.tier);
+  const renderVariant = (t) => {
+    if (t.preview) {
+      const badge =
+        t.preview.ingredients?.length || t.preview.count
+          ? craftBadge(t.preview, "family")
+          : '<span class="not-owned">Not owned</span>';
+      return `<span class="family-variant">T${t.tier} · ${badge}</span>`;
+    }
+    const craft =
+      craftShown.has(t.tier) || (t.rarity !== 0 && tiers.has(t.tier + ":0"))
+        ? null
+        : familyCrafts.find((c) => c.tier === t.tier);
+    if (craft) craftShown.add(t.tier);
+    return (
+      '<span class="family-variant">' +
+      grade(t) +
+      (t.quantity > 1 && tiers.size > 1
+        ? " <b>×" + displayNumber(t.quantity) + "</b>"
+        : "") +
+      craftLabel(craft, "family") +
+      "</span>"
+    );
+  };
+  const byTier = new Map([
+    [1, []],
+    [2, []],
+    [3, []],
+    [4, []],
+  ]);
+  for (const v of variants) {
+    if (!byTier.has(v.tier)) byTier.set(v.tier, []);
+    byTier.get(v.tier).push(v);
+  }
+  const tierCols = [1, 2, 3, 4]
+    .map((tier) => {
+      const list = (byTier.get(tier) || []).sort(
+        (left, right) => (right.rarity ?? -1) - (left.rarity ?? -1),
+      );
       return (
-        '<span class="family-variant">' +
-        grade(t) +
-        (t.quantity > 1 && tiers.size > 1
-          ? " <b>×" + displayNumber(t.quantity) + "</b>"
-          : "") +
-        craftLabel(craft, "family") +
+        '<span class="family-tier-col" data-tier="' +
+        tier +
+        '">' +
+        list.map(renderVariant).join("") +
         "</span>"
       );
     })
@@ -506,9 +528,9 @@ function inventoryFamily(items, sel, crafts = []) {
     (inSet ? "has-selected" : "") +
     '"><div class="family-overview"><div class="family-expand" data-family-expand="' +
     id +
-    '">' +
+    '"><div class="family-identity">' +
     image(a) +
-    '<div class="family-copy"><span class="family-title"><button class="family-title-button" type="button" data-family-expand="' +
+    '<div class="family-meta"><span class="family-title"><button class="family-title-button" type="button" data-family-expand="' +
     id +
     '" aria-expanded="' +
     open +
@@ -518,13 +540,13 @@ function inventoryFamily(items, sel, crafts = []) {
     esc(a.family) +
     "</button>" +
     (inSet ? '<span class="family-in-set">✓ In set</span>' : "") +
-    '</span><span class="family-variants">' +
-    (chips || '<span class="family-variant not-owned">Not owned</span>') +
     "</span>" +
     (sockets ? '<span class="family-sockets">' + sockets + "</span>" : "") +
-    '</div><span class="family-total">' +
+    '</div></div><span class="family-variants">' +
+    tierCols +
+    '</span><span class="family-total-wrap"><span class="family-total">' +
     displayNumber(ownedCount(owned)) +
-    '<small>owned</small></span><svg class="family-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></div>' +
+    '<small>owned</small></span><svg class="family-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></div>' +
     '</div><div id="family-cards-' +
     id +
     '" class="inventory-grid family-cards"' +
@@ -666,7 +688,11 @@ function renderInventory() {
     overview =
       mode === "overview" ||
       (mode !== "cards" && items.length > state.AUTO_CARD_LIMIT);
-  $("inventory-grid").classList.toggle("inventory-overview", overview);
+  const grid = $("inventory-grid");
+  grid.classList.toggle("inventory-overview", overview);
+  const activeTier = overview && tier !== "all" ? tier : "";
+  if (activeTier) grid.dataset.activeTier = activeTier;
+  else delete grid.dataset.activeTier;
   const empty =
     '<div class="empty-state">' +
     (all.length ? "No matches" : "No artifacts in this inventory.") +
@@ -677,13 +703,20 @@ function renderInventory() {
       if (!families.has(a.id)) families.set(a.id, []);
       families.get(a.id).push(a);
     }
-    $("inventory-grid").innerHTML =
-      [...families.values()]
-        .map((g) => inventoryFamily(g, sel, crafts))
-        .join("") || empty;
-  } else
-    $("inventory-grid").innerHTML =
-      inventoryCards(items, sel, "cards", crafts) || empty;
+    const tierHeads = (activeTier ? [Number(activeTier)] : [1, 2, 3, 4])
+      .map((t) => `<span>T${t}</span>`)
+      .join("");
+    const overviewHead = families.size
+      ? '<div class="inventory-overview-head" aria-hidden="true"><span>Artifact</span><div class="overview-head-tiers">' +
+        tierHeads +
+        '</div><span class="overview-head-total">Owned</span></div>'
+      : "";
+    grid.innerHTML =
+      overviewHead +
+        [...families.values()]
+          .map((g) => inventoryFamily(g, sel, crafts))
+          .join("") || empty;
+  } else grid.innerHTML = inventoryCards(items, sel, "cards", crafts) || empty;
 }
 
 export {
