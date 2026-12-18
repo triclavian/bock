@@ -21,6 +21,7 @@ const stylesheets = [
   "growth-and-enlightenment.css",
   "fuel-planner.css",
   "progress.css",
+  "layout-pass.css",
 ];
 const common = {
   absWorkingDir: root,

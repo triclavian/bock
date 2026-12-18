@@ -46,6 +46,7 @@ function artifactHeader(a, craft = null, change = null, badges = "") {
     (craft
       ? ' <span class="tier-craft">· ' + craftBadge(craft, "card") + "</span>"
       : "") +
+    "</div></div>" +
     (change
       ? '<span class="loadout-change ' +
         change.kind +
@@ -55,7 +56,6 @@ function artifactHeader(a, craft = null, change = null, badges = "") {
         change.label +
         "</span>"
       : "") +
-    "</div></div>" +
     badges +
     "</div>"
   );

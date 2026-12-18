@@ -168,6 +168,9 @@ function setProfile(p) {
     $("profile-name").textContent = p.name;
     $("refresh-btn").classList.toggle("hidden", !p.sourceEid);
     $("profile-tag").textContent = p.demo ? "Demo" : "Connected";
+    if ($("connect-toggle"))
+      $("connect-toggle").textContent = p.demo ? "Connect ID" : "Switch ID";
+    $("profile-pill")?.classList.toggle("is-connected", !p.demo);
     $("permit-label").textContent =
       p.slots === 4 ? "Pro Permit" : "Standard Permit";
     state.selectedFarmIndex = p.farms?.some((f) => f.index === p.currentFarm)
@@ -493,6 +496,43 @@ $("custom-comparison").onchange = (e) => {
   details.open = true;
   details.querySelector("[" + attribute + "]")?.focus({ preventScroll: true });
 };
+function setConnectDrawerOpen(open, { focus = false } = {}) {
+  const drawer = $("connect-drawer");
+  const toggle = $("connect-toggle");
+  if (!drawer || !toggle) return;
+  drawer.classList.toggle("is-collapsed", !open);
+  toggle.setAttribute("aria-expanded", String(open));
+  if (open && focus) $("eid")?.focus();
+}
+if ($("connect-toggle"))
+  $("connect-toggle").onclick = () => {
+    const isCollapsed = $("connect-drawer").classList.contains("is-collapsed");
+    setConnectDrawerOpen(isCollapsed, { focus: isCollapsed });
+  };
+if ($("connect-close"))
+  $("connect-close").onclick = () => {
+    setConnectDrawerOpen(false);
+    $("connect-toggle")?.focus();
+  };
+function selectInventoryTab(tab) {
+  const isStones = tab === "stones";
+  $("inv-tab-artifacts")?.setAttribute("aria-selected", String(!isStones));
+  $("inv-tab-stones")?.setAttribute("aria-selected", String(isStones));
+  if ($("inventory")) $("inventory").hidden = isStones;
+  if ($("stone-inventory")) $("stone-inventory").hidden = !isStones;
+}
+if ($("inv-tab-artifacts"))
+  $("inv-tab-artifacts").onclick = () => selectInventoryTab("artifacts");
+if ($("inv-tab-stones"))
+  $("inv-tab-stones").onclick = () => selectInventoryTab("stones");
+if ($("farm-pills"))
+  $("farm-pills").onclick = (e) => {
+    const btn = e.target.closest("[data-farm-index]");
+    if (!btn) return;
+    state.selectedFarmIndex = +btn.dataset.farmIndex;
+    $("farm-select").value = String(state.selectedFarmIndex);
+    applyFarm();
+  };
 $("farm-select").onchange = () => {
   state.selectedFarmIndex = +$("farm-select").value;
   applyFarm();
@@ -503,6 +543,7 @@ const handleFarmUpgrade = (e) => {
   if (b.dataset.upgrade === "artifacts") {
     showArtifactSet("delivery", true);
   } else if (b.dataset.upgrade === "gusset") {
+    selectInventoryTab("artifacts");
     clearInventoryFilters("Gusset");
     $("search").focus();
   } else if (b.dataset.upgrade === "growth") showArtifactSet("growth");

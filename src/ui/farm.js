@@ -28,6 +28,7 @@ import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
 import { renderPoV } from "../ui/pov.js";
 import { cachedProductionAdvice } from "../browser/analysis.js";
 
+import { farmStats } from "../domain/farm.js";
 import { deflectorRequired } from "../browser/requirements.js";
 
 const coopMemberView = createCoopMemberView($("coop-members"));
@@ -54,7 +55,104 @@ function updateSaveAge() {
       ? "Demo data"
       : "";
 }
+
+function farmPillStatus(farm) {
+  if (
+    !farm ||
+    farm.snapshotOnly ||
+    isPov(farm) ||
+    farm.eggId === ENLIGHTENMENT_EGG
+  )
+    return "";
+  const stats = farmStats(farm, state.profile);
+  if (!stats) return "";
+  const available = farmItems(farm),
+    required = deflectorRequired(farm);
+  const advice = cachedProductionAdvice(
+    farm,
+    {
+      ...state.profile,
+      virtueMode: false,
+      stonePool: farmStones(farm),
+      required,
+    },
+    available,
+    state.profile,
+  );
+  return productionStatus(advice, farm)?.level || "";
+}
+
+function renderFarmPills(selected) {
+  const pillsEl = $("farm-pills");
+  const picker = pillsEl?.closest(".farm-picker");
+  const farms = state.profile.farms || [];
+  const usePills = farms.length > 1 && farms.length <= 5;
+  if (!pillsEl || !picker) return;
+  picker.classList.toggle("uses-pills", usePills);
+  if (!usePills) {
+    pillsEl.innerHTML = "";
+    return;
+  }
+  pillsEl.innerHTML = farms
+    .map((f) => {
+      const active = f.index === selected?.index;
+      const level = farmPillStatus(f);
+      const icon = f.snapshotOnly ? null : eggIcon(f.eggId, f.customEggId);
+      const shortName = isPov(f)
+        ? "Path of Virtue"
+        : f.type === 3
+          ? f.eggName || f.name
+          : "Home";
+      const sub = isPov(f) ? "" : f.type === 3 ? "Co-op" : f.eggName || "";
+      return (
+        '<button type="button" class="farm-pill' +
+        (active ? " active" : "") +
+        '" data-farm-index="' +
+        f.index +
+        '" aria-pressed="' +
+        active +
+        '" title="' +
+        esc(f.label || f.name + " · " + f.eggName) +
+        '">' +
+        (level
+          ? '<span class="farm-pill-dot" data-level="' +
+            esc(level) +
+            '" aria-hidden="true"></span>'
+          : "") +
+        (icon
+          ? '<img src="' +
+            esc(icon) +
+            '" width="18" height="21" alt="" aria-hidden="true">'
+          : "") +
+        '<span class="farm-pill-name">' +
+        esc(shortName) +
+        "</span>" +
+        (sub ? '<span class="farm-pill-sub">· ' + esc(sub) + "</span>" : "") +
+        "</button>"
+      );
+    })
+    .join("");
+}
+
+function syncActionsTray() {
+  const tray = $("farm-actions-tray");
+  if (!tray) return;
+  const bnHidden =
+    $("bottleneck").classList.contains("hidden") ||
+    !$("bottleneck").innerHTML.trim();
+  const upCount = $("upgrade-options").children.length;
+  tray.dataset.layout =
+    bnHidden && !upCount
+      ? "empty"
+      : !bnHidden && upCount === 1
+        ? "split"
+        : !bnHidden && upCount > 1
+          ? "stacked"
+          : "single";
+}
+
 function renderFarm(farm, stats) {
+  renderFarmPills(farm);
   const enlightenment = farm?.eggId === ENLIGHTENMENT_EGG;
   const growthDialog = enlightenment
     ? "enlightenment-trophy-dialog"
@@ -116,6 +214,7 @@ function renderFarm(farm, stats) {
       '<div class="empty-state">Enter PoV for farm rates and ETAs.</div>';
     $("farm-details").innerHTML = "";
     $("upgrade-options").innerHTML = "";
+    syncActionsTray();
     renderPoV(farm);
     return;
   }
@@ -126,14 +225,27 @@ function renderFarm(farm, stats) {
     renderFarmStatus(productionStatus(null, farm));
     $("farm-details").innerHTML = "";
     $("upgrade-options").innerHTML = "";
+    syncActionsTray();
     return;
   }
   const max = Math.max(stats.laying, stats.shipping, 1),
-    row = (glyph, label, value, unit, bar, sub) =>
-      '<div class="farm-metric"><div class="label"><span class="farm-metric-icon">' +
+    shippingLimited =
+      stats.limiting === "shipping" && stats.shipping < stats.laying,
+    habitatLimited =
+      !isPov(farm) && !enlightenment && stats.limiting === "habitat",
+    layingLimited =
+      !shippingLimited &&
+      !habitatLimited &&
+      (stats.limiting === "laying" || stats.laying <= stats.shipping),
+    row = (glyph, label, value, unit, bar, sub, metricState = "", badge = "") =>
+      '<div class="farm-metric"' +
+      (metricState ? ' data-state="' + metricState + '"' : "") +
+      '><div class="farm-metric-head"><div class="label"><span class="farm-metric-icon">' +
       statIcon(glyph) +
       "</span>" +
       label +
+      "</div>" +
+      (badge ? badge : "") +
       '</div><div class="value">' +
       numberMarkup(displayNumber(value)) +
       ' <span class="unit">' +
@@ -143,28 +255,46 @@ function renderFarm(farm, stats) {
       '%"></span></div>' +
       (sub ? "<small>" + sub + "</small>" : "") +
       "</div>";
+  const layPct =
+    stats.shipping > 0 ? Math.round((stats.laying / stats.shipping) * 100) : 0;
+  const laySub = shippingLimited
+    ? displayNumber((stats.laying - stats.shipping) * 60) + " / h unshipped"
+    : stats.shipping > 0
+      ? Math.min(100, layPct) + "% of shipping cap"
+      : "";
+  const layBadge = layingLimited
+    ? '<span class="limit-badge" data-tone="amber">' +
+      (isPov(farm) || enlightenment ? "LIMITING" : "Bottleneck") +
+      "</span>"
+    : "";
+  const shipBadge = shippingLimited
+    ? '<span class="limit-badge" data-tone="red">' +
+      (isPov(farm) || enlightenment ? "LIMITING" : "Capped · 100%") +
+      "</span>"
+    : "";
+  const popBadge = habitatLimited
+    ? '<span class="limit-badge" data-tone="amber">Habitats full</span>'
+    : "";
   $("farm-metrics").innerHTML =
     row(
       "soul",
-      "Laying" +
-        ((isPov(farm) || enlightenment) && stats.laying <= stats.shipping
-          ? ' <span class="limit-badge">LIMITING</span>'
-          : ""),
+      "Laying",
       stats.laying * 60,
       "/ h",
       stats.laying / max,
-      "",
+      laySub,
+      layingLimited ? "limit-amber" : "healthy",
+      layBadge,
     ) +
     row(
       "shipping",
-      "Shipping" +
-        ((isPov(farm) || enlightenment) && stats.shipping < stats.laying
-          ? ' <span class="limit-badge">LIMITING</span>'
-          : ""),
+      "Shipping",
       stats.shipping * 60,
       "/ h",
       stats.shipping / max,
       Math.round(stats.utilization * 100) + "% used",
+      shippingLimited ? "limit-red" : "healthy",
+      shipBadge,
     ) +
     row(
       "farm",
@@ -179,6 +309,8 @@ function renderFarm(farm, stats) {
         '% full <button type="button" class="growth-plan-open" data-open-growth-planner aria-haspopup="dialog" aria-controls="' +
         growthDialog +
         '">Plan growth</button>',
+      habitatLimited ? "limit-amber" : "healthy",
+      popBadge,
     );
   if (isPov(farm) || enlightenment) {
     state.lastAdvice = null;
@@ -207,6 +339,7 @@ function renderFarm(farm, stats) {
     renderFarmStatus(status, labels[stats.limiting]);
     renderUpgradeOptions(state.lastAdvice, status.source);
   }
+  syncActionsTray();
   renderPoV(farm);
   const details = isPov(farm)
     ? []

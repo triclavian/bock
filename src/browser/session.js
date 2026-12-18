@@ -200,6 +200,8 @@ export function createSession({ setProfile, showMessage, toast }) {
           $("track-progress").checked = data.tracking.enabled;
       }
       $("profile-tag").textContent = "Connected";
+      $("connect-drawer")?.classList.add("is-collapsed");
+      $("connect-toggle")?.setAttribute("aria-expanded", "false");
       showMessage(
         data.tracking?.available === false
           ? "Farm loaded. Progress tracking is temporarily unavailable."
