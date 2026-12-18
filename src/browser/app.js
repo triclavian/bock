@@ -312,24 +312,48 @@ function render() {
         slotIds,
         differences,
       });
+  const equippedScore =
+    !current && !custom && equipmentKnown
+      ? scoreLoadout(equipped, state.goal, state.params)
+      : null;
+  const hasEquippedBaseline =
+    equippedScore !== null &&
+    equippedScore > 0 &&
+    Number.isFinite(equippedScore);
+  const equippedRatio = hasEquippedBaseline
+    ? state.result.score / equippedScore
+    : null;
+  const sameAsEquipped =
+    hasEquippedBaseline && Math.abs(equippedRatio - 1) < 0.0001;
+  const goalUnit =
+    state.goal === "duration"
+      ? "boost duration"
+      : state.goal === "drones"
+        ? selectedPov
+          ? "drone yield"
+          : "Golden Egg yield"
+        : g.unit;
+
   $("multiplier").textContent = custom
     ? state.result.items.length + " / " + customSlots.length
     : current
       ? selected?.equipmentKnown
         ? state.result.items.length + " / " + state.profile.slots
         : "—"
-      : bonusPercent(state.result.score);
+      : hasEquippedBaseline
+        ? sameAsEquipped
+          ? "+0%"
+          : bonusPercent(equippedRatio)
+        : bonusPercent(state.result.score);
   $("metric-unit").textContent = custom
     ? "custom artifacts"
     : current
       ? "currently equipped"
-      : state.goal === "duration"
-        ? "boost duration"
-        : state.goal === "drones"
-          ? selectedPov
-            ? "drone yield vs. no artifacts"
-            : "Golden Egg yield vs. no artifacts"
-          : g.unit + " vs. no artifacts";
+      : hasEquippedBaseline
+        ? goalUnit + " vs. currently equipped"
+        : state.goal === "duration"
+          ? "boost duration"
+          : goalUnit + " vs. no artifacts";
 
   const droneHtml = droneSummaryHtml(state, selectedPov);
   $("drone-summary").classList.toggle("hidden", !droneHtml);
@@ -375,17 +399,8 @@ function render() {
     !differences?.unchanged
   )
     impact.push("Change equipment on Humility");
-  if (!current && !custom && equipmentKnown) {
-    const equippedScore = scoreLoadout(equipped, state.goal, state.params);
-    if (equippedScore > 0 && Number.isFinite(equippedScore)) {
-      const ratio = state.result.score / equippedScore;
-      const sameScore = Math.abs(ratio - 1) < 0.0001;
-      if (!sameScore || !differences.unchanged)
-        impact.push(
-          (sameScore ? "No improvement" : bonusPercent(ratio)) +
-            " vs. currently equipped",
-        );
-    }
+  if (hasEquippedBaseline && Math.abs(equippedScore - 1) >= 0.0001) {
+    impact.push(bonusPercent(state.result.score) + " vs. no artifacts");
   }
   if (!current && state.params.resocket) {
     const setting = stoneSettingPlan(

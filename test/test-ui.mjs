@@ -112,7 +112,10 @@ assert.match(el("loadout").innerHTML, /T4 Dilithium stone/);
 assert.match(el("loadout").innerHTML, /\+8% boost duration/);
 assert.match(el("duration-summary").innerHTML, /8 × T4 dilithium/);
 assert.equal(el("multiplier").textContent, "+85.1%");
-assert.equal(el("metric-unit").textContent, "boost duration");
+assert.equal(
+  el("metric-unit").textContent,
+  "boost duration vs. currently equipped",
+);
 // Explicit current-socket mode should not invent loose stones, and is remembered.
 el("resocket").checked = false;
 el("resocket").onchange();
@@ -340,7 +343,10 @@ state.profile.stonePool = [
 selectGoal("duration", true);
 
 assert.equal(el("multiplier").textContent, "+20%");
-assert.equal(el("metric-unit").textContent, "boost duration");
+assert.equal(
+  el("metric-unit").textContent,
+  "boost duration vs. currently equipped",
+);
 
 clickGoal("drones");
 const dronePlanBefore = state.result;
@@ -365,7 +371,7 @@ el("drone-summary").onchange({
 assert.equal(el("multiplier").textContent, "+125%");
 assert.equal(
   el("metric-unit").textContent,
-  "Golden Egg yield vs. no artifacts",
+  "Golden Egg yield vs. currently equipped",
 );
 assert.match(el("loadout").innerHTML, /Aurelian brooch/);
 assert.match(
@@ -1644,7 +1650,9 @@ assert.equal(
 assert.match(el("bottleneck").textContent, /See delivery set/);
 assert.doesNotMatch(el("upgrade-options").innerHTML, /Owned artifacts/);
 assert.match(el("loadout").innerHTML, /↔ Swap in/);
-assert.match(el("loadout-impact").textContent, /1 swap · \+[\d.]+%/);
+assert.match(el("multiplier").textContent, /^\+[\d.]+%$/);
+assert.match(el("metric-unit").textContent, /vs\. currently equipped/);
+assert.match(el("loadout-impact").textContent, /1 swap/);
 setProfile(supportFixture);
 
 assert.equal(
@@ -1766,11 +1774,16 @@ const relativeFixture = {
 setProfile(relativeFixture);
 selectGoal("wealth", false);
 
-assert.equal(el("multiplier").textContent, "+100%");
+assert.equal(
+  el("multiplier").textContent,
+  "+14.3%",
+  "2.0 / 1.75 compares multipliers, rather than subtracting bonus percentages",
+);
+assert.equal(el("metric-unit").textContent, "earnings vs. currently equipped");
 assert.match(
   el("loadout-impact").textContent,
-  /\+14\.3% vs\. currently equipped/,
-  "2.0 / 1.75 compares multipliers, rather than subtracting bonus percentages",
+  /\+100% vs\. no artifacts/,
+  "bare-artifact gain stays visible as secondary context",
 );
 
 const relativeShell8 = CATALOG.find((a) => a.key === "32:1:0");
@@ -1790,11 +1803,12 @@ setProfile({
 });
 selectGoal("wealth", true);
 
-assert.match(
-  el("loadout-impact").textContent,
-  /\+3\.74% vs\. currently equipped/,
+assert.equal(
+  el("multiplier").textContent,
+  "+3.74%",
   "optimized stones compare with the actual equipped stones",
 );
+assert.equal(el("metric-unit").textContent, "earnings vs. currently equipped");
 
 const relativeFeatherOld = supportItem("11:2:1", "relative-feather-old");
 const relativeFeatherNew = supportItem("11:3:0", "relative-feather-new");
@@ -1810,12 +1824,17 @@ setProfile({
 });
 selectGoal("prestige", false);
 
-assert.match(
-  el("loadout-impact").textContent,
-  /\+11\.3% vs\. currently equipped/,
+assert.equal(
+  el("multiplier").textContent,
+  "+11.3%",
   "prestige uses the diminishing-return Soul Egg gain, not the raw feather multiplier",
 );
+assert.equal(
+  el("metric-unit").textContent,
+  "fresh soul-egg gain vs. currently equipped",
+);
 clickGoal("current");
+assert.equal(el("metric-unit").textContent, "currently equipped");
 assert.doesNotMatch(
   el("loadout-impact").textContent,
   /vs\. currently equipped/,
@@ -1827,6 +1846,12 @@ setProfile({
 });
 selectGoal("wealth", false);
 
+assert.equal(
+  el("multiplier").textContent,
+  "+100%",
+  "unresolved equipped items fall back to the bare-artifact gain",
+);
+assert.equal(el("metric-unit").textContent, "earnings vs. no artifacts");
 assert.doesNotMatch(
   el("loadout-impact").textContent,
   /vs\. currently equipped/,
@@ -2048,8 +2073,12 @@ assert.equal(
     chosenFarm().numChickens,
   true,
 );
-assert.equal(el("loadout-impact").textContent, "Already equipped");
-assert.match(el("metric-unit").textContent, /vs\. no artifacts/);
+assert.equal(el("multiplier").textContent, "+0%");
+assert.equal(
+  el("metric-unit").textContent,
+  "drone yield vs. currently equipped",
+);
+assert.match(el("loadout-impact").textContent, /^Already equipped\b/);
 assert.equal(state.params.droneEnlightenment, false);
 assert.ok(el("stone-optimization").classList.contains("hidden"));
 assert.ok(el("drone-summary").classList.contains("hidden"));
