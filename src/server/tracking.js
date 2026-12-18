@@ -2,11 +2,7 @@ import { validPlayerId } from "../domain/shared.js";
 import { fetchProfileBackup } from "./upstream.js";
 
 import { normalize } from "../domain/profile.js";
-import {
-  saveProgress,
-  saveContractProgress,
-  backfillProgressCharts,
-} from "./history.js";
+import { saveProgress, backfillProgressCharts } from "./history.js";
 const TRACKING_TIMEZONE = "America/Chicago";
 
 function trackingDay(time = Date.now() / 1000) {
@@ -37,7 +33,6 @@ async function setTracking(db, eid, enabled, community = false) {
   if (!enabled) {
     await db.batch([
       db.prepare("DELETE FROM progress_snapshots WHERE eid=?").bind(eid),
-      db.prepare("DELETE FROM contract_snapshots WHERE eid=?").bind(eid),
       db.prepare("DELETE FROM player_accounts WHERE eid=?").bind(eid),
     ]);
     return { enabled: false, known: false, available: true };
@@ -138,8 +133,7 @@ async function removeUnverifiedTracking(db, eid, token = null) {
     .prepare(
       `DELETE FROM player_accounts WHERE eid=? AND tracking_enabled=1
     AND last_collected_at IS NULL AND (? IS NULL OR lease_token=?)
-    AND NOT EXISTS (SELECT 1 FROM progress_snapshots WHERE eid=player_accounts.eid)
-    AND NOT EXISTS (SELECT 1 FROM contract_snapshots WHERE eid=player_accounts.eid)`,
+    AND NOT EXISTS (SELECT 1 FROM progress_snapshots WHERE eid=player_accounts.eid)`,
     )
     .bind(eid, token, token)
     .run();
@@ -181,6 +175,7 @@ async function refreshDailyProgress(
   retryDeferred = false,
   fetchBackup = fetchProfileBackup,
   limit = 10,
+  { backfill = true, includeStatus = true } = {},
 ) {
   if (!db) throw Error("Progress database unavailable.");
   await clearExpiredEnrollments(db);
@@ -229,21 +224,13 @@ async function refreshDailyProgress(
       const backup = await fetchBackup(
         account.eid,
         !!account.community_contracts,
+        { includeCoops: false },
       );
       if (backup.eiUserId !== account.eid)
         throw Error("Game backup ID mismatch.");
       const normalized = normalize(backup);
       const progress = await saveProgress(db, backup, account.eid, normalized);
-      const contracts = await saveContractProgress(
-        db,
-        backup,
-        account.eid,
-        normalized,
-      );
-      if (
-        progress.status === "unavailable" ||
-        contracts.status === "unavailable"
-      )
+      if (progress.status === "unavailable")
         throw Error("Snapshot write failed.");
       if (progress.status === "saved") saved++;
       const finishedAt = Math.floor(Date.now() / 1000);
@@ -279,10 +266,12 @@ async function refreshDailyProgress(
     }
   }
   let chartsBackfilled = 0;
-  try {
-    chartsBackfilled = await backfillProgressCharts(db);
-  } catch (error) {
-    console.error("Chart backfill failed");
+  if (backfill) {
+    try {
+      chartsBackfilled = await backfillProgressCharts(db);
+    } catch (error) {
+      console.error("Chart backfill failed");
+    }
   }
   return {
     processed,
@@ -290,7 +279,7 @@ async function refreshDailyProgress(
     failed,
     failures,
     chartsBackfilled,
-    ...(await trackingStatus(db)),
+    ...(includeStatus ? await trackingStatus(db) : {}),
   };
 }
 export {

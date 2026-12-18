@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { decodeCoop, field, varint } from "../src/server/protocol.js";
-import { coopMemberIds } from "../src/server/coop-metadata.js";
 import { createCoopMemberView, memberRates } from "../src/ui/coop-members.js";
 import { memberRateDetails } from "../src/ui/member-rate-details.js";
 import { memberEarningsDetails } from "../src/ui/member-eb.js";
@@ -99,7 +98,6 @@ test("co-op UI fields decode equipment, socket stones, EB and uncapped check-in 
       { name: 36, level: 2, rarity: 0 },
     ],
   });
-  assert.equal(coopMemberIds.get(m), "private-id");
   assert.ok(!JSON.stringify(s.production).includes("private-id"));
   assert.ok(!JSON.stringify(s).includes("not-shared-id"));
   assert.equal(s.production[1].artifacts, null);
@@ -514,13 +512,12 @@ test("co-op fleet details support packed repeated integers as well as unpacked f
   assert.deepEqual(reply.production[0].rateDetails.trains, [4, 1, 1]);
 });
 
-test("anonymous co-op UUIDs stay request-local while supporting stable completion matching", () => {
+test("anonymous co-op UUIDs never leak into decoded responses", () => {
   const reply = decodeCoop(
     new Uint8Array(field(4, [...field(21, "private-uuid"), ...scalar(22, 1)])),
     [],
     observedAt,
   );
-  assert.equal(coopMemberIds.get(reply.production[0]), "private-uuid");
   assert.equal(reply.production[0].finalized, true);
   assert.ok(!JSON.stringify(reply).includes("private-uuid"));
 });

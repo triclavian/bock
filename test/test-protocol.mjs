@@ -287,7 +287,6 @@ try {
   const data = await gameResponse.json(),
     p = normalize(data),
     cf = p.farms[0];
-  assert.equal(data.contractHistory.status, "saved");
   const completion = p.completion.rows.find(
     (row) => row.key === "colleggtibles",
   );
@@ -304,19 +303,6 @@ try {
   assert.equal(p.collectibles[1], 1.05);
   assert.equal(p.collectibles[8], 0.88);
   assert.equal(p.collectibles[7], 0.96);
-  const contractWrite = historyWrites.find((w) =>
-    w.query.includes("INSERT INTO contract_snapshots"),
-  );
-  assert.ok(contractWrite);
-  const observation = JSON.parse(
-    (await historyDb.prepare("SELECT data FROM contract_snapshots").first())
-      .data,
-  );
-  assert.equal(observation.target, 1e18);
-  assert.equal(observation.delivered, 1e16);
-  assert.equal(observation.members.length, 2);
-  assert.match(observation.members[1].member, /^[a-f0-9]{64}$/);
-  assert.equal(observation.members[1].lastFarmSaveAt, null);
   assert.ok(!JSON.stringify(historyWrites).includes("private-teammate"));
   assert.equal(cf.teamKnown, true);
   assert.equal(cf.rulesKnown, true);

@@ -16,7 +16,6 @@ import { backfillProgressCharts } from "../src/server/history.js";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
 import { enrichBackup } from "../src/server/upstream.js";
 import { field } from "../src/server/protocol.js";
-import { freshCoopStatuses } from "../src/server/coop-metadata.js";
 
 test("analysis cache uses constant-size keys, profile isolation and explicit invalidation", () => {
   const p = demoProfile();
@@ -187,12 +186,16 @@ test("co-op cache shares wire responses but isolates decoded observations and so
     assert.ok(x && y);
     assert.notEqual(x, y);
     assert.equal(x.observedAt, y.observedAt);
-    assert.ok(freshCoopStatuses.has(x) && freshCoopStatuses.has(y));
     x.totalAmount = 999;
     assert.notEqual(y.totalAmount, 999);
     await enrichBackup(backup(), "EI7777777777777777", { community: true });
     assert.equal(calls, 2);
     await enrichBackup(backup(), "EI7777777777777777", { cacheTtlMs: 0 });
+    assert.equal(calls, 3);
+    await enrichBackup(backup(), "EI7777777777777777", {
+      cacheTtlMs: 0,
+      includeCoops: false,
+    });
     assert.equal(calls, 3);
   } finally {
     globalThis.fetch = original;

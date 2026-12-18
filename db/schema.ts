@@ -1,6 +1,5 @@
 import {
   sqliteTable,
-  sqliteView,
   text,
   real,
   integer,
@@ -83,65 +82,3 @@ export const progressSnapshots = sqliteTable(
     check("progress_snapshots_json", sql`json_valid(${table.data})`),
   ],
 );
-
-// Separate cadence from player backups; same co-op scoped by requesting EI ID.
-export const contractSnapshots = sqliteTable(
-  "contract_snapshots",
-  {
-    eid: text("eid")
-      .notNull()
-      .references(() => playerAccounts.eid, { onDelete: "cascade" }),
-    contractId: text("contract_id").notNull(),
-    coopId: text("coop_id").notNull(),
-    observedAt: real("observed_at").notNull(),
-    data: text("data").notNull(),
-  },
-  (table) => [
-    primaryKey({
-      columns: [table.eid, table.contractId, table.coopId, table.observedAt],
-    }),
-    check("contract_snapshots_time", sql`${table.observedAt} > 0`),
-    check(
-      "contract_snapshots_identity",
-      sql`length(${table.contractId}) > 0 AND length(${table.coopId}) > 0`,
-    ),
-    check("contract_snapshots_json", sql`json_valid(${table.data})`),
-  ],
-);
-
-// Analysis projection over existing and future snapshots. A fresh observation
-// can link older rows in the same co-op without rewriting historical samples.
-export const teammateHistory = sqliteView("teammate_history", {
-  contractId: text("contract_id"),
-  coopId: text("coop_id"),
-  observedAt: real("observed_at"),
-  memberKey: text("member_key"),
-  playerKey: text("player_key"),
-  soulEggs: real("soul_eggs"),
-  prophecyEggs: integer("prophecy_eggs"),
-  inferredTruthEggs: integer("inferred_truth_eggs"),
-  earningsBonus: real("earnings_bonus"),
-  artifactTiers: text("artifact_tiers"),
-  sample: text("sample"),
-}).as(sql`
-  WITH members AS (
-    SELECT contract_id, coop_id, observed_at, member.value AS sample,
-      json_extract(member.value, '$.member') AS member_key,
-      json_extract(member.value, '$.playerKey') AS player_key
-    FROM contract_snapshots, json_each(data, '$.members') AS member
-  ), links AS (
-    SELECT member_key, MIN(player_key) AS player_key
-    FROM members
-    WHERE member_key IS NOT NULL AND player_key IS NOT NULL
-    GROUP BY member_key HAVING COUNT(DISTINCT player_key) = 1
-  )
-  SELECT members.contract_id, members.coop_id, members.observed_at,
-    members.member_key, COALESCE(members.player_key, links.player_key) AS player_key,
-    json_extract(sample, '$.se') AS soul_eggs,
-    json_extract(sample, '$.pe') AS prophecy_eggs,
-    json_extract(sample, '$.inferredTe') AS inferred_truth_eggs,
-    json_extract(sample, '$.eb') AS earnings_bonus,
-    json_extract(sample, '$.artifactTiers') AS artifact_tiers,
-    sample
-  FROM members LEFT JOIN links ON links.member_key = members.member_key
-`);

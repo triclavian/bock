@@ -1,25 +1,13 @@
 import { CHART_VERSION, projectChart } from "./chart.js";
-import { coopMemberIds, freshCoopStatuses } from "./coop-metadata.js";
 import { normalize } from "../domain/profile.js";
-import { earningsBonus, isPov, validPlayerId } from "../domain/shared.js";
-import { RARITIES, STONE_FAMILIES } from "../domain/catalog.js";
+import { earningsBonus, isPov } from "../domain/shared.js";
+import { STONE_FAMILIES } from "../domain/catalog.js";
 import { read, farmStats } from "../domain/farm.js";
 import { completionShipProgress } from "../domain/completion.js";
-import {
-  inferredTruthEggs,
-  resolveMemberArtifact,
-} from "../domain/member-progress.js";
-import {
-  contractComplete,
-  completionTime,
-} from "../domain/contract-shipping.js";
 // Only successful, server-fetched backups enter durable progress history.
 // UI calculations never write records; only projected chart fields leave the API.
 const HISTORY_VERSION = 2;
 const PROGRESS_INTERVAL = 3600;
-const CONTRACT_INTERVAL = 900;
-const CONTRACT_STATS_VERSION = 5;
-// Request-local metadata: raw teammate IDs never enter responses or storage.
 
 export async function trackedAscensionShifts(db, eid, profile) {
   if (!db || !profile.farms.some(isPov)) return null;
@@ -108,9 +96,11 @@ function progressSnapshot(
         lastSync: read(p.virtue, "lastSync", "last_sync", null),
       }
     : null;
+  const itemsByUid = new Map(p.items.map((a) => [a.uid, a]));
   const farms = p.farms.map((f) => {
-    const equipment = p.items
-      .filter((a) => f.equippedIds.includes(a.uid))
+    const equipment = f.equippedIds
+      .map((uid) => itemsByUid.get(uid))
+      .filter(Boolean)
       .map((a) => ({ key: a.key, stones: a.stones.map((s) => s.key) }));
     const stats = farmStats(f, p);
     return {
@@ -130,7 +120,6 @@ function progressSnapshot(
       awayIhrPerMinute: stats?.awayHatch,
       cash: stats?.cash,
       limiting: stats?.limiting,
-      research: f.commonResearch,
     };
   });
   return {
@@ -221,168 +210,6 @@ async function saveProgress(db, backup, eid, normalized = null) {
   }
 }
 
-async function memberHash(parts) {
-  const bytes = new TextEncoder().encode(JSON.stringify(parts));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (n) =>
-    n.toString(16).padStart(2, "0"),
-  ).join("");
-}
-
-// Contract observations have their own cadence: teammates can check in while
-// the requesting player's cloud save is unchanged. Only fresh API results count.
-async function saveContractProgress(db, backup, eid, normalized = null) {
-  if (!db || backup.eiUserId !== eid) return { status: "unavailable" };
-  let saved = 0;
-  try {
-    const profile = normalized || normalize(backup);
-    for (const farm of profile.farms) {
-      const c = farm.contractForecast;
-      const source = backup.contracts?.currentCoopStatuses?.find(
-        (s) => s.contractIdentifier === farm.contractId,
-      );
-      if (
-        !c ||
-        !source ||
-        !c.coopIdentifier ||
-        !c.target ||
-        !Number.isFinite(c.observedAt) ||
-        !c.production?.length
-      )
-        continue;
-      const coopId = c.coopIdentifier.toLowerCase();
-      const complete = contractComplete(c);
-      if (!freshCoopStatuses.has(source)) continue;
-      const nonnegative = (value) =>
-        Number.isFinite(value) && value >= 0 ? value : null;
-      const members = await Promise.all(
-        c.production.map(async (m) => {
-          const id = coopMemberIds.get(m);
-          const artifacts = m.artifacts?.map(resolveMemberArtifact);
-          const artifactTiers = artifacts ? {} : null;
-          for (const artifact of artifacts || []) {
-            if (artifact)
-              artifactTiers[artifact.family] = Math.max(
-                artifactTiers[artifact.family] || 0,
-                artifact.tier,
-              );
-          }
-          return {
-            member: id
-              ? await memberHash([c.contractIdentifier, coopId, id])
-              : null,
-            playerKey: validPlayerId(id)
-              ? await memberHash(["contract-player-v1", id])
-              : null,
-            artifactTiers,
-            observedArtifacts:
-              artifacts?.filter(Boolean).map(({ family, tier, rarity }) => ({
-                family,
-                tier,
-                rarity: RARITIES[rarity],
-              })) ?? null,
-            se: nonnegative(m.se),
-            pe: Number.isSafeInteger(m.pe) ? nonnegative(m.pe) : null,
-            eb: nonnegative(m.eb),
-            inferredTe: inferredTruthEggs(m, artifacts),
-            rate: m.rate,
-            shipped: m.shipped ?? null,
-            finalized: !!m.finalized,
-            population: m.population,
-            capacity: m.capacity,
-            lay: m.lay,
-            ship: m.ship,
-            ihr: m.ihr,
-            lastFarmSaveAt: m.lastFarmSaveAt,
-            siloSeconds: m.siloSeconds,
-            offlineSeconds: m.offlineSeconds,
-          };
-        }),
-      );
-      const data = {
-        version: CONTRACT_STATS_VERSION,
-        observedAt: c.observedAt,
-        ...(source.historyBackfill
-          ? {
-              backfill: {
-                retrievedAt: c.observedAt,
-                timeAccepted:
-                  backup.contracts.contracts.find(
-                    (local) =>
-                      local.contractIdentifier === c.contractIdentifier,
-                  )?.timeAccepted ?? null,
-              },
-            }
-          : {}),
-        grade: c.grade,
-        source: backup.contracts.apiSource,
-        target: c.target,
-        delivered: c.totalAmount,
-        secondsRemaining: c.secondsRemaining,
-        complete,
-        finishedAt: completionTime(c),
-        members,
-      };
-      if (
-        ![data.target, data.delivered, data.secondsRemaining].every(
-          Number.isFinite,
-        )
-      )
-        continue;
-      // Record completion immediately. Allow one fresh sample for finished runs
-      // whose last snapshot predates the current teammate fields.
-      const sample = JSON.stringify(data);
-      const result = await db
-        .prepare(
-          `WITH latest AS (
-          SELECT observed_at,data,COALESCE(json_extract(data,'$.complete'),0) AS complete
-          FROM contract_snapshots WHERE eid=? AND contract_id=? AND coop_id=?
-          ORDER BY observed_at DESC LIMIT 1
-        ) INSERT INTO contract_snapshots
-        (eid,contract_id,coop_id,observed_at,data)
-        SELECT ?,?,?,?,? WHERE EXISTS (
-          SELECT 1 FROM player_accounts WHERE eid=? AND tracking_enabled=1
-        ) AND (NOT EXISTS (SELECT 1 FROM latest) OR EXISTS (
-          SELECT 1 FROM latest WHERE observed_at < ? AND (
-            (?=1 AND (complete=0 OR COALESCE(json_extract(data,'$.version'),0) < ?)) OR (?=0 AND (observed_at<=? OR EXISTS (
-              SELECT 1 FROM json_each(?, '$.members') AS incoming
-              WHERE json_extract(incoming.value, '$.playerKey') IS NOT NULL
-              AND NOT EXISTS (
-                SELECT 1 FROM json_each(latest.data, '$.members') AS prior
-                WHERE json_extract(prior.value, '$.playerKey') =
-                  json_extract(incoming.value, '$.playerKey')
-              )
-            )))
-          )
-        )) ON CONFLICT DO NOTHING`,
-        )
-        .bind(
-          eid,
-          c.contractIdentifier,
-          coopId,
-          eid,
-          c.contractIdentifier,
-          coopId,
-          c.observedAt,
-          sample,
-          eid,
-          c.observedAt,
-          data.complete ? 1 : 0,
-          CONTRACT_STATS_VERSION,
-          data.complete ? 1 : 0,
-          c.observedAt - CONTRACT_INTERVAL,
-          sample,
-        )
-        .run();
-      saved += result?.meta?.changes || 0;
-    }
-    return { status: saved ? "saved" : "skipped", saved };
-  } catch (error) {
-    console.error("Contract history write failed");
-    return { status: "unavailable" };
-  }
-}
-
 // Bounded, repeatable migration of old snapshots to compact chart projections.
 // Raw history is retained; a concurrent backfill or deletion cannot restore it.
 export async function backfillProgressCharts(db, limit = 100) {
@@ -416,10 +243,4 @@ export async function backfillProgressCharts(db, limit = 100) {
   return results.reduce((n, result) => n + (result.meta?.changes || 0), 0);
 }
 
-export {
-  coopMemberIds,
-  freshCoopStatuses,
-  progressSnapshot,
-  saveProgress,
-  saveContractProgress,
-};
+export { progressSnapshot, saveProgress };

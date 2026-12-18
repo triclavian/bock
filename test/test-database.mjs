@@ -51,7 +51,7 @@ for (const id of ids) {
     }),
   );
 }
-const tables = ["player_accounts", "progress_snapshots", "contract_snapshots"];
+const tables = ["player_accounts", "progress_snapshots"];
 const rows = () =>
   Object.fromEntries(
     tables.map((table) => [
@@ -67,27 +67,32 @@ assert.deepEqual(
   before,
   "all values, precision, JSON and timestamps survive the upgrade",
 );
+assert.deepEqual(
+  db
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE name IN ('contract_snapshots','teammate_history')",
+    )
+    .all(),
+  [],
+  "migration 0007 drops contract_snapshots and teammate_history",
+);
 assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
-for (const table of tables.slice(1)) {
-  const fk = db.prepare("PRAGMA foreign_key_list(" + table + ")").get();
-  assert.equal(fk.table, "player_accounts");
-  assert.equal(fk.on_delete, "CASCADE");
-  assert.throws(
-    () =>
-      db
-        .prepare(
-          "UPDATE " +
-            table +
-            " SET eid='EI9999999999999999' WHERE eid='EI0000000000000001'",
-        )
-        .run(),
-    /FOREIGN KEY/,
-  );
-  assert.throws(
-    () => db.prepare("UPDATE " + table + " SET data='invalid-json'").run(),
-    /CHECK constraint/,
-  );
-}
+const fk = db.prepare("PRAGMA foreign_key_list(progress_snapshots)").get();
+assert.equal(fk.table, "player_accounts");
+assert.equal(fk.on_delete, "CASCADE");
+assert.throws(
+  () =>
+    db
+      .prepare(
+        "UPDATE progress_snapshots SET eid='EI9999999999999999' WHERE eid='EI0000000000000001'",
+      )
+      .run(),
+  /FOREIGN KEY/,
+);
+assert.throws(
+  () => db.prepare("UPDATE progress_snapshots SET data='invalid-json'").run(),
+  /CHECK constraint/,
+);
 assert.throws(
   () => db.exec("UPDATE player_accounts SET tracking_enabled=2"),
   /CHECK constraint/,
@@ -111,12 +116,8 @@ assert.throws(
   () => db.exec("UPDATE progress_snapshots SET snapshot_version=0"),
   /CHECK constraint/,
 );
-assert.throws(
-  () => db.exec("UPDATE contract_snapshots SET observed_at=0"),
-  /CHECK constraint/,
-);
 
-// These are the access paths used by the collector, chart history, and co-op history.
+// These are the access paths used by the collector and chart history.
 const plans = [
   [
     "SELECT eid FROM player_accounts WHERE tracking_enabled=1 AND (last_collected_day IS NULL OR last_collected_day < '2026-10-27') AND next_attempt_at<=100 AND lease_until<=100",
@@ -125,10 +126,6 @@ const plans = [
   [
     "SELECT base_eb FROM progress_snapshots WHERE eid='EI0000000000000001' AND saved_at>=0 ORDER BY saved_at",
     "sqlite_autoindex_progress_snapshots",
-  ],
-  [
-    "SELECT data FROM contract_snapshots WHERE eid='EI0000000000000001' AND contract_id='contract' AND coop_id='coop' ORDER BY observed_at DESC LIMIT 1",
-    "sqlite_autoindex_contract_snapshots",
   ],
 ];
 for (const [query, index] of plans)
@@ -140,7 +137,7 @@ for (const [query, index] of plans)
     query,
   );
 
-// Delete only the parent: the database must remove both histories and isolate users.
+// Delete only the parent: the database must remove history and isolate users.
 db.prepare("DELETE FROM player_accounts WHERE eid=?").run(ids[0]);
 for (const table of tables) {
   assert.equal(

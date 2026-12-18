@@ -20,7 +20,7 @@ jobs:
           fetch-depth: 0
       - name: Check contributor email privacy
         run: |
-          if git log --format='%ae%n%ce' | grep -qv '@users.noreply.github.com$'; then
+          if git log --format='%ae%n%ce' | grep -Eqv '(^|@users\.)noreply\.github\.com$'; then
             echo "::warning::Review Git author metadata before sharing"
           else
             echo "Verified Git author privacy"
@@ -30,7 +30,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run verify
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: worker
           path: dist/server/index.js

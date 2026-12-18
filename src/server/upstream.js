@@ -8,7 +8,6 @@ import {
   contractGradeSpec,
   gradeNumber,
 } from "../domain/farm.js";
-import { freshCoopStatuses } from "./coop-metadata.js";
 import {
   wire,
   first,
@@ -158,7 +157,7 @@ function publicArchive(name, decode) {
 async function enrichBackup(
   backup,
   eid,
-  { community = false, cacheTtlMs = 30_000 } = {},
+  { community = false, cacheTtlMs = 30_000, includeCoops = true } = {},
 ) {
   backup.contracts.apiSource = community ? "community" : "direct";
   backup.contracts.customEggInfo ||= [];
@@ -188,11 +187,13 @@ async function enrichBackup(
   // Resolve archived collectibles too, using the run accepted by the player.
   for (const local of all) resolveContract(local, CONTRACT_FACTS);
   for (const local of active) if (!needsDetails(local)) missing.delete(local);
-  const live = active.filter((c) =>
-    backup.farms.some(
-      (f) => f.farmType === 3 && f.contractId === c.contractIdentifier,
-    ),
-  );
+  const live = includeCoops
+    ? active.filter((c) =>
+        backup.farms.some(
+          (f) => f.farmType === 3 && f.contractId === c.contractIdentifier,
+        ),
+      )
+    : [];
   const ownIds = [eid, backup.eiUserId, backup.userId].filter(Boolean);
   backup.contracts.coopLookupErrors = [];
   const tasks = live
@@ -230,8 +231,7 @@ async function enrichBackup(
           },
           cacheTtlMs,
         );
-        // Decode per caller: own-player exclusions and WeakMap member metadata
-        // must never be reused across accounts. Preserve the actual observation time.
+        // Decode per caller so own-player exclusions never leak across accounts.
         const status = decodeCoop(
           Uint8Array.from(cached.bytes),
           [...ownIds, local.coopUserId].filter(Boolean),
@@ -244,7 +244,6 @@ async function enrichBackup(
           backup.contracts.currentCoopStatuses.filter(
             (s) => s.contractIdentifier !== local.contractIdentifier,
           );
-        freshCoopStatuses.add(status);
         backup.contracts.currentCoopStatuses.push(status);
       } catch (error) {
         const code = error.status
@@ -375,14 +374,14 @@ async function enrichBackup(
 async function fetchProfileBackup(
   eid,
   community = false,
-  { cacheTtlMs = 30_000 } = {},
+  { cacheTtlMs = 30_000, includeCoops = true } = {},
 ) {
   const backup = await cachedBackup(
     eid,
     () => fetchDecodedBackup(eid),
     cacheTtlMs,
   );
-  return enrichBackup(backup, eid, { community, cacheTtlMs });
+  return enrichBackup(backup, eid, { community, cacheTtlMs, includeCoops });
 }
 async function fetchDecodedBackup(eid) {
   const bytes = requestBytes(eid);

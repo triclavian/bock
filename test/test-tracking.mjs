@@ -2,11 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mock } from "node:test";
 import * as tracking from "../src/server/tracking.js";
-import {
-  saveProgress,
-  saveContractProgress,
-  freshCoopStatuses,
-} from "../src/server/history.js";
+import { saveProgress } from "../src/server/history.js";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
 const { db, sql } = testDatabase();
 let now = Date.parse("2026-10-26T17:00:00Z");
@@ -19,8 +15,8 @@ const lookups = [];
 let failLookup = false,
   lookupError,
   duringLookup;
-const fetchBackup = async (id, community) => {
-  lookups.push({ id, community });
+const fetchBackup = async (id, community, options) => {
+  lookups.push({ id, community, options });
   if (lookupError) throw lookupError;
   if (failLookup) throw Error("Fixture outage");
   if (duringLookup) await duringLookup(id);
@@ -29,8 +25,6 @@ const fetchBackup = async (id, community) => {
 const t = {
   ...tracking,
   saveProgress,
-  saveContractProgress,
-  freshCoopStatuses,
   refreshDailyProgress: (database, retry = false) =>
     tracking.refreshDailyProgress(database, retry, fetchBackup),
 };
@@ -44,13 +38,8 @@ assert.equal(
   "already visited today",
 );
 assert.equal(lookups.length, 0);
-sql
-  .prepare(
-    "INSERT INTO contract_snapshots(eid,contract_id,coop_id,observed_at,data) VALUES (?,?,?,?,?)",
-  )
-  .run(eid, "test-contract", "test-coop", now / 1000, "{}");
 sql.exec(
-  "CREATE TRIGGER block_delete BEFORE DELETE ON contract_snapshots BEGIN SELECT RAISE(ABORT,'fixture'); END",
+  "CREATE TRIGGER block_delete BEFORE DELETE ON player_accounts BEGIN SELECT RAISE(ABORT,'fixture'); END",
 );
 await assert.rejects(t.setTracking(db, eid, false));
 assert.equal(
@@ -67,11 +56,7 @@ assert.equal(
 );
 sql.exec("DROP TRIGGER block_delete");
 await t.setTracking(db, eid, false);
-for (const table of [
-  "progress_snapshots",
-  "contract_snapshots",
-  "player_accounts",
-])
+for (const table of ["progress_snapshots", "player_accounts"])
   assert.equal(
     sql.prepare("SELECT COUNT(*) AS n FROM " + table + " WHERE eid=?").get(eid)
       .n,
@@ -131,6 +116,7 @@ assert.equal(result.processed, 1);
 assert.equal(result.saved, 1);
 assert.equal(result.due, 0);
 assert.equal(lookups.at(-1).community, true);
+assert.equal(lookups.at(-1).options.includeCoops, false);
 assert.equal(
   (await t.refreshDailyProgress(db)).processed,
   0,
@@ -247,17 +233,6 @@ assert.equal(
   await t.removeUnverifiedTracking(db, invalid),
   false,
   "existing progress history is never discarded",
-);
-sql.prepare("DELETE FROM progress_snapshots WHERE eid=?").run(invalid);
-sql
-  .prepare(
-    "INSERT INTO contract_snapshots(eid,contract_id,coop_id,observed_at,data) VALUES (?,?,?,?,?)",
-  )
-  .run(invalid, "protected", "coop", now / 1000, "{}");
-assert.equal(
-  await t.removeUnverifiedTracking(db, invalid),
-  false,
-  "contract-only history is protected too",
 );
 await t.setTracking(db, invalid, false);
 lookupError = null;

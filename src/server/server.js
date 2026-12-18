@@ -9,11 +9,7 @@ import {
 import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
 import ASSET_FILES from "../data/assets.json" with { type: "json" };
-import {
-  saveProgress,
-  saveContractProgress,
-  trackedAscensionShifts,
-} from "./history.js";
+import { saveProgress, trackedAscensionShifts } from "./history.js";
 import {
   validPlayerId,
   trackingSettings,
@@ -184,8 +180,7 @@ async function handleProfile(req, env) {
         await removeUnverifiedTracking(env?.DB, eid);
       throw error;
     }
-    let progressHistory = { status: "disabled" },
-      contractHistory = { status: "disabled" };
+    let progressHistory = { status: "disabled" };
     let ascensionShifts = null;
     if (tracking.available) {
       try {
@@ -204,12 +199,6 @@ async function handleProfile(req, env) {
             eid,
             normalized,
           );
-          contractHistory = await saveContractProgress(
-            env.DB,
-            enriched,
-            eid,
-            normalized,
-          );
           try {
             ascensionShifts = await trackedAscensionShifts(
               env.DB,
@@ -219,10 +208,7 @@ async function handleProfile(req, env) {
           } catch (error) {
             console.error("Ascension shift lookup failed");
           }
-          if (
-            progressHistory.status !== "unavailable" &&
-            contractHistory.status !== "unavailable"
-          )
+          if (progressHistory.status !== "unavailable")
             await markTrackingCollected(env.DB, eid);
         }
         if (tracking.enabled) {
@@ -237,15 +223,10 @@ async function handleProfile(req, env) {
         tracking.available = false;
       }
     }
-    if (
-      progressHistory.status === "unavailable" ||
-      contractHistory.status === "unavailable"
-    )
-      tracking.available = false;
+    if (progressHistory.status === "unavailable") tracking.available = false;
     return json({
       ...enriched,
       progressHistory,
-      contractHistory,
       ascensionShifts: tracking.enabled ? ascensionShifts : null,
       tracking,
     });

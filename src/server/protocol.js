@@ -3,7 +3,6 @@ import {
   siloDurationSeconds,
   MAX_OFFLINE_SECONDS,
 } from "../domain/shared.js";
-import { coopMemberIds } from "./coop-metadata.js";
 import GAME_CONFIG from "../data/game-config.json" with { type: "json" };
 const GAME_VERSION = GAME_CONFIG.version;
 const GAME_BUILD = GAME_CONFIG.build;
@@ -238,8 +237,6 @@ function decodeCoop(bytes, ownIds, observedAt = Date.now() / 1000) {
             : null,
         },
       };
-      const identifier = str(m, 1) || str(m, 21);
-      if (identifier) coopMemberIds.set(member, identifier);
       return member;
     }),
     teamLayingMultiplier:
