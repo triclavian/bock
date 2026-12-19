@@ -356,14 +356,48 @@ test("Soul Egg comparison uses only dashboard counts and clears them from the sh
     assert.match(get(".sc-note").textContent, /Estimated 74th percentile/);
     assert.match(get(".sc-source").textContent, /10,515/);
     get(".sc-tabs button:last-child").click();
-    assert.match(get(".sc-values").textContent, /150–159 PE23/);
+    const { truth } = JSON.parse(
+      readFileSync(
+        new URL("../src/data/soul-comparison.json", import.meta.url),
+      ),
+    );
+    const values = () =>
+      Array.from(
+        get(".sc-values").querySelectorAll("strong"),
+        (x) => x.textContent,
+      );
+    assert.deepEqual(
+      values(),
+      truth.curve[150].map((n) => n + " TE"),
+    );
+    assert.equal(get("svg").querySelectorAll("polyline").length, 3);
+    assert.ok(
+      get(".sc-source").textContent.includes(
+        truth.count.toLocaleString("en-US"),
+      ),
+    );
+    assert.equal(truth.curve.length, 236);
+    assert.equal(truth.zero.length, 236);
+    for (const [i, [low, mid, high]] of truth.curve.entries()) {
+      assert.ok(low >= 0 && low <= mid && mid <= high);
+      assert.ok([low, mid, high].every(Number.isSafeInteger));
+      assert.ok(truth.zero[i] >= 0 && truth.zero[i] <= 100);
+    }
+    assert.ok(truth.points.every(([, , n]) => n >= 5));
     assert.match(get(".sc-note").textContent, /15 TE/);
     const range = get("[type=range]");
     range.value = "0";
     range.dispatchEvent(new win.Event("input"));
-    assert.match(get(".sc-values").textContent, /0–9 PE0/);
+    assert.deepEqual(
+      values(),
+      truth.curve[0].map((n) => n + " TE"),
+    );
+    assert.match(get(".sc-note").textContent, /% have 0 TE near 0 PE/);
     get(".sc-note button").click();
     assert.equal(range.value, "150");
+    get(".sc-tabs button:first-child").click();
+    assert.match(get(".sc-note").textContent, /Estimated 74th percentile/);
+    assert.match(get(".sc-source").textContent, /10,515/);
   } finally {
     await win.happyDOM.close();
   }
