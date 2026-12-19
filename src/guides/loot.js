@@ -32,21 +32,16 @@ function controls(data) {
  <div>Artifact tier${segments("tier", [1, 2, 3, 4], "Artifact tier")}</div>
  <div>Launches${segments("launches", launchCounts, "Launches")}</div>
  </div>
- <div id="loot-heading" aria-live="polite"></div>
- <div class="loot-key">Tap odds to compare launch counts. <span>— Unavailable &nbsp; ··· Limited data</span></div>
  <div id="loot-hint"></div>
  <div class="loot-results">
  <div class="loot-stars">
  <div id="loot-scale"></div>
  <input type="range" min="0" step="1" name="stars" aria-label="Ship stars">
  </div>
- <table aria-labelledby="loot-heading"></table>
+ <table></table>
  </div>
- <div class="loot-method"><strong>How to read the odds</strong>
- <div>Each cell estimates at least one drop of that exact tier and rarity. Different drops can arrive together. Bars compare chances within each column.</div>
- <div>We divide matching drops by all items reported for that mission, star level and target, then treat each cargo slot as an independent draw. Estimates require at least five matches and 20 ships’ worth of items. Small samples can fluctuate between stars.</div>
- <div>For Path of Virtue, try Lunar Totem and Puzzle Cube for earnings and research. These community reports don’t separate Humility missions.</div>
- <div>Retrieved ${esc(data.retrieved)} from <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/artifact-explorer/data">wasmegg’s mission reports</a> (Menno’s drop data) and <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/_common/eiafx">quality tables</a>.</div></div>`;
+ <div class="loot-method">Odds assume independent drops. Estimates require 5 matches and 20 ships’ worth of items.<br>
+ <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/artifact-explorer/data">wasmegg drop data</a> and <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/_common/eiafx">quality tables</a> · Retrieved ${esc(data.retrieved)}</div>`;
 }
 function chart(data, state, row, r) {
   const artifact = data.artifacts[row];
@@ -156,18 +151,18 @@ export function renderLoot(root, data) {
             `<button data-star="${i}" aria-label="${i} stars" aria-pressed="${i === state.stars}" class="${i <= state.stars ? "filled" : ""}">${i ? "★" : "0"}</button>`,
         ).join("")
       : "";
-    find("#loot-note").textContent = mission.target
-      ? "Each row assumes a separate mission targeting that family."
-      : ship.canTarget
-        ? ""
-        : "Targeting starts with Quintillion Chicken.";
+    find("#loot-note").textContent = ship.canTarget
+      ? ""
+      : "Targeting starts with Quintillion Chicken.";
     for (const b of root.querySelectorAll("[data-choice]"))
       b.setAttribute(
         "aria-pressed",
         state[b.dataset.choice] === Number(b.value),
       );
-    find("#loot-heading").textContent =
-      `T${state.tier} odds in ${state.launches} launch${state.launches === 1 ? "" : "es"}`;
+    find("table").setAttribute(
+      "aria-label",
+      `T${state.tier} odds in ${state.launches} launch${state.launches === 1 ? "" : "es"}`,
+    );
 
     find("table").innerHTML = table(data, state, selected);
     if (inScale)
