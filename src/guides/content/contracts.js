@@ -48,10 +48,6 @@ export const contractGuides = [
                 title: "1. Join an active co-op & build up",
                 text: "Grab a co-op code from Discord or r/EggsIncCoOp to find teammates who boost and wear Deflectors.",
               },
-          {
-            type: "p",
-            text: "Check the Soul Mirror multiplier before you spend a token. At 1× you already match the highest EB in the co-op. If a stronger player joins later, check again. For a big multiplier, build some population first so ten minutes of higher egg value buys more research.",
-          },
               {
                 icon: "b_icon_tachyon_prism_blue.png",
                 title: "2. Pop free 10x Tachyon Prisms (0 tokens)",
@@ -73,6 +69,10 @@ export const contractGuides = [
                 text: "Once habs are full, wear Metronome + Compass + Gusset + Tachyon Deflector. Send chicken runs to teammates and check in before silos empty and at the finish!",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Check the Soul Mirror multiplier before you spend a token. At 1× you already match the highest EB in the co-op. If a stronger player joins later, check again. For a big multiplier, build some population first so ten minutes of higher egg value buys more research.",
           },
         ],
       },
@@ -169,10 +169,6 @@ export const contractGuides = [
                 lead: "Keep a Tachyon Deflector on:",
                 text: "Even a modest Deflector boosts the ENTIRE co-op's egg laying rate—teammates check this first!",
               },
-          {
-            type: "p",
-            text: "If you need tokens, say how many and what you’ll use them for. “Two more for my Prism” tells teammates when a gift would help. Let them know once you’re set so the next player gets a turn.",
-          },
               {
                 lead: "Send Chicken Runs:",
                 text: "Tap the green chicken-run button in the co-op roster every 3 hours per teammate. Pick teammates with open hab space so the new chickens have room.",
@@ -182,6 +178,10 @@ export const contractGuides = [
                 text: "Unrequested tokens don't help your Teamwork score—only send tokens when someone asks.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "If you need tokens, say how many and what you’ll use them for. “Two more for my Prism” tells teammates when a gift would help. Let them know once you’re set so the next player gets a turn.",
           },
         ],
       },
@@ -264,10 +264,6 @@ export const contractGuides = [
                 tone: "green",
                 text: "Finishing in 12 hours instead of 3 days massively boosts CS for the whole team. Join active co-ops and boost early!",
               },
-          {
-            type: "p",
-            text: "In a five-player co-op with a 100q goal, an even split is 20q each. Use that as a pace check. If a teammate boosts early and ships half the goal, keep helping the team finish quickly. Waiting to even out the totals costs everyone time.",
-          },
               {
                 icon: "afx_tachyon_deflector_4.png",
                 title: "2. Teamwork",
@@ -281,6 +277,10 @@ export const contractGuides = [
                 text: "Use the goal divided by team size as a rough target. Start shipping early to keep up.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "In a five-player co-op with a 100q goal, an even split is 20q each. Use that as a pace check. If a teammate boosts early and ships half the goal, keep helping the team finish quickly. Waiting to even out the totals costs everyone time.",
           },
         ],
       },

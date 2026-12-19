@@ -53,10 +53,6 @@ export const homeFarmGuides = [
                 sign: "Red / Full bar",
                 fix: "Build a larger hab.",
               },
-          {
-            type: "p",
-            text: "Start with the red bar. If your trucks are full, faster laying just leaves more eggs at the depot. Buy a vehicle, then check again. Once the trucks have room, more chickens or faster laying will raise your income.",
-          },
               {
                 num: "2",
                 icon: "r_icon_epic_egg_laying.png",
@@ -79,6 +75,10 @@ export const homeFarmGuides = [
                 fix: "Run chickens for a cash bonus.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Start with the red bar. If your trucks are full, faster laying just leaves more eggs at the depot. Buy a vehicle, then check again. Once the trucks have room, more chickens or faster laying will raise your income.",
           },
           {
             type: "callout",
@@ -151,11 +151,6 @@ export const homeFarmGuides = [
                 lead: "Egg Value (2x / 3x / 10x):",
                 text: "Always #1 for cash. Doublers and 10x jumps are your biggest leaps.",
               },
-          {
-            type: "callout",
-            tag: "Before you log off",
-            text: "For a short visit, buy egg value first and run chickens while you spend the cash. Before leaving overnight, give your hatcheries room to grow. Check hab space, buy internal hatchery upgrades and refill your silos. A full hab wastes the rest of the night’s growth.",
-          },
               {
                 lead: "Internal Hatchery Rate (IHR):",
                 text: "Hatches chickens automatically every minute—and up to 3× faster while the app is closed (Internal Hatchery Calm).",
@@ -169,6 +164,11 @@ export const homeFarmGuides = [
                 text: "Silos keep your farm running up to 6h (Standard) or 30h (Pro). Later, a Lunar Totem + Lunar Stones lets offline cash rival active play.",
               },
             ],
+          },
+          {
+            type: "callout",
+            tag: "Before you log off",
+            text: "For a short visit, buy egg value first and run chickens while you spend the cash. Before leaving overnight, give your hatcheries room to grow. Check hab space, buy internal hatchery upgrades and refill your silos. A full hab wastes the rest of the night’s growth.",
           },
         ],
       },
@@ -348,11 +348,6 @@ export const homeFarmGuides = [
                     name: "Aurelian Brooch",
                     sub: "+Drone Rewards",
                   },
-          {
-            type: "callout",
-            tag: "Standard Permit",
-            text: "With two artifact slots, start with Brooch and Medallion for bigger, more frequent drops. If too many rewards are cash, try a Beak in place of the Medallion. Compare the GE you collect over two equal sessions during the same event.",
-          },
                   {
                     icon: "afx_neo_medallion_4.png",
                     name: "Medallion",
@@ -387,6 +382,11 @@ export const homeFarmGuides = [
                 ],
               },
             ],
+          },
+          {
+            type: "callout",
+            tag: "Standard Permit",
+            text: "With two artifact slots, start with Brooch and Medallion for bigger, more frequent drops. If too many rewards are cash, try a Beak in place of the Medallion. Compare the GE you collect over two equal sessions during the same event.",
           },
           {
             type: "bullets",
@@ -503,10 +503,6 @@ export const homeFarmGuides = [
                 action: "Join the new seasonal contract early.",
                 tone: "default",
               },
-          {
-            type: "p",
-            text: "Check the event banner and its countdown before spending. Friday’s discount applies to research bought with farm cash. Sunday’s Epic Research sale uses Golden Eggs. If both are on your list, save the GE and make your Friday purchases on every farm that needs them.",
-          },
               {
                 day: "Tue",
                 event: "Rotating",
@@ -541,6 +537,10 @@ export const homeFarmGuides = [
                 tone: "gold",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Check the event banner and its countdown before spending. Friday’s discount applies to research bought with farm cash. Sunday’s Epic Research sale uses Golden Eggs. If both are on your list, save the GE and make your Friday purchases on every farm that needs them.",
           },
           {
             type: "callout",

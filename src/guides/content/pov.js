@@ -60,10 +60,6 @@ export const povGuides = [
                 unlocked: "Research",
                 note: "Buy Common Research only.",
               },
-          {
-            type: "p",
-            text: "A shift keeps the farm you’ve built. Buy larger habs on Integrity, then move to Kindness and the new habs keep filling while you buy trucks. To expand the habs again you’ll need another visit to Integrity, so check how much space you’ll need before leaving.",
-          },
               {
                 code: "I",
                 name: "Integrity",
@@ -93,6 +89,10 @@ export const povGuides = [
                 note: "Launch PoV ships & get PoV gear.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "A shift keeps the farm you’ve built. Buy larger habs on Integrity, then move to Kindness and the new habs keep filling while you buy trucks. To expand the habs again you’ll need another visit to Integrity, so check how much space you’ll need before leaving.",
           },
         ],
       },

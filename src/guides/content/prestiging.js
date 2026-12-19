@@ -47,10 +47,6 @@ export const prestigingGuides = [
                 badge: "Base Multiplier",
                 text: "Earned by prestiging. Each SE adds +10% to +150% EB (with maxed Soul Food). Diminishing returns within a single run.",
               },
-          {
-            type: "p",
-            text: "To estimate a prestige, divide the Soul Eggs waiting to be claimed by the ones you already have. With 100q banked and 25q waiting, you’ll gain 25% Base EB if your other bonuses stay the same. The same 25q adds just 5% once you have 500q.",
-          },
               {
                 icon: "egg_of_prophecy.png",
                 title: "Prophecy Eggs (PE)",
@@ -66,6 +62,10 @@ export const prestigingGuides = [
                 text: "From Path of Virtue. Each TE compounds +1% EB AND +1% Internal Hatchery Rate on Home/Contracts (+10% inside PoV).",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "To estimate a prestige, divide the Soul Eggs waiting to be claimed by the ones you already have. With 100q banked and 25q waiting, you’ll gain 25% Base EB if your other bonuses stay the same. The same 25q adds just 5% once you have 500q.",
           },
           {
             type: "callout",
@@ -290,10 +290,6 @@ export const prestigingGuides = [
                 title: "1. Build Universe & leave 1 hab upgrade unbought",
                 text: "Buy four Chicken Universes, Hyperloops and all research except the last level of Wormhole Dampening. Save enough cash to buy it later. The empty space you’ll open up is what lets you run chickens during the earnings boosts.",
               },
-          {
-            type: "p",
-            text: "Test the red button before spending your prestige boosts. If chickens can’t run, check for a full hab and open more space first. An active Prism can fill that last bit of space in seconds.",
-          },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
                 title: "2. Fill habs offline",
@@ -310,6 +306,10 @@ export const prestigingGuides = [
                 text: "Equip Dilithium gear → activate your Prestige boosts below (duration locks in immediately!) → swap to Feather, Necklace, Ankh, and Book/Vial → run chickens until boosts expire, then prestige.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Test the red button before spending your prestige boosts. If chickens can’t run, check for a full hab and open more space first. An active Prism can fill that last bit of space in seconds.",
           },
           { type: "boost-combos", group: "prestige" },
           {
@@ -370,10 +370,6 @@ export const prestigingGuides = [
                 title: "1. Start on a fresh Universe farm",
                 text: "Build Universe up (4 Chicken Universes, Hyperloop trains, max research) BEFORE activating boosts—free leg #1 setup!",
               },
-          {
-            type: "p",
-            text: "Time one rebuild without boosts first. Count from the moment you prestige until you’re back on Universe with research bought and chickens running. That’s time you’ll spend on every leg. If you have 90 seconds left on your boosts and a rebuild takes two minutes, stay on Universe for the finish.",
-          },
               {
                 icon: "afx_dilithium_stone_4.png",
                 title: "2. Activate boosts in your Dilithium Set",
@@ -390,6 +386,10 @@ export const prestigingGuides = [
                 text: "Jump to your highest available egg, buy 1 hab + quick research, then skip straight to Universe. Max research and run chickens again.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Time one rebuild without boosts first. Count from the moment you prestige until you’re back on Universe with research bought and chickens running. That’s time you’ll spend on every leg. If you have 90 seconds left on your boosts and a rebuild takes two minutes, stay on Universe for the finish.",
           },
           {
             type: "callout",
@@ -509,15 +509,15 @@ export const prestigingGuides = [
                 lead: "1. Lazy Single Lunarstige (All-in-One):",
                 text: "Max Universe. In Dilithium gear, pop 1× 1000× Prism, 1× 500× Soul Beacon, 1× 50× Feed, and 2× 50× Beacons. Swap to Lunar gear, close the app, and prestige when boosts end.",
               },
-          {
-            type: "p",
-            text: "Compare one active run and one lunar run with the same boosts and event multiplier. Add up the Soul Eggs from every prestige in each set. A smaller gain per leg can still win if you finish more legs.",
-          },
               {
                 lead: "2. Lunar Multistige (Higher SE/boost):",
                 text: "Same setup, but close the app for 65–70 seconds per leg, reopen, prestige, rebuild Universe, and repeat until boosts expire.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Compare one active run and one lunar run with the same boosts and event multiplier. Add up the Soul Eggs from every prestige in each set. A smaller gain per leg can still win if you finish more legs.",
           },
         ],
       },

@@ -70,10 +70,6 @@ export const shipsGuides = [
                 name: "Chicken Heavy",
                 icon: "afx_ship_chicken_heavy.png",
               },
-          {
-            type: "p",
-            text: "A ship unlock and a star are different goals. The next ship asks for a number of launches and enough Soul Eggs. If the launch counter is complete but the next ship is still locked, check its SE requirement before sending more shorts.",
-          },
               { num: 4, name: "BCR", icon: "afx_ship_bcr.png" },
               { num: 5, name: "Quintillion" },
               { num: 6, name: "Cornish-Hen" },
@@ -88,6 +84,10 @@ export const shipsGuides = [
               icon: "afx_ship_atreggies.png",
               sub: "Switch to Extended (ExLiner) here — best loot & 8★ path!",
             },
+          },
+          {
+            type: "p",
+            text: "A ship unlock and a star are different goals. The next ship asks for a number of launches and enough Soul Eggs. If the launch counter is complete but the next ship is still locked, check its SE requirement before sending more shorts.",
           },
           {
             type: "bullets",
