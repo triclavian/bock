@@ -50,11 +50,11 @@ for (const empty of [false, true]) {
         $("load-btn").click();
         for (
           let i = 0;
-          i < 40 && $("profile-tag").textContent !== "Connected";
+          i < 40 && !$("profile-pill").classList.contains("is-connected");
           i++
         )
           await new Promise((resolve) => setImmediate(resolve));
-        assert.equal($("profile-tag").textContent, "Connected");
+        assert.ok($("profile-pill").classList.contains("is-connected"));
         $("tab-progress").click();
         for (
           let i = 0;
