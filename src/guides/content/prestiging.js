@@ -151,6 +151,32 @@ export const prestigingGuides = [
     ],
   },
   {
+    slug: "soul-eggs",
+    category: "prestige",
+    title: "Should I prestige more?",
+    shortTitle: "Compare Soul Eggs",
+    lead: "Compare your Soul Eggs with players at similar Prophecy Egg counts. Below the median? Try a boosted run on a double prestige day.",
+    summary: "See how your Soul Eggs and Truth Eggs compare at your PE.",
+    icon: "egg_soul.png",
+    keywords: [
+      "SE",
+      "PE",
+      "TE",
+      "percentile",
+      "median",
+      "Truth Eggs",
+      "compare",
+    ],
+    tldr: [],
+    sections: [
+      {
+        id: "compare",
+        title: "Prophecy Eggs",
+        blocks: [{ type: "soul-comparison" }],
+      },
+    ],
+  },
+  {
     slug: "when-to-prestige",
     category: "prestige",
     title: "When to Prestige",

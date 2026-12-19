@@ -135,7 +135,7 @@ for (const [age, want] of [
 }
 assert.match(
   automatic.el("overall-stats").innerHTML,
-  /<div class="stat-label">Soul eggs<\/div><div class="stat-value"><span class="stat-icon/,
+  /<div class="stat-label"><a class="compare-soul" href="\/guides\/soul-eggs#pe=0&amp;se=10000000000&amp;te=0"[^>]*>Soul eggs ↗<\/a><\/div><div class="stat-value"><span class="stat-icon/,
 );
 console.log(
   "Session checks pass: startup restore, manual save, failure recovery, display precision, relative ages and icon placement.",

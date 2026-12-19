@@ -147,7 +147,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       7,
       "standalone boosts category should be removed",
     );
-    assert.equal(GUIDES.length, 28);
+    assert.equal(GUIDES.length, 29);
     assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
     assert.equal(doc.querySelectorAll(".g-nav-link").length, GUIDES.length);
     assert.ok(
@@ -344,4 +344,42 @@ test("retired guide links resolve to existing sections without adding sidebar pa
     );
   }
   assert.ok(GUIDES.every((g) => g.lead?.trim()));
+});
+
+test("Soul Egg comparison uses only dashboard counts and clears them from the shared link", async () => {
+  const win = await openGuidesDom("/guides/soul-eggs#pe=150&se=1e20&te=15");
+  try {
+    const doc = win.document,
+      get = (q) => doc.querySelector("#soul-comparison " + q);
+    assert.equal(win.location.hash, "");
+    assert.equal(get("input").value, "150");
+    assert.match(get(".sc-note").textContent, /Estimated 74th percentile/);
+    assert.match(get(".sc-source").textContent, /10,515/);
+    get(".sc-tabs button:last-child").click();
+    assert.match(get(".sc-values").textContent, /150–159 PE23/);
+    assert.match(get(".sc-note").textContent, /15 TE/);
+    const range = get("[type=range]");
+    range.value = "0";
+    range.dispatchEvent(new win.Event("input"));
+    assert.match(get(".sc-values").textContent, /0–9 PE0/);
+    get(".sc-note button").click();
+    assert.equal(range.value, "150");
+  } finally {
+    await win.happyDOM.close();
+  }
+});
+
+test("SE rank estimates match all three curves at every PE", async () => {
+  const { estimatedRank } = await import("../src/guides/comparison.js");
+  const { logSE } = JSON.parse(
+    readFileSync(new URL("../src/data/soul-comparison.json", import.meta.url)),
+  );
+  assert.equal(logSE.length, 236);
+  for (const row of logSE) {
+    assert.ok(row[0] < row[1] && row[1] < row[2]);
+    assert.deepEqual(
+      row.map((x) => estimatedRank(10 ** x, row)),
+      ["20th", "50th", "80th"],
+    );
+  }
 });

@@ -21,6 +21,12 @@ function ebTips() {
   };
 }
 function statLabel(key, label) {
+  if (key === "soul") {
+    const { pe, se, te } = state.profile;
+    const fragment = new URLSearchParams({ pe, se });
+    if (Number.isInteger(te)) fragment.set("te", te);
+    return `<a class="compare-soul" href="/guides/soul-eggs#${esc(fragment.toString())}" target="_blank" rel="noopener" aria-label="Compare your Soul Eggs" title="Compare your Soul Eggs">Soul eggs ↗</a>`;
+  }
   const short = { prophecy: "PE", truth: "TE", gold: "GE" }[key];
   return short
     ? `<span class="egg-label">${label}</span><abbr class="egg-code" title="${label}" aria-label="${label}">${short}</abbr>`

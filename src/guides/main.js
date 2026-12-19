@@ -1,3 +1,4 @@
+import { mountComparison, readComparison } from "./comparison.js";
 import {
   GUIDES,
   GUIDE_MAP,
@@ -198,6 +199,8 @@ export function searchGuides(query) {
 }
 
 const initialSlug = slugFromPath(location.pathname);
+const comparison = initialSlug === "soul-eggs" ? readComparison() : null;
+let disconnectComparison;
 const uiState = {
   slug: initialSlug,
   query: "",
@@ -262,6 +265,7 @@ const diagrams = window.IntersectionObserver
 
 function render(scrollTo = null) {
   diagrams?.disconnect();
+  disconnectComparison?.();
   if (!sidebarEl || !rootEl) return;
   sidebarEl.innerHTML = renderSidebar(uiState.query ? "" : uiState.slug);
   if (uiState.query.trim()) {
@@ -269,6 +273,8 @@ function render(scrollTo = null) {
     rootEl.innerHTML = renderSearchResults(uiState.query.trim(), matches);
   } else if (uiState.slug && GUIDE_MAP.has(uiState.slug)) {
     rootEl.innerHTML = renderGuide(GUIDE_MAP.get(uiState.slug), uiState);
+    const panel = rootEl.querySelector("#soul-comparison");
+    if (panel) disconnectComparison = mountComparison(panel, comparison);
     rootEl
       .querySelectorAll(".g-timing svg, .g-truck")
       .forEach((svg) => diagrams?.observe(svg));

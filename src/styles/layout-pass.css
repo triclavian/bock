@@ -1528,3 +1528,10 @@ abbr.art-grade {
     display: none;
   }
 }
+
+.overall .compare-soul {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.overall .compare-soul:hover { color: var(--accent); }

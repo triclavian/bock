@@ -530,6 +530,8 @@ function renderSuffixGrid(items) {
 
 function renderBlock(block, uiState) {
   switch (block.type) {
+    case "soul-comparison":
+      return '<div id="soul-comparison"></div>';
     case "p":
       return `<p>${esc(block.text)}</p>`;
     case "bullets":
@@ -669,7 +671,7 @@ export function renderGuide(guide, uiState) {
       </div>
     </div>
     ${sections}
-    ${tldr}
+    ${guide.tldr.length ? tldr : ""}
     ${pager}
   `;
 }
