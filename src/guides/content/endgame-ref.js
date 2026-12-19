@@ -1,32 +1,10 @@
-const SUFFIX_ROWS = [
-  ["k / M / B / T", "10³ – 10¹²", "Thousand, Million, Billion, Trillion"],
-  [
-    "q / Q",
-    "10¹⁵ / 10¹⁸",
-    "Quadrillion / Quintillion (lowercase q = smaller!)",
-  ],
-  ["s / S", "10²¹ / 10²⁴", "Sextillion / Septillion (lowercase s = smaller!)"],
-  ["o / N", "10²⁷ / 10³⁰", "Octillion / Nonillion"],
-  ["d / U / D", "10³³ / 10³⁶ / 10³⁹", "Decillion / Undecillion / Duodecillion"],
-  [
-    "Td / qd / Qd",
-    "10⁴² / 10⁴⁵ / 10⁴⁸",
-    "Tredecillion / Quattuordecillion / Quindecillion",
-  ],
-  ["sd / Sd / Od / Nd", "10⁵¹ – 10⁶⁰", "Sexdecillion → Novemdecillion"],
-  [
-    "V / uV / dV …",
-    "10⁶³+",
-    "Vigintillion and beyond (V, uV, dV, tV, qV, QV…)",
-  ],
-];
-
 export const endgameRefGuides = [
   {
     slug: "trophies",
     category: "endgame",
     title: "Normal Trophies (Universe → Edible)",
     shortTitle: "Normal Trophies",
+    lead: "After Challenges, reaching population milestones earns trophies, with Diamond at 10 billion chickens.",
     summary:
       "Always work backwards from Universe down to Edible — and grab 19 Prophecy Eggs!",
     icon: "icon_trophy_diamond.png",
@@ -47,39 +25,42 @@ export const endgameRefGuides = [
       "prophecy eggs",
     ],
     tldr: [
-      ["Order", "Start at Universe and work back toward Edible."],
-      ["Diamond", "Build enough hab space for 10B chickens."],
-      ["Reward", "Edible through Tachyon award 19 PE in total."],
+      [
+        "Order",
+        "Start at Universe (easiest) and work down to Edible (hardest).",
+      ],
+      [
+        "10B hurdle",
+        "You need Wormhole Dampening or a shiny Gusset to fit 10B.",
+      ],
+      ["Reward", "Tachyon down to Edible award 19 permanent Prophecy Eggs."],
     ],
     sections: [
       {
         id: "backwards-order",
-        title: "Why Backwards Order Works",
+        title: "Diamond Trophy Reward Tiers (Easiest → Hardest)",
         icon: "icon_trophy_gold.png",
         blocks: [
           {
-            type: "flow",
-            nodes: [
-              {
-                icon: "egg_universe.png",
-                label: "Universe → Dilithium",
-                sub: "Easy GE & SE",
-              },
-              {
-                icon: "egg_tachyon.png",
-                label: "Tachyon → Fusion",
-                sub: "1–2 PE each",
-              },
-              {
-                icon: "egg_rocketfuel.png",
-                label: "Super Mat → Rocket",
-                sub: "2 PE each",
-              },
-              {
-                icon: "egg_edible.png",
-                label: "Medical → Edible",
-                sub: "3–5 PE each!",
-              },
+            type: "table",
+            headers: ["Tier", "Eggs Included", "Diamond (10B) Reward"],
+            rows: [
+              [
+                "1. Easiest (Warmup)",
+                "Universe, Nebula, AI, Dark Matter, Antimatter, Terraform, Prodigy, Dilithium, Graviton",
+                "Golden Eggs & Soul Eggs (0 PE)",
+              ],
+              [
+                "2. Mid (1 PE each)",
+                "Tachyon, Immortality, Quantum, Fusion, Super Material",
+                "5 PE total",
+              ],
+              ["3. Harder", "Rocket Fuel", "2 PE"],
+              [
+                "4. Hardest (3–5 PE)",
+                "Medical (3 PE), Superfood (4 PE), Edible (5 PE)",
+                "12 PE total",
+              ],
             ],
           },
           {
@@ -87,11 +68,11 @@ export const endgameRefGuides = [
             items: [
               {
                 lead: "The 10B hab hurdle:",
-                text: "4 Chicken Universes hold 7.56B chickens before Wormhole Dampening. To reach 10B, you need either Wormhole Dampening levels or a shiny Gusset (or both!).",
+                text: "4 Chicken Universes hold 7.56B chickens before Wormhole Dampening. To reach 10B, buy Wormhole Dampening levels or equip a shiny Gusset (or both).",
               },
               {
                 lead: "Sweeping multiple trophies cheaply:",
-                text: "If you can afford 10B habs, use Dilithium gear, a 1000× Prism and a 10× Beacon. Fill offline, then move up an egg while boosts last.",
+                text: "Once you can afford 10B habs, equip Dilithium gear, pop 1× 1000× Prism + 1× 10× Beacon, fill offline, and jump up to the next egg while the boost keeps running.",
               },
             ],
           },
@@ -104,6 +85,7 @@ export const endgameRefGuides = [
     category: "endgame",
     title: "Enlightenment Egg & Clarity Stones",
     shortTitle: "Enlightenment Basics",
+    lead: "Enlightenment eggs earn just $0.0000001 each, boosts are disabled, and most artifacts need Clarity Stones.",
     summary:
       "How Enlightenment works, additive Clarity Stones, and grabbing 11 easy Prophecy Eggs early.",
     icon: "egg_enlightenment.png",
@@ -118,9 +100,18 @@ export const endgameRefGuides = [
       "150%",
     ],
     tldr: [
-      ["First target", "Reach 1B chickens for 11 PE across four tiers."],
-      ["Boosts", "Disabled on Enlightenment."],
-      ["Gear", "Use Clarity Stones. Light of Eggendil works without them."],
+      [
+        "First target",
+        "Reach 1B chickens (Platinum) for 11 easy PE + PoV unlock.",
+      ],
+      [
+        "No boosts",
+        "All boosts are disabled—only artifacts, research, and time work.",
+      ],
+      [
+        "Clarity Stones",
+        "Required to turn on artifacts (except Light of Eggendil).",
+      ],
     ],
     sections: [
       {
@@ -136,7 +127,7 @@ export const endgameRefGuides = [
                 title: "Light of Eggendil",
                 badge: "Always Active",
                 tone: "gold",
-                text: "Multiplies Enlightenment egg value (up to 10,000x at T4). Needs no Clarity Stones.",
+                text: "Multiplies Enlightenment egg value (up to 10,000x at T4). Needs NO Clarity Stones.",
               },
               {
                 icon: "afx_clarity_stone_3.png",
@@ -149,13 +140,13 @@ export const endgameRefGuides = [
                 title: "Early Platinum (1B)",
                 badge: "+11 PE!",
                 tone: "green",
-                text: "Bronze through Platinum award 1, 2, 3 and 5 PE. Allow 1–2 weeks with a Light and Clarity Stones. Deliver 100T eggs to unlock PoV.",
+                text: "Bronze through Platinum award 1 + 2 + 3 + 5 = 11 PE in ~1–2 weeks. Delivering 100T eggs also unlocks Path of Virtue!",
               },
               {
                 icon: "afx_clarity_stone_4.png",
                 title: "T4 Clarity Stone (100%)",
                 badge: "Endgame Craft",
-                text: "Expensive late-game craft — you do NOT need any T4 Clarity Stones for Diamond Enlightenment!",
+                text: "Expensive late-game craft—you do NOT need any T4 Clarity Stones for Diamond Enlightenment.",
               },
             ],
           },
@@ -163,7 +154,7 @@ export const endgameRefGuides = [
             type: "callout",
             tone: "tip",
             tag: "Mix Clarity + Life Stones!",
-            text: "For faster growth, fit one T3 Clarity and two T4 Life Stones in a three-slot legendary.",
+            text: "For faster chicken growth on Enlightenment, put 1× T3 Clarity + 2× T4 Life Stones inside a 3-slot legendary.",
           },
         ],
       },
@@ -172,10 +163,11 @@ export const endgameRefGuides = [
   {
     slug: "enlightenment-diamond",
     category: "endgame",
-    title: "Diamond Enlightenment (EnD) Prep",
+    title: "Diamond Enlightenment",
     shortTitle: "Diamond EnD Prep",
+    lead: "Raising 10 billion chickens on Enlightenment earns the Diamond trophy and 10 Prophecy Eggs.",
     summary:
-      "Required EB by Gusset, key artifacts, 50–70 day timeline, and checking readiness in Bock.",
+      "Interactive Gusset & EB readiness check, 50–70 day survival tips, and optional post-EnD challenges.",
     icon: "icon_trophy_diamond.png",
     keywords: [
       "diamond enlightenment",
@@ -189,57 +181,37 @@ export const endgameRefGuides = [
       "t4l",
       "enlightenment planner",
       "friday",
+      "nahe",
+      "acre",
+      "fed",
+      "asc",
     ],
     tldr: [
-      ["Target", "Reach 10B chickens for 10 PE. Allow 50–70 days."],
-      ["Readiness", "Check your Gusset and EB in Bock’s planner."],
-      ["Research", "Buy Wormhole Dampening with a Cube during Friday’s sale."],
+      [
+        "Target",
+        "10B chickens on Enlightenment (+10 PE) — plan for 50–70 days.",
+      ],
+      [
+        "Readiness",
+        "Your shiny Gusset decides how much EB & research you need.",
+      ],
+      [
+        "Prep",
+        "Fill your Fuel Tank first and finish BEFORE Egg Day (July 14).",
+      ],
     ],
     sections: [
       {
         id: "gusset-eb-table",
-        title: "Rough EB Needed by Gusset Tier",
+        title: "Can you fit 10B chickens?",
         icon: "afx_ornate_gusset_4.png",
         blocks: [
-          {
-            type: "p",
-            text: "Assuming a T4 Light of Eggendil, solid Necklace/Ankh/Cube (or a T4E/T4L Lunar Totem!), and buying Wormhole Dampening on Friday 70% Research Sales:",
-          },
-          {
-            type: "table",
-            headers: [
-              "Gusset + T3 Clarity",
-              "Wormhole Dampening Needed",
-              "Ballpark EB Needed",
-            ],
-            rows: [
-              [
-                "T4L Gusset (3× T3 = 150%)",
-                "0 levels!",
-                "Almost any EB (~1s%–10s% easily affords 4 Chicken Universes)",
-              ],
-              [
-                "T4E Gusset (2× T3 = 100%)",
-                "5 levels",
-                "~10s% – 100s% (even lower with T4E/L Lunar Totem!)",
-              ],
-              [
-                "T2E Gusset (2× T3 = 100%)",
-                "10 levels",
-                "~10S% – 100S% (much easier with T4E/L Totem or T4 Light)",
-              ],
-              [
-                "No Shiny Gusset",
-                "17 levels",
-                "~10o% – 1N%+ (almost always better to get a T2E/T4E Gusset first)",
-              ],
-            ],
-          },
+          { type: "end-checker" },
           {
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Check your EB, gear and capacity in Bock’s Enlightenment Planner before committing to a run.",
+            text: "Check your exact EB, gear, and finish date in Bock's Enlightenment Planner before starting your run.",
           },
         ],
       },
@@ -253,80 +225,48 @@ export const endgameRefGuides = [
             items: [
               {
                 lead: "Fill your Fuel Tank FIRST:",
-                text: "You'll be parked on Enlightenment for ~2 months! Fill your Fuel Tank with Henliner fuel before starting so you can keep launching ships the whole time.",
+                text: "You'll be parked on Enlightenment for ~2 months! Fill your tank with Henliner fuel beforehand so ships keep flying the whole time.",
               },
               {
                 lead: "Finish before Egg Day (July 14):",
-                text: "Check your finish date in Bock so you don't get trapped on Enlightenment during Egg Day's massive prestige event!",
+                text: "Check your finish date in Bock so you don't get stuck on Enlightenment during the biggest prestige event of the year.",
               },
               {
-                lead: "You only need to equip the Gusset at the end:",
-                text: "Wear your IHR/Chalice + Life Stone set for 90% of the run, and only equip the Gusset once population approaches your bare hab cap.",
+                lead: "Equip the Gusset only at the end:",
+                text: "Wear your IHR/Chalice + Life Stone set for 90% of the run, and swap in the Gusset only when population nears your bare hab cap.",
               },
             ],
           },
         ],
       },
-    ],
-  },
-  {
-    slug: "enlightenment-challenges",
-    category: "endgame",
-    title: "Endgame Challenges (NAHE / ACRE / FED)",
-    shortTitle: "Endgame Challenges",
-    summary:
-      "Quick decoder for the optional community challenges you'll see veterans talk about.",
-    icon: "afx_clarity_stone_4.png",
-    keywords: [
-      "nahe",
-      "acre",
-      "fed",
-      "asc",
-      "all stars club",
-      "nobel prize",
-      "animal husbandry",
-      "challenges",
-      "endgame",
-    ],
-    tldr: [
-      ["When", "Try these optional goals after Diamond Enlightenment."],
-      ["Farm goals", "Max out population (NAHE) or common research (ACRE)."],
-      ["Ship goal", "Max every ship’s stars for All-Stars Club."],
-    ],
-    sections: [
       {
         id: "challenge-list",
-        title: "Community Endgame Acronyms",
-        icon: "icon_trophy_diamond.png",
+        title: "Post-EnD challenges",
+        icon: "afx_clarity_stone_4.png",
         blocks: [
           {
             type: "table",
             headers: ["Acronym", "Name", "What It Requires"],
             rows: [
               [
-                "EnD",
-                "Enlightenment Diamond",
-                "10B chickens on Enlightenment (+10 PE — the real in-game milestone!).",
-              ],
-              [
                 "NAHE",
                 "Nobel Prize in Animal Husbandry",
-                "19.845B chickens on Enlightenment (T4L Gusset + 3× T4 Clarity Stones + maxed WD).",
+                "19.845B chickens on Enlightenment (T4L Gusset + 3× T4 Clarity + maxed WD).",
               ],
               [
                 "ACRE",
                 "All Common Research on Enlightenment",
-                "Buying every single common research tier on Enlightenment (huge EB + Lunar/Earnings gear).",
+                "Buying every common research tier on Enlightenment (huge EB + Lunar/Earnings gear).",
               ],
               [
                 "ASC",
                 "All-Stars Club",
-                "Maxing star levels on all 11 spaceships (purely cosmetic completion).",
+                "Maxing star levels on all 11 spaceships (purely cosmetic).",
               ],
               [
                 "FED",
                 "Full Enlightenment Drone / Diamond",
-                "Various community variants — usually paired with NAHE/ACRE endgame flexing.",
+                "Optional endgame variants paired with NAHE/ACRE.",
               ],
             ],
           },
@@ -339,6 +279,7 @@ export const endgameRefGuides = [
     category: "endgame",
     title: "Top 10 Beginner Mistakes FAQ",
     shortTitle: "Top 10 Mistakes",
+    lead: "These early decisions affect how quickly you can grow, prestige and build your artifact sets.",
     summary:
       "The ten classic Egg, Inc. traps from r/EggsInc — dodge all of these and save months!",
     icon: "egg_pumpkin.png",
@@ -353,9 +294,15 @@ export const endgameRefGuides = [
       "tips",
     ],
     tldr: [
-      ["Golden Eggs", "Wait for sales and free ship drops."],
-      ["Boosts", "Equip Dilithium before activating boosts."],
-      ["Contracts", "Check in to credit offline eggs."],
+      ["Golden Eggs", "Wait for sales and let ExLiners drop free gear first."],
+      [
+        "Boosts",
+        "Equip Dilithium before activating, and close app during Prisms.",
+      ],
+      [
+        "Contracts",
+        "Check in to upload offline eggs and skip public auto-join.",
+      ],
     ],
     sections: [
       {
@@ -374,7 +321,7 @@ export const endgameRefGuides = [
               {
                 icon: "r_icon_soul_food.png",
                 title: "2. Buying Epic Research or Crafting off-sale",
-                text: "Wait a few days for Sunday's 35% Epic Research Sale or 30% Crafting Sale — instant huge GE savings.",
+                text: "Wait for Sunday's 35% Epic Research Sale or 30% Crafting Sale—instant huge GE savings.",
               },
               {
                 icon: "r_icon_internal_hatchery_calm.png",
@@ -389,12 +336,12 @@ export const endgameRefGuides = [
               {
                 icon: "r_icon_silo_capacity.png",
                 title: "5. Not checking in to Contracts",
-                text: "Offline eggs aren't counted until you open the contract farm! Always check in before silos empty and at the end.",
+                text: "Offline eggs aren't counted until you open the contract farm! Check in before silos empty and at the finish.",
               },
               {
                 icon: "egg_truth.png",
                 title: "6. Avoiding Path of Virtue out of fear of shifts",
-                text: "Even 100 shifts leaves 83.7% of your SE untouched, and 150–200 shifts is still fine. Don't miss permanent compounding TE!",
+                text: "Even 100 shifts leaves 83.7% of your SE untouched. Don't miss permanent compounding Truth Eggs!",
               },
               {
                 icon: "afx_tau_ceti_geode_3.png",
@@ -414,7 +361,7 @@ export const endgameRefGuides = [
               {
                 icon: "icon_piggy.png",
                 title: "10. Cracking a tiny Piggy Bank",
-                text: "Let contracts and the daily calendar overflow your Piggy into the multi-millions before ever thinking about cracking it.",
+                text: "Let contracts and the daily calendar overflow your Piggy into the multi-millions before cracking it.",
               },
             ],
           },
@@ -427,6 +374,7 @@ export const endgameRefGuides = [
     category: "endgame",
     title: "Glossary & Big Numbers",
     shortTitle: "Glossary & Numbers",
+    lead: "Egg, Inc. shortens large numbers with letters, and changing one letter’s case can multiply a value by 1,000.",
     summary:
       "Quick decoder for every Egg, Inc. acronym, artifact shorthand, and big number suffix.",
     icon: "egg_ai.png",
@@ -450,11 +398,48 @@ export const endgameRefGuides = [
       "dubcap",
     ],
     tldr: [
-      ["Gear", "T4L means Tier 4 Legendary. T3R means Tier 3 Rare."],
+      ["Gear", "T4L = Tier 4 Legendary; T3R = Tier 3 Rare."],
       ["Eggs", "SE = Soul Eggs, PE = Prophecy Eggs, TE = Truth Eggs."],
-      ["Numbers", "Case matters. One Q equals 1,000 q."],
+      ["Numbers", "Case matters—lowercase comes first (1 Q = 1,000 q)."],
     ],
     sections: [
+      {
+        id: "number-suffixes",
+        title: "Egg, Inc. Number Suffixes (One Per Chip)",
+        icon: "egg_supermaterial.png",
+        blocks: [
+          {
+            type: "p",
+            text: "Highlighted chips mark case-sensitive pairs—lowercase always comes BEFORE uppercase (q < Q, s < S, d < D):",
+          },
+          {
+            type: "suffix-grid",
+            items: [
+              { sym: "k", exp: "10³", name: "Thousand" },
+              { sym: "M", exp: "10⁶", name: "Million" },
+              { sym: "B", exp: "10⁹", name: "Billion" },
+              { sym: "T", exp: "10¹²", name: "Trillion" },
+              { sym: "q", exp: "10¹⁵", name: "Quadrillion", pair: true },
+              { sym: "Q", exp: "10¹⁸", name: "Quintillion", pair: true },
+              { sym: "s", exp: "10²¹", name: "Sextillion", pair: true },
+              { sym: "S", exp: "10²⁴", name: "Septillion", pair: true },
+              { sym: "o", exp: "10²⁷", name: "Octillion" },
+              { sym: "N", exp: "10³⁰", name: "Nonillion" },
+              { sym: "d", exp: "10³³", name: "Decillion", pair: true },
+              { sym: "U", exp: "10³⁶", name: "Undecillion" },
+              { sym: "D", exp: "10³⁹", name: "Duodecillion", pair: true },
+              { sym: "Td", exp: "10⁴²", name: "Tredecillion" },
+              { sym: "qd", exp: "10⁴⁵", name: "Quattuordec." },
+              { sym: "Qd", exp: "10⁴⁸", name: "Quindecillion" },
+              { sym: "sd", exp: "10⁵¹", name: "Sexdecillion" },
+              { sym: "Sd", exp: "10⁵⁴", name: "Septendec." },
+              { sym: "Od", exp: "10⁵⁷", name: "Octodecillion" },
+              { sym: "Nd", exp: "10⁶⁰", name: "Novemdec." },
+              { sym: "V", exp: "10⁶³", name: "Vigintillion" },
+            ],
+          },
+        ],
+      },
       {
         id: "common-terms",
         title: "Common Abbreviations",
@@ -466,7 +451,7 @@ export const endgameRefGuides = [
             rows: [
               [
                 "SE / PE / TE",
-                "Soul Eggs / Prophecy Eggs / Truth Eggs",
+                "Soul / Prophecy / Truth Eggs",
                 "Your three permanent mystical egg multipliers.",
               ],
               [
@@ -477,26 +462,26 @@ export const endgameRefGuides = [
               [
                 "GE",
                 "Golden Eggs",
-                "Premium currency for Epic Research, boosts, and crafting.",
+                "Currency for Epic Research, boosts, and crafting.",
               ],
               [
                 "IHR / IHC",
                 "Internal Hatchery Rate / Calm",
-                "Automatic chickens/min (3x faster offline with Calm!).",
+                "Automatic chickens/min (3× faster offline with Calm).",
               ],
               [
                 "RCB",
                 "Running Chicken Bonus",
-                "Cash multiplier while holding/pulsing the red hatch button.",
+                "Cash multiplier while pulsing the red hatch button.",
               ],
               [
                 "ExLiner / ExHen",
-                "Extended Henliner / Extended Henerprise",
-                "Best endgame spaceship missions for T4 & Legendary loot.",
+                "Extended Henliner / Henerprise",
+                "Endgame spaceship missions for T4 & Legendary loot.",
               ],
               [
                 "DubCap",
-                "2x Ship Capacity Event",
+                "2× Ship Capacity Event",
                 "48-hour event doubling artifacts on ships launched during it.",
               ],
               [
@@ -507,7 +492,7 @@ export const endgameRefGuides = [
               [
                 "Dili Set",
                 "Dilithium Stone Set",
-                "4 spare shinies full of Dilithium Stones equipped right before popping boosts.",
+                "4 spare shinies full of Dilithium Stones worn before popping boosts.",
               ],
               [
                 "SIAB",
@@ -521,7 +506,7 @@ export const endgameRefGuides = [
               ],
               [
                 "PoV / CIKCIKRH",
-                "Path of Virtue / 8-step Virtue Egg loop",
+                "Path of Virtue / 8-step loop",
                 "Curiosity → Integrity → Kindness (×2) → Resilience → Humility.",
               ],
               [
@@ -530,22 +515,6 @@ export const endgameRefGuides = [
                 "10B EnD (+10 PE) plus optional endgame community challenges.",
               ],
             ],
-          },
-        ],
-      },
-      {
-        id: "number-suffixes",
-        title: "Egg, Inc. Number Suffixes",
-        icon: "egg_supermaterial.png",
-        blocks: [
-          {
-            type: "p",
-            text: "Notice that lowercase letters always come BEFORE uppercase letters (q < Q, s < S, d < D):",
-          },
-          {
-            type: "table",
-            headers: ["Suffix", "Power of 10", "Name"],
-            rows: SUFFIX_ROWS,
           },
         ],
       },

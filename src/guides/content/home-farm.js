@@ -2,8 +2,9 @@ export const homeFarmGuides = [
   {
     slug: "home-farm",
     category: "home",
-    title: "Home Farm Basics",
-    shortTitle: "Home Farm Basics",
+    title: "Home Farm & Progression",
+    shortTitle: "Home Farm & Progression",
+    lead: "Chickens lay eggs, trucks sell them, and the cash pays for upgrades that unlock the next egg.",
     summary:
       "Eggs, farm value, common research, and the four limits that slow any farm down.",
     icon: "egg_edible.png",
@@ -20,13 +21,69 @@ export const homeFarmGuides = [
       "silos",
       "offline",
       "beginner",
+      "roadmap",
+      "progression",
+      "what next",
+      "challenges",
+      "trophies",
+      "unlock",
+      "early game",
+      "mid game",
+      "late game",
+      "endgame",
     ],
     tldr: [
       ["Eggs", "Move up as soon as the next regular egg unlocks."],
-      ["Research", "Raise egg value, hatchery growth and laying rate."],
-      ["Stuck?", "Check hab space, shipping and cash. Run chickens for cash."],
+      ["Research", "Prioritize Egg Value, hatchery growth, and laying."],
+      ["Stuck?", "Find which of the 4 stages below is capped—or prestige."],
     ],
     sections: [
+      {
+        id: "four-limits",
+        title: "What’s slowing your farm?",
+        icon: "ei_hab_icon_chicken_universe.png",
+        blocks: [
+          {
+            type: "bottleneck-pipeline",
+            stages: [
+              {
+                num: "1",
+                icon: "ei_hab_icon_chicken_universe.png",
+                title: "Habs",
+                sign: "Red / Full bar",
+                fix: "Build a larger hab.",
+              },
+              {
+                num: "2",
+                icon: "r_icon_epic_egg_laying.png",
+                title: "Laying",
+                sign: "Trucks have spare room",
+                fix: "Buy egg-laying research.",
+              },
+              {
+                num: "3",
+                icon: "ei_vehicle_icon_hyperloop_engine.png",
+                title: "Shipping",
+                sign: "Red truck bar",
+                fix: "Upgrade your trucks.",
+              },
+              {
+                num: "4",
+                icon: "egg_universe.png",
+                title: "Cash",
+                sign: "Can't afford upgrades",
+                fix: "Run chickens for a cash bonus.",
+              },
+            ],
+          },
+          {
+            type: "callout",
+            tone: "bock",
+            tag: "Bock Tip",
+            text: "Load your Egg ID in Bock to see a traffic light showing your exact active bottleneck and the cheapest upgrade to break through it.",
+          },
+        ],
+      },
       {
         id: "eggs-and-value",
         title: "Eggs & Farm Value",
@@ -34,7 +91,7 @@ export const homeFarmGuides = [
         blocks: [
           {
             type: "p",
-            text: "Each new egg resets cash, habs and trucks. Value rises from $0.25 on Edible to $100T on Universe, then drops for Enlightenment.",
+            text: "Upgrading to a new egg resets cash, habs, and trucks—but each regular egg pays dramatically more, from $0.25 (Edible) to $100T (Universe).",
           },
           {
             type: "flow",
@@ -68,11 +125,11 @@ export const homeFarmGuides = [
             items: [
               {
                 lead: "Never linger on low eggs:",
-                text: "Unless you are fueling a ship or chasing a trophy, always move to your highest unlocked egg.",
+                text: "Unless you're fueling a ship or chasing a trophy, always move to your highest unlocked egg.",
               },
               {
                 lead: "What unlocks the next egg:",
-                text: "Farm Value (not cash in your wallet). Bigger habs, higher egg-value research, and more chickens push Farm Value up fast.",
+                text: "Farm Value (not wallet cash). Bigger habs, egg-value research, and more chickens push Farm Value up fastest.",
               },
             ],
           },
@@ -80,97 +137,64 @@ export const homeFarmGuides = [
       },
       {
         id: "common-research",
-        title: "Common Research Priorities",
+        title: "Common Research & Active vs. Offline Play",
         icon: "r_icon_lab_upgrade.png",
         blocks: [
           {
-            type: "p",
-            text: "Common research resets on every egg upgrade or prestige. Buying cheaper early upgrades unlocks the stronger tiers (Tiers 1–13) below them.",
-          },
-          {
             type: "bullets",
             items: [
               {
-                lead: "Egg Value (2x / 3x / 10x & +%):",
-                text: "Always #1 for cash. Doublers and 10x jumps (Bigger Eggs, USDE Prime, Graviton Coating, Multiversal Layering) are massive leaps.",
+                lead: "Egg Value (2x / 3x / 10x):",
+                text: "Always #1 for cash. Doublers and 10x jumps are your biggest leaps.",
               },
               {
                 lead: "Internal Hatchery Rate (IHR):",
-                text: "Automatically hatches chickens every minute — even offline. More chickens = more eggs = more cash.",
+                text: "Hatches chickens automatically every minute—and up to 3× faster while the app is closed (Internal Hatchery Calm).",
               },
               {
-                lead: "Laying Rate & Shipping:",
-                text: "Keep shipping slightly ahead of laying so eggs never get wasted at the depot.",
+                lead: "Running Chicken Bonus (RCB):",
+                text: "Pulse the red hatch button so the hatchery bar never hits zero—this multiplies cash by hundreds of times. Leave room in your habs or you can't run chickens.",
               },
               {
-                lead: "Habitat Capacity (Wormhole Dampening, etc.):",
-                text: "Upgrade before habs hit 100%, because full habs block Running Chicken Bonus!",
+                lead: "Offline Silos & Lunar Totem:",
+                text: "Silos keep your farm running up to 6h (Standard) or 30h (Pro). Later, a Lunar Totem + Lunar Stones lets offline cash rival active play.",
               },
             ],
           },
         ],
       },
       {
-        id: "four-limits",
-        title: "How Farms Are Limited (The 4 Bottlenecks)",
-        icon: "ei_hab_icon_chicken_universe.png",
+        id: "game-stages",
+        title: "The 5 Stages of Egg, Inc.",
+        icon: "egg_universe.png",
         blocks: [
           {
-            type: "icon-grid",
+            type: "steps",
             items: [
               {
-                icon: "ei_hab_icon_chicken_universe.png",
-                title: "1. Habitat Space",
-                badge: "Full Habs",
-                text: "Population stops growing and you can't run chickens. Upgrade habs, buy hab research, or equip a Gusset.",
+                icon: "egg_edible.png",
+                title: "Stage 1 · Challenges & First Prestiges",
+                text: "Finish challenges to unlock trophies. Prestige whenever upgrades stall and buy Tier 1 Epic Research at 35% off.",
               },
               {
-                icon: "ei_vehicle_icon_hyperloop_engine.png",
-                title: "2. Shipping Cap",
-                badge: "Red Truck Bar",
-                text: "Chickens lay faster than trucks haul. Buy better vehicles, fleet research, Hyperloops, or equip a Compass.",
-              },
-              {
-                icon: "r_icon_epic_egg_laying.png",
-                title: "3. Egg Laying Rate",
-                badge: "Spare Trucks",
-                text: "Trucks aren't full, so output is limited by chickens × laying. Grow population, buy laying tech, or equip a Metronome.",
+                icon: "afx_ship_chicken_1.png",
+                title: "Stage 2 · Unlocking Ships & Climbing Eggs",
+                text: "At 10k SE on Rocket Fuel egg, unlock the Launch Pad and spam Short missions up the ship ladder. Join Contracts every week for free GE and Prophecy Eggs.",
               },
               {
                 icon: "egg_universe.png",
-                title: "4. Earnings / Cash",
-                badge: "Slow Upgrades",
-                text: "Research costs outpace income. Run chickens, equip Necklace/Ankh/Cube (or Lunar Totem offline), or prestige.",
-              },
-            ],
-          },
-          {
-            type: "callout",
-            tone: "bock",
-            tag: "Bock Tip",
-            text: "Load your Egg ID in Bock to see a traffic light showing your exact active bottleneck and the cheapest upgrade to break through it.",
-          },
-        ],
-      },
-      {
-        id: "active-vs-away",
-        title: "Active Play vs. Offline Play",
-        icon: "afx_lunar_totem_4.png",
-        blocks: [
-          {
-            type: "bullets",
-            items: [
-              {
-                lead: "Running Chicken Bonus (RCB):",
-                text: "Holding/pulsing the red hatch button multiplies cash by hundreds of times. Don't let the hatchery bar hit zero — pulse it.",
+                title: "Stage 3 · Reaching Universe & Henliner",
+                text: "Use Saturday 2× Prestige events to reach Universe. Send short missions until Atreggies Henliner, then switch to Extended.",
               },
               {
-                lead: "Offline Silos & Calm:",
-                text: "Silos keep your farm running for up to 6h on Standard or 30h on Pro. Max Calm triples offline growth.",
+                icon: "icon_trophy_plat.png",
+                title: "Stage 4 · Trophies, Platinum EnD & Path of Virtue",
+                text: "Sweep 10B trophies backwards from Universe to Edible (+19 PE), grab Platinum Enlightenment (+11 PE), and start Path of Virtue for Truth Eggs.",
               },
               {
-                lead: "Offline Cash (Lunar Totem):",
-                text: "A high-tier Lunar Totem + Lunar Stones makes away earnings rival active play with zero tapping.",
+                icon: "icon_trophy_diamond.png",
+                title: "Stage 5 · Diamond Enlightenment & 80+ TE",
+                text: "With a shiny Gusset + Light of Eggendil + Chalice, clear 10B Diamond Enlightenment (+10 PE), push 80+ TE in PoV, max 8★ Henliner, and craft endgame Legendaries.",
               },
             ],
           },
@@ -183,6 +207,7 @@ export const homeFarmGuides = [
     category: "home",
     title: "Epic Research Order",
     shortTitle: "Epic Research",
+    lead: "Spend Golden Eggs on Epic Research once and keep the upgrades across farms and prestiges.",
     summary:
       "What to buy first with Golden Eggs, plus when to unlock Hyperloop and Fuel Tank.",
     icon: "r_icon_soul_food.png",
@@ -202,15 +227,15 @@ export const homeFarmGuides = [
       "checklist",
     ],
     tldr: [
-      ["When", "Wait for the 35% Epic Research sale."],
-      ["First buys", "Cut lab costs and improve hatcheries."],
+      ["When", "Wait for the 35% Epic Research sale (every other Sunday)."],
+      ["First buys", "Cut lab costs and speed up offline hatcheries."],
       ["Later", "Save Prophecy Bonus until you have about 20 PE."],
     ],
     sections: [
       {
-        id: "golden-rule",
-        title: "Wait for the 35% Sunday Sale",
-        icon: "icon_golden_egg.png",
+        id: "priority-order",
+        title: "Recommended Buy Order (Checklist)",
+        icon: "r_icon_internal_hatchery_calm.png",
         blocks: [
           {
             type: "callout",
@@ -220,18 +245,7 @@ export const homeFarmGuides = [
           },
           {
             type: "p",
-            text: "Epic Research is permanent across every Home Farm, Contract, Enlightenment run, and Path of Virtue run. It always beats early crafting or random boosts.",
-          },
-        ],
-      },
-      {
-        id: "priority-order",
-        title: "Recommended Buy Order (Checklist)",
-        icon: "r_icon_internal_hatchery_calm.png",
-        blocks: [
-          {
-            type: "p",
-            text: "Buy the cheapest useful upgrades in your current tier before maxing expensive ones.",
+            text: "Buy the cheapest useful upgrades in your current tier before maxing expensive ones:",
           },
           { type: "epic-checklist" },
         ],
@@ -246,7 +260,7 @@ export const homeFarmGuides = [
             items: [
               {
                 lead: "Hyperloop Station (50,000 GE, permanent):",
-                text: "Buy it as soon as your contracts or late eggs start hitting the cap of 17 Quantum Transporters (usually alongside Tier 2 Epic Research).",
+                text: "Buy as soon as your contracts or late eggs hit the cap of 17 Quantum Transporters (usually alongside Tier 2 Epic Research).",
               },
               {
                 lead: "Fuel Tank Upgrades (Pro Permit):",
@@ -254,7 +268,7 @@ export const homeFarmGuides = [
               },
               {
                 lead: "Hold off on crafting:",
-                text: "Finish core Epic Research before spending GE on artifact crafting — ships give you tons of gear for free.",
+                text: "Finish core Epic Research before spending GE on artifact crafting—ships give you tons of gear for free.",
               },
             ],
           },
@@ -263,113 +277,62 @@ export const homeFarmGuides = [
     ],
   },
   {
-    slug: "progression-roadmap",
+    slug: "golden-eggs",
     category: "home",
-    title: "Game Progression Roadmap",
-    shortTitle: "Progression Path",
+    title: "Golden Eggs, Drones, Piggy & Permits",
+    shortTitle: "GE, Drones & Permits",
+    lead: "Golden Eggs (GE) pay for permanent upgrades, boosts and crafting.",
     summary:
-      "Answering 'What should I do next?' from Edible Egg all the way to Path of Virtue.",
-    icon: "egg_rocketfuel.png",
+      "How to farm GE from 4x Drones, Standard vs. Pro Permit, Piggy Bank, Ultra, and smart GE spending.",
+    icon: "icon_golden_egg.png",
     keywords: [
-      "roadmap",
-      "progression",
-      "what next",
-      "challenges",
-      "trophies",
-      "unlock",
-      "early game",
-      "mid game",
-      "late game",
-      "endgame",
-    ],
-    sequential: true,
-    tldr: [
-      ["Early", "Finish challenges and unlock ships on Rocket Fuel."],
-      ["Midgame", "Reach Universe and send short missions to unlock Henliner."],
-      ["Late", "Work back through trophies, then tackle Enlightenment."],
-    ],
-    sections: [
-      {
-        id: "game-stages",
-        title: "The 5 Stages of Egg, Inc.",
-        icon: "egg_universe.png",
-        blocks: [
-          {
-            type: "steps",
-            items: [
-              {
-                icon: "egg_edible.png",
-                title: "Stage 1 · Challenges & First Prestiges",
-                text: "Finish challenges to unlock trophies. Prestige when stuck and buy first-tier Epic Research at 35% off.",
-              },
-              {
-                icon: "afx_ship_chicken_1.png",
-                title: "Stage 2 · Unlocking Ships & Climbing Eggs",
-                text: "At 10k SE on Rocket Fuel egg, unlock the Launch Pad and spam Short missions up the ship ladder. Join Contracts every week (free GE, boosts, and Prophecy Eggs!).",
-              },
-              {
-                icon: "egg_universe.png",
-                title: "Stage 3 · Reaching Universe & Henliner",
-                text: "Use double prestige events to reach Universe. Send short missions until Henliner, then switch to extended.",
-              },
-              {
-                icon: "icon_trophy_plat.png",
-                title: "Stage 4 · Trophies, Platinum EnD & Path of Virtue",
-                text: "Work back from Universe to Edible for 19 PE, then reach Platinum on Enlightenment for another 11.",
-              },
-              {
-                icon: "icon_trophy_diamond.png",
-                title: "Stage 5 · Diamond Enlightenment & 80+ TE",
-                text: "With a shiny Gusset + Light of Eggendil + Chalice, clear 10B Diamond Enlightenment (+10 PE), push 80+ TE in PoV, max 8★ Henliner, and craft endgame Legendaries.",
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "drones-gifts",
-    category: "home",
-    title: "Drones, Gifts & Ads",
-    shortTitle: "Drones & Gifts",
-    summary:
-      "Regular vs. Elite drones, 4x Drone GE farming, Video Doubler, and ad settings.",
-    icon: "afx_aurelian_brooch_4.png",
-    keywords: [
+      "golden eggs",
+      "ge",
       "drones",
       "elite drone",
       "4x drone",
       "gifts",
-      "packages",
       "video doubler",
       "ads",
       "brooch",
       "medallion",
       "beak",
-      "ge farming",
+      "piggy",
+      "piggy bank",
+      "crack piggy",
+      "pro permit",
+      "standard permit",
+      "ultra",
+      "f2p",
+      "boost sale",
     ],
     tldr: [
-      ["Drone days", "Farm Golden Eggs during 4× drone events."],
-      ["Gear", "Use Brooch, Medallion and Beak of Midas."],
-      ["Every day", "Keep the Video Doubler active for more cash."],
+      ["Free GE", "Farm 4× Drone events and demote spare shiny artifacts."],
+      [
+        "Permits",
+        "Pro Permit is the best one-time upgrade; F2P can still clear everything.",
+      ],
+      [
+        "Spending",
+        "Wait for sales (35% ER, 30% Craft, Boost Sales) and let Piggy hit millions.",
+      ],
     ],
     sections: [
       {
         id: "drone-farming",
-        title: "4x Drone GE Farming",
+        title: "4x Drone GE Farming & Gifts",
         icon: "afx_beak_of_midas_4.png",
         blocks: [
           {
             type: "p",
-            text: "Normal and fast Elite drones drop either farm cash or Golden Eggs. With the right artifacts on a 4x Drone Event, tapping drones is the best free GE farm in the game:",
+            text: "Normal and fast Elite drones drop cash or Golden Eggs. On 4× Drone events, equipping a Drone set is the best free GE farm in the game:",
           },
           {
             type: "loadout-list",
             rows: [
               {
                 name: "Standard Drone GE Set",
-                note: "Works on any egg; tap drones while watching TV or idling.",
+                note: "Works on any egg; tap drones while idling.",
                 items: [
                   {
                     icon: "afx_aurelian_brooch_4.png",
@@ -390,7 +353,7 @@ export const homeFarmGuides = [
               },
               {
                 name: "Enlightenment Overclocked Drone Set",
-                note: "Clarity Stones stack above 100% — 3× T3 Clarity = 150% Brooch/Medallion!",
+                note: "Clarity Stones stack past 100% — 3× T3 Clarity = 150% Brooch/Medallion!",
                 items: [
                   {
                     icon: "egg_enlightenment.png",
@@ -412,61 +375,20 @@ export const homeFarmGuides = [
             ],
           },
           {
-            type: "callout",
-            tone: "bock",
-            tag: "Bock Tip",
-            text: "Select the Drones goal in Bock to see your exact GE/hour estimate (including 4x event toggle and Enlightenment Clarity overclocking).",
-          },
-        ],
-      },
-      {
-        id: "ads-and-gifts",
-        title: "Video Doubler, Gifts & Turning Ads Off",
-        icon: "r_icon_video_doubler_time.png",
-        blocks: [
-          {
             type: "bullets",
             items: [
               {
-                lead: "2x Video Doubler:",
-                text: "The doubler stacks with boosts on home farms and contracts. Disable ads in Settings → Privacy & Data for a free one-hour version.",
+                lead: "2× Video Doubler:",
+                text: "Stacks with boosts on home farms and contracts. Turn off ads in Settings → Privacy & Data for a free 1-hour version.",
               },
               {
-                lead: "White delivery vans & gifts:",
-                text: "In Contracts, boxes and video gifts can drop Boost Tokens and Chickens! Great way to speed up token collection early in a contract.",
+                lead: "Buying boosts cheaply:",
+                text: "Only buy boosts in 5-packs during Boost Sales (10× 4h Prisms, 1000× Prisms, 10×/50× Beacons, 50× Feed, 500× Soul Beacons). Skip Money Printers and Warming Bulbs.",
               },
             ],
           },
         ],
       },
-    ],
-  },
-  {
-    slug: "golden-eggs",
-    category: "home",
-    title: "Golden Eggs, Piggy & Ultra",
-    shortTitle: "GE, Piggy & Ultra",
-    summary:
-      "How to earn GE, when to crack the Piggy Bank, Pro Permit value, and Ultra explained.",
-    icon: "icon_golden_egg.png",
-    keywords: [
-      "golden eggs",
-      "ge",
-      "piggy",
-      "piggy bank",
-      "crack piggy",
-      "pro permit",
-      "standard permit",
-      "ultra",
-      "f2p",
-      "money",
-    ],
-    tldr: [
-      ["Free GE", "Demote spare shiny artifacts before consuming."],
-      ["First purchase", "The Pro Permit gives permanent upgrades."],
-      ["Piggy Bank", "Let rewards build into the millions before cracking."],
-    ],
-    sections: [
       {
         id: "permits",
         title: "Standard Permit vs. Pro Permit",
@@ -494,7 +416,7 @@ export const homeFarmGuides = [
             type: "callout",
             tone: "tip",
             tag: "F2P Friendly",
-            text: "Standard can reach AAA, eight-star Henliner and Diamond Enlightenment. Pro saves time.",
+            text: "Standard Permit can reach AAA contracts, 8★ Henliner, and Diamond Enlightenment. Pro Permit simply saves time.",
           },
         ],
       },
@@ -507,16 +429,12 @@ export const homeFarmGuides = [
             type: "bullets",
             items: [
               {
-                lead: "How Piggy overflows work:",
-                text: "Contracts and calendar rewards can grow the Piggy past its cap even after farm upgrades stop adding GE.",
+                lead: "Let the Piggy overflow:",
+                text: "Contracts and daily calendar rewards push your Piggy far past its cap. Wait for 5M–20M+ GE before cracking so one crack covers Epic Research and your Fuel Tank.",
               },
               {
-                lead: "When to crack the Piggy:",
-                text: "Don't crack at 50k–200k GE. Wait until contracts & calendar push it into the multi-millions (e.g., 5M–20M+ GE) so one crack covers your Epic Research and Fuel Tank.",
-              },
-              {
-                lead: "Is Egg, Inc. Ultra worth it?",
-                text: "Ultra adds a Friday legacy PE contract, a 25% or 40% Piggy bonus and occasional events. Ultra Pro also removes ads.",
+                lead: "Egg, Inc. Ultra:",
+                text: "Optional subscription adding a Friday legacy PE contract, a 25%–40% Piggy bonus, and occasional extra events (Ultra Pro also removes ads).",
               },
             ],
           },
@@ -529,6 +447,7 @@ export const homeFarmGuides = [
     category: "home",
     title: "Weekly Events & Egg Day",
     shortTitle: "Events & Egg Day",
+    lead: "Weekly events multiply rewards or cut prices, so timing a big purchase or prestige can save days of play.",
     summary:
       "The predictable weekly event schedule — plus how to prepare for Egg Day (July 14).",
     icon: "egg_firework.png",
@@ -547,9 +466,9 @@ export const homeFarmGuides = [
       "july 14",
     ],
     tldr: [
-      ["Friday", "Buy common research at 70% off."],
-      ["Saturday", "Use boosts during double or triple prestige."],
-      ["Sunday", "Check for Epic Research, crafting or ship events."],
+      ["Friday", "Buy expensive Common Research at 70% off."],
+      ["Saturday", "Run prestige boosts during 2× (or 3×) Prestige."],
+      ["Sunday", "Spend GE on 35% Epic Research or 30% Crafting sales."],
     ],
     sections: [
       {
@@ -558,35 +477,54 @@ export const homeFarmGuides = [
         icon: "egg_of_prophecy.png",
         blocks: [
           {
-            type: "table",
-            headers: ["Day", "Typical Event", "Best Action"],
-            rows: [
-              [
-                "Monday",
-                "2x Earnings + New Seasonal Contract",
-                "Join the new Monday contract early for max CS.",
-              ],
-              [
-                "Tue–Thu",
-                "4x Drones, Boost Sale, 2x Gifts, 3x Cash",
-                "Farm GE on 4x Drones; buy 5-pack boosts on Boost Sale.",
-              ],
-              [
-                "Friday",
-                "70% Common Research Sale + Legacy Contract",
-                "Push Wormhole Dampening on Enlightenment or Curiosity in PoV!",
-              ],
-              [
-                "Saturday",
-                "2x Prestige (occasionally 3x!)",
-                "Run Preload, Multistige, or Lunarstige boosts.",
-              ],
-              [
-                "Sunday",
-                "35% Epic Research / 30% Craft / 2x Ship Cap",
-                "Spend GE on Epic Research or Crafting; never pay full price.",
-              ],
+            type: "weekly-strip",
+            days: [
+              {
+                day: "Mon",
+                event: "2× Earnings + New Contract",
+                action: "Join the new seasonal contract early.",
+                tone: "default",
+              },
+              {
+                day: "Tue",
+                event: "Rotating",
+                action: "Look for drone bonuses.",
+              },
+              {
+                day: "Wed",
+                event: "Rotating",
+                action: "Check for a boost sale.",
+              },
+              {
+                day: "Thu",
+                event: "Rotating",
+                action: "Watch for bonus gifts.",
+              },
+              {
+                day: "Fri",
+                event: "70% Common Research",
+                action: "Push EnD Wormhole Dampening or PoV Curiosity.",
+                tone: "green",
+              },
+              {
+                day: "Sat",
+                event: "2× Prestige (sometimes 3×!)",
+                action: "Run Preload, Multistige, or Lunarstige.",
+                tone: "soul",
+              },
+              {
+                day: "Sun",
+                event: "35% ER · 30% Craft · 2× Ships",
+                action: "Check which bonus is live.",
+                tone: "gold",
+              },
             ],
+          },
+          {
+            type: "callout",
+            tone: "tip",
+            tag: "Rotating bonuses",
+            text: "Watch for 4× drones, gifts or boost sales midweek. On double capacity, send Extended Henliners. On shorter missions, launch again as soon as ships return.",
           },
         ],
       },
@@ -597,7 +535,7 @@ export const homeFarmGuides = [
         blocks: [
           {
             type: "p",
-            text: "The July 14 anniversary brings a 24-hour event with a large prestige multiplier and other bonuses.",
+            text: "Every July 14, Egg, Inc.'s anniversary brings a 24-hour mega-event with a massive prestige multiplier (often 7×–9×+) and stacked bonuses.",
           },
           {
             type: "bullets",

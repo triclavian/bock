@@ -7,6 +7,7 @@ import {
   CATEGORIES,
   GUIDES,
   GUIDE_SLUGS,
+  GUIDE_ALIASES,
   QUICK_PATHS,
   EPIC_CHECKLIST,
   BOOST_COMBOS,
@@ -38,6 +39,16 @@ function collectIcons() {
         if (b.items) {
           for (const it of b.items) if (it.icon) icons.add(it.icon);
         }
+        if (b.stages) {
+          for (const st of b.stages) if (st.icon) icons.add(st.icon);
+        }
+        if (b.eggs) {
+          for (const e of b.eggs) if (e.icon) icons.add(e.icon);
+        }
+        if (b.shortShips) {
+          for (const sh of b.shortShips) if (sh.icon) icons.add(sh.icon);
+        }
+        if (b.finalShip?.icon) icons.add(b.finalShip.icon);
         if (b.nodes) {
           for (const n of b.nodes) if (n.icon) icons.add(n.icon);
         }
@@ -130,7 +141,12 @@ test("guides site renders overview, filters categories, navigates, searches, and
   const win = await openGuidesDom("/guides");
   try {
     const doc = win.document;
-    assert.ok(GUIDES.length >= 40, "should provide broad FAQ coverage");
+    assert.equal(
+      CATEGORIES.length,
+      7,
+      "standalone boosts category should be removed",
+    );
+    assert.equal(GUIDES.length, 28);
     assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
     assert.equal(doc.querySelectorAll(".g-nav-link").length, GUIDES.length);
     assert.ok(
@@ -177,11 +193,55 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.ok(results.length >= 1, "search should find CIKCIKRH guide");
     assert.match(results[0].getAttribute("href"), /\/guides\/pov-routes/);
 
-    // Click result to navigate
+    // Click result to navigate — verify no .g-toc jump pills and presence of .g-lead
     results[0].click();
     assert.equal(win.location.pathname, "/guides/pov-routes");
     assert.match(doc.title, /PoV Quick Routes/);
-    assert.match(doc.body.textContent, /CIKCIKRH/);
+    assert.equal(doc.querySelectorAll(".g-toc").length, 0);
+    assert.ok(doc.querySelector(".g-lead"));
+
+    // Navigate to PoV Basics and verify 1-per-egg board
+    doc.querySelector('a[data-guide-slug="pov-basics"]').click();
+    assert.equal(doc.querySelectorAll(".g-pov-card").length, 5);
+
+    // Navigate to Fuel Tank and test interactive tank size & Dark Matter toggle
+    doc.querySelector('a[data-guide-slug="fuel-tank"]').click();
+    assert.equal(doc.getElementById("fuel-launches-val").textContent, "7");
+    doc.querySelector('button[data-fuel-cap="500"]').click();
+    assert.equal(doc.getElementById("fuel-launches-val").textContent, "35");
+
+    doc.getElementById("fuel-park-dm").click();
+    assert.equal(doc.getElementById("fuel-launches-val").textContent, "25");
+    doc.querySelector('button[data-fuel-cap="10"]').click();
+    assert.equal(doc.getElementById("fuel-launches-val").textContent, "0");
+    assert.match(
+      doc.getElementById("fuel-tank-widget").textContent,
+      /Too small/,
+    );
+
+    // Navigate to Diamond EnD and test interactive Gusset picker
+    doc.querySelector('a[data-guide-slug="enlightenment-diamond"]').click();
+    assert.equal(doc.getElementById("end-wd-val").textContent, "5 levels");
+    doc.querySelector('button[data-end-gusset="t4l"]').click();
+    assert.equal(
+      doc.getElementById("end-wd-val").textContent,
+      "0 levels needed!",
+    );
+
+    doc.querySelector('button[data-end-gusset="t2e"]').click();
+    assert.equal(doc.getElementById("end-wd-val").textContent, "10 levels");
+    doc.querySelector('button[data-clarity="T4"]').click();
+    assert.equal(doc.getElementById("end-wd-val").textContent, "4 levels");
+    const wd = doc.getElementById("end-wd");
+    wd.value = "4";
+    wd.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.match(
+      doc.querySelector("#end-checker-widget [role=status]").textContent,
+      /Ready for 10B/,
+    );
+    doc.querySelector('button[data-end-gusset="none"]').click();
+    assert.equal(doc.getElementById("end-wd-val").textContent, "17 levels");
+    assert.equal(doc.querySelector("[data-clarity]"), null);
 
     // Navigate to Epic Research and verify checklist persistence
     doc.querySelector('a[data-guide-slug="epic-research"]').click();
@@ -238,4 +298,16 @@ test("guides site renders overview, filters categories, navigates, searches, and
   } finally {
     await win.happyDOM.close();
   }
+});
+
+test("retired guide links resolve to existing sections without adding sidebar pages", () => {
+  for (const [old, target] of GUIDE_ALIASES) {
+    const [slug, id] = target.split("#");
+    assert.ok(GUIDE_SLUGS.includes(old));
+    assert.ok(
+      GUIDES.find((g) => g.slug === slug)?.sections.some((s) => s.id === id),
+      target,
+    );
+  }
+  assert.ok(GUIDES.every((g) => g.lead?.trim()));
 });

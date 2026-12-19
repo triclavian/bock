@@ -1,6 +1,5 @@
 import { homeFarmGuides } from "./home-farm.js";
 import { prestigingGuides } from "./prestiging.js";
-import { boostsGuides } from "./boosts.js";
 import { shipsGuides } from "./ships.js";
 import { artifactsGuides } from "./artifacts.js";
 import { contractGuides } from "./contracts.js";
@@ -11,49 +10,43 @@ export const CATEGORIES = [
   {
     id: "home",
     title: "Home Farm",
-    hint: "Eggs, research and events",
+    hint: "Eggs, research, GE and weekly events",
     icon: "egg_edible.png",
   },
   {
     id: "prestige",
     title: "Prestiging & EB",
-    hint: "Soul Eggs and prestige methods",
+    hint: "Soul Eggs, ranks and prestige methods",
     icon: "egg_soul.png",
-  },
-  {
-    id: "boosts",
-    title: "Boosts & Tricks",
-    hint: "Combos and stone sets",
-    icon: "b_icon_boost_beacon_orange.png",
   },
   {
     id: "ships",
     title: "Spaceships & Fuel",
-    hint: "Missions, targeting and tanks",
+    hint: "Ship roadmap, fuel tank and targeting",
     icon: "afx_ship_atreggies.png",
   },
   {
     id: "artifacts",
     title: "Artifacts & Crafting",
-    hint: "Gear, stones and cleanup",
+    hint: "Loadouts, stones and cleanup",
     icon: "afx_quantum_metronome_4.png",
   },
   {
     id: "contracts",
     title: "Contracts & Co-ops",
-    hint: "Scoring, delivery and teamwork",
+    hint: "Playbook, scoring and delivery balance",
     icon: "egg_chocolate.png",
   },
   {
     id: "pov",
     title: "Path of Virtue",
-    hint: "Routes, shifts and Truth Eggs",
+    hint: "One-upgrade eggs, routes and shifts",
     icon: "egg_truth.png",
   },
   {
     id: "endgame",
     title: "Trophies, EnD & FAQ",
-    hint: "Enlightenment and glossary",
+    hint: "Enlightenment, traps and glossary",
     icon: "egg_enlightenment.png",
   },
 ];
@@ -62,17 +55,24 @@ export const QUICK_PATHS = [
   {
     slug: "home-farm",
     icon: "egg_edible.png",
-    title: "New to Egg, Inc.?",
-  },
-  {
-    slug: "epic-research",
-    icon: "r_icon_soul_food.png",
-    title: "Epic Research Order",
+    title: "Early farm",
+    next: "epic-research",
+    label: "Epic Research",
   },
   {
     slug: "when-to-prestige",
     icon: "egg_soul.png",
-    title: "How to Prestige",
+    title: "First prestige",
+    next: "ships",
+    label: "Spaceships",
+  },
+  {
+    slug: "contracts-basics",
+    icon: "egg_truth.png",
+    title: "Contracts",
+    next: "artifacts",
+    label: "Artifacts",
+    end: "enlightenment-basics",
   },
 ];
 
@@ -422,7 +422,6 @@ export const BOOST_COMBOS = {
 export const GUIDES = [
   ...homeFarmGuides,
   ...prestigingGuides,
-  ...boostsGuides,
   ...shipsGuides,
   ...artifactsGuides,
   ...contractGuides,
@@ -431,4 +430,22 @@ export const GUIDES = [
 ];
 
 export const GUIDE_MAP = new Map(GUIDES.map((g) => [g.slug, g]));
-export const GUIDE_SLUGS = GUIDES.map((g) => g.slug);
+export const GUIDE_ALIASES = new Map(
+  Object.entries({
+    "boost-basics": "prestige-preload#preload-steps",
+    "boost-combos": "prestige-preload#preload-steps",
+    "boost-shopping": "golden-eggs#drone-farming",
+    "dilithium-ihr-sets": "prestige-preload#preload-steps",
+    "prestige-advanced": "prestige-multistige#advanced-variants",
+    "ship-events": "events#weekly-calendar",
+    "enlightenment-challenges": "enlightenment-diamond#challenge-list",
+    "pov-faq": "pov-basics#how-te-work",
+    "drones-gifts": "golden-eggs#drone-farming",
+    "progression-roadmap": "home-farm#game-stages",
+    "ship-targeting": "ships#when-to-target",
+    "demoting-consuming": "crafting#never-consume",
+    "best-legendaries": "artifacts#legendary-tiers",
+    "contract-checkins": "coop-etiquette#why-checkins-matter",
+  }),
+);
+export const GUIDE_SLUGS = [...GUIDE_MAP.keys(), ...GUIDE_ALIASES.keys()];

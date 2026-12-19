@@ -4,8 +4,9 @@ export const povGuides = [
     category: "pov",
     title: "Path of Virtue Basics",
     shortTitle: "PoV Basics",
+    lead: "In Path of Virtue, each egg unlocks one upgrade menu, and switching menus costs Soul Eggs.",
     summary:
-      "What Path of Virtue is, how to unlock it, the 5 Virtue Eggs, and pre-Ascension checklist.",
+      "What Path of Virtue is, how each egg locks you to one upgrade type, unlocking it, and pre-Ascension prep.",
     icon: "egg_truth.png",
     keywords: [
       "pov",
@@ -21,59 +22,65 @@ export const povGuides = [
       "kindness",
       "ascend",
       "unlock",
+      "contracts during pov",
+      "friday sale",
+      "faq",
     ],
     tldr: [
-      ["Unlock", "Deliver 100 trillion Enlightenment eggs."],
-      ["Before ascending", "Claim pending Soul Eggs and remove home gear."],
-      ["Reward", "Each Truth Egg boosts earnings and growth by 1% at home."],
+      [
+        "Core twist",
+        "Each of the 5 Virtue Eggs only unlocks ONE part of your farm.",
+      ],
+      ["Unlock", "Deliver 100 trillion Enlightenment eggs, then Ascend."],
+      ["Reward", "Each Truth Egg adds +1% EB & IHR at home (+10% inside PoV)."],
     ],
     sections: [
       {
         id: "the-five-eggs",
-        title: "The 5 Virtue Eggs",
+        title: "One Upgrade Per Egg (The 5 Virtue Eggs)",
         icon: "egg_curiosity.png",
         blocks: [
           {
             type: "p",
-            text: "Normal Soul Eggs, Prophecy Eggs, boosts and artifacts stay outside PoV. Each Virtue Egg lets you upgrade one part of the farm.",
+            text: "Home artifacts, boosts, Soul Egg bonuses and Prophecy Egg bonuses stay outside this mode.",
           },
           {
-            type: "icon-grid",
-            items: [
+            type: "pov-board",
+            eggs: [
               {
+                code: "C",
+                name: "Curiosity",
                 icon: "egg_curiosity.png",
-                title: "Curiosity (C)",
-                badge: "Research",
-                tone: "truth",
-                text: "Buy Common Research (egg value, laying, IHR, shipping, hab space).",
+                unlocked: "Research",
+                note: "Buy Common Research only.",
               },
               {
+                code: "I",
+                name: "Integrity",
                 icon: "egg_integrity.png",
-                title: "Integrity (I)",
-                badge: "Habitats",
-                tone: "truth",
-                text: "Buy and upgrade Hen Houses so population can climb.",
+                unlocked: "Habs",
+                note: "Buy Hen Houses only.",
               },
               {
+                code: "K",
+                name: "Kindness",
                 icon: "egg_kindness.png",
-                title: "Kindness (K)",
-                badge: "Vehicles",
-                tone: "truth",
-                text: "Buy trucks and Hyperloop trains so eggs actually ship.",
+                unlocked: "Vehicles",
+                note: "Buy Trucks & Hyperloops only.",
               },
               {
+                code: "R",
+                name: "Resilience",
                 icon: "egg_resilience.png",
-                title: "Resilience (R)",
-                badge: "Silos",
-                tone: "truth",
-                text: "Buy Silos for longer offline away time.",
+                unlocked: "Silos",
+                note: "Buy Silos for offline time only.",
               },
               {
+                code: "H",
+                name: "Humility",
                 icon: "egg_humility.png",
-                title: "Humility (H)",
-                badge: "Artifacts & Ships",
-                tone: "truth",
-                text: "Launch PoV ships (fueled only by Humility!) and collect separate PoV artifacts.",
+                unlocked: "Ships",
+                note: "Launch PoV ships & get PoV gear.",
               },
             ],
           },
@@ -81,23 +88,27 @@ export const povGuides = [
       },
       {
         id: "how-te-work",
-        title: "How You Lock In Truth Eggs & Pre-Ascension Prep",
+        title: "Locking In Truth Eggs & Key Rules",
         icon: "egg_truth.png",
         blocks: [
           {
             type: "bullets",
             items: [
               {
-                lead: "Earning TE:",
-                text: "Each egg tracks lifetime deliveries. Reach its milestones (50M, 1B, 10B, 70B…) to earn pending Truth Eggs.",
+                lead: "How Truth Eggs (TE) work:",
+                text: "Each Virtue Egg tracks lifetime deliveries (50M, 1B, 10B, 70B…). Crossing a milestone earns a pending TE—prestige out of PoV to activate pending TE (+1% home / +10% PoV each).",
               },
               {
-                lead: "What stays vs. resets:",
-                text: "Keep Epic Research, Colleggtibles, Hyperloop, PoV gear and delivery totals. Cash, buildings, vehicles and common research reset.",
+                lead: "Before you Ascend:",
+                text: "1) Prestige any unclaimed Home SE first (Ascending forfeits unclaimed SE). 2) Unequip Home artifacts so you can still use them in Contracts!",
               },
               {
-                lead: "Pre-Ascension checklist:",
-                text: "1) Prestige any unclaimed Home SE (Ascending forfeits unclaimed SE). 2) Unequip Home Farm artifacts so you can still equip them on Contracts while you're in PoV!",
+                lead: "Contracts & Weekly Events still work:",
+                text: "Contracts keep your normal EB, boosts, and gear. Friday's 70% Common Research sale and Monday's 2× Earnings also apply inside PoV—timing Curiosity on Friday is huge.",
+              },
+              {
+                lead: "What carries over between PoV runs:",
+                text: "Epic Research, Colleggtibles, Hyperloop, PoV artifacts, and lifetime egg delivery totals stay forever. Cash, buildings, vehicles, and common research reset.",
               },
             ],
           },
@@ -110,6 +121,7 @@ export const povGuides = [
     category: "pov",
     title: "Shift Efficiency & Shift Costs",
     shortTitle: "Shift Efficiency",
+    lead: "Each shift changes your Virtue Egg and takes a growing share of your remaining Soul Eggs.",
     summary:
       "Aim for 2+ TE/shift — and why you should NEVER skip PoV out of fear of shifting!",
     icon: "egg_soul.png",
@@ -125,9 +137,15 @@ export const povGuides = [
       "calculator",
     ],
     tldr: [
-      ["Cost", "Each shift takes a growing share of your Soul Eggs."],
-      ["Pace", "Aim for about two Truth Eggs per shift."],
-      ["Budget", "Check the projected balance before adding more shifts."],
+      [
+        "Cost",
+        "Early shifts barely touch your SE (98.7% left after 50 shifts).",
+      ],
+      ["Pace", "Aim for roughly 2+ Truth Eggs per shift."],
+      [
+        "Budget",
+        "Slide below to see exact costs, then check Bock for your own SE.",
+      ],
     ],
     sections: [
       {
@@ -137,7 +155,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Move the slider to see how repeated shifts affect your Soul Egg balance.",
+            text: "Move the slider to see how repeated shifts affect your Soul Egg balance:",
           },
           { type: "shift-explorer" },
           {
@@ -155,6 +173,7 @@ export const povGuides = [
     category: "pov",
     title: "PoV Quick Routes (0 → 20 → 50 → 80 TE)",
     shortTitle: "PoV Quick Routes",
+    lead: "A route is the order you visit Virtue Eggs to upgrade different parts of the same farm.",
     summary:
       "Fast, practical progression guides using the simple CIKCIKRH loop and the 1-Day Shift Rule.",
     icon: "egg_integrity.png",
@@ -173,47 +192,46 @@ export const povGuides = [
       "quick guide",
     ],
     tldr: [
-      ["Route", "Repeat C → I → K twice, then R → H."],
-      ["Timing", "Check the next milestone in Bock or Wasmegg."],
-      ["Shift?", "Move on if the next useful upgrade is over a day away."],
+      ["Route", "Run C → I → K twice (build up), then finish with R → H."],
+      ["Timing", "Check your next TE milestone ETA in Bock or Wasmegg."],
+      [
+        "Shift rule",
+        "Move on if the next useful upgrade or TE is over 1 day away.",
+      ],
     ],
     sections: [
       {
         id: "cikcikrh-loop",
-        title: "The Simple CIKCIKRH Loop",
+        title: "The Simple CIK → CIK → RH Loop",
         icon: "egg_kindness.png",
         blocks: [
           {
-            type: "p",
-            text: "Skip complex custom routes — this one clean 8-step loop carries you effortlessly from 0 all the way to 80+ TE:",
-          },
-          {
-            type: "flow",
+            type: "route",
             nodes: [
-              { icon: "egg_curiosity.png", label: "C", sub: "Research" },
-              { icon: "egg_integrity.png", label: "I", sub: "Habs" },
-              { icon: "egg_kindness.png", label: "K", sub: "Vehicles" },
-              { icon: "egg_curiosity.png", label: "C", sub: "Research" },
-              { icon: "egg_integrity.png", label: "I", sub: "Habs" },
-              { icon: "egg_kindness.png", label: "K", sub: "Vehicles" },
-              { icon: "egg_resilience.png", label: "R", sub: "Silos" },
-              { icon: "egg_humility.png", label: "H", sub: "Ships/Gear" },
+              { icon: "egg_curiosity.png", label: "C", sub: "1. Research" },
+              { icon: "egg_integrity.png", label: "I", sub: "2. Habs" },
+              { icon: "egg_kindness.png", label: "K", sub: "3. Vehicles" },
+              { icon: "egg_curiosity.png", label: "C", sub: "4. Research" },
+              { icon: "egg_integrity.png", label: "I", sub: "5. Habs" },
+              { icon: "egg_kindness.png", label: "K", sub: "6. Vehicles" },
+              { icon: "egg_resilience.png", label: "R", sub: "7. Silos" },
+              { icon: "egg_humility.png", label: "H", sub: "8. Ships/Gear" },
             ],
           },
           {
             type: "bullets",
             items: [
               {
-                lead: "First C → I → K:",
-                text: "Kickstart research on Curiosity, buy bigger habs on Integrity, and upgrade shipping on Kindness so cash starts flowing.",
+                lead: "Pass 1 (C → I → K):",
+                text: "Kickstart research on Curiosity, buy starter habs on Integrity, and upgrade shipping on Kindness so cash starts flowing.",
               },
               {
-                lead: "Second C → I → K:",
-                text: "With real population & shipping online, leap ahead in Curiosity research, unlock top habs on Integrity, and upgrade your fleet on Kindness.",
+                lead: "Pass 2 (C → I → K):",
+                text: "With real population & shipping online, leap ahead in Curiosity research, unlock top habs on Integrity, and max your fleet on Kindness.",
               },
               {
-                lead: "Finish with R → H:",
-                text: "Grab comfortable overnight silos on Resilience (skip R on short runs if you already have enough silos), then visit Humility to run PoV ships and scoop Humility TE.",
+                lead: "Finish (R → H):",
+                text: "Grab overnight silos on Resilience (skip R on short runs if you have enough), then visit Humility to launch PoV ships and scoop Humility TE.",
               },
             ],
           },
@@ -230,38 +248,25 @@ export const povGuides = [
               {
                 icon: "egg_curiosity.png",
                 title: "0 → ~20 TE (1–2 days)",
-                text: "Reach 50M, 1B, 10B and 70B deliveries on each egg. Prestige for 20 TE and about 6.7× PoV earnings and growth.",
+                text: "Hit 50M, 1B, 10B, and 70B deliveries on each egg. Prestige out to lock in 20 TE (~6.7× PoV earnings and growth).",
               },
               {
                 icon: "egg_humility.png",
                 title: "20 → ~50 TE (1–2 weeks)",
-                text: "Repeat the loop. Launch ships on Humility for starter gear and aim for ten TE per egg (tens to hundreds of trillions delivered).",
+                text: "Repeat the loop. Launch ships on Humility for starter PoV gear and aim for ~10 TE per egg.",
               },
               {
                 icon: "egg_truth.png",
                 title: "50 → ~80 TE (2–3 weeks)",
-                text: "At 50 TE you have about 117× earnings and growth. Run one or two loops, buy Friday research and aim for 16 TE per egg.",
+                text: "At 50 TE you have ~117× PoV earnings and growth. Run 1–2 loops, hit Curiosity on Friday's 70% sale, and aim for ~16 TE per egg.",
               },
             ],
           },
-        ],
-      },
-      {
-        id: "one-day-rule",
-        title: "When to Shift: The 1-Day Rule",
-        icon: "egg_resilience.png",
-        blocks: [
           {
             type: "callout",
             tone: "truth",
-            tag: "Use Bock / Wasmegg",
-            text: "Check Bock or Wasmegg for your next TE, research, hab or vehicle. Shift if the next useful milestone is over a day away.",
-          },
-          {
-            type: "callout",
-            tone: "bock",
-            tag: "Bock Tip",
-            text: "Load your Egg ID in Bock while on PoV to see live ETAs to every TE milestone, your best PoV artifact loadouts, next shop upgrades, and your personal Shift Budget.",
+            tag: "The 1-Day Rule",
+            text: "Check Bock or Wasmegg for your next TE, research, hab, or vehicle. If the next useful milestone is over a day away, shift!",
           },
         ],
       },
@@ -272,6 +277,7 @@ export const povGuides = [
     category: "pov",
     title: "PoV Artifacts, Humility Ships & Lunar Play",
     shortTitle: "PoV Gear & Ships",
+    lead: "Path of Virtue has its own artifact inventory, built from missions you launch on Humility.",
     summary:
       "How Humility ships work, best starter PoV artifacts, and why Lunar Totem rules PoV.",
     icon: "egg_humility.png",
@@ -287,9 +293,9 @@ export const povGuides = [
       "separate inventory",
     ],
     tldr: [
-      ["Fuel", "Launch ships with Humility eggs alone."],
-      ["Inventory", "Your PoV gear carries over between runs."],
-      ["Overnight", "Use a Lunar Totem and Lunar Stones for away earnings."],
+      ["Fuel", "PoV ships launch using Humility eggs alone."],
+      ["Inventory", "Your PoV gear carries over permanently between runs."],
+      ["Overnight", "Lunar Totem + Lunar Stones is the #1 PoV cash engine."],
     ],
     sections: [
       {
@@ -305,7 +311,7 @@ export const povGuides = [
                 title: "Lunar Totem",
                 badge: "MVP!",
                 tone: "truth",
-                text: "Massive away cash multiplier — lets you afford Curiosity research, Integrity habs, and Kindness trains offline.",
+                text: "Massive away cash multiplier—lets you afford Curiosity research, Integrity habs, and Kindness trains offline.",
               },
               {
                 icon: "afx_the_chalice_4.png",
@@ -317,7 +323,7 @@ export const povGuides = [
                 icon: "afx_puzzle_cube_4.png",
                 title: "Puzzle Cube",
                 badge: "Curiosity",
-                text: "Slashes Common Research costs on Curiosity — always equip before buying!",
+                text: "Slashes Common Research costs on Curiosity—always equip before buying!",
               },
               {
                 icon: "afx_demeters_necklace_4.png",
@@ -344,61 +350,6 @@ export const povGuides = [
             tone: "tip",
             tag: "Ship Tip",
             text: "Send short missions on Humility to unlock stronger ships and build your permanent PoV inventory.",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "pov-faq",
-    category: "pov",
-    title: "Path of Virtue FAQ & Tips",
-    shortTitle: "PoV FAQ",
-    summary:
-      "Quick answers to the most common Reddit questions about Path of Virtue.",
-    icon: "egg_resilience.png",
-    keywords: [
-      "pov faq",
-      "contracts during pov",
-      "friday sale",
-      "research sale",
-      "resilience",
-      "prestige",
-      "ascend",
-      "silos",
-      "questions",
-    ],
-    tldr: [
-      ["Contracts", "Use your normal gear and EB during PoV."],
-      ["Curiosity", "Friday’s research discount applies here too."],
-      ["Prestige", "Leave PoV to activate pending Truth Eggs."],
-    ],
-    sections: [
-      {
-        id: "quick-qa",
-        title: "Frequently Asked PoV Questions",
-        icon: "egg_truth.png",
-        blocks: [
-          {
-            type: "bullets",
-            items: [
-              {
-                lead: "Can I still do Contracts while in PoV?",
-                text: "Yes. Contracts keep normal EB, Prophecy Eggs, boosts and gear. Remove home gear before ascending so it stays available.",
-              },
-              {
-                lead: "Do weekly events apply in PoV?",
-                text: "70% Common Research Sale (Friday), 2x Earnings (Monday), and Ship Capacity/Duration events work in PoV! Planning a Curiosity visit on a Friday is a huge free boost.",
-              },
-              {
-                lead: "Do my pending TE help while I'm still in the same run?",
-                text: "Pending TE activate when you prestige out of PoV. Claim the first 20 early for a 6.7× multiplier.",
-              },
-              {
-                lead: "Do Colleggtibles and Epic Research work in PoV?",
-                text: "Yes. Epic Research and Colleggtibles still apply, including away earnings, research discounts and hab space.",
-              },
-            ],
           },
         ],
       },
