@@ -56,17 +56,6 @@ export const diagrams = {
     card("1 · Platinum", "1B chickens", "1–2 weeks · +11 PE"),
     card("2 · Diamond", "10B chickens", "50–70 days · +10 PE"),
   ],
-  capacity: [
-    strip(
-      "Four Chicken Universes start at 7.56B before P.E.G.G., a Gusset and Wormhole Dampening. The gap to 10B is 2.44B.",
-      `<text x="127" y="16">4 Chicken Universes</text>
-      <text x="294" y="16">Gap to 10B</text>
-      <rect y="24" width="336" height="34" rx="6" fill="#fde68a"/>
-      <path d="M254 24V58H6Q0 58 0 52V30Q0 24 6 24Z" fill="#cbd5e1"/>
-      <text x="127" y="46" font-weight="700">7.56B</text>
-      <text x="295" y="46" font-weight="700">2.44B</text>`,
-    ),
-  ],
   phases: [
     strip(
       "Grow with Chalice and Life Stones. Buy research on sale. Add the Gusset near capacity.",

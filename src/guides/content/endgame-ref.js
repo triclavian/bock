@@ -201,10 +201,6 @@ export const endgameRefGuides = [
       "colleggtibles",
       "pegg",
       "P.E.G.G.",
-      "ice",
-      "waterballoon",
-      "wood",
-      "chocolate",
       "friday",
       "nah",
       "acre",
@@ -228,24 +224,13 @@ export const endgameRefGuides = [
     sections: [
       {
         id: "gusset-eb-table",
-        title: "Can you fit 10B chickens?",
+        title: "What EB should I aim for?",
         icon: "afx_ornate_gusset_4.png",
         blocks: [
-          {
-            type: "p",
-            text: "Four Chicken Universes with all other hab research start at 7.56B. P.E.G.G., a Clarity-powered Gusset and Wormhole Dampening (WD) close the gap.",
-          },
-          { type: "diagram", name: "capacity" },
           { type: "end-checker" },
           {
             type: "p",
-            text: "With a T4E Gusset and two T3 Clarity Stones, max P.E.G.G. cuts the requirement from five WD levels to two.",
-          },
-          {
-            type: "callout",
-            tone: "bock",
-            tag: "Bock Tip",
-            text: "Check your exact EB, gear, and finish date in Bock's Enlightenment Planner before starting your run.",
+            text: "With four Chicken Universes and all other hab research, your Gusset and P.E.G.G. determine how many Wormhole Dampening levels you need to reach 10B. Each level costs over three times the last.",
           },
         ],
       },

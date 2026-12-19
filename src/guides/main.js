@@ -212,9 +212,8 @@ const uiState = {
   fuelCap: 100,
   fuelParkDM: true,
   endGusset: "t4e",
-  endTiers: { default: 0 },
+  pegg: 0,
   clarity: "T3",
-  wd: 0,
 };
 
 const sidebarEl = document.getElementById("guides-sidebar");
@@ -422,12 +421,12 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  const preset = event.target.closest("button[data-end-all]");
-  if (preset) {
-    uiState.endTiers = { default: Number(preset.dataset.endAll) };
+  const pegg = event.target.closest("button[data-pegg]");
+  if (pegg) {
+    uiState.pegg = Number(pegg.dataset.pegg);
     render();
     document
-      .querySelector('[data-end-all][aria-pressed="true"]')
+      .querySelector('[data-pegg][aria-pressed="true"]')
       .focus({ preventScroll: true });
     return;
   }
@@ -484,14 +483,6 @@ document.addEventListener("change", (event) => {
     return;
   }
 
-  const egg = event.target.dataset.endEgg;
-  if (egg || event.target.id === "end-wd") {
-    if (egg) uiState.endTiers[egg] = Number(event.target.value);
-    else uiState.wd = Number(event.target.value);
-    render();
-    document.getElementById(event.target.id).focus({ preventScroll: true });
-    return;
-  }
   if (event.target.id === "fuel-park-dm") {
     uiState.fuelParkDM = Boolean(event.target.checked);
     render();
