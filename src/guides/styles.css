@@ -890,6 +890,12 @@ button.g-cat-card img {
   flex-shrink: 0;
 }
 
+/* The bundled Piggy Bank is a white silhouette on transparency. */
+img[src^="/assets/icon_piggy.png"] {
+  background: var(--ink-soft);
+  border-radius: 25%;
+}
+
 .g-step-body strong {
   display: block;
   font-size: 14.75px;
@@ -928,7 +934,7 @@ button.g-cat-card img {
   display: inline-block;
   font-size: 12px;
   font-weight: 650;
-  color: var(--green);
+  color: var(--muted);
   margin-bottom: 6px;
 }
 .g-icon-card p { margin: 7px 0 0; font-size: 14px; line-height: 1.5; }
@@ -989,10 +995,10 @@ button.g-cat-card img {
 /* Visual Pipeline / Loop (e.g. CIKCIKRH or Ship Ladder) */
 .g-flow {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 6px;
-  padding: 14px 15px;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 12px 8px;
   margin: 14px 0;
   border-radius: 12px;
   background: var(--bg);
@@ -1000,16 +1006,22 @@ button.g-cat-card img {
 }
 
 .g-flow-step {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .g-flow-node {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
   align-items: center;
-  gap: 7px;
-  padding: 6px 10px;
+  justify-content: center;
+  height: 100%;
+  min-width: 84px;
+  white-space: nowrap;
+  gap: 4px;
+  padding: 8px 5px;
   border-radius: 10px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -1038,6 +1050,19 @@ button.g-cat-card img {
   font-size: 13px;
 }
 
+@container (max-width: 720px) {
+  .g-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; }
+  .g-flow-step { position: relative; }
+  .g-flow-node { width: 100%; min-width: 0; white-space: normal; }
+  .g-flow-arrow { position: absolute; right: calc(100% + 4px); }
+  .g-flow-step:nth-child(4) .g-flow-arrow { display: none; }
+}
+@container (max-width: 390px) {
+  .g-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g-flow-step:nth-child(odd) .g-flow-arrow { display: none; }
+  .g-flow-step:nth-child(4) .g-flow-arrow { display: block; }
+}
+
 /* Callouts */
 .g-callout {
   margin: 20px 0;
@@ -1046,6 +1071,8 @@ button.g-cat-card img {
   background: var(--accent-tint);
   color: #363474;
 }
+.g-callout.is-warning { background: var(--gold-tint); color: var(--ink); }
+.g-callout.is-warning .g-callout-tag { color: var(--gold); }
 .g-callout:last-child { margin-bottom: 0; }
 .g-callout-tag {
   display: block;
@@ -1308,7 +1335,7 @@ button.g-cat-card img {
 .g-shift-range {
   flex: 1;
   min-width: 180px;
-  accent-color: var(--truth);
+  accent-color: var(--accent);
 }
 
 .g-shift-stats {
@@ -1343,7 +1370,7 @@ button.g-cat-card img {
 .g-shift-verdict {
   margin: 0;
   font-size: 13.5px;
-  color: var(--truth);
+  color: var(--ink-soft);
   font-weight: 550;
 }
 
@@ -1448,21 +1475,6 @@ button.g-cat-card img {
   gap: 5px;
 }
 
-.g-week-day.green {
-  background: var(--green-tint);
-  border-color: #bfe4cd;
-}
-
-.g-week-day.soul {
-  background: var(--soul-tint);
-  border-color: #d6c8fb;
-}
-
-.g-week-day.gold {
-  background: var(--gold-tint);
-  border-color: #efdca8;
-}
-
 .g-week-label {
   font-size: 11px;
   font-weight: 750;
@@ -1471,9 +1483,7 @@ button.g-cat-card img {
   color: var(--muted);
 }
 
-.g-week-day.green .g-week-label { color: var(--green); }
-.g-week-day.soul .g-week-label { color: var(--soul); }
-.g-week-day.gold .g-week-label { color: var(--gold); }
+
 
 .g-week-day strong {
   font-size: 13.5px;
@@ -1670,14 +1680,26 @@ button.g-cat-card img {
   margin-bottom: 12px;
 }
 
-.g-fuel-seg.tachyon { background: #3b82f6; }
-.g-fuel-seg.dilithium { background: #ec4899; }
-.g-fuel-seg.antimatter { background: #f59e0b; }
-.g-fuel-seg.darkmatter { background: #4f46e5; }
+/* One key per fuel for the capacity bar and its legend. */
+:is(.g-fuel-seg, .g-fuel-pill).tachyon { --fuel: #16a34a; }
+:is(.g-fuel-seg, .g-fuel-pill).dilithium { --fuel: #ec4899; }
+:is(.g-fuel-seg, .g-fuel-pill).antimatter { --fuel: #7c3aed; }
+:is(.g-fuel-seg, .g-fuel-pill).darkmatter { --fuel: #1e293b; }
+.g-fuel-seg { background: var(--fuel); }
+.g-fuel-pill strong::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: 1px;
+  background: var(--fuel);
+}
 
 .g-fuel-legend {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 8px;
 }
 
@@ -1837,14 +1859,14 @@ button.g-cat-card img {
 }
 
 .g-pov-pill.is-open {
-  background: var(--truth-tint);
-  color: var(--truth);
-  border: 1px solid #a8dfd6;
+  background: var(--green-tint);
+  color: var(--green);
+  border: 1px solid #bfe4cd;
 }
 
 .g-pov-pill.is-locked {
   background: var(--panel);
-  color: #9ba0b4;
+  color: var(--muted);
   border: 1px dashed var(--line);
 }
 
@@ -2171,7 +2193,7 @@ button.g-cat-card img {
   grid-template-columns: repeat(3, minmax(0,1fr));
   list-style: none;
   padding: 0;
-  gap: 16px;
+  gap: 36px;
   margin: 0 0 22px;
 }
 .g-passes li { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
@@ -2195,10 +2217,8 @@ button.g-cat-card img {
 .g-segmented button, #end-wd { min-height: 34px; }
 .g-week-strip { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
 .g-week-day { padding: 10px 7px; overflow-wrap: anywhere; }
-#eb-ranks tr td:first-child, #backwards-order tr td:first-child { border-left: 4px solid #d4d1fc; }
-#eb-ranks tr:nth-child(n+4) td:first-child, #backwards-order tr:nth-child(2) td:first-child { border-color: #acaaee; }
-#eb-ranks tr:nth-child(n+7) td:first-child, #backwards-order tr:nth-child(3) td:first-child { border-color: #8481e3; }
-#eb-ranks tr:nth-child(n+10) td:first-child, #backwards-order tr:nth-child(4) td:first-child { border-color: #5654d7; }
+#backwards-order td:first-child { white-space: nowrap; }
+#backwards-order th { white-space: normal; }
 .g-fuel-bar { background: var(--line); }
 .g-article-head, .g-section, .g-tldr, .g-pager { overflow-wrap: anywhere; }
 @media(max-width:1200px) {
@@ -2238,7 +2258,7 @@ button.g-cat-card img {
   #one-day-rule > .g-callout { margin: 0; }
 }
 
-#soul-comparison { --series: #2165a3; --series-tint: #eef6fd; }
+#soul-comparison { --series: var(--soul); --series-tint: var(--soul-tint); }
 #soul-comparison[data-truth] { --series: var(--truth); --series-tint: var(--truth-tint); }
 #compare .g-section-head { margin-bottom: 10px; }
 .sc-row, .sc-tabs, .sc-values { display: flex; align-items: center; gap: 10px; }
@@ -2303,14 +2323,11 @@ button.g-cat-card img {
 .g-passes li + li::before {
   content: "→";
   position: absolute;
-  left: -8px;
+  left: -19px;
   top: 50%;
   transform: translate(-50%, -50%);
-  background: white;
-  color: var(--accent-hover);
-  border-radius: 50%;
-  padding: 2px;
+  color: var(--muted);
 }
 @container (max-width: 680px) {
-  .g-passes li + li::before { content: "↓"; top: -8px; left: 50%; }
+  .g-passes li + li::before { content: "↓"; top: -19px; left: 50%; }
 }

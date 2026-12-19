@@ -297,8 +297,8 @@ export const endgameRefGuides = [
               ],
               [
                 "FED",
-                "Full Enlightenment Drone / Diamond",
-                "Optional endgame variants paired with NAH/ACRE.",
+                "Full Egg Dedication",
+                "Reach maximum population with a T4L Gusset on every egg from Edible through Enlightenment, including NAH.",
               ],
             ],
           },
