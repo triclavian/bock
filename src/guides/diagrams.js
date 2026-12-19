@@ -58,7 +58,7 @@ export const diagrams = {
   ],
   capacity: [
     strip(
-      "Four Chicken Universes hold 7.56B. Research and a Gusset must cover 2.44B more to reach 10B.",
+      "Four Chicken Universes start at 7.56B before P.E.G.G., a Gusset and Wormhole Dampening. The gap to 10B is 2.44B.",
       `<text x="127" y="16">4 Chicken Universes</text>
       <text x="294" y="16">Gap to 10B</text>
       <rect y="24" width="336" height="34" rx="6" fill="#fde68a"/>

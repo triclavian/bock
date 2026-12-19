@@ -2246,7 +2246,6 @@ img[src^="/assets/icon_piggy.png"] {
 }
 
 #end-checker-widget label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; }
-#end-wd { background: white; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; padding: 5px; }
 @media (max-width: 660px) {
   #end-checker-widget .g-shift-stat { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
   #end-checker-widget .g-shift-stat b { font-size: 15px; white-space: nowrap; }
@@ -2427,4 +2426,25 @@ img[src^="/assets/icon_piggy.png"] {
  #loot-explorer thead th.rarity-3 { width: 20%; letter-spacing: -.5px; }
  #loot-explorer th div { font-size: 10px; gap: 2px; }
  #loot-explorer [data-odd] { font-size: 10px; }
+}
+
+/* Diamond Enlightenment */
+#end-checker-widget select { color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 7px; padding: 6px; min-height: 34px; font: 600 13px system-ui; }
+.end-eggs-head { border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 6px; }
+.end-eggs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 20px; }
+#end-checker-widget .end-egg { margin: 0; gap: 7px; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.end-egg img { width: 24px; height: 26px; object-fit: contain; }
+.end-egg span { flex: 1; }
+.end-egg small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+.end-egg select { width: 108px; }
+#end-checker-widget .g-shift-verdict { margin-bottom: 4px; }
+.end-assumptions { display: block; color: var(--muted); line-height: 1.4; }
+@container (max-width: 300px) {
+ #end-checker-widget .end-egg { font-size: 12px; gap: 4px; }
+ .end-egg img { width: 20px; }
+ .end-egg select { width: 96px; }
+}
+@container (max-width: 570px) {
+ .end-eggs { grid-template-columns: 1fr; }
+ #end-checker-widget .g-shift-stats { grid-template-columns: 1fr; }
 }

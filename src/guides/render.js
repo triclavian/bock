@@ -1,3 +1,6 @@
+import { displayNumber } from "../ui/display.js";
+import { customEggs, dimensions } from "../data/farm-facts.json";
+import { research } from "../data/enlightenment-prices.json";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { shiftBudget } from "../domain/pov.js";
@@ -457,12 +460,62 @@ function renderPovBoard(eggs) {
     .join("")}</div>`;
 }
 
-function renderEndChecker({ endGusset, clarity, wd }) {
+const endEggs = [
+  ["pegg", "Hab space"],
+  ["firework", "Earnings"],
+  ["ice", "Research"],
+  ["waterballoon", "Research"],
+  ["chocolate", "Away"],
+  ["wood", "Away"],
+  ["gatoregg", "Laying"],
+  ["silicon", "Laying"],
+].map(([id, effect]) => ({
+  ...customEggs.find((egg) => egg.id === id),
+  effect,
+}));
+
+function eggSelector({ id, name, buffs, effect }, tier) {
+  const levels = [
+    "None",
+    ...buffs.map(({ value }, i) => {
+      const bonus =
+        effect === "Away"
+          ? value + "×"
+          : (value > 1 ? "+" : "") +
+            Number(((value - 1) * 100).toFixed(1)) +
+            "%";
+      return `T${i + 1} · ${bonus}`;
+    }),
+  ];
+  return `<label class="end-egg">${iconImg("egg_" + id + ".png")}<span>${name}<small>${effect}</small></span>
+ <select id="end-${id}" data-end-egg="${id}">${levels.map((label, i) => `<option value="${i}"${tier === i ? " selected" : ""}>${label}</option>`).join("")}</select></label>`;
+}
+
+function renderEndChecker({ endGusset, clarity, wd, endTiers }) {
+  const tiers = endEggs.map(({ id }) => endTiers[id] ?? endTiers.default);
+  const buffs = {};
+  for (const [i, egg] of endEggs.entries()) {
+    const buff = egg.buffs[tiers[i] - 1];
+    if (buff) buffs[buff.dimension] = (buffs[buff.dimension] ?? 1) * buff.value;
+  }
+  const active =
+    (buffs[dimensions.EARNINGS] ?? 1) *
+    (buffs[dimensions.EGG_LAYING_RATE] ?? 1);
+  const away = active * (buffs[dimensions.AWAY_EARNINGS] ?? 1);
   const [, bonus, slots] = END_GUSSETS[endGusset];
   const effect = slots * (clarity === "T4" ? 1 : 0.5);
-  const base = 7.56 * (1 + effect * bonus);
+  const base =
+    7.56 * (1 + effect * bonus) * (buffs[dimensions.HAB_CAPACITY] ?? 1);
   const required = Math.max(0, Math.ceil((10 / base - 1) / 0.02));
   const capacity = base * (1 + 0.02 * wd);
+  // Match the planner's max Lab Upgrade and Friday sale, before a Puzzle Cube.
+  const wdCost =
+    research.wormhole_dampening
+      .slice(wd, required)
+      .reduce((sum, price) => sum + price, 0) *
+    0.5 *
+    0.3 *
+    (buffs[dimensions.RESEARCH_COST] ?? 1);
   const eb =
     required === 0
       ? "~1s–10s%"
@@ -482,13 +535,20 @@ function renderEndChecker({ endGusset, clarity, wd }) {
       )
       .join("")}</div></div>
     ${slots ? `<div class="g-widget-head"><strong>${slots} Clarity Stones</strong><div class="g-segmented" role="group" aria-label="Clarity per stone">${["T3", "T4"].map((t) => `<button type="button" data-clarity="${t}" aria-pressed="${t === clarity}">${t} · ${t === "T3" ? 50 : 100}%</button>`).join("")}</div></div>` : ""}
-    <label>Wormhole Dampening levels bought <select id="end-wd">${Array.from({ length: 26 }, (_, n) => `<option${wd === n ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+    <div class="g-widget-head end-eggs-head"><h3>Colleggtibles</h3>
+    <div class="g-segmented" role="group" aria-label="Set all Colleggtibles">${[0, 4].map((t) => `<button type="button" data-end-all="${t}" aria-pressed="${tiers.every((v) => v === t)}">${t ? "Max all" : "None"}</button>`).join("")}</div></div>
+    <div class="end-eggs">${endEggs.map((egg, i) => eggSelector(egg, tiers[i])).join("")}</div>
+    <label>WD levels bought <select id="end-wd">${Array.from({ length: 26 }, (_, n) => `<option${wd === n ? " selected" : ""}>${n}</option>`).join("")}</select></label>
     <div class="g-shift-stats">
       <div class="g-shift-stat"><span>Hab capacity</span><b>${capacity.toFixed(3)}B</b></div>
-      <div class="g-shift-stat"><span>Wormhole Dampening</span><b id="end-wd-val">${required ? required + " levels" : "0 levels needed!"}</b></div>
-      <div class="g-shift-stat"><span>Estimated EB</span><b id="end-eb-val">${eb}</b></div>
+      <div class="g-shift-stat"><span>WD required</span><b id="end-wd-val">${required ? required + " levels" : "0 levels needed!"}</b></div>
+      <div class="g-shift-stat"><span>Base EB estimate</span><b id="end-eb-val">${eb}</b></div>
+      <div class="g-shift-stat"><span>WD cost left</span><b id="end-cost">${displayNumber(wdCost)}</b></div>
+      <div class="g-shift-stat"><span>Active egg income</span><b id="end-active">${displayNumber(active)}×</b></div>
+      <div class="g-shift-stat"><span>Away egg income</span><b id="end-away">${displayNumber(away)}×</b></div>
     </div>
-    <p role="status" class="g-shift-verdict">${wd >= required ? "Ready for 10B capacity." : "Buy " + (required - wd) + " more WD level" + (required - wd === 1 ? "" : "s") + " to fit 10B."} Assumes four Chicken Universes and all other hab research. EB estimates assume a T4 Light and Friday’s research sale.</p>
+    <p role="status" class="g-shift-verdict">${wd >= required ? "Ready for 10B capacity." : "Buy " + (required - wd) + " more WD level" + (required - wd === 1 ? "" : "s") + " to fit 10B."}</p>
+    <small class="end-assumptions">WD cost assumes Friday’s sale, max Lab Upgrade and no Cube. Base EB assumes a T4 Light, before income and discount bonuses. Egg income assumes spare shipping capacity.</small>
   </div>`;
 }
 

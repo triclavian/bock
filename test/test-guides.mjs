@@ -429,3 +429,46 @@ test("SE rank estimates match all three curves at every PE", async () => {
     );
   }
 });
+
+test("Diamond Colleggtibles affect space, remaining WD costs and egg income separately", async () => {
+  const win = await openGuidesDom("/guides/enlightenment-diamond");
+  try {
+    const doc = win.document;
+    const val = (id) => doc.getElementById("end-" + id).textContent;
+    const change = (id, level) => {
+      const select = doc.getElementById("end-" + id);
+      select.value = String(level);
+      select.dispatchEvent(new win.Event("change", { bubbles: true }));
+    };
+    assert.equal(val("wd-val"), "5 levels");
+    assert.equal(val("cost"), "255.7 Qd");
+    change("pegg", 4);
+    assert.equal(val("wd-val"), "2 levels");
+    assert.equal(val("cost"), "6.16 Qd");
+    change("chocolate", 2);
+    assert.equal(val("away"), "1.5×");
+    assert.equal(val("active"), "1×");
+    change("wood", 4);
+    assert.equal(val("away"), "3×");
+    doc.querySelector('[data-end-all="4"]').click();
+    assert.equal(val("active"), "1.16×");
+    assert.equal(val("away"), "6.95×");
+    assert.equal(val("cost"), "5.56 Qd");
+    assert.equal(val("wd-val"), "2 levels");
+    change("wd", 2);
+    assert.equal(val("cost"), "0");
+    assert.match(
+      doc.querySelector("#end-checker-widget [role=status]").textContent,
+      /Ready/,
+    );
+    doc.querySelector('[data-end-all="0"]').click();
+    assert.equal(val("wd-val"), "5 levels");
+    assert.match(
+      doc.querySelector("#end-checker-widget [role=status]").textContent,
+      /Buy 3 more/,
+    );
+    assert.equal(val("away"), "1×");
+  } finally {
+    win.close();
+  }
+});

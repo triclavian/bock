@@ -198,6 +198,13 @@ export const endgameRefGuides = [
       "t4e",
       "t4l",
       "enlightenment planner",
+      "colleggtibles",
+      "pegg",
+      "P.E.G.G.",
+      "ice",
+      "waterballoon",
+      "wood",
+      "chocolate",
       "friday",
       "nah",
       "acre",
@@ -211,7 +218,7 @@ export const endgameRefGuides = [
       ],
       [
         "Readiness",
-        "Your shiny Gusset decides how much EB & research you need.",
+        "Your Gusset and P.E.G.G. determine how much habitat research you need.",
       ],
       [
         "Prep",
@@ -226,13 +233,13 @@ export const endgameRefGuides = [
         blocks: [
           {
             type: "p",
-            text: "Four Chicken Universes with all other hab research hold 7.56B chickens. Cover the remaining 2.44B with Wormhole Dampening (WD) and a Clarity-powered Gusset.",
+            text: "Four Chicken Universes with all other hab research start at 7.56B. P.E.G.G., a Clarity-powered Gusset and Wormhole Dampening (WD) close the gap.",
           },
           { type: "diagram", name: "capacity" },
           { type: "end-checker" },
           {
             type: "p",
-            text: "For example, two T3 Clarity Stones give a T4E Gusset its full 22% bonus. You still need five WD levels. Check that you can afford the fifth before committing.",
+            text: "With a T4E Gusset and two T3 Clarity Stones, max P.E.G.G. cuts the requirement from five WD levels to two.",
           },
           {
             type: "callout",

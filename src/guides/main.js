@@ -212,6 +212,7 @@ const uiState = {
   fuelCap: 100,
   fuelParkDM: true,
   endGusset: "t4e",
+  endTiers: { default: 0 },
   clarity: "T3",
   wd: 0,
 };
@@ -421,6 +422,15 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  const preset = event.target.closest("button[data-end-all]");
+  if (preset) {
+    uiState.endTiers = { default: Number(preset.dataset.endAll) };
+    render();
+    document
+      .querySelector('[data-end-all][aria-pressed="true"]')
+      .focus({ preventScroll: true });
+    return;
+  }
   const stone = event.target.closest("button[data-clarity]");
   if (stone) {
     uiState.clarity = stone.dataset.clarity;
@@ -474,10 +484,12 @@ document.addEventListener("change", (event) => {
     return;
   }
 
-  if (event.target.id === "end-wd") {
-    uiState.wd = Number(event.target.value);
+  const egg = event.target.dataset.endEgg;
+  if (egg || event.target.id === "end-wd") {
+    if (egg) uiState.endTiers[egg] = Number(event.target.value);
+    else uiState.wd = Number(event.target.value);
     render();
-    document.getElementById("end-wd").focus({ preventScroll: true });
+    document.getElementById(event.target.id).focus({ preventScroll: true });
     return;
   }
   if (event.target.id === "fuel-park-dm") {
