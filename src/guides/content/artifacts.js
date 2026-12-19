@@ -41,7 +41,7 @@ export const artifactsGuides = [
       "deflector",
     ],
     tldr: [
-      ["Read the code", "T4L means Tier 4 Legendary (3 stone slots)."],
+      ["Read the code", "T4L means Tier 4 Legendary. Check its sockets."],
       [
         "Sockets",
         "Common = 0 slots; Rare / Epic / Legendary add 1–3 stone slots.",
@@ -55,11 +55,15 @@ export const artifactsGuides = [
         icon: "afx_book_of_basan_4.png",
         blocks: [
           {
+            type: "p",
+            text: "Think of a contract as three jobs. Earn cash to buy research, grow chickens while your Prism runs, then ship eggs until the finish. With two slots, take the two pieces that help most right now. A Chalice can come off as soon as the habs fill.",
+          },
+          {
             type: "loadout-list",
             rows: [
               {
                 name: "Earnings & Research",
-                note: "Equip Puzzle Cube whenever you're buying research or habs!",
+                note: "Equip the Puzzle Cube just before buying Common Research. It won’t discount habs or vehicles.",
                 items: [
                   {
                     icon: "afx_demeters_necklace_4.png",
@@ -188,7 +192,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Bock inspects your real artifact and stone inventory and computes the mathematically optimal loadout for every goal.",
+            text: "Select your farm and goal in Bock to compare the gear you own. Check the gain before paying to move stones. A lower-tier shiny with useful sockets can beat a higher-tier common.",
           },
         ],
       },
@@ -205,7 +209,7 @@ export const artifactsGuides = [
                 title: "T4L Gusset (+25%, 3 slots)",
                 badge: "S-Tier",
                 tone: "gold",
-                text: "Makes Diamond Enlightenment trivial (0 Wormhole Dampening!) and maxes contract population.",
+                text: "With three T3 Clarity Stones and other hab research maxed, you can fit 10B on Enlightenment without Wormhole Dampening.",
               },
               {
                 icon: "afx_quantum_metronome_4.png",
@@ -284,6 +288,10 @@ export const artifactsGuides = [
         title: "Every Stone in One Glance",
         icon: "afx_prophecy_stone_4.png",
         blocks: [
+          {
+            type: "p",
+            text: "Dilithium sets the timer when you start a boost. Life Stones work while you wear them. For a hatchery run, start the Prism in Dilithium gear, then switch to Life Stones before going offline. Putting Dilithium on halfway through won’t extend a running boost.",
+          },
           {
             type: "icon-grid",
             items: [
@@ -410,6 +418,10 @@ export const artifactsGuides = [
             text: "Spend GE on Epic Research, Hyperloop, and fuel storage first. Extended Henliners supply most T3s and common T4s for free.",
           },
           {
+            type: "p",
+            text: "Count what the recipe will leave you. If a craft takes your only good Gusset or the last ingredient for a more important upgrade, wait for a spare. Check whether the common result would improve your set even if you never roll a shiny.",
+          },
+          {
             type: "bullets",
             items: [
               {
@@ -473,6 +485,10 @@ export const artifactsGuides = [
         title: "Keep vs. Safe to Scrap",
         icon: "afx_gold_meteorite_3.png",
         blocks: [
+          {
+            type: "p",
+            text: "Demoting removes rarity and leaves a common copy you can still craft with. Consuming breaks the item down. Set aside the pieces you use in other loadouts before doing either.",
+          },
           {
             type: "table",
             headers: ["Item", "Action", "Why"],
@@ -598,7 +614,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "tip",
             tag: "Don't Miss 10B!",
-            text: "Aim for 10B chickens on each new seasonal egg, even if the contract goal itself finishes earlier.",
+            text: "Check your own population early, especially in a fast co-op. A teammate reaching 10B won’t earn your bonus. If you only reach 1B, you keep that tier and can try for 10B when the egg returns. Two separate 5B farms won’t add up to 10B.",
           },
         ],
       },

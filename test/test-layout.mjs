@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { PAGE } from "../build/page.js";
+
+test("dashboard aligns labels and values at responsive widths", (t) => {
+  const chrome = "/usr/bin/google-chrome";
+  if (!existsSync(chrome)) return t.skip("Chrome is unavailable");
+  const dir = mkdtempSync(join(tmpdir(), "bock-layout-"));
+  try {
+    const file = join(dir, "layout.html");
+    const script = `<script>
+      const report = [];
+      const box = el => el.getBoundingClientRect();
+      const frame = document.querySelector("iframe");
+      const doc = frame.contentDocument;
+      const get = selector => doc.querySelector(selector);
+      doc.open();
+      doc.write("<!doctype html>" + document.getElementById("dashboard").innerHTML);
+      doc.close();
+      get("#profile-name").textContent = "A longer farm name";
+      get("#refresh-btn").classList.remove("hidden");
+      get("#connect-toggle").textContent = "Switch ID";
+      get('[data-stat="earnings"] .stat-number').innerHTML = '31.7 <span class="suffix">s%</span>';
+      get('[data-stat="gold"] .stat-number').innerHTML = '1.45 <span class="suffix">M</span>';
+      get('[data-stat="soul"] .stat-number').innerHTML = '345.6 <span class="suffix">q</span>';
+      for (const width of [320, 360, 381, 393, 412, 480, 700, 701, 768, 800, 801, 1070, 1071, 1100, 1101, 1280, 1440]) {
+        frame.width = width;
+        const rows = new Map();
+        const errors = [];
+        for (const cell of doc.querySelectorAll(".overall .stat")) {
+          const row = box(cell).top;
+          const value = cell.querySelector(".stat-value");
+          const label = cell.querySelector(".stat-label");
+          if (label.scrollWidth > label.clientWidth + 1 || value.scrollWidth > value.clientWidth + 1)
+            errors.push("overflow " + cell.dataset.stat);
+          const positions = [box(label).top, box(value).top, box(value).bottom];
+          if (!rows.has(row)) rows.set(row, positions);
+          if (positions.some((v, i) => Math.abs(rows.get(row)[i] - v) > 1))
+            errors.push(cell.dataset.stat || "completion");
+        }
+        if (rows.size !== (width > 1100 ? 1 : 2)) errors.push("rows");
+        const donate = box(get("#header-donate"));
+        const header = get(".header-inner");
+        const padding = parseFloat(frame.contentWindow.getComputedStyle(header).paddingRight);
+        if (Math.abs(box(header).right - padding - donate.right) > 1) errors.push("donate");
+        if (box(get("h1")).bottom < donate.top) errors.push("donate wrapped");
+        if (box(get("h1")).right > box(get(".header-nav")).left && width > 800)
+          errors.push("overlap");
+        if (errors.length) report.push([width, errors]);
+      }
+      document.body.textContent = "RESULT " + JSON.stringify(report);
+    </script>`;
+    writeFileSync(
+      file,
+      `<!doctype html><iframe height="1200" style="border:0"></iframe><template id="dashboard">${PAGE}</template>${script}`,
+    );
+    const html = execFileSync(
+      chrome,
+      [
+        "--headless",
+        "--disable-gpu",
+        "--no-first-run",
+        "--user-data-dir=" + dir,
+        "--dump-dom",
+        pathToFileURL(file).href,
+      ],
+      {
+        encoding: "utf8",
+        timeout: 30000,
+        maxBuffer: 8e6,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+    assert.equal(html.match(/RESULT (\[.*?\])<\/body>/)?.[1], "[]");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

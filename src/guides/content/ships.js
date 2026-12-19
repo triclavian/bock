@@ -86,6 +86,10 @@ export const shipsGuides = [
             },
           },
           {
+            type: "p",
+            text: "A ship unlock and a star are different goals. The next ship asks for a number of launches and enough Soul Eggs. If the launch counter is complete but the next ship is still locked, check its SE requirement before sending more shorts.",
+          },
+          {
             type: "bullets",
             items: [
               {
@@ -134,6 +138,10 @@ export const shipsGuides = [
         title: "Untargeted vs. Targeted Missions",
         icon: "afx_tau_ceti_geode_3.png",
         blocks: [
+          {
+            type: "p",
+            text: "Open the recipe for your next craft and work backward. If you have enough Compasses but lack the geodes to combine them, target geodes. Check again after a few returns so you can change targets when the shortage moves.",
+          },
           {
             type: "bullets",
             items: [
@@ -197,6 +205,10 @@ export const shipsGuides = [
         icon: "afx_ship_atreggies.png",
         blocks: [
           { type: "fuel-tank-calc" },
+          {
+            type: "p",
+            text: "With a 100T tank and a Dark Matter farm, store 14T Tachyon, 42T Dilithium and 42T Antimatter for seven launches. The remaining 2T gives you room for rounding. You’ll supply 6T Dark Matter directly for each launch.",
+          },
           {
             type: "bullets",
             items: [

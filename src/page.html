@@ -46,35 +46,6 @@
           <h1>The Bock Stops Here</h1>
         </div>
         <div class="header-actions">
-          <div class="profile-pill" id="profile-pill">
-            <span class="profile-dot" aria-hidden="true"></span>
-            <span id="profile-name"></span>
-            <button type="button" id="header-donate" aria-haspopup="dialog" aria-controls="donate-dialog">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 21 3 12C-3 5 6-2 12 5c6-7 15 0 9 7Z"/>
-              </svg>
-              Donate
-            </button>
-            <span class="profile-divider" aria-hidden="true"></span>
-            <button
-              id="connect-toggle"
-              class="connect-toggle"
-              type="button"
-              aria-expanded="false"
-              aria-controls="connect-drawer"
-            >
-              Connect ID
-            </button>
-            <button
-              id="refresh-btn"
-              class="text-button hidden"
-              type="button"
-              aria-label="Refresh farm"
-              title="Refresh farm"
-            >
-              ↻
-            </button>
-          </div>
           <div class="header-nav">
             <div class="section-tabs" role="tablist" aria-label="Sections">
               <button
@@ -104,6 +75,35 @@
               >Guides <span aria-hidden="true">↗</span></a
             >
           </div>
+          <div class="profile-pill" id="profile-pill">
+            <span class="profile-dot" aria-hidden="true"></span>
+            <span id="profile-name"></span>
+            <span class="profile-divider" aria-hidden="true"></span>
+            <button
+              id="connect-toggle"
+              class="connect-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="connect-drawer"
+            >
+              Connect ID
+            </button>
+            <button
+              id="refresh-btn"
+              class="text-button hidden"
+              type="button"
+              aria-label="Refresh farm"
+              title="Refresh farm"
+            >
+              ↻
+            </button>
+          </div>
+          <button type="button" id="header-donate" aria-haspopup="dialog" aria-controls="donate-dialog">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 21 3 12C-3 5 6-2 12 5c6-7 15 0 9 7Z"/>
+            </svg>
+            Donate
+          </button>
         </div>
       </div>
     </header>

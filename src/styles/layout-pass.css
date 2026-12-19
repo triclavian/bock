@@ -27,6 +27,8 @@ header {
   white-space: nowrap;
 }
 .header-actions {
+  min-width: 0;
+  flex-shrink: 1;
   gap: 12px;
 }
 .header-nav {
@@ -93,6 +95,7 @@ header {
   align-items: center;
   justify-content: center;
   gap: 5px;
+  min-height: 36px;
   padding: 4px 9px;
   color: var(--accent);
   background: var(--primary-tint);
@@ -183,6 +186,9 @@ footer .footer-link.text-button:hover {
   box-shadow: 0 2px 8px rgba(32, 33, 39, 0.025);
 }
 .overall .stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   border: 0;
   border-right: 1px solid var(--line-soft);
   border-radius: 0;
@@ -211,8 +217,6 @@ footer .footer-link.text-button:hover {
 }
 .overall .stat:has(.stat-tooltip) .stat-label {
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
   gap: 5px;
 }
 .overall .stat:has(.stat-tooltip) .stat-label::after {
@@ -239,12 +243,22 @@ footer .footer-link.text-button:hover {
   background: linear-gradient(135deg, #faf9ff 10%, #efedff 100%);
 }
 .overall .stat-label {
+  display: flex;
+  align-items: center;
+  line-height: 1.5;
   font-size: 12px;
   font-weight: 500;
   margin-bottom: 5px;
 }
+.overall .stat-value .suffix {
+  font-size: 0.85em;
+}
+.overall .stat-number {
+  gap: 0.2em;
+}
 .overall .stat-value {
-  font-size: clamp(18px, 18cqi, 25px);
+  line-height: 1.35;
+  font-size: clamp(17px, 1.6vw, 22px);
   font-weight: 650;
   letter-spacing: -0.65px;
 }
@@ -1171,19 +1185,40 @@ abbr.art-grade {
 
 /* ---------- 7. Responsive & Mobile Ergonomics ---------- */
 @media (max-width: 1100px) {
+  /* Three wide stats above four compact stats, including zero Truth Eggs. */
   .overall {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    margin-bottom: 12px;
+    border-radius: 13px;
+  }
+  .overall .stat {
+    grid-column: span 3;
+    padding: 12px;
+  }
+  .overall .stat[data-stat="prestige"] {
+    border-right: 0;
+  }
+  .overall .stat[data-stat="earnings"],
+  .overall .stat[data-stat="soul"],
+  .overall .completion-stat {
+    grid-column: span 4;
+    border-bottom: 1px solid var(--line-soft);
   }
   .overall .stat[data-stat="earnings"] {
-    order: 0;
-    border-radius: 14px 0 0 0;
+    order: -3;
+    border-radius: 12px 0 0 0;
+  }
+  .overall .stat[data-stat="soul"] {
+    order: -2;
   }
   .overall .completion-stat {
-    order: 0;
-    grid-column: 1 / -1;
+    order: -1;
     border-left: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0 0 14px 14px;
+    border-top: 0;
+    border-radius: 0 12px 0 0;
+  }
+  .overall .completion-stat > .completion-track {
+    margin-top: 5px;
   }
   .farm-actions-tray[data-layout="split"] {
     grid-template-columns: 1fr;
@@ -1235,14 +1270,14 @@ abbr.art-grade {
     display: none;
   }
 }
-@media (min-width: 701px) and (max-width: 1070px) {
+@media (min-width: 801px) and (max-width: 1070px) {
   .header-inner { padding: 10px 18px; flex-wrap: wrap; }
   .header-actions { display: contents; }
   .header-nav { margin-left: auto; }
   .profile-pill { order: 1; flex: 1 0 100%; }
   .profile-divider { margin-left: auto; }
 }
-@media (max-width: 700px) {
+@media (max-width: 800px) {
   header {
     min-height: 50px;
     padding: 7px 0;
@@ -1257,25 +1292,33 @@ abbr.art-grade {
     height: 26px;
   }
   .identity {
+    flex: 1 1 0;
     gap: 7px;
   }
   .identity h1 {
-    font-size: 14.5px;
+    white-space: normal;
+    font-size: clamp(13px, 4vw, 14.5px);
     letter-spacing: -0.4px;
   }
   .header-actions {
     display: contents !important;
   }
+  #header-donate {
+    margin-left: auto;
+    min-height: 32px;
+  }
   .header-nav {
     order: 1;
-    margin-left: auto;
+    width: 100%;
     gap: 6px;
   }
   .section-tabs {
+    flex: 1;
     order: 0;
     margin-left: 0;
   }
   .section-tabs button {
+    flex: 1;
     padding: 4px 8px;
     font-size: 12px;
   }
@@ -1304,54 +1347,28 @@ abbr.art-grade {
     padding: 3px 9px;
     font-size: 12px;
   }
+}
+@media (max-width: 700px) {
   main {
     padding: 10px 12px 26px;
   }
 
-  /* Three wide stats above four compact stats, including zero Truth Eggs. */
-  .overall {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    margin-bottom: 12px;
-    border-radius: 13px;
-  }
   .overall .stat {
-    grid-column: span 3;
     padding: 9px 6px;
-  }
-  .overall .stat[data-stat="prestige"] {
-    border-right: 0;
-  }
-  .overall .stat[data-stat="earnings"],
-  .overall .stat[data-stat="soul"],
-  .overall .completion-stat {
-    grid-column: span 4;
-    border-bottom: 1px solid var(--line-soft);
-  }
-  .overall .stat[data-stat="earnings"] {
-    order: -3;
-    border-radius: 12px 0 0 0;
-  }
-  .overall .stat[data-stat="soul"] {
-    order: -2;
-  }
-  .overall .completion-stat {
-    order: -1;
-    display: block;
-    border-top: 0;
-    border-radius: 0 12px 0 0;
-  }
-  .overall .completion-stat > .completion-track {
-    margin-top: 5px;
   }
   .overall .stat .stat-label {
     font-size: 11px;
     margin-bottom: 4px;
   }
+  .overall .stat[data-stat="prophecy"] .stat-tooltip {
+    left: 0;
+    right: auto;
+  }
   .overall .stat:has(.stat-tooltip) .stat-label::after {
     display: none;
   }
   .overall .stat .stat-value {
-    font-size: clamp(12px, 17cqi, 17px);
+    font-size: clamp(12px, 16cqi, 17px);
     letter-spacing: -0.3px;
     gap: 3px;
   }
@@ -1484,9 +1501,6 @@ abbr.art-grade {
 }
 
 @media (max-width: 480px) {
-  .header-nav { width: 100%; }
-  .section-tabs { flex: 1; }
-  .section-tabs button { flex: 1; }
   .guides-link { min-height: 32px; padding-inline: 14px; }
   .profile-pill { gap: 6px; }
   #header-donate { padding-inline: 6px; }
@@ -1496,6 +1510,9 @@ abbr.art-grade {
   .overall .stat .stat-label {
     font-size: 10px;
   }
+}
+@media (max-width: 340px) {
+  #header-donate svg { display: none; }
 }
 @media (max-width: 380px) {
   .overall .stat {

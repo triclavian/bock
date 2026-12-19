@@ -282,6 +282,17 @@ test("guides site renders overview, filters categories, navigates, searches, and
     doc.querySelector('button[data-permit-choice="standard"]').click();
     assert.match(doc.body.textContent, /2× 10x Prism/);
 
+    doc.querySelector('a[data-guide-slug="pov-artifacts"]').click();
+    const gear = doc.getElementById("best-pov-gear");
+    assert.equal(gear.querySelectorAll(".g-loadout-row").length, 2);
+    assert.match(gear.textContent, /120 claimed TE/);
+    assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
+
+    doc.querySelector('a[data-guide-slug="contract-delivery"]').click();
+    assert.equal(doc.querySelectorAll(".g-truck").length, 2);
+    assert.match(doc.body.textContent, /3 empty spaces/);
+    assert.match(doc.body.textContent, /3 left behind/);
+
     // Navigate to PoV Shifts and test live Shift Cost Explorer math & consistent verdicts
     doc.querySelector('a[data-guide-slug="pov-shifts"]').click();
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
@@ -298,11 +309,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(doc.getElementById("shift-verdict").textContent, /over 80%/i);
 
+    const point = doc.getElementById("shift-point");
+    const previous = point.getAttribute("transform");
     slider.value = "100";
     slider.dispatchEvent(new win.Event("input", { bubbles: true }));
     assert.equal(doc.getElementById("shift-count-val").textContent, "100");
     assert.equal(doc.getElementById("shift-remain-pct").textContent, "83.7%");
 
+    assert.notEqual(point.getAttribute("transform"), previous);
     slider.value = "220";
     slider.dispatchEvent(new win.Event("input", { bubbles: true }));
     assert.equal(doc.getElementById("shift-count-val").textContent, "220");

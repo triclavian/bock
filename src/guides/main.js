@@ -11,6 +11,7 @@ import {
   renderGuide,
   renderSearchResults,
   shiftMetrics,
+  shiftPosition,
 } from "./render.js";
 
 const EPIC_KEY = "bock.guides.epicDone";
@@ -245,7 +246,22 @@ function updateTitle() {
       : "Guides — The Bock Stops Here";
 }
 
+// On phones the diagrams often start below the fold.
+const diagrams = window.IntersectionObserver
+  ? new window.IntersectionObserver(
+      (entries, observer) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("in-view");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.5 },
+    )
+  : null;
+
 function render(scrollTo = null) {
+  diagrams?.disconnect();
   if (!sidebarEl || !rootEl) return;
   sidebarEl.innerHTML = renderSidebar(uiState.query ? "" : uiState.slug);
   if (uiState.query.trim()) {
@@ -253,6 +269,9 @@ function render(scrollTo = null) {
     rootEl.innerHTML = renderSearchResults(uiState.query.trim(), matches);
   } else if (uiState.slug && GUIDE_MAP.has(uiState.slug)) {
     rootEl.innerHTML = renderGuide(GUIDE_MAP.get(uiState.slug), uiState);
+    rootEl
+      .querySelectorAll(".g-timing svg, .g-truck")
+      .forEach((svg) => diagrams?.observe(svg));
   } else {
     rootEl.innerHTML = renderOverview(uiState.activeCategory);
   }
@@ -291,6 +310,9 @@ function navigate(slug, sectionId = "", push = true) {
 function updateShiftDisplay(value) {
   uiState.shiftCount = Number(value) || 1;
   const m = shiftMetrics(uiState.shiftCount);
+  document
+    .getElementById("shift-point")
+    ?.setAttribute("transform", shiftPosition(m));
   const countEl = document.getElementById("shift-count-val");
   const stepEl = document.getElementById("shift-step-pct");
   const remainEl = document.getElementById("shift-remain-pct");

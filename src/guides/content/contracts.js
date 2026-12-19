@@ -26,7 +26,7 @@ export const contractGuides = [
     tldr: [
       [
         "Build",
-        "Pop free 10× prisms right away; use a Soul Mirror to finish research.",
+        "Start 10× Prisms for zero tokens. Mirror a higher EB for research.",
       ],
       [
         "Fill",
@@ -51,7 +51,7 @@ export const contractGuides = [
               {
                 icon: "b_icon_tachyon_prism_blue.png",
                 title: "2. Pop free 10x Tachyon Prisms (0 tokens)",
-                text: "Large Tachyon Prisms (10x · 4h) cost zero boost tokens! Stack 5 (or 2 on Standard Permit) right away so population grows while you collect tokens.",
+                text: "Large Tachyon Prisms (10× for 4h) cost zero tokens but still use a Prism from your inventory. Stack 5 (or 2 on Standard Permit) right away so population grows while you collect tokens.",
               },
               {
                 icon: "b_icon_soul_mirror_blue.png",
@@ -69,6 +69,10 @@ export const contractGuides = [
                 text: "Once habs are full, wear Metronome + Compass + Gusset + Tachyon Deflector. Send chicken runs to teammates and check in before silos empty and at the finish!",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Check the Soul Mirror multiplier before you spend a token. At 1× you already match the highest EB in the co-op. If a stronger player joins later, check again. For a big multiplier, build some population first so ten minutes of higher egg value buys more research.",
           },
         ],
       },
@@ -147,7 +151,7 @@ export const contractGuides = [
               },
               {
                 lead: "Why public auto-join hurts:",
-                text: "Public co-ops are full of AFK players who never boost or check in, dragging out finish times and tanking your Contract Score.",
+                text: "Public groups vary. If you’re aiming for a fast finish, look for a group that agrees on a boost time and check-in schedule before you join.",
               },
             ],
           },
@@ -167,13 +171,17 @@ export const contractGuides = [
               },
               {
                 lead: "Send Chicken Runs:",
-                text: "Tap the green chicken-run button in the co-op roster every 3 hours per teammate. Free chickens for them + Teamwork points for you!",
+                text: "Tap the green chicken-run button in the co-op roster every 3 hours per teammate. Pick teammates with open hab space so the new chickens have room.",
               },
               {
                 lead: "No token spamming:",
                 text: "Unrequested tokens don't help your Teamwork score—only send tokens when someone asks.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "If you need tokens, say how many and what you’ll use them for. “Two more for my Prism” tells teammates when a gift would help. Let them know once you’re set so the next player gets a turn.",
           },
         ],
       },
@@ -200,8 +208,8 @@ export const contractGuides = [
                 text: "Once synced eggs cross the final goal, everyone gets 12 hours to check in and lock in their banked eggs. Check in quickly to secure the fastest finish time.",
               },
               {
-                lead: "Bock shows your true finish time:",
-                text: "Bock estimates the real finish time including everyone's offline banked eggs so you know when to check in.",
+                lead: "How to read Bock’s estimate",
+                text: "Bock projects offline deliveries. If the estimate says you’ve finished but the game still shows a gap, open the contract farm and ask teammates to check in. A projection can be high if someone ran out of silo time.",
               },
             ],
           },
@@ -266,9 +274,13 @@ export const contractGuides = [
                 icon: "afx_quantum_metronome_4.png",
                 title: "3. Contribution Share",
                 badge: "Pull Your Weight",
-                text: "Ship at least your fair share (Goal ÷ players) for full credit and zero low-contribution penalty.",
+                text: "Use the goal divided by team size as a rough target. Start shipping early to keep up.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "In a five-player co-op with a 100q goal, an even split is 20q each. Use that as a pace check. If a teammate boosts early and ships half the goal, keep helping the team finish quickly. Waiting to even out the totals costs everyone time.",
           },
         ],
       },
@@ -334,6 +346,10 @@ export const contractGuides = [
         title: "Laying vs. Shipping Balance",
         blocks: [
           { type: "delivery-balance" },
+          {
+            type: "p",
+            text: "Check again when teammates equip Deflectors. Their bonuses raise your laying rate without adding truck space, so the same farm can need a Compass by the end of the contract.",
+          },
           {
             type: "icon-grid",
             items: [

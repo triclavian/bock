@@ -77,6 +77,10 @@ export const homeFarmGuides = [
             ],
           },
           {
+            type: "p",
+            text: "Start with the red bar. If your trucks are full, faster laying just leaves more eggs at the depot. Buy a vehicle, then check again. Once the trucks have room, more chickens or faster laying will raise your income.",
+          },
+          {
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
@@ -91,7 +95,7 @@ export const homeFarmGuides = [
         blocks: [
           {
             type: "p",
-            text: "Upgrading to a new egg resets cash, habs, and trucks—but each regular egg pays dramatically more, from $0.25 (Edible) to $100T (Universe).",
+            text: "Moving to a higher egg resets chickens, cash, buildings, vehicles and Common Research. You keep Epic Research, artifacts and the Soul Eggs waiting on your prestige screen. Higher egg prices make rebuilding faster, from $0.25 on Edible to $100T on Universe.",
           },
           {
             type: "flow",
@@ -160,6 +164,11 @@ export const homeFarmGuides = [
                 text: "Silos keep your farm running up to 6h (Standard) or 30h (Pro). Later, a Lunar Totem + Lunar Stones lets offline cash rival active play.",
               },
             ],
+          },
+          {
+            type: "callout",
+            tag: "Before you log off",
+            text: "For a short visit, buy egg value first and run chickens while you spend the cash. Before leaving overnight, give your hatcheries room to grow. Check hab space, buy internal hatchery upgrades and refill your silos. A full hab wastes the rest of the night’s growth.",
           },
         ],
       },
@@ -241,11 +250,11 @@ export const homeFarmGuides = [
             type: "callout",
             tone: "warn",
             tag: "Save 35%",
-            text: "A 35% off Epic Research sale runs every other Sunday. Waiting a few days gives you 54% more upgrades for the same Golden Eggs!",
+            text: "A 35% off Epic Research sale runs every other Sunday. A 10,000 GE purchase drops to 6,500 GE. Set aside any GE you need for boosts before spending the rest.",
           },
           {
             type: "p",
-            text: "Buy the cheapest useful upgrades in your current tier before maxing expensive ones:",
+            text: "Pick the upgrade you’ll use most. If you check in twice a day, Internal Hatchery Calm helps on every offline stretch. If you’re jumping through eggs in minutes, Lab Upgrade saves cash on every rebuild. Check each item off once you’ve maxed it.",
           },
           { type: "epic-checklist" },
         ],
@@ -264,7 +273,7 @@ export const homeFarmGuides = [
               },
               {
                 lead: "Fuel Tank Upgrades (Pro Permit):",
-                text: "Upgrade once you reach Voyegger/Henerprise so you aren't prestiging every day just to fuel ships. A 10T–100T tank makes Henliner effortless.",
+                text: "Upgrade when refueling interrupts your launches. A 10T tank can help with earlier ships, but a single Extended Henliner needs 20T across four eggs.",
               },
               {
                 lead: "Hold off on crafting:",
@@ -375,6 +384,11 @@ export const homeFarmGuides = [
             ],
           },
           {
+            type: "callout",
+            tag: "Standard Permit",
+            text: "With two artifact slots, start with Brooch and Medallion for bigger, more frequent drops. If too many rewards are cash, try a Beak in place of the Medallion. Compare the GE you collect over two equal sessions during the same event.",
+          },
+          {
             type: "bullets",
             items: [
               {
@@ -425,6 +439,10 @@ export const homeFarmGuides = [
         title: "Piggy Bank & Ultra Subscription",
         icon: "icon_piggy.png",
         blocks: [
+          {
+            type: "p",
+            text: "Only the GE in your wallet is available to spend today. If a contract offers a Piggy fill, the reward goes into the bank. Check which reward you’re getting before counting on it for Sunday’s sale.",
+          },
           {
             type: "bullets",
             items: [
@@ -519,6 +537,10 @@ export const homeFarmGuides = [
                 tone: "gold",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Check the event banner and its countdown before spending. Friday’s discount applies to research bought with farm cash. Sunday’s Epic Research sale uses Golden Eggs. If both are on your list, save the GE and make your Friday purchases on every farm that needs them.",
           },
           {
             type: "callout",
