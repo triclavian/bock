@@ -101,6 +101,11 @@ export const povGuides = [
         title: "Locking In Truth Eggs & Key Rules",
         icon: "egg_truth.png",
         blocks: [
+          { type: "diagram", name: "virtue" },
+          {
+            type: "p",
+            text: "A shift keeps your research, habs, vehicles and silos. Each move costs more Soul Eggs. A Virtue prestige resets the farm but keeps your ship unlocks and lifetime deliveries.",
+          },
           {
             type: "bullets",
             items: [
@@ -239,17 +244,17 @@ export const povGuides = [
             type: "route",
             items: [
               {
-                title: "Pass 1",
+                title: "Pass 1 · Build",
                 nodes: buildPass,
                 text: "Buy research on Curiosity, starter habs on Integrity and trucks on Kindness.",
               },
               {
-                title: "Pass 2",
+                title: "Pass 2 · Expand",
                 nodes: buildPass,
                 text: "Use your higher income to push research, expand habs and upgrade the fleet.",
               },
               {
-                title: "Finish",
+                title: "Finish · Harvest",
                 nodes: [
                   {
                     icon: "egg_resilience.png",
@@ -268,7 +273,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Later Truth Eggs often take fewer shifts. Once you can afford the upgrades in one pass, skip the second and go straight to the eggs closest to a milestone.",
+            text: "Each arrow costs one shift. Buy upgrades in batches before moving on. Once you can afford the upgrades in one pass, skip the second and go straight to the eggs closest to a milestone.",
           },
         ],
       },

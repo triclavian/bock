@@ -35,7 +35,7 @@ export const homeFarmGuides = [
     tldr: [
       ["Eggs", "Move up as soon as the next regular egg unlocks."],
       ["Research", "Prioritize Egg Value, hatchery growth, and laying."],
-      ["Stuck?", "Find which of the 4 stages below is capped—or prestige."],
+      ["Stuck?", "Find the capped stage, then upgrade it or prestige."],
     ],
     sections: [
       {

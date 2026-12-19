@@ -104,6 +104,7 @@ export function mountComparison(root, farm) {
  <div class="sc-values" aria-live="polite"></div>
  <svg role="img"></svg>
  <div class="sc-note"></div>
+ <div class="sc-key"></div>
  <div class="sc-source"><span></span> player records from contracts · <span>Collected Dec 19, 2026</span></div>`;
   const input = root.querySelector('[type="number"]'),
     range = root.querySelector('[type="range"]'),
@@ -133,6 +134,9 @@ export function mountComparison(root, farm) {
       : "Soul Eggs (log scale) by Prophecy Eggs";
     svg.setAttribute("aria-label", caption);
     note.textContent = caption;
+    root.querySelector(".sc-key").textContent = isTruth
+      ? "The solid line marks the median TE at each PE count. The dashed lines mark the 20th and 80th percentiles."
+      : "The dashed lines enclose the middle 60% at each PE count. If your farm falls below the lower line, try a few prestige runs.";
     if (farm && (!isTruth || farm.te !== null)) {
       const back = document.createElement("button");
       back.type = "button";

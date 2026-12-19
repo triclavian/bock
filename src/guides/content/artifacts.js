@@ -54,6 +54,7 @@ export const artifactsGuides = [
         title: "The 5 Core Loadouts",
         icon: "afx_book_of_basan_4.png",
         blocks: [
+          { type: "diagram", name: "anatomy" },
           {
             type: "p",
             text: "Think of a contract as three jobs. Earn cash to buy research, grow chickens while your Prism runs, then ship eggs until the finish. With two slots, take the two pieces that help most right now. A Chalice can come off as soon as the habs fill.",
@@ -288,9 +289,10 @@ export const artifactsGuides = [
         title: "Every Stone in One Glance",
         icon: "afx_prophecy_stone_4.png",
         blocks: [
+          { type: "diagram", name: "stones" },
           {
             type: "p",
-            text: "Dilithium sets the timer when you start a boost. Life Stones work while you wear them. For a hatchery run, start the Prism in Dilithium gear, then switch to Life Stones before going offline. Putting Dilithium on halfway through won’t extend a running boost.",
+            text: "Start the Prism in Dilithium gear, then switch to Life Stones before going offline. Like Life Stones, Tachyon, Quantum and Terra Stones only work while equipped.",
           },
           {
             type: "icon-grid",

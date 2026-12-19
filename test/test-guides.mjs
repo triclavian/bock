@@ -266,6 +266,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     // Navigate to Epic Research and verify checklist persistence
     doc.querySelector('a[data-guide-slug="epic-research"]').click();
     assert.equal(win.location.pathname, "/guides/epic-research");
+    assert.equal(doc.querySelectorAll("[data-epic-id]").length, 20);
     const firstCheck = doc.querySelector('input[data-epic-id="hold_to_hatch"]');
     assert.ok(firstCheck);
     firstCheck.checked = true;
@@ -281,6 +282,11 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /5× 10x Prism/);
     doc.querySelector('button[data-permit-choice="standard"]').click();
     assert.match(doc.body.textContent, /2× 10x Prism/);
+    for (const slug of ["prestige-multistige", "prestige-lunarstige"]) {
+      doc.querySelector(`a.g-nav-link[data-guide-slug="${slug}"]`).click();
+      const boosts = doc.querySelector('[data-boost-group="timed"]');
+      assert.equal(boosts.querySelectorAll(".g-item-card").length, 2);
+    }
 
     doc.querySelector('a[data-guide-slug="pov-artifacts"]').click();
     const gear = doc.getElementById("best-pov-gear");
@@ -290,6 +296,9 @@ test("guides site renders overview, filters categories, navigates, searches, and
 
     doc.querySelector('a[data-guide-slug="contract-delivery"]').click();
     assert.equal(doc.querySelectorAll(".g-truck").length, 2);
+    for (const truck of doc.querySelectorAll(".g-truck")) {
+      assert.equal(truck.querySelectorAll(".g-cargo").length, 5);
+    }
     assert.match(doc.body.textContent, /3 empty spaces/);
     assert.match(doc.body.textContent, /3 left behind/);
 
@@ -307,7 +316,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
       doc.getElementById("shift-verdict").textContent,
       /over 90%/i,
     );
-    assert.match(doc.getElementById("shift-verdict").textContent, /over 80%/i);
+    assert.match(
+      doc.getElementById("shift-verdict").textContent,
+      /99 shifts.*15\.7%/,
+    );
 
     const point = doc.getElementById("shift-point");
     const previous = point.getAttribute("transform");
@@ -327,7 +339,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       doc.getElementById("shift-verdict").textContent,
-      /Heavy SE drain/i,
+      /220 shifts.*98\.5%.*shift budget/i,
     );
   } finally {
     await win.happyDOM.close();
