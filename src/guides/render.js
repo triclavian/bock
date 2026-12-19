@@ -1,6 +1,5 @@
-import { displayNumber } from "../ui/display.js";
 import farmFacts from "../data/farm-facts.json" with { type: "json" };
-import prices from "../data/enlightenment-prices.json" with { type: "json" };
+import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { shiftBudget } from "../domain/pov.js";
@@ -460,96 +459,61 @@ function renderPovBoard(eggs) {
     .join("")}</div>`;
 }
 
-const { customEggs, dimensions } = farmFacts;
-const endEggs = [
-  ["pegg", "Hab space"],
-  ["firework", "Earnings"],
-  ["ice", "Research"],
-  ["waterballoon", "Research"],
-  ["chocolate", "Away"],
-  ["wood", "Away"],
-  ["gatoregg", "Laying"],
-  ["silicon", "Laying"],
-].map(([id, effect]) => ({
-  ...customEggs.find((egg) => egg.id === id),
-  effect,
-}));
+const peggBonuses = [
+  1,
+  ...farmFacts.customEggs
+    .find((egg) => egg.id === "pegg")
+    .buffs.map((b) => b.value),
+];
 
-function eggSelector({ id, name, buffs, effect }, tier) {
-  const levels = [
-    "None",
-    ...buffs.map(({ value }, i) => {
-      const bonus =
-        effect === "Away"
-          ? value + "×"
-          : (value > 1 ? "+" : "") +
-            Number(((value - 1) * 100).toFixed(1)) +
-            "%";
-      return `T${i + 1} · ${bonus}`;
-    }),
-  ];
-  return `<label class="end-egg">${iconImg("egg_" + id + ".png")}<span>${name}<small>${effect}</small></span>
- <select id="end-${id}" data-end-egg="${id}">${levels.map((label, i) => `<option value="${i}"${tier === i ? " selected" : ""}>${label}</option>`).join("")}</select></label>`;
-}
+// Rough planning bands, indexed by the minimum WD level, not game thresholds.
+// Community benchmarks vary with the earnings set and time spent farming.
+// See the gear discussion linked in the guide and r/EggsInc/1f5ov14 (WD 10).
+// Intermediate bands are rounded estimates. A lower WD bill doesn't translate
+// directly to the same reduction in EB because egg value upgrades change too.
+const ebBands = [
+  "1s–10s",
+  "2s–15s",
+  "5s–20s",
+  "10s–30s",
+  "20s–50s",
+  "30s–100s",
+  "80s–250s",
+  "200s–600s",
+  "500s–1.5S",
+  "1S–4S",
+  "3S–10S",
+  "10S–40S",
+  "30S–150S",
+  "100S–500S",
+  "300S–2o",
+  "1o–5o",
+  "3o–20o",
+  "10o–100o",
+];
 
-function renderEndChecker({ endGusset, clarity, wd, endTiers }) {
-  const tiers = endEggs.map(({ id }) => endTiers[id] ?? endTiers.default);
-  const buffs = {};
-  for (const [i, egg] of endEggs.entries()) {
-    const buff = egg.buffs[tiers[i] - 1];
-    if (buff) buffs[buff.dimension] = (buffs[buff.dimension] ?? 1) * buff.value;
-  }
-  const active =
-    (buffs[dimensions.EARNINGS] ?? 1) *
-    (buffs[dimensions.EGG_LAYING_RATE] ?? 1);
-  const away = active * (buffs[dimensions.AWAY_EARNINGS] ?? 1);
+function renderEndChecker({ endGusset, clarity, pegg }) {
   const [, bonus, slots] = END_GUSSETS[endGusset];
   const effect = slots * (clarity === "T4" ? 1 : 0.5);
-  const base =
-    7.56 * (1 + effect * bonus) * (buffs[dimensions.HAB_CAPACITY] ?? 1);
+  const base = 7.56 * (1 + effect * bonus) * peggBonuses[pegg];
   const required = Math.max(0, Math.ceil((10 / base - 1) / 0.02));
-  const capacity = base * (1 + 0.02 * wd);
-  // Match the planner's max Lab Upgrade and Friday sale, before a Puzzle Cube.
-  const wdCost =
-    prices.research.wormhole_dampening
-      .slice(wd, required)
-      .reduce((sum, price) => sum + price, 0) *
-    0.5 *
-    0.3 *
-    (buffs[dimensions.RESEARCH_COST] ?? 1);
-  const eb =
-    required === 0
-      ? "~1s–10s%"
-      : required <= 5
-        ? "~10s–100s%"
-        : required <= 10
-          ? "~10S–100S%"
-          : "~10o–1N%";
+  const option = (key, value, current, name) =>
+    `<button type="button" data-${key}="${value}" aria-pressed="${value === current}">${name}</button>`;
   return `<div class="g-widget" id="end-checker-widget">
     <div class="g-widget-head"><h3>Gusset</h3>
     <div class="g-segmented" role="group" aria-label="Gusset tier">${Object.entries(
       END_GUSSETS,
     )
-      .map(
-        ([id, [label]]) =>
-          `<button type="button" data-end-gusset="${id}" aria-pressed="${id === endGusset}">${label}</button>`,
-      )
+      .map(([id, [label]]) => option("end-gusset", id, endGusset, label))
       .join("")}</div></div>
-    ${slots ? `<div class="g-widget-head"><strong>${slots} Clarity Stones</strong><div class="g-segmented" role="group" aria-label="Clarity per stone">${["T3", "T4"].map((t) => `<button type="button" data-clarity="${t}" aria-pressed="${t === clarity}">${t} · ${t === "T3" ? 50 : 100}%</button>`).join("")}</div></div>` : ""}
-    <div class="g-widget-head end-eggs-head"><h3>Colleggtibles</h3>
-    <div class="g-segmented" role="group" aria-label="Set all Colleggtibles">${[0, 4].map((t) => `<button type="button" data-end-all="${t}" aria-pressed="${tiers.every((v) => v === t)}">${t ? "Max all" : "None"}</button>`).join("")}</div></div>
-    <div class="end-eggs">${endEggs.map((egg, i) => eggSelector(egg, tiers[i])).join("")}</div>
-    <label>WD levels bought <select id="end-wd">${Array.from({ length: 26 }, (_, n) => `<option${wd === n ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-    <div class="g-shift-stats">
-      <div class="g-shift-stat"><span>Hab capacity</span><b>${capacity.toFixed(3)}B</b></div>
-      <div class="g-shift-stat"><span>WD required</span><b id="end-wd-val">${required ? required + " levels" : "0 levels needed!"}</b></div>
-      <div class="g-shift-stat"><span>Base EB estimate</span><b id="end-eb-val">${eb}</b></div>
-      <div class="g-shift-stat"><span>WD cost left</span><b id="end-cost">${displayNumber(wdCost)}</b></div>
-      <div class="g-shift-stat"><span>Active egg income</span><b id="end-active">${displayNumber(active)}×</b></div>
-      <div class="g-shift-stat"><span>Away egg income</span><b id="end-away">${displayNumber(away)}×</b></div>
+    ${slots ? `<div class="g-widget-head"><h3>${slots} Clarity Stones</h3><div class="g-segmented" role="group" aria-label="Clarity per stone">${["T3", "T4"].map((t) => option("clarity", t, clarity, t === "T3" ? "T3 · 50%" : "T4 · 100%")).join("")}</div></div>` : ""}
+    <div class="g-widget-head"><h3 class="end-pegg">${iconImg("egg_pegg.png")} P.E.G.G.</h3>
+    <div class="g-segmented" role="group" aria-label="P.E.G.G. hab space bonus">${peggBonuses.map((m, i) => option("pegg", i, pegg, i ? "+" + Math.round((m - 1) * 100) + "%" : "None")).join("")}</div></div>
+    <div class="end-target" role="status" aria-atomic="true">
+      <div><span>Suggested starting EB</span><strong id="end-eb-val">${ebBands[required]}%</strong></div>
+      <div><span>Wormhole Dampening</span><b id="end-wd-val">${required ? required + " level" + (required === 1 ? "" : "s") : "None needed"}</b></div>
     </div>
-    <p role="status" class="g-shift-verdict">${wd >= required ? "Ready for 10B capacity." : "Buy " + (required - wd) + " more WD level" + (required - wd === 1 ? "" : "s") + " to fit 10B."}</p>
-    <small class="end-assumptions">WD cost assumes Friday’s sale, max Lab Upgrade and no Cube. Base EB assumes a T4 Light, before income and discount bonuses. Egg income assumes spare shipping capacity.</small>
+    <small class="end-assumptions">Use your EB without artifacts. Aim toward the high end for a more comfortable run. Assumes a T4 Light, T4E or better Lunar Totem and Cube, and Friday’s research sale.</small>
   </div>`;
 }
 
@@ -713,6 +677,11 @@ export function renderGuide(guide, uiState) {
     })
     .join("");
 
+  const links = reading[guide.slug] || [];
+  const more = links.length
+    ? `<aside class="g-reading" aria-label="Further reading"><h2>Further reading</h2>
+    ${links.map(([title, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}<span aria-hidden="true"> ↗</span></a>`).join("")}</aside>`
+    : "";
   const pager = `<nav class="g-pager" aria-label="Adjacent guides">
     ${prev ? `<a class="g-pager-card" href="/guides/${esc(prev.slug)}" data-guide-slug="${esc(prev.slug)}"><span>← Previous</span><strong>${esc(prev.title)}</strong></a>` : ""}
     ${next ? `<a class="g-pager-card next" href="/guides/${esc(next.slug)}" data-guide-slug="${esc(next.slug)}"><span>Next →</span><strong>${esc(next.title)}</strong></a>` : ""}
@@ -736,6 +705,7 @@ export function renderGuide(guide, uiState) {
     </div>
     ${sections}
     ${guide.tldr.length ? tldr : ""}
+    ${more}
     ${pager}
   `;
 }

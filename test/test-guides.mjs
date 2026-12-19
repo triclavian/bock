@@ -243,22 +243,12 @@ test("guides site renders overview, filters categories, navigates, searches, and
     doc.querySelector('a[data-guide-slug="enlightenment-diamond"]').click();
     assert.equal(doc.getElementById("end-wd-val").textContent, "5 levels");
     doc.querySelector('button[data-end-gusset="t4l"]').click();
-    assert.equal(
-      doc.getElementById("end-wd-val").textContent,
-      "0 levels needed!",
-    );
+    assert.equal(doc.getElementById("end-wd-val").textContent, "None needed");
 
     doc.querySelector('button[data-end-gusset="t2e"]').click();
     assert.equal(doc.getElementById("end-wd-val").textContent, "10 levels");
     doc.querySelector('button[data-clarity="T4"]').click();
     assert.equal(doc.getElementById("end-wd-val").textContent, "4 levels");
-    const wd = doc.getElementById("end-wd");
-    wd.value = "4";
-    wd.dispatchEvent(new win.Event("change", { bubbles: true }));
-    assert.match(
-      doc.querySelector("#end-checker-widget [role=status]").textContent,
-      /Ready for 10B/,
-    );
     doc.querySelector('button[data-end-gusset="none"]').click();
     assert.equal(doc.getElementById("end-wd-val").textContent, "17 levels");
     assert.equal(doc.querySelector("[data-clarity]"), null);
@@ -430,44 +420,63 @@ test("SE rank estimates match all three curves at every PE", async () => {
   }
 });
 
-test("Diamond Colleggtibles affect space, remaining WD costs and egg income separately", async () => {
+test("P.E.G.G. and Gusset change starting EB only when required WD changes", async () => {
   const win = await openGuidesDom("/guides/enlightenment-diamond");
   try {
     const doc = win.document;
-    const val = (id) => doc.getElementById("end-" + id).textContent;
-    const change = (id, level) => {
-      const select = doc.getElementById("end-" + id);
-      select.value = String(level);
-      select.dispatchEvent(new win.Event("change", { bubbles: true }));
-    };
-    assert.equal(val("wd-val"), "5 levels");
-    assert.equal(val("cost"), "255.7 Qd");
-    change("pegg", 4);
-    assert.equal(val("wd-val"), "2 levels");
-    assert.equal(val("cost"), "6.16 Qd");
-    change("chocolate", 2);
-    assert.equal(val("away"), "1.5×");
-    assert.equal(val("active"), "1×");
-    change("wood", 4);
-    assert.equal(val("away"), "3×");
-    doc.querySelector('[data-end-all="4"]').click();
-    assert.equal(val("active"), "1.16×");
-    assert.equal(val("away"), "6.95×");
-    assert.equal(val("cost"), "5.56 Qd");
-    assert.equal(val("wd-val"), "2 levels");
-    change("wd", 2);
-    assert.equal(val("cost"), "0");
-    assert.match(
-      doc.querySelector("#end-checker-widget [role=status]").textContent,
-      /Ready/,
-    );
-    doc.querySelector('[data-end-all="0"]').click();
-    assert.equal(val("wd-val"), "5 levels");
-    assert.match(
-      doc.querySelector("#end-checker-widget [role=status]").textContent,
-      /Buy 3 more/,
-    );
-    assert.equal(val("away"), "1×");
+    const click = (q) => doc.querySelector(q).click();
+    const eb = () => doc.getElementById("end-eb-val").textContent;
+    const wd = () => doc.getElementById("end-wd-val").textContent;
+    assert.equal(doc.querySelectorAll("[data-pegg]").length, 5);
+    assert.equal(doc.querySelector("#end-checker-widget select"), null);
+    const bands = new Map();
+    for (const [gusset, clarity, levels] of [
+      ["t4e", "T3", [5, 4, 4, 3, 2]],
+      ["t4l", "T3", [0, 0, 0, 0, 0]],
+      ["t2e", "T3", [10, 9, 8, 8, 7]],
+      ["t2e", "T4", [4, 3, 3, 2, 1]],
+      ["none", null, [17, 16, 15, 15, 13]],
+    ]) {
+      click(`[data-end-gusset="${gusset}"]`);
+      if (clarity) click(`[data-clarity="${clarity}"]`);
+      for (const [i, n] of levels.entries()) {
+        click(`[data-pegg="${i}"]`);
+        assert.equal(
+          wd(),
+          n === 0 ? "None needed" : n === 1 ? "1 level" : n + " levels",
+        );
+        assert.match(eb(), /^[0-9.]+[sSo]–[0-9.]+[sSo]%$/);
+        if (bands.has(n)) assert.equal(eb(), bands.get(n));
+        bands.set(n, eb());
+      }
+    }
+    assert.equal(new Set(bands.values()).size, bands.size);
+    assert.equal(bands.get(5), "30s–100s%");
+    assert.equal(bands.get(2), "5s–20s%");
+  } finally {
+    win.close();
+  }
+});
+
+test("every guide ends with external reading links before the pager", async () => {
+  const win = await openGuidesDom();
+  try {
+    const doc = win.document;
+    for (const guide of GUIDES) {
+      doc
+        .querySelector(`a.g-nav-link[data-guide-slug="${guide.slug}"]`)
+        .click();
+      const links = Array.from(doc.querySelectorAll(".g-reading a"));
+      assert.ok(links.length >= 2, guide.slug);
+      assert.ok(doc.querySelector(".g-reading + .g-pager"));
+      assert.equal(new Set(links.map((a) => a.href)).size, links.length);
+      for (const link of links) {
+        assert.equal(new URL(link.href).protocol, "https:");
+        assert.equal(link.target, "_blank");
+        assert.match(link.rel, /noopener/);
+        assert.ok(!link.hasAttribute("data-guide-slug"));
+      }
+    }
   } finally {
     win.close();
   }
