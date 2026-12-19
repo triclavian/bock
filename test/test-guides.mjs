@@ -5,7 +5,7 @@ import { Window } from "happy-dom";
 import {
   diamondEstimate,
   diamondDefaults,
-  diamondRange,
+  formatDiamondEB,
 } from "../src/guides/diamond.js";
 import worker from "../build/worker.js";
 import {
@@ -434,7 +434,7 @@ test("P.E.G.G. and Gusset change starting EB only when required WD changes", asy
     const wd = () => doc.getElementById("end-wd-val").textContent;
     assert.equal(doc.querySelectorAll("[data-pegg]").length, 5);
     assert.equal(doc.querySelector("#end-checker-widget select"), null);
-    const bands = new Map();
+    const targets = new Map();
     for (const [gusset, clarity, levels] of [
       ["t4e", "T3", [5, 4, 4, 3, 2]],
       ["t4l", "T3", [0, 0, 0, 0, 0]],
@@ -456,14 +456,14 @@ test("P.E.G.G. and Gusset change starting EB only when required WD changes", asy
           assert.equal(doc.querySelector("[data-away]"), null);
           continue;
         }
-        assert.match(eb(), /^[0-9.]+[sSo]–[0-9.]+[sSo]%$/);
-        if (bands.has(n)) assert.equal(eb(), bands.get(n));
-        bands.set(n, eb());
+        assert.match(eb(), /^[0-9.]+[QsSo]%$/);
+        if (targets.has(n)) assert.equal(eb(), targets.get(n));
+        targets.set(n, eb());
       }
     }
-    assert.equal(new Set(bands.values()).size, bands.size);
-    assert.equal(bands.get(5), "19s–29s%");
-    assert.equal(bands.get(2), "8.4s–13s%");
+    assert.equal(new Set(targets.values()).size, targets.size);
+    assert.equal(targets.get(5), "23.4s%");
+    assert.equal(targets.get(2), "10.6s%");
   } finally {
     win.close();
   }
@@ -490,10 +490,13 @@ test("Diamond EB matches all twelve EffiMess benchmarks in sextillion percent", 
       assert.equal(eb, expected);
     }
   }
-  assert.equal(diamondRange(3890), "3.1S–4.9S%");
-  assert.equal(diamondRange(650), "520s–810s%");
-  assert.equal(diamondRange(1.76), "1.4s–2.2s%");
-  assert.equal(diamondRange(1), "800Q–1.3s%");
+  assert.equal(formatDiamondEB(3890), "3.89S%");
+  assert.equal(formatDiamondEB(650), "650s%");
+  assert.equal(formatDiamondEB(1.76), "1.76s%");
+  assert.equal(formatDiamondEB(1), "1s%");
+  assert.equal(formatDiamondEB(999.99), "1S%");
+  assert.equal(formatDiamondEB(0.924), "924Q%");
+  assert.equal(formatDiamondEB(1347500), "1.35o%");
 });
 
 test("Away bonuses and gear change earnings separately from capacity", async () => {
@@ -508,16 +511,16 @@ test("Away bonuses and gear change earnings separately from capacity", async () 
       ["both", 6],
     ]) {
       click(`[data-away="${away}"]`);
-      assert.equal(eb(), diamondRange(23.4 / mult));
+      assert.equal(eb(), formatDiamondEB(23.4 / mult));
     }
     click('[data-pegg="4"]');
-    assert.equal(eb(), "1.4s–2.2s%");
+    assert.equal(eb(), "1.76s%");
     click('[data-necklace="T4R"]');
-    assert.equal(eb(), diamondRange(1.76 * 1.75));
+    assert.equal(eb(), formatDiamondEB(1.76 * 1.75));
     click('[data-totem="T4L"]');
-    assert.equal(eb(), diamondRange(1.76 * 1.75 * 0.5));
+    assert.equal(eb(), formatDiamondEB(1.76 * 1.75 * 0.5));
     click('[data-cube="T4L"]');
-    assert.equal(eb(), diamondRange(1.76 * 1.75 * 0.5 * 0.6));
+    assert.equal(eb(), formatDiamondEB(1.76 * 1.75 * 0.5 * 0.6));
     assert.equal(doc.getElementById("end-wd-val").textContent, "2 levels");
     click('[data-clarity="mixed"]');
     assert.equal(doc.getElementById("end-wd-val").textContent, "None needed");
@@ -527,7 +530,7 @@ test("Away bonuses and gear change earnings separately from capacity", async () 
       "T3",
     );
     assert.equal(doc.getElementById("end-wd-val").textContent, "9 levels");
-    assert.equal(eb(), diamondRange(220 * 1.75 * 0.5 * 0.6));
+    assert.equal(eb(), formatDiamondEB(220 * 1.75 * 0.5 * 0.6));
   } finally {
     win.close();
   }

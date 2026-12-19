@@ -3,7 +3,7 @@ import {
   diamondEstimate,
   peggBonuses,
   awayBonuses,
-  diamondRange,
+  formatDiamondEB,
 } from "./diamond.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
@@ -524,12 +524,12 @@ export function renderEndChecker(state) {
         : ""
     }
     <div class="end-target" role="status" aria-atomic="true">
-      <div><span>${wd ? "Suggested starting EB" : "Capacity before Wormhole Dampening"}</span><strong id="end-eb-val">${wd ? diamondRange(eb) : capacity.toFixed(1) + "B"}</strong></div>
+      <div><span>${wd ? "Recommended starting EB" : "Capacity before Wormhole Dampening"}</span><strong id="end-eb-val">${wd ? formatDiamondEB(eb) : capacity.toFixed(1) + "B"}</strong></div>
       <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
     </div>
     ${
       wd
-        ? `<small class="end-assumptions">Use your EB without artifacts. Aim for the upper end for an easier run. <b>1S = 1,000s.</b></small>
+        ? `<small class="end-assumptions">Use your EB without artifacts. <b>1S = 1,000s.</b></small>
     <div class="end-gear">
       ${gear("necklace", "Necklace", "demeters_necklace", ["T4R", "T4E"])}
       ${gear("totem", "Lunar Totem", "lunar_totem", ["T4E", "T4L"])}
