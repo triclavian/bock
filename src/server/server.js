@@ -7,6 +7,8 @@ import {
   FAVICON_VERSION,
 } from "../../build/page.js";
 import {
+  GUIDE_LOOT,
+  GUIDE_LOOT_ETAG,
   GUIDES_PAGE,
   GUIDES_CSP,
   GUIDES_ETAG,
@@ -324,6 +326,12 @@ export default {
             ? "public, max-age=31536000, immutable"
             : "public, max-age=86400",
         etag: `"${FAVICON_VERSION}"`,
+      });
+    if (url.pathname === "/guide-data/ship-loot.json")
+      return cachedResponse(req, GUIDE_LOOT, {
+        "content-type": "application/json",
+        "cache-control": "public, max-age=3600",
+        etag: GUIDE_LOOT_ETAG,
       });
     if (isGuidesRoute(url.pathname))
       return cachedResponse(req, GUIDES_PAGE, {

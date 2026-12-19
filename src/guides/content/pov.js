@@ -410,6 +410,11 @@ export const povGuides = [
             tag: "Before shifting to Humility",
             text: "Your gear carries over between runs. The first three ships use only Humility eggs. The BCR also needs Integrity eggs, so store some on the way. Check later recipes in Bock’s Fuel Tank planner.",
           },
+          {
+            type: "guide-link",
+            slug: "ship-loot",
+            text: "Check Lunar Totem and other ship drops by tier →",
+          },
         ],
       },
     ],

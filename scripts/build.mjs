@@ -110,7 +110,13 @@ export async function buildSite() {
     .replace("__STYLES__", () => guidesStyles)
     .replace(/\/favicon\.svg\?v=[^"\s]+/, `/favicon.svg?v=${faviconVersion}`);
   const guidesPage = pageWithScript(guidesTemplate, guidesScript);
+  const loot = await readFile(
+    path.join(root, "src/data/guide-loot.json"),
+    "utf8",
+  );
   const guidesModule = {
+    GUIDE_LOOT: loot,
+    GUIDE_LOOT_ETAG: `"${contentVersion(loot)}"`,
     GUIDES_PAGE: guidesPage.PAGE,
     GUIDES_CSP: guidesPage.CSP,
     GUIDES_ETAG: `"${contentVersion(guidesPage.PAGE)}"`,

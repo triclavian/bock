@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Window } from "happy-dom";
+import worker from "../build/worker.js";
+import data from "../src/data/guide-loot.json" with { type: "json" };
+import { lootOdds, missionAt } from "../src/domain/guide-loot.js";
+import { renderLoot } from "../src/guides/loot.js";
+
+const base = {
+  ship: 10,
+  duration: 2,
+  stars: 5,
+  research: 10,
+  launches: 3,
+  target: false,
+};
+function odds(id, tier, r, overrides = {}) {
+  const row = data.artifacts.findIndex((a) => a.id === id);
+  return lootOdds(
+    missionAt(data, { ...base, ...overrides }),
+    data.artifacts[row],
+    row,
+    tier,
+    r,
+  );
+}
+test("loot data is independently cacheable and matches the imported snapshot", async () => {
+  const url = "https://example.test/guide-data/ship-loot.json";
+  const response = await worker.fetch(new Request(url));
+  assert.deepEqual(await response.json(), data);
+  const cached = await worker.fetch(
+    new Request(url, {
+      headers: { "If-None-Match": response.headers.get("etag") },
+    }),
+  );
+  assert.equal(cached.status, 304);
+});
+test("T4L Totem counts become the chance of at least one across all slots", () => {
+  const p = odds(0, 4, 3);
+  assert.equal(p.count, 1041);
+  assert.equal(p.total, 61092022);
+  assert.ok(Math.abs(p.chance - (1 - (1 - 1041 / 61092022) ** 612)) < 1e-12);
+  assert.equal(p.median, 200);
+  assert.equal(odds(0, 4, 3, { launches: 1 }).chance, p.single);
+  assert.ok(
+    Math.abs(
+      odds(0, 4, 3, { launches: 6 }).chance - (1 - (1 - p.chance) ** 2),
+    ) < 1e-12,
+  );
+  assert.ok(odds(0, 4, 3, { research: 0 }).chance < p.chance);
+});
+test("quality bounds, targeting, rarity gaps and thin samples stay distinct", () => {
+  assert.equal(
+    odds(0, 4, 0, { ship: 9, duration: 0, stars: 5 }).reason,
+    "Needs 6★",
+  );
+  assert.equal(odds(8, 1, 0).reason, "Below mission range");
+  assert.equal(odds(8, 1, 0, { target: true }).count, 63428);
+  assert.equal(odds(8, 4, 3, { target: true }).total, 2840510);
+  assert.equal(odds(8, 4, 1).reason, "No such rarity");
+  assert.equal(odds(10, 4, 0).reason, "Craft only");
+  assert.equal(odds(8, 4, 3, { stars: 0 }).reason, "Limited data");
+  assert.equal(odds(24, 4, 3, { stars: 0 }).reason, "Needs 2★");
+  assert.equal(odds(24, 4, 3, { stars: 2 }).reason, "Limited data");
+  assert.ok(odds(12, 3, 3).chance > 0);
+});
+test("all ship levels and mission lengths have valid samples and probabilities", () => {
+  let missions = 0;
+  for (const [ship, s] of data.ships.entries()) {
+    assert.equal(s.voyages.length, 3);
+    for (const [duration, v] of s.voyages.entries())
+      for (const stars of v.levels.keys()) {
+        missions++;
+        for (const target of [false, true]) {
+          const m = missionAt(data, { ...base, ship, stars, duration, target });
+          assert.ok(m.capacity > 0);
+          let found = false;
+          for (const [i, a] of data.artifacts.entries())
+            for (const [tier, t] of a.tiers.entries())
+              for (const r of t.rarities) {
+                const p = lootOdds(m, a, i, tier + 1, r);
+                if (p.reason) continue;
+                found = true;
+                assert.ok(
+                  p.chance >= p.single &&
+                    p.single > 0 &&
+                    p.chance <= 1 &&
+                    p.median >= 1,
+                );
+              }
+          if (!target) assert.ok(found, s.name);
+        }
+      }
+  }
+  assert.equal(missions, 180);
+});
+test("explorer updates in place and resets invalid star levels and targeting", () => {
+  const win = new Window();
+  try {
+    const root = win.document.body;
+    renderLoot(root, data);
+    const get = (q) => root.querySelector(q);
+    get('[data-odd="3-3"]').click();
+    assert.match(get(".loot-detail").textContent, /T4L Lunar Totem/);
+    assert.equal(get("[name=double]"), null);
+    const bars = () =>
+      Array.from(
+        root.querySelectorAll(".loot-chart span"),
+        (el) => el.textContent,
+      );
+    assert.deepEqual(
+      bars(),
+      [1, 3, 10, 30, 100].map(
+        (n) =>
+          Number(
+            (100 * (1 - (1 - 1041 / 61092022) ** (204 * n))).toPrecision(3),
+          ) + "%",
+      ),
+    );
+    get('.loot-chart [value="30"]').click();
+    assert.equal(get("[name=stars]").value, "5");
+    assert.equal(get('[data-odd="3-3"]').textContent.trim(), bars()[3]);
+    const before = bars();
+    get("[name=stars]").value = "8";
+    get("[name=stars]").dispatchEvent(new win.Event("input"));
+    assert.notDeepEqual(bars(), before);
+    assert.equal(get('[data-odd="3-3"]').textContent.trim(), bars()[3]);
+    assert.equal(get("[name=stars]").value, "8");
+    get('[data-choice=tier][value="1"]').click();
+    assert.equal(get(".loot-detail"), null);
+    get("[name=target]").click();
+    assert.ok(get('[data-odd="0-0"]'));
+    const select = get("[name=ship]");
+    select.value = "0";
+    select.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.ok(get("[name=target]").disabled);
+    assert.equal(get("[name=stars]").value, "0");
+    assert.ok(get('[data-odd="3-0"]'));
+  } finally {
+    win.close();
+  }
+});
