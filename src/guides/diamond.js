@@ -78,10 +78,10 @@ export function diamondEstimate({
   return { wd, capacity, eb: targetAt(wd, away) * factor };
 }
 
-// Three significant digits preserve the chart's recommendations.
+// Keep the displayed estimate to two significant digits before selecting a suffix.
 export function formatDiamondEB(eb) {
   const units = ["Q", "s", "S", "o"];
-  let value = Number((eb * 1000).toPrecision(3));
+  let value = Number((eb * 1000).toPrecision(2));
   let i = 0;
   while (value >= 1000 && i < units.length - 1) {
     value /= 1000;

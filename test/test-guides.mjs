@@ -462,8 +462,8 @@ test("P.E.G.G. and Gusset change starting EB only when required WD changes", asy
       }
     }
     assert.equal(new Set(targets.values()).size, targets.size);
-    assert.equal(targets.get(5), "23.4s%");
-    assert.equal(targets.get(2), "10.6s%");
+    assert.equal(targets.get(5), "23s%");
+    assert.equal(targets.get(2), "11s%");
   } finally {
     win.close();
   }
@@ -490,13 +490,13 @@ test("Diamond EB matches all twelve EffiMess benchmarks in sextillion percent", 
       assert.equal(eb, expected);
     }
   }
-  assert.equal(formatDiamondEB(3890), "3.89S%");
+  assert.equal(formatDiamondEB(3890), "3.9S%");
   assert.equal(formatDiamondEB(650), "650s%");
-  assert.equal(formatDiamondEB(1.76), "1.76s%");
+  assert.equal(formatDiamondEB(1.76), "1.8s%");
   assert.equal(formatDiamondEB(1), "1s%");
   assert.equal(formatDiamondEB(999.99), "1S%");
-  assert.equal(formatDiamondEB(0.924), "924Q%");
-  assert.equal(formatDiamondEB(1347500), "1.35o%");
+  assert.equal(formatDiamondEB(0.924), "920Q%");
+  assert.equal(formatDiamondEB(1347500), "1.3o%");
 });
 
 test("Away bonuses and gear change earnings separately from capacity", async () => {
@@ -514,7 +514,7 @@ test("Away bonuses and gear change earnings separately from capacity", async () 
       assert.equal(eb(), formatDiamondEB(23.4 / mult));
     }
     click('[data-pegg="4"]');
-    assert.equal(eb(), "1.76s%");
+    assert.equal(eb(), "1.8s%");
     click('[data-necklace="T4R"]');
     assert.equal(eb(), formatDiamondEB(1.76 * 1.75));
     click('[data-totem="T4L"]');
