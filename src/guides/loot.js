@@ -43,6 +43,10 @@ function controls(data) {
  <div class="loot-method">Odds assume independent drops. Estimates require 5 matches and 20 ships’ worth of items.<br>
  <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/artifact-explorer/data">wasmegg drop data</a> and <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/_common/eiafx">quality tables</a> · Retrieved ${esc(data.retrieved)}</div>`;
 }
+// Both views use the same absolute 0–100% scale, even for very rare drops.
+function probabilityBar(chance) {
+  return `<i class="loot-track" aria-hidden="true" style="--chance:${chance}"></i>`;
+}
 function chart(data, state, row, r) {
   const artifact = data.artifacts[row];
   const mission = missionAt(data, state);
@@ -50,7 +54,6 @@ function chart(data, state, row, r) {
     lootOdds({ ...mission, launches }, artifact, row, state.tier, r),
   );
   const current = points[launchCounts.indexOf(state.launches)];
-  const peak = points.at(-1).chance;
   const label = `T${state.tier}${rarities[r][0]} ${esc(artifact.name)}`;
   return `<div class="loot-detail rarity-${r}">
  <div class="loot-line"><strong>${label} · Odds by launch count</strong><button data-close="${row}-${r}" aria-label="Close chart">×</button></div>
@@ -62,7 +65,7 @@ function chart(data, state, row, r) {
            const launches = launchCounts[i];
            const value = esc(percent(p.chance));
            return `<button data-choice="launches" value="${launches}" aria-pressed="${launches === state.launches}" aria-label="${launches} launch${launches === 1 ? "" : "es"}, ${value}">
- <span>${value}</span><i style="height:${Math.max(2, (78 * p.chance) / peak)}px"></i>${launches}</button>`;
+ <span>${value}</span>${probabilityBar(p.chance)}${launches}</button>`;
          })
          .join("")}</div>`
  }
@@ -76,9 +79,6 @@ function table(data, state, selected) {
   const columns = rarities.slice(0, [0, 1, 3, 4, 4][state.tier]);
   const rows = data.artifacts.map((a, i) =>
     columns.map((_, r) => lootOdds(mission, a, i, state.tier, r)),
-  );
-  const peaks = columns.map((_, r) =>
-    Math.max(...rows.map((row) => row[r].chance || 0)),
   );
   return `<thead><tr><th scope="col">Artifact</th>${columns.map((name, r) => `<th scope="col" class="rarity-${r}">${name}</th>`).join("")}</tr></thead>
  <tbody>${rows
@@ -95,7 +95,7 @@ function table(data, state, selected) {
                  return '<td aria-label="No such rarity">—</td>';
                const value = p.reason ? "···" : percent(p.chance);
                return `<td><button class="rarity-${r}" data-odd="${i}-${r}" aria-expanded="${selected === i + "-" + r}" aria-label="${esc(a.name)} ${columns[r]}, ${esc(p.reason || value)}">${esc(value)}
- ${p.chance ? `<i style="width:${(84 * p.chance) / peaks[r]}%"></i>` : ""}</button></td>`;
+ ${p.reason ? "" : probabilityBar(p.chance)}</button></td>`;
              })
              .join("");
      return `<tr><th scope="row"><div><img src="${esc(image)}" alt="">${esc(a.name)}</div></th>${cells}</tr>${selected?.startsWith(i + "-") ? `<tr><td colspan="${columns.length + 1}">${chart(data, state, i, Number(selected.split("-")[1]))}</td></tr>` : ""}`;

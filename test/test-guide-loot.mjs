@@ -140,3 +140,31 @@ test("explorer updates in place and resets invalid star levels and targeting", (
     win.close();
   }
 });
+
+test("table and launch bars show absolute odds across rarity columns", () => {
+  const win = new Window();
+  try {
+    const root = win.document.body;
+    renderLoot(root, data);
+    const get = (q) => root.querySelector(q);
+    const ship = get("[name=ship]");
+    ship.value = "5";
+    ship.dispatchEvent(new win.Event("change", { bubbles: true }));
+    get('[data-choice=tier][value="3"]').click();
+    get('[data-choice=launches][value="10"]').click();
+    const fill = (q) =>
+      Number(get(q + " .loot-track").style.getPropertyValue("--chance"));
+    const settings = { ship: 5, stars: 4, launches: 10 };
+    for (const r of [0, 1, 2])
+      assert.equal(fill(`[data-odd="6-${r}"]`), odds(6, 3, r, settings).chance);
+    assert.equal(get('[data-odd="6-2"]').textContent.trim(), "5.74%");
+    get('[data-odd="6-2"]').click();
+    for (const launches of [1, 3, 10, 30, 100])
+      assert.equal(
+        fill(`.loot-chart [value="${launches}"]`),
+        odds(6, 3, 2, { ...settings, launches }).chance,
+      );
+  } finally {
+    win.close();
+  }
+});
