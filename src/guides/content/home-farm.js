@@ -501,7 +501,6 @@ export const homeFarmGuides = [
                 day: "Mon",
                 event: "2× Earnings + New Contract",
                 action: "Join the new seasonal contract early.",
-                tone: "default",
               },
               {
                 day: "Tue",
@@ -522,19 +521,16 @@ export const homeFarmGuides = [
                 day: "Fri",
                 event: "70% Common Research",
                 action: "Push EnD Wormhole Dampening or PoV Curiosity.",
-                tone: "green",
               },
               {
                 day: "Sat",
                 event: "2× Prestige (sometimes 3×!)",
                 action: "Run Preload, Multistige, or Lunarstige.",
-                tone: "soul",
               },
               {
                 day: "Sun",
                 event: "35% ER · 30% Craft · 2× Ships",
                 action: "Check which bonus is live.",
-                tone: "gold",
               },
             ],
           },

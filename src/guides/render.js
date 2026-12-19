@@ -248,8 +248,8 @@ function shiftChart(metrics) {
       ${[100, 50, 0].map((n) => `<path d="M44 ${114 - n}h308" stroke="var(--line-strong)"/><text x="38" y="${118 - n}" text-anchor="end">${n}%</text>`).join("")}
       ${[0, 50, 100, 150, 200].map((n) => `<text x="${44 + n * 1.4}" y="133" text-anchor="middle">${n}</text>`).join("")}
     </g>
-    <path d="M44 14 L${points.join(" ")} V114 H44 Z" fill="var(--truth)" opacity=".09"/>
-    <polyline points="44,14 ${points.join(" ")}" fill="none" stroke="var(--truth)" stroke-width="2.5"/>
+    <path d="M44 14 L${points.join(" ")} V114 H44 Z" fill="var(--soul)" opacity=".09"/>
+    <polyline points="44,14 ${points.join(" ")}" fill="none" stroke="var(--soul)" stroke-width="2.5"/>
     <g id="shift-point" transform="${shiftPosition(metrics)}">
       <circle r="10" fill="var(--accent)" opacity=".15"/>
       <circle r="5" fill="var(--accent)" stroke="white" stroke-width="2"/>
@@ -304,7 +304,7 @@ function renderWeeklyStrip(days) {
   return `<div class="g-week-strip">${days
     .map(
       (d) =>
-        `<div class="g-week-day ${esc(d.tone || "default")}"><span class="g-week-label">${esc(d.day)}</span><strong>${esc(d.event)}</strong><p>${esc(d.action)}</p></div>`,
+        `<div class="g-week-day"><span class="g-week-label">${esc(d.day)}</span><strong>${esc(d.event)}</strong><p>${esc(d.action)}</p></div>`,
     )
     .join("")}</div>`;
 }
@@ -313,14 +313,14 @@ function renderPrestigeCurve(caption) {
   return `<div class="g-curve-card">
     <svg class="g-curve-svg" viewBox="0 0 420 155" role="img" aria-label="Diminishing returns curve of Soul Eggs versus Farm Cash">
       <rect x="44" y="16" width="118" height="106" rx="6" fill="#e7f6ed" />
-      <rect x="162" y="16" width="234" height="106" rx="6" fill="#fdeceb" opacity="0.55" />
+      <rect x="162" y="16" width="234" height="106" rx="6" fill="var(--soft)" />
       <line x1="44" y1="122" x2="396" y2="122" stroke="#d4d6e5" stroke-width="1.5" />
       <line x1="44" y1="16" x2="44" y2="122" stroke="#d4d6e5" stroke-width="1.5" />
-      <path d="M 44 122 C 62 72, 95 48, 162 39 C 245 29, 325 26, 396 24" fill="none" stroke="#5654d7" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M 44 122 C 62 72, 95 48, 162 39 C 245 29, 325 26, 396 24" fill="none" stroke="var(--soul)" stroke-width="3.2" stroke-linecap="round" />
       <circle cx="162" cy="39" r="5" fill="#1d7541" stroke="#ffffff" stroke-width="2" />
       <g font-size="17" text-anchor="middle">
         <text x="102" y="36" font-weight="700" fill="#16512e">Prestige</text>
-        <text x="280" y="72" font-weight="700" fill="#9a2f27">Slower gains</text>
+        <text x="280" y="72" font-weight="700" fill="var(--ink-soft)">Slower gains</text>
         <text x="220" y="146" fill="#505469">Cash earned →</text>
         <text x="18" y="72" fill="#505469" transform="rotate(-90 18 72)">Soul Eggs</text>
       </g>
@@ -373,7 +373,7 @@ function renderFuelTankCalc(tankCap, parkDarkMatter) {
   const legend = plan.slices
     .map(
       (sl) =>
-        `<div class="g-fuel-pill">${iconImg(sl.icon)}<div><strong>${esc(sl.name)}</strong><span>${sl.amountT}T (${Math.round(sl.pct)}%)</span></div></div>`,
+        `<div class="g-fuel-pill ${esc(sl.cls)}">${iconImg(sl.icon)}<div><strong>${esc(sl.name)}</strong><span>${sl.amountT}T (${Math.round(sl.pct)}%)</span></div></div>`,
     )
     .join("");
 
@@ -511,7 +511,7 @@ function timeline(multi) {
  <svg viewBox="0 0 336 68" role="img" aria-label="${multi ? "Three prestige legs and two climbs back to Universe" : "One prestige"} inside one extended boost timer">
    <text x="168" y="13" text-anchor="middle" font-size="13" fill="var(--accent-hover)">One extended boost timer</text>
    <rect y="21" width="336" height="5" rx="2.5" fill="#d2d1f6"/>
-   <rect class="g-boost-clock" y="21" width="336" height="5" rx="2.5" fill="var(--truth)"/>
+   <rect class="g-boost-clock" y="21" width="336" height="5" rx="2.5" fill="var(--accent)"/>
    ${stages.map(([x, w, label], i) => `<g transform="translate(${x + 1} 32)"><rect width="${w - 2}" height="34" rx="5" fill="${i % 2 ? "#d9d8fa" : "var(--accent-hover)"}"/><text x="${w / 2 - 1}" text-anchor="middle" y="22" fill="${i % 2 ? "var(--ink)" : "white"}" font-size="${i % 2 ? 13 : 15}">${label}</text></g>`).join("")}
  </svg><small>${multi ? "Each leg ends with a prestige. The clock keeps running while you climb back to Universe." : "Dilithium extends the timer even after you swap it out."}</small></div>`;
 }
@@ -550,7 +550,7 @@ function renderBlock(block, uiState) {
         )
         .join("")}</ol>`;
     case "callout":
-      return `<div class="g-callout"><span class="g-callout-tag">${esc(block.tag || "Note")}</span><p>${esc(block.text)}</p></div>`;
+      return `<div class="g-callout${block.tone === "warn" ? " is-warning" : ""}"><span class="g-callout-tag">${esc(block.tag || "Note")}</span><p>${esc(block.text)}</p></div>`;
     case "icon-grid":
       return `<div class="g-icon-grid${block.items.length % 3 === 0 ? " thirds" : ""}">${block.items
         .map(

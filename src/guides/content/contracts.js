@@ -209,7 +209,7 @@ export const contractGuides = [
                 text: "Once synced eggs cross the final goal, everyone gets 12 hours to check in and lock in their banked eggs. Check in quickly to secure the fastest finish time.",
               },
               {
-                lead: "How to read Bock’s estimate",
+                lead: "How to read Bock’s estimate:",
                 text: "Bock projects offline deliveries. If the estimate says you’ve finished but the game still shows a gap, open the contract farm and ask teammates to check in. A projection can be high if someone ran out of silo time.",
               },
             ],
@@ -359,7 +359,7 @@ export const contractGuides = [
                 title: "Tachyon Deflector",
                 badge: "Always On!",
                 tone: "green",
-                text: "Boosts every teammate's laying rate (+5% to +20%+) AND boosts your Teamwork Contract Score.",
+                text: "Boosts every teammate's laying rate (+5% to +20%) AND boosts your Teamwork Contract Score.",
               },
               {
                 icon: "afx_ship_in_a_bottle_4.png",
