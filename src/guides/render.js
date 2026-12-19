@@ -461,7 +461,7 @@ function renderPovBoard(eggs) {
 export function renderEndChecker(state) {
   const { endGusset, away } = state;
   const [, , slots] = gussets[endGusset];
-  const { wd, capacity, eb } = diamondEstimate(state);
+  const { wd, eb } = diamondEstimate(state);
   function group(key, label, options, image, cls = "g-widget-head") {
     const attr = key === "endGusset" ? "end-gusset" : key;
     return `<div class="${cls}"><h3>${image ? iconImg(image) : ""}${label}</h3>
@@ -508,36 +508,28 @@ export function renderEndChecker(state) {
       ]),
       "egg_pegg.png",
     )}
-    ${
-      wd
-        ? group(
-            "away",
-            "Maxed away eggs · " + awayBonuses[away] + "×",
-            [
-              ["none", "None"],
-              ["wood", "Wood"],
-              ["chocolate", "Chocolate"],
-              ["both", "Both"],
-            ],
-            "egg_chocolate.png",
-          )
-        : ""
-    }
-    <div class="end-target" role="status" aria-atomic="true">
-      <div><span>${wd ? "Recommended starting EB" : "Capacity before Wormhole Dampening"}</span><strong id="end-eb-val">${wd ? formatDiamondEB(eb) : capacity.toFixed(1) + "B"}</strong></div>
-      <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
-    </div>
-    ${
-      wd
-        ? `<small class="end-assumptions">Use your EB without artifacts. <b>1S = 1,000s.</b></small>
+    ${group(
+      "away",
+      "Maxed away eggs · " + awayBonuses[away] + "×",
+      [
+        ["none", "None"],
+        ["wood", "Wood"],
+        ["chocolate", "Chocolate"],
+        ["both", "Both"],
+      ],
+      "egg_chocolate.png",
+    )}
     <div class="end-gear">
       ${gear("necklace", "Necklace", "demeters_necklace", ["T4R", "T4E"])}
       ${gear("totem", "Lunar Totem", "lunar_totem", ["T4E", "T4L"])}
       ${gear("cube", "Puzzle Cube", "puzzle_cube", ["T4E", "T4L"])}
     </div>
-    <small class="end-assumptions">Assumes a T4 Light, T3 Clarity in every Necklace, Totem and Cube slot, and Friday’s 70% research sale.</small>`
-        : `<small class="end-assumptions">No specific EB target for this setup. Four Chicken Universes and the earlier habitat upgrades get you past 10B.</small>`
-    }
+    <div class="end-target" role="status" aria-atomic="true">
+      <div><span>Recommended starting EB</span><strong id="end-eb-val">${formatDiamondEB(eb)}</strong></div>
+      <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
+    </div>
+    <small class="end-assumptions">Use your EB without artifacts. ${wd ? "<b>1S = 1,000s.</b>" : "The estimate covers four Chicken Universes and earlier habitat upgrades."}</small>
+    <small class="end-assumptions">Assumes a T4 Light, T3 Clarity in every Necklace, Totem and Cube slot, and Friday’s 70% research sale.</small>
   </div>`;
 }
 
