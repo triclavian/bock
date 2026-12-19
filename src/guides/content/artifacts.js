@@ -2,8 +2,9 @@ export const artifactsGuides = [
   {
     slug: "artifacts",
     category: "artifacts",
-    title: "Artifacts & Core Loadouts",
-    shortTitle: "Artifacts & Sets",
+    title: "Sets & Legendaries",
+    shortTitle: "Sets & Legendaries",
+    lead: "Artifacts give your farm bonuses while equipped, and rare, epic and legendary versions have sockets for stones.",
     summary:
       "Tiers, rarities, and the five core artifact loadouts every player uses.",
     icon: "afx_quantum_metronome_4.png",
@@ -26,11 +27,26 @@ export const artifactsGuides = [
       "cube",
       "necklace",
       "ankh",
+      "legendary",
+      "legendaries",
+      "t4l",
+      "best artifacts",
+      "tier list",
+      "gusset",
+      "chalice",
+      "necklace",
+      "ankh",
+      "totem",
+      "cube",
+      "deflector",
     ],
     tldr: [
-      ["Read the code", "T4L means Tier 4 Legendary."],
-      ["Sockets", "Rare, Epic and Legendary gear can hold stones."],
-      ["Loadouts", "Choose a goal in Bock to compare your gear."],
+      ["Read the code", "T4L means Tier 4 Legendary (3 stone slots)."],
+      [
+        "Sockets",
+        "Common = 0 slots; Rare / Epic / Legendary add 1–3 stone slots.",
+      ],
+      ["Loadouts", "Swap sets by goal—never leave one static set equipped."],
     ],
     sections: [
       {
@@ -176,6 +192,59 @@ export const artifactsGuides = [
           },
         ],
       },
+      {
+        id: "legendary-tiers",
+        title: "Most Impactful Legendaries",
+        icon: "afx_the_chalice_4.png",
+        blocks: [
+          {
+            type: "icon-grid",
+            items: [
+              {
+                icon: "afx_ornate_gusset_4.png",
+                title: "T4L Gusset (+25%, 3 slots)",
+                badge: "S-Tier",
+                tone: "gold",
+                text: "Makes Diamond Enlightenment trivial (0 Wormhole Dampening!) and maxes contract population.",
+              },
+              {
+                icon: "afx_quantum_metronome_4.png",
+                title: "T4L Metronome & Compass",
+                badge: "S-Tier",
+                tone: "gold",
+                text: "The contract delivery power couple—huge laying/shipping plus stone slots.",
+              },
+              {
+                icon: "afx_the_chalice_4.png",
+                title: "T4L Chalice (+40%, 3 slots)",
+                badge: "S-Tier",
+                tone: "gold",
+                text: "Cuts Diamond Enlightenment time way down and rockets contract hab-fill speed.",
+              },
+              {
+                icon: "afx_lunar_totem_4.png",
+                title: "T4L Lunar Totem (200x, 3 slots)",
+                badge: "A-Tier",
+                tone: "green",
+                text: "Drops fairly often from ExLiners—unlocks effortless Lunarstige and easy EnD cash.",
+              },
+              {
+                icon: "afx_demeters_necklace_4.png",
+                title: "T4L Necklace & T3L/T4L Ankh",
+                badge: "A-Tier",
+                tone: "green",
+                text: "Frequent ship Legendaries that anchor Prestige, Earnings, Dilithium, and IHR sets.",
+              },
+              {
+                icon: "afx_tachyon_deflector_4.png",
+                title: "T4L Tachyon Deflector",
+                badge: "Unicorn!",
+                text: "The rarest dream craft in Egg, Inc.—huge co-op team buff + 2 stone slots.",
+              },
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -183,6 +252,7 @@ export const artifactsGuides = [
     category: "artifacts",
     title: "Stones & Socketing Guide",
     shortTitle: "Stones Guide",
+    lead: "Stones add bonuses to socketed artifacts, letting you tune a set for a specific job.",
     summary:
       "Every stone explained in one line, how stacking works, and saving GE on stone swaps.",
     icon: "afx_tachyon_stone_4.png",
@@ -201,9 +271,12 @@ export const artifactsGuides = [
       "shell stone",
     ],
     tldr: [
-      ["Boosts", "Use Dilithium for duration and Life for growth."],
-      ["Contracts", "Balance Tachyon for laying with Quantum for shipping."],
-      ["Save GE", "Keep separate stone sets on spare shiny gear."],
+      ["Boosts", "Use Dilithium for longer timers and Life for faster growth."],
+      ["Contracts", "Balance Tachyon (laying) with Quantum (shipping)."],
+      [
+        "Save GE",
+        "Keep separate stone sets on spare shiny gear instead of re-socketing.",
+      ],
     ],
     sections: [
       {
@@ -275,7 +348,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "tip",
             tag: "Save Socketing GE",
-            text: "Keep spare shiny gear for Dilithium, Life, Lunar and contract sets to avoid repeated socket fees.",
+            text: "Keep spare shiny gear for Dilithium, Life, Lunar, and contract sets so you aren't paying GE to swap stones every week.",
           },
         ],
       },
@@ -284,8 +357,9 @@ export const artifactsGuides = [
   {
     slug: "crafting",
     category: "artifacts",
-    title: "Crafting Guide: When & What to Craft",
-    shortTitle: "Crafting Guide",
+    title: "Crafting & Cleanup",
+    shortTitle: "Crafting & Cleanup",
+    lead: "Crafting combines lower-tier artifacts and ingredients into stronger gear for Golden Eggs.",
     summary:
       "Wait for 2–3★ Henliners, craft on 30% Sales, and focus on crafts that don't drop easily.",
     icon: "afx_gold_meteorite_3.png",
@@ -304,12 +378,26 @@ export const artifactsGuides = [
       "book",
       "feather",
       "deflector",
+      "demote",
+      "consume",
+      "scrap",
+      "salvage",
+      "cleanup",
+      "ingredients",
+      "meteorite",
+      "geode",
+      "titanium",
+      "piggy",
+      "fragments",
     ],
     sequential: true,
     tldr: [
-      ["Wait", "Reach two or three Henliner stars before major crafts."],
-      ["Check drops", "Extended missions supply most T3s and common T4s."],
-      ["Craft", "Save scarce upgrades for a 30% crafting sale."],
+      ["Wait", "Reach 2–3★ Henliner before doing major crafts."],
+      [
+        "Check drops",
+        "Extended missions supply most T3s and common T4s for free.",
+      ],
+      ["Craft", "Only craft during the Sunday 30% Crafting Sale."],
     ],
     sections: [
       {
@@ -319,18 +407,18 @@ export const artifactsGuides = [
         blocks: [
           {
             type: "p",
-            text: "Spend GE on Epic Research, Hyperloop and fuel storage first. Extended Henliners supply most T3s and common T4s.",
+            text: "Spend GE on Epic Research, Hyperloop, and fuel storage first. Extended Henliners supply most T3s and common T4s for free.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Crafting Level & Shiny Odds:",
-                text: "Crafting XP raises your odds of shiny gear. Cheap T3 and T4 stones help you level up.",
+                text: "Crafting XP raises your odds of shiny gear. Cheap T3 and T4 stones help you level up early.",
               },
               {
                 lead: "Never craft off-sale:",
-                text: "Waiting for the Sunday 30% Crafting Sale immediately stretches your Golden Eggs by 43%.",
+                text: "Waiting for the Sunday 30% Crafting Sale stretches your Golden Eggs by 43%.",
               },
             ],
           },
@@ -349,7 +437,7 @@ export const artifactsGuides = [
                 title: "T4 Gusset (T4E / T4L)",
                 badge: "Top Priority",
                 tone: "green",
-                text: "Huge for both Contracts and Diamond Enlightenment — rarely drops shiny from ships.",
+                text: "Huge for both Contracts and Diamond Enlightenment—rarely drops shiny from ships.",
               },
               {
                 icon: "afx_quantum_metronome_4.png",
@@ -368,7 +456,7 @@ export const artifactsGuides = [
                 title: "T4 Book & T4 Deflector",
                 badge: "Late Game",
                 tone: "gold",
-                text: "Expensive Book-hungry crafts — save these for after your core contract/EnD gear is solid.",
+                text: "Expensive Book-hungry crafts—save these for after your core contract/EnD gear is solid.",
               },
             ],
           },
@@ -380,36 +468,6 @@ export const artifactsGuides = [
           },
         ],
       },
-    ],
-  },
-  {
-    slug: "demoting-consuming",
-    category: "artifacts",
-    title: "Demoting, Consuming & Cleanup",
-    shortTitle: "Demoting & Cleanup",
-    summary:
-      "Turn duplicate shinies into direct GE, clean up clutter safely, and know what NEVER to scrap.",
-    icon: "afx_tau_ceti_geode_3.png",
-    keywords: [
-      "demote",
-      "consume",
-      "scrap",
-      "salvage",
-      "cleanup",
-      "ingredients",
-      "meteorite",
-      "geode",
-      "titanium",
-      "piggy",
-      "fragments",
-    ],
-    sequential: true,
-    tldr: [
-      ["Set aside", "Keep rare ingredients and spare stone carriers."],
-      ["Demote", "Use the red minus on duplicate shinies for GE."],
-      ["Bulk cleanup", "Hold minus on four or more identical Rares or Epics."],
-    ],
-    sections: [
       {
         id: "never-consume",
         title: "Keep vs. Safe to Scrap",
@@ -452,93 +510,11 @@ export const artifactsGuides = [
     ],
   },
   {
-    slug: "best-legendaries",
-    category: "artifacts",
-    title: "Best Legendaries (Hall of Fame)",
-    shortTitle: "Best Legendaries",
-    summary:
-      "Which T4 Legendaries change your account the most — and which ones drop easily from ships.",
-    icon: "afx_ornate_gusset_4.png",
-    keywords: [
-      "legendary",
-      "legendaries",
-      "t4l",
-      "best artifacts",
-      "tier list",
-      "gusset",
-      "chalice",
-      "necklace",
-      "ankh",
-      "totem",
-      "cube",
-      "deflector",
-    ],
-    tldr: [
-      ["Stone sets", "Use spare three-slot legendaries as carriers."],
-      ["Contracts", "Look for a Gusset, Metronome and Compass."],
-      ["Away earnings", "Use a T4L Lunar Totem for offline runs."],
-    ],
-    sections: [
-      {
-        id: "legendary-tiers",
-        title: "Most Impactful Legendaries",
-        icon: "afx_the_chalice_4.png",
-        blocks: [
-          {
-            type: "icon-grid",
-            items: [
-              {
-                icon: "afx_ornate_gusset_4.png",
-                title: "T4L Gusset (+25%, 3 slots)",
-                badge: "S-Tier",
-                tone: "gold",
-                text: "Makes Diamond Enlightenment trivial (0 Wormhole Dampening!) and maxes contract population.",
-              },
-              {
-                icon: "afx_quantum_metronome_4.png",
-                title: "T4L Metronome & Compass",
-                badge: "S-Tier",
-                tone: "gold",
-                text: "The contract delivery power couple — huge laying/shipping plus stone slots.",
-              },
-              {
-                icon: "afx_the_chalice_4.png",
-                title: "T4L Chalice (+40%, 3 slots)",
-                badge: "S-Tier",
-                tone: "gold",
-                text: "Cuts Diamond Enlightenment time way down and rockets contract hab-fill speed.",
-              },
-              {
-                icon: "afx_lunar_totem_4.png",
-                title: "T4L Lunar Totem (200x, 3 slots)",
-                badge: "A-Tier",
-                tone: "green",
-                text: "Drops fairly often from ExLiners — unlocks effortless Lunarstige and easy EnD cash.",
-              },
-              {
-                icon: "afx_demeters_necklace_4.png",
-                title: "T4L Necklace & T3L/T4L Ankh",
-                badge: "A-Tier",
-                tone: "green",
-                text: "Frequent ship Legendaries that anchor Prestige, Earnings, Dilithium, and IHR sets.",
-              },
-              {
-                icon: "afx_tachyon_deflector_4.png",
-                title: "T4L Tachyon Deflector",
-                badge: "Unicorn!",
-                text: "The rarest dream craft in Egg, Inc. — huge co-op team buff + 2 stone slots.",
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
     slug: "colleggtibles",
     category: "artifacts",
     title: "Colleggtibles (Custom Eggs)",
     shortTitle: "Colleggtibles",
+    lead: "Colleggtibles are permanent bonuses earned by reaching population milestones on special contract eggs.",
     summary:
       "Permanent global farm buffs earned by reaching 10B population on special contract eggs.",
     icon: "egg_carbonfiber.png",
@@ -561,9 +537,9 @@ export const artifactsGuides = [
       "flame retardant",
     ],
     tldr: [
-      ["Where", "Look for seasonal eggs in contracts."],
-      ["Milestones", "Buffs improve at 10M, 100M, 1B and 10B chickens."],
-      ["Goal", "Reach 10B for the maximum permanent bonus."],
+      ["Where", "Look for custom seasonal eggs in weekly contracts."],
+      ["Milestones", "Buffs step up at 10M, 100M, 1B, and 10B chickens."],
+      ["Goal", "Push to 10B chickens once to lock in the max permanent bonus."],
     ],
     sections: [
       {
@@ -573,7 +549,7 @@ export const artifactsGuides = [
         blocks: [
           {
             type: "p",
-            text: "These bonuses apply on home farms, contracts, Enlightenment and Path of Virtue.",
+            text: "These bonuses apply permanently on Home Farms, Contracts, Enlightenment, and Path of Virtue:",
           },
           {
             type: "icon-grid",
@@ -583,7 +559,7 @@ export const artifactsGuides = [
                 title: "Chocolate & Wood",
                 badge: "3x & 2x Away!",
                 tone: "gold",
-                text: "Up to 6x combined permanent Away Earnings — massive for Lunarstige & PoV!",
+                text: "Up to 6x combined permanent Away Earnings—massive for Lunarstige & PoV!",
               },
               {
                 icon: "egg_pegg.png",
@@ -614,7 +590,7 @@ export const artifactsGuides = [
                 icon: "egg_ice.png",
                 title: "Ice & Waterballoon",
                 badge: "-5% Research Cost each",
-                text: "Permanent research discounts — huge in PoV and Enlightenment.",
+                text: "Permanent research discounts—huge in PoV and Enlightenment.",
               },
             ],
           },
@@ -622,7 +598,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "tip",
             tag: "Don't Miss 10B!",
-            text: "Aim for 10B chickens on each new seasonal egg, even if the contract goal is lower.",
+            text: "Aim for 10B chickens on each new seasonal egg, even if the contract goal itself finishes earlier.",
           },
         ],
       },

@@ -4,6 +4,7 @@ export const prestigingGuides = [
     category: "prestige",
     title: "Earnings Bonus: SE, PE & TE",
     shortTitle: "Earnings Bonus (EB)",
+    lead: "Your Earnings Bonus (EB) multiplies farm income and grows permanently with Soul, Prophecy and Truth Eggs.",
     summary:
       "How Soul Eggs, Prophecy Eggs, and Truth Eggs multiply together — plus EB Farmer Ranks.",
     icon: "egg_of_prophecy.png",
@@ -24,9 +25,12 @@ export const prestigingGuides = [
       "weccafarmer",
     ],
     tldr: [
-      ["Soul Eggs", "Double your SE to double your Earnings Bonus."],
-      ["Prophecy Eggs", "Each PE multiplies the bonus from your Soul Eggs."],
-      ["Truth Eggs", "+1% earnings and hatchery growth outside PoV."],
+      ["Soul Eggs", "Base multiplier—double your SE to double your EB."],
+      ["Prophecy Eggs", "Exponential—each PE multiplies your entire SE bonus."],
+      [
+        "Truth Eggs",
+        "+1% EB and +1% hatchery growth outside PoV (+10% inside).",
+      ],
     ],
     sections: [
       {
@@ -63,7 +67,7 @@ export const prestigingGuides = [
             type: "callout",
             tone: "tip",
             tag: "Why PE Are King",
-            text: "With max Prophecy Bonus, ten more PE multiply earnings by about 2.6×.",
+            text: "With maxed Prophecy Bonus, every 10 extra Prophecy Eggs multiply your total Earnings Bonus by ~2.6×.",
           },
         ],
       },
@@ -74,43 +78,68 @@ export const prestigingGuides = [
         blocks: [
           {
             type: "p",
-            text: "You'll see these community rank names on Discord and Reddit (each step has I, II, and III at 1x, 10x, 100x):",
+            text: "Each rank covers 1,000× of EB and splits into three sub-ranks: I (1×), II (10×), and III (100×).",
           },
           {
             type: "table",
-            headers: ["Rank", "Starting EB", "Typical Stage"],
+            headers: ["Rank", "EB range", "Typical milestones"],
             rows: [
               [
-                "Farmer → Megafarmer",
-                "0% – 10B%",
-                "Early eggs, Challenges, first ships",
+                "Farmer",
+                "0% – 999%",
+                "Brand-new farm, learning Edible → Superfood",
+              ],
+              ["Kilofarmer", "1k% – 999k%", "Early eggs, finishing Challenges"],
+              [
+                "Megafarmer",
+                "1M% – 999M%",
+                "Unlocking Rocket Fuel & first spaceships",
               ],
               [
-                "Gigafarmer → Terafarmer",
-                "100B% – 10q%",
-                "Mid eggs, pushing to Universe",
+                "Gigafarmer",
+                "1B% – 999B%",
+                "Early-mid eggs, climbing ship ladder",
               ],
               [
-                "Petafarmer → Exafarmer",
-                "100q% – 10s%",
-                "Universe unlocked, starting Multistige",
+                "Terafarmer",
+                "1T% – 999T%",
+                "Mid eggs, pushing toward Dark Matter & AI",
+              ],
+              [
+                "Petafarmer",
+                "1q% – 999q%",
+                "Reaching Universe Egg, first Preload prestiges",
+              ],
+              [
+                "Exafarmer",
+                "1Q% – 999Q%",
+                "Universe comfortable, starting Multistige",
               ],
               [
                 "Zettafarmer",
-                "100s% – 10S%",
-                "Diamond Enlightenment range (with T4E/T2E Gusset)",
+                "1s% – 999s%",
+                "Diamond Enlightenment range (with T4E/T4L Gusset)",
               ],
               [
                 "Yottafarmer",
-                "100S% – 10o%",
-                "Comfortable EnD, fast Multistige / Lunarstige",
+                "1S% – 999S%",
+                "Comfortable EnD, fast Multistige & Lunarstige",
               ],
               [
-                "Xennafarmer → Weccafarmer",
-                "100o% – 10d%",
-                "Late-game powerhouse, effortless AAA carries",
+                "Xennafarmer",
+                "1o% – 999o%",
+                "Late-game powerhouse, strong AAA carries",
               ],
-              ["Vendafarmer+", "100d%+", "Ultra-endgame"],
+              [
+                "Weccafarmer",
+                "1N% – 999N%",
+                "Effortless AAA carries, deep PoV & crafting",
+              ],
+              [
+                "Vendafarmer+",
+                "1d%+",
+                "Ultra-endgame (Uda, Treda, and beyond)",
+              ],
             ],
           },
         ],
@@ -122,6 +151,7 @@ export const prestigingGuides = [
     category: "prestige",
     title: "When to Prestige",
     shortTitle: "When to Prestige",
+    lead: "Prestiging restarts your farm at Edible Egg and banks Soul Eggs so the next climb goes faster.",
     summary:
       "Stop getting stuck! How to tell when it's time to prestige at every stage of the game.",
     icon: "egg_soul.png",
@@ -136,8 +166,8 @@ export const prestigingGuides = [
     ],
     tldr: [
       ["Still growing?", "Keep upgrading while research is affordable."],
-      ["Stalled?", "Prestige now. Soul Egg gains slow over time."],
-      ["Using boosts?", "Save them for a prestige event, usually Saturday."],
+      ["Stalled?", "Prestige now—waiting on one farm gives tiny SE gains."],
+      ["Using boosts?", "Save big boost sets for Saturday's 2× Prestige."],
     ],
     sections: [
       {
@@ -146,23 +176,24 @@ export const prestigingGuides = [
         icon: "egg_soul.png",
         blocks: [
           {
-            type: "p",
-            text: "Soul Eggs scale roughly with cash raised to 0.21. Earning 10× the cash on one farm gives only 62% more Soul Eggs.",
+            type: "prestige-curve",
+            caption:
+              "Earning 10× as much cash adds only 62% more Soul Eggs. Prestige when gains slow down.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Early game (before Universe):",
-                text: "Prestige any time research stops moving and your unclaimed SE is a meaningful jump (even +50% to 2x+ your current SE). Never sit stuck for days!",
+                text: "Prestige any time research stops moving and unclaimed SE is a noticeable jump (+50% to 2×+). Never sit stuck for days.",
               },
               {
                 lead: "Once you reach Universe:",
-                text: "Save your big boost sets for Saturday's 2x Prestige event. Spend Sun–Fri running ships, contracts, trophies, or Path of Virtue.",
+                text: "Save big prestige boosts for Saturday's 2× Prestige event. Spend Sun–Fri on ships, contracts, trophies, or Path of Virtue.",
               },
               {
-                lead: "Never run two prestige boost sets without prestiging in between!",
-                text: "Because of diminishing returns, running a second set on the same farm yields a tiny fraction of the first set. Always prestige first!",
+                lead: "Never run two prestige boost sets back-to-back:",
+                text: "Because of diminishing returns, a second set on the same farm earns a tiny fraction of the first. Always prestige in between!",
               },
             ],
           },
@@ -174,16 +205,16 @@ export const prestigingGuides = [
         icon: "egg_universe.png",
         blocks: [
           {
-            type: "table",
+            type: "methods",
             headers: ["Your Stage", "Best Method", "Why"],
             rows: [
               [
                 "Before Universe Egg",
                 "Unboosted / Free Boosts",
-                "Cheap boosts or none — climb fast, save GE for Epic Research.",
+                "Climb fast and save GE for Epic Research.",
               ],
               [
-                "Universe takes > 3 min to reach",
+                "Universe takes 2+ min",
                 "Preloaded Single Prestige",
                 "Fill Universe habs once, run 10m of prestige boosts, prestige.",
               ],
@@ -193,7 +224,7 @@ export const prestigingGuides = [
                 "Prestige 2–6+ times inside one extended set of boosts!",
               ],
               [
-                "Have good Lunar Totem + Stones",
+                "Have T4E/T4L Lunar Totem + Stones",
                 "Lunarstige (Single or Multi)",
                 "Close the app and let away earnings print SE with zero tapping!",
               ],
@@ -208,6 +239,7 @@ export const prestigingGuides = [
     category: "prestige",
     title: "Preloaded Single Prestige",
     shortTitle: "Preload Prestige",
+    lead: "A preload fills your largest farm before you start earnings boosts for a single prestige.",
     summary:
       "The cleanest step-by-step Saturday prestige method before you start multistiging.",
     icon: "b_icon_soul_beacon_orange.png",
@@ -220,12 +252,20 @@ export const prestigingGuides = [
       "boost beacon",
       "wormhole dampening",
       "standard permit",
+      "dilithium",
+      "stacking",
     ],
     sequential: true,
     tldr: [
-      ["Prepare", "Leave one Wormhole Dampening level unbought."],
-      ["Fill", "Use a prism and beacon offline. Buy the last level."],
-      ["Cash in", "Boost in Dilithium gear, swap sets and run chickens."],
+      [
+        "Prepare",
+        "Max Universe research except the last Wormhole Dampening level.",
+      ],
+      ["Fill", "Pop a Prism + Beacon offline, then buy that final hab level."],
+      [
+        "Cash in",
+        "Start boosts in Dilithium gear, swap to Prestige gear, run chickens.",
+      ],
     ],
     sections: [
       {
@@ -233,28 +273,29 @@ export const prestigingGuides = [
         title: "Step-by-Step Preloaded Run",
         icon: "afx_phoenix_feather_4.png",
         blocks: [
+          { type: "timeline", multi: false },
           {
             type: "steps",
             items: [
               {
                 icon: "egg_universe.png",
-                title: "1. Build your highest egg & leave 1 hab upgrade",
-                text: "Buy four Chicken Universes, Hyperloops and all research except the last level of Wormhole Dampening.",
+                title: "1. Build Universe & leave 1 hab upgrade unbought",
+                text: "Buy 4 Chicken Universes, Hyperloops, and all research EXCEPT the last level of Wormhole Dampening (so habs can't lock at 100%).",
               },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
                 title: "2. Fill habs offline",
-                text: "Equip Dilithium Set (if you have one) → pop 1× 1000x Prism (10m) + 1× 10x Boost Beacon (10m) → swap to Chalice + Monocle + Life Stones → CLOSE the app for 10 minutes!",
+                text: "Equip Dilithium Set (4 spare shinies full of Dilithium Stones) → pop 1× 1000x Prism (10m) + 1× 10x Boost Beacon (10m) → swap to Chalice + Monocle + Life Stones → CLOSE the app for 10 minutes!",
               },
               {
                 icon: "r_icon_lab_upgrade.png",
                 title: "3. Open the last hab level",
-                text: "After the prism finishes, buy that final level of Wormhole Dampening (or equip a Gusset) so you have space to run chickens and trigger your full Running Chicken Bonus.",
+                text: "After the prism finishes, buy that final level of Wormhole Dampening (or equip a Gusset) so you have room to run chickens and trigger your full Running Chicken Bonus.",
               },
               {
                 icon: "b_icon_soul_beacon_orange.png",
                 title: "4. Run your Prestige boosts",
-                text: "Start boosts in Dilithium gear. Swap to Feather, Necklace, Ankh and Book or Vial. Run chickens until boosts expire, then prestige.",
+                text: "Equip Dilithium gear → activate your Prestige boosts below (duration locks in immediately!) → swap to Feather, Necklace, Ankh, and Book/Vial → run chickens until boosts expire, then prestige.",
               },
             ],
           },
@@ -262,8 +303,8 @@ export const prestigingGuides = [
           {
             type: "callout",
             tone: "warn",
-            tag: "Don't Use Warming Bulb!",
-            text: "Never spend a boost slot on a Quantum Warming Bulb during a prestige! Pulsing the red button manually is easy and frees up a whole 50x Bird Feed or Boost Beacon slot.",
+            tag: "Skip Warming Bulb!",
+            text: "Never spend a boost slot on a Quantum Warming Bulb during a prestige—pulsing the red button manually frees up a whole 50x Bird Feed or Boost Beacon slot.",
           },
         ],
       },
@@ -272,8 +313,9 @@ export const prestigingGuides = [
   {
     slug: "prestige-multistige",
     category: "prestige",
-    title: "Multistige (Multi-Leg Prestiging)",
+    title: "Multistige",
     shortTitle: "Multistige",
+    lead: "A multistige fits several trips to Universe and back into one set of boosts.",
     summary:
       "How to squeeze 2–6+ prestiges out of ONE set of boosts once you reach Universe fast.",
     icon: "afx_phoenix_feather_4.png",
@@ -287,45 +329,49 @@ export const prestigingGuides = [
       "100Q",
       "1s",
       "fast prestige",
+      "ihrstige",
+      "ihr-stige",
+      "piggystige",
+      "piggy-stige",
     ],
     sequential: true,
     tldr: [
-      ["Ready?", "Can you return to Universe in about two minutes?"],
-      ["Boost", "Activate in Dilithium gear, then swap to prestige gear."],
-      ["Repeat", "Prestige at 3–5B chickens and rebuild while boosts last."],
+      ["Ready?", "Can you return to Universe in under two minutes?"],
+      ["Boost", "Activate in Dilithium gear, then swap to Prestige gear."],
+      [
+        "Repeat",
+        "Prestige at 3B–5B chickens and rebuild while boosts keep running.",
+      ],
     ],
     sections: [
       {
         id: "how-multistige-works",
-        title: "Why Multistige Beats Single Preload",
+        title: "One timer, several prestiges",
         icon: "afx_dilithium_stone_4.png",
         blocks: [
-          {
-            type: "p",
-            text: "Soul Egg gains slow after 2–3 minutes on Universe. Prestiging resets the rate while your boosts keep running.",
-          },
+          { type: "timeline", multi: true },
           {
             type: "steps",
             items: [
               {
                 icon: "egg_universe.png",
                 title: "1. Start on a fresh Universe farm",
-                text: "Build Universe up (4 Chicken Universes, Hyperloop trains, max research) BEFORE activating boosts — free leg #1 setup!",
+                text: "Build Universe up (4 Chicken Universes, Hyperloop trains, max research) BEFORE activating boosts—free leg #1 setup!",
               },
               {
                 icon: "afx_dilithium_stone_4.png",
                 title: "2. Activate boosts in your Dilithium Set",
-                text: "Pop 1× 1000x Prism (10m), 1× 500x Soul Beacon (10m), 1× 50x Bird Feed (10m), and 2× 50x Boost Beacons (10m). Immediately swap to your Prestige artifact set!",
+                text: "Pop 1× 1000x Prism, 1× 500x Soul Beacon, 1× 50x Bird Feed, and 2× 50x Boost Beacons (all 10m). Immediately swap to your Prestige artifact set!",
               },
               {
                 icon: "afx_phoenix_feather_4.png",
-                title: "3. Run chickens until ~3B–5B population, then PRESTIGE",
-                text: "Watch your Soul Egg rate slow down around 3B–5B chickens (roughly 2–3 minutes). Hit Prestige while boosts are STILL running!",
+                title: "3. Run chickens to ~3B–5B population, then PRESTIGE",
+                text: "Watch your Soul Egg rate slow around 3B–5B chickens (~2–3 min). Hit Prestige while your boosts are STILL running!",
               },
               {
                 icon: "egg_darkmatter.png",
                 title: "4. Blind-jump back to Universe fast",
-                text: "Jump to your highest egg, buy a hab and quick research, then skip ahead to Universe. Max research and run chickens again.",
+                text: "Jump to your highest available egg, buy 1 hab + quick research, then skip straight to Universe. Max research and run chickens again.",
               },
             ],
           },
@@ -337,6 +383,31 @@ export const prestigingGuides = [
           },
         ],
       },
+      {
+        id: "advanced-variants",
+        title: "Advanced Discord Variants (IHR-Stige & Piggy-Stige)",
+        icon: "afx_the_chalice_4.png",
+        blocks: [
+          {
+            type: "icon-grid",
+            items: [
+              {
+                icon: "afx_the_chalice_4.png",
+                title: "IHR-Stige",
+                badge: "Multistige Upgrade",
+                text: "Right after reaching Universe on each leg, wear Chalice + Monocle + Life Stones for 10–15 seconds to spike population, then swap to Prestige gear.",
+              },
+              {
+                icon: "icon_piggy.png",
+                title: "Piggy-Stige",
+                badge: "Endgame GE Burn",
+                tone: "gold",
+                text: "Cancel and restart expensive boosts mid-run to skip rebuild downtime. Only for huge GE reserves on major events like Egg Day.",
+              },
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -344,6 +415,7 @@ export const prestigingGuides = [
     category: "prestige",
     title: "Lunarstige (Offline Prestiging)",
     shortTitle: "Lunarstige (AFK)",
+    lead: "Lunarstige uses a Lunar Totem and away earnings to build Soul Eggs while the app is closed.",
     summary:
       "Earn massive Soul Eggs with the app closed using Lunar Totem + Lunar Stones — zero tapping!",
     icon: "afx_lunar_totem_4.png",
@@ -360,8 +432,8 @@ export const prestigingGuides = [
     ],
     sequential: true,
     tldr: [
-      ["Equip", "Use a T4E or T4L Lunar Totem with Lunar Stones."],
-      ["Go offline", "Close the app for the boost or 65–70 seconds per leg."],
+      ["Equip", "Use a T4E or T4L Lunar Totem filled with Lunar Stones."],
+      ["Go offline", "Close the app for the whole boost (or 65–70s per leg)."],
       ["Return", "Prestige. For multiple legs, rebuild Universe and repeat."],
     ],
     sections: [
@@ -405,7 +477,7 @@ export const prestigingGuides = [
             type: "callout",
             tone: "tip",
             tag: "Surprisingly Strong",
-            text: "Lunarstige can rival active Multistige until around 180 PE with T4 Prophecy Stones. Calm also works while you’re away.",
+            text: "Lunarstige rivals active Multistige until ~180 PE with T4 Prophecy Stones—and Internal Hatchery Calm runs 3× faster while you're offline.",
           },
         ],
       },
@@ -419,62 +491,11 @@ export const prestigingGuides = [
             items: [
               {
                 lead: "1. Lazy Single Lunarstige (All-in-One):",
-                text: "Max Universe. In Dilithium gear, start a 1000× Prism, 500× Soul Beacon, 50× Feed and two 50× Beacons. Switch to Lunar gear, close the app and prestige when boosts end.",
+                text: "Max Universe. In Dilithium gear, pop 1× 1000× Prism, 1× 500× Soul Beacon, 1× 50× Feed, and 2× 50× Beacons. Swap to Lunar gear, close the app, and prestige when boosts end.",
               },
               {
                 lead: "2. Lunar Multistige (Higher SE/boost):",
-                text: "Use the same setup. Go offline for 65–70 seconds to trigger Calm and Lunar earnings. Prestige, rebuild Universe and repeat until boosts expire.",
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "prestige-advanced",
-    category: "prestige",
-    title: "IHR-Stige & Piggy-Stige (Quick Guide)",
-    shortTitle: "IHR & Piggy-Stige",
-    summary:
-      "Plain-English explainer of the advanced prestige acronyms you'll see on Discord.",
-    icon: "afx_the_chalice_4.png",
-    keywords: [
-      "ihrstige",
-      "ihr-stige",
-      "piggystige",
-      "piggy-stige",
-      "advanced prestige",
-      "duostige",
-      "monocle",
-      "chalice",
-    ],
-    tldr: [
-      ["Start here", "Learn Preload or Multistige first."],
-      ["IHR-stige", "Use a Chalice and Life Stones during the rebuild."],
-      ["Piggy-stige", "Spend large GE reserves on repeated boosted runs."],
-    ],
-    sections: [
-      {
-        id: "quick-decoder",
-        title: "What Those Discord Terms Mean",
-        icon: "afx_dilithium_monocle_4.png",
-        blocks: [
-          {
-            type: "icon-grid",
-            items: [
-              {
-                icon: "afx_the_chalice_4.png",
-                title: "IHR-Stige",
-                badge: "Multistige Upgrade",
-                text: "On reaching Universe, wear a Chalice, Monocle and Life Stones for 10–15 seconds to grow population. Switch to prestige gear.",
-              },
-              {
-                icon: "icon_piggy.png",
-                title: "Piggy-Stige",
-                badge: "Endgame GE Burn",
-                tone: "gold",
-                text: "Restart expensive boosts mid-run to avoid downtime. Reserve this for large GE balances and high-multiplier events.",
+                text: "Same setup, but close the app for 65–70 seconds per leg, reopen, prestige, rebuild Universe, and repeat until boosts expire.",
               },
             ],
           },

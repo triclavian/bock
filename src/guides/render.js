@@ -53,6 +53,47 @@ export function shiftMetrics(count) {
   return { count: n, stepPct, remainPct, verdict };
 }
 
+const FUEL_TANK_SIZES = [10, 100, 200, 300, 400, 500];
+
+export function fuelTankPlan(capacityT, parkDarkMatter) {
+  const cap = FUEL_TANK_SIZES.includes(Number(capacityT))
+    ? Number(capacityT)
+    : 100;
+  const perLaunchInTank = parkDarkMatter ? 14 : 20;
+  const launches = Math.floor(cap / perLaunchInTank);
+  const fuels = [
+    ["Tachyon", "tachyon", 2],
+    ["Dilithium", "dilithium", 6],
+    ["Antimatter", "antimatter", 6],
+    ["Dark Matter", "darkmatter", 6],
+  ];
+  const slices = fuels
+    .slice(0, parkDarkMatter ? 3 : 4)
+    .map(([name, cls, amount]) => ({
+      name,
+      cls,
+      icon: "egg_" + cls + ".png",
+      amountT: launches * amount,
+      pct: (100 * launches * amount) / cap,
+    }));
+  return {
+    cap,
+    parkDarkMatter,
+    launches,
+    slices,
+    free: cap - launches * perLaunchInTank,
+  };
+}
+
+const END_GUSSETS = {
+  t4l: ["T4L", 0.25, 3],
+  t4e: ["T4E", 0.22, 2],
+  t2e: ["T2E", 0.12, 2],
+  none: ["None", 0, 0],
+};
+
+const POV_MENUS = ["Research", "Habs", "Vehicles", "Silos", "Ships"];
+
 export function renderSidebar(activeSlug, openGroups) {
   const groups = CATEGORIES.map((cat) => {
     const catGuides = GUIDES.filter((g) => g.category === cat.id);
@@ -106,8 +147,8 @@ export function renderOverview(activeCategory = "all") {
   }
 
   const quick = QUICK_PATHS.map(
-    (q) =>
-      `<a href="/guides/${esc(q.slug)}" data-guide-slug="${esc(q.slug)}">${esc(q.title)}</a>`,
+    (q, i) =>
+      `<div><b>${i + 1}</b><span>${guideLink(q.slug, q.title)} · ${guideLink(q.next, q.label)}${q.end ? " · " + guideLink(q.end, "Endgame") : ""}</span></div>`,
   ).join("");
 
   const topics = CATEGORIES.map(
@@ -123,11 +164,11 @@ export function renderOverview(activeCategory = "all") {
     <section class="g-hero">
       <div>
         <h1>Simple Egg, Inc. Guides</h1>
-        <p>From your first farm to Diamond Enlightenment.</p>
+        <p>Visual, plain-English guides from your first farm to Diamond Enlightenment and Path of Virtue.</p>
       </div>
       <div class="g-hero-icons" aria-hidden="true">${heroIcons}</div>
     </section>
-    <nav class="g-start" aria-label="Getting started">${quick}</nav>
+    <nav class="g-start" aria-label="Getting started"><strong>Start here</strong>${quick}</nav>
     <div class="g-cat-grid">${topics}</div>
   `;
 }
@@ -199,12 +240,13 @@ function renderBoostCombos(group, permit) {
 
   return `<div class="g-widget" data-boost-group="${esc(group)}">
     <div class="g-widget-head">
-      <div><h3>Boost Combos</h3><p>Switch permits to see exact slot-matched combos.</p></div>
+      <div><h3>Boost Combos</h3><p>Matching boosts add. Different types multiply. Boost Beacons amplify other boosts except Soul Mirrors.</p></div>
       <div class="g-segmented" role="group" aria-label="Permit type">
         <button type="button" data-permit-choice="pro" aria-pressed="${activePermit === "pro"}">Pro Permit (5 boosts)</button>
         <button type="button" data-permit-choice="standard" aria-pressed="${activePermit === "standard"}">Standard (2 boosts)</button>
       </div>
     </div>
+    ${group === "contract" ? '<p><a href="/guides/prestige-preload#preload-steps" data-guide-slug="prestige-preload" data-section-id="preload-steps">Start boosts in Dilithium gear</a>, then switch to your hatchery set.</p>' : ""}
     <div class="g-loadout-list">${rows}</div>
   </div>`;
 }
@@ -239,6 +281,206 @@ function renderShiftExplorer(shiftCount) {
       </table>
     </div>
   </div>`;
+}
+
+function renderBottleneckPipeline(stages) {
+  return `<div class="g-pipeline">${stages
+    .map(
+      (s, idx) =>
+        `${idx > 0 ? '<span class="g-pipe-arrow" aria-hidden="true">→</span>' : ""}<div class="g-pipe-card"><div class="g-pipe-head"><span class="g-pipe-num">${esc(s.num)}</span>${iconImg(s.icon)}<strong>${esc(s.title)}</strong></div><svg viewBox="0 0 100 6" width="100%" aria-hidden="true"><rect width="100" height="6" rx="3" fill="#dedfeb"/><rect width="${[100, 45, 100, 25][idx]}" height="6" rx="3" fill="${idx % 2 ? "var(--accent)" : "var(--red)"}"/></svg><span class="g-pipe-sign">${esc(s.sign)}</span><p>${esc(s.fix)}</p></div>`,
+    )
+    .join("")}</div>`;
+}
+
+function renderWeeklyStrip(days) {
+  return `<div class="g-week-strip">${days
+    .map(
+      (d) =>
+        `<div class="g-week-day ${esc(d.tone || "default")}"><span class="g-week-label">${esc(d.day)}</span><strong>${esc(d.event)}</strong><p>${esc(d.action)}</p></div>`,
+    )
+    .join("")}</div>`;
+}
+
+function renderPrestigeCurve(caption) {
+  return `<div class="g-curve-card">
+    <svg class="g-curve-svg" viewBox="0 0 420 155" role="img" aria-label="Diminishing returns curve of Soul Eggs versus Farm Cash">
+      <rect x="44" y="16" width="118" height="106" rx="6" fill="#e7f6ed" />
+      <rect x="162" y="16" width="234" height="106" rx="6" fill="#fdeceb" opacity="0.55" />
+      <line x1="44" y1="122" x2="396" y2="122" stroke="#d4d6e5" stroke-width="1.5" />
+      <line x1="44" y1="16" x2="44" y2="122" stroke="#d4d6e5" stroke-width="1.5" />
+      <path d="M 44 122 C 62 72, 95 48, 162 39 C 245 29, 325 26, 396 24" fill="none" stroke="#5654d7" stroke-width="3.2" stroke-linecap="round" />
+      <circle cx="162" cy="39" r="5" fill="#1d7541" stroke="#ffffff" stroke-width="2" />
+      <g font-size="17" text-anchor="middle">
+        <text x="102" y="36" font-weight="700" fill="#16512e">Prestige</text>
+        <text x="280" y="72" font-weight="700" fill="#9a2f27">Slower gains</text>
+        <text x="220" y="146" fill="#505469">Cash earned →</text>
+        <text x="18" y="72" fill="#505469" transform="rotate(-90 18 72)">Soul Eggs</text>
+      </g>
+    </svg>
+    <p class="g-curve-caption">${esc(caption)}</p>
+  </div>`;
+}
+
+function renderShipRoadmap(block) {
+  const shortItems = block.shortShips
+    .map(
+      (s) =>
+        `<span class="g-ship-chip">${s.icon ? iconImg(s.icon) : `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#666a7c" d="M4 21v-6l5-4h6l5 4v6l-8-4z"/><path fill="#9395dc" d="M8 17V9Q8 5 12 1Q16 5 16 9V17Z"/><circle cx="12" cy="9" r="2" fill="white"/><path d="M10 18h4l-2 6Z" fill="#efad35"/></svg>`}<span>${s.num}. ${esc(s.name)}</span></span>`,
+    )
+    .join("");
+  const f = block.finalShip;
+  return `<div class="g-ship-roadmap">
+    <div class="g-ship-zone shorts">
+      <div class="g-ship-zone-head">
+        <span class="g-ship-tag">Ships 1–10</span>
+        <strong>Send Shorts to unlock the next ship</strong>
+      </div>
+      <div class="g-ship-list">${shortItems}</div>
+    </div>
+    <div class="g-ship-zone final">
+      <div class="g-ship-zone-head">
+        <span class="g-ship-tag final">Ship 11</span>
+        <strong>Switch to Extended Here</strong>
+      </div>
+      <div class="g-ship-final-row">
+        ${iconImg(f.icon)}
+        <div><strong>${esc(f.name)}</strong><span>${esc(f.sub)}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderFuelTankCalc(tankCap, parkDarkMatter) {
+  const plan = fuelTankPlan(tankCap, parkDarkMatter);
+  const sizeBtns = FUEL_TANK_SIZES.map(
+    (s) =>
+      `<button type="button" data-fuel-cap="${s}" aria-pressed="${plan.cap === s}">${s}T</button>`,
+  ).join("");
+  const barSegs = plan.slices
+    .map(
+      (sl) =>
+        `<span class="g-fuel-seg ${esc(sl.cls)}" style="width:${sl.pct}%" title="${esc(sl.name)}: ${sl.amountT}T"></span>`,
+    )
+    .join("");
+  const legend = plan.slices
+    .map(
+      (sl) =>
+        `<div class="g-fuel-pill">${iconImg(sl.icon)}<div><strong>${esc(sl.name)}</strong><span>${sl.amountT}T (${Math.round(sl.pct)}%)</span></div></div>`,
+    )
+    .join("");
+
+  return `<div class="g-widget" id="fuel-tank-widget">
+    <div class="g-widget-head">
+      <div><h3>ExLiner fuel planner</h3><p>Pick your Fuel Tank size to see exact fills and launches per refill.</p></div>
+      <div class="g-segmented" role="group" aria-label="Fuel tank capacity">${sizeBtns}</div>
+    </div>
+    <div class="g-fuel-toggle-row">
+      <label class="g-fuel-check"><input type="checkbox" id="fuel-park-dm"${plan.parkDarkMatter ? " checked" : ""}><span>Park home farm on Dark Matter (only tank 3 fuels)</span></label>
+      <span class="g-fuel-launches"><strong id="fuel-launches-val">${plan.launches}</strong> ExLiner launches / refill</span>
+    </div>
+    <div class="g-fuel-bar" aria-label="Fuel tank split">${barSegs}</div>
+    <p role="status">${plan.launches ? plan.free + "T spare after whole launches." : "Too small for one refill. Visit the fuel farms or upgrade your tank."}</p>
+    ${plan.launches ? `<div class="g-fuel-legend">${legend}</div>` : ""}
+  </div>`;
+}
+
+function renderDeliveryBalance() {
+  return `<div class="g-balance-grid">
+    <div class="g-balance-card ok">
+      <div class="g-balance-head"><strong>Shipping &gt; Laying</strong><span class="g-balance-pill ok">Green Truck Bar</span></div>
+      <div class="g-meter-row"><span>Laying</span><span class="g-meter-track"><span class="g-meter-fill accent" style="width:65%"></span></span></div>
+      <div class="g-meter-row"><span>Shipping</span><span class="g-meter-track"><span class="g-meter-fill green" style="width:100%"></span></span></div>
+      <p>Trucks have spare room. Equip <strong>Metronome</strong> + socket <strong>Tachyon Stones</strong>.</p>
+      <div class="g-items-strip">
+        <span class="g-item-chip">${iconImg("afx_quantum_metronome_4.png")}<span>Metronome</span></span>
+        <span class="g-item-chip">${iconImg("afx_tachyon_stone_4.png")}<span>Tachyon Stones</span></span>
+      </div>
+    </div>
+    <div class="g-balance-card warn">
+      <div class="g-balance-head"><strong>Laying &gt; Shipping</strong><span class="g-balance-pill warn">Red Truck Bar</span></div>
+      <div class="g-meter-row"><span>Laying</span><span class="g-meter-track"><span class="g-meter-fill red" style="width:100%"></span></span></div>
+      <div class="g-meter-row"><span>Shipping</span><span class="g-meter-track"><span class="g-meter-fill accent" style="width:68%"></span></span></div>
+      <p>Eggs are capped at the depot. Equip <strong>Compass</strong> + swap in <strong>Quantum Stones</strong>.</p>
+      <div class="g-items-strip">
+        <span class="g-item-chip">${iconImg("afx_interstellar_compass_4.png")}<span>Compass</span></span>
+        <span class="g-item-chip">${iconImg("afx_quantum_stone_4.png")}<span>Quantum Stones</span></span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderPovBoard(eggs) {
+  return `<div class="g-pov-board">${eggs
+    .map((e) => {
+      const pills = POV_MENUS.map((m) => {
+        const isOpen = m === e.unlocked;
+        return `<span class="g-pov-pill${isOpen ? " is-open" : " is-locked"}">${isOpen ? "✓ " : "🔒 "}${esc(m)}</span>`;
+      }).join("");
+      return `<div class="g-pov-card">
+        <div class="g-pov-head">${iconImg(e.icon)}<div><strong>${esc(e.name)} (${esc(e.code)})</strong><span>${esc(e.note)}</span></div></div>
+        <div class="g-pov-pills">${pills}</div>
+      </div>`;
+    })
+    .join("")}</div>`;
+}
+
+function renderEndChecker({ endGusset, clarity, wd }) {
+  const [, bonus, slots] = END_GUSSETS[endGusset];
+  const effect = slots * (clarity === "T4" ? 1 : 0.5);
+  const base = 7.56 * (1 + effect * bonus);
+  const required = Math.max(0, Math.ceil((10 / base - 1) / 0.02));
+  const capacity = base * (1 + 0.02 * wd);
+  const eb =
+    required === 0
+      ? "~1s–10s%"
+      : required <= 5
+        ? "~10s–100s%"
+        : required <= 10
+          ? "~10S–100S%"
+          : "~10o–1N%";
+  return `<div class="g-widget" id="end-checker-widget">
+    <div class="g-widget-head"><h3>Gusset</h3>
+    <div class="g-segmented" role="group" aria-label="Gusset tier">${Object.entries(
+      END_GUSSETS,
+    )
+      .map(
+        ([id, [label]]) =>
+          `<button type="button" data-end-gusset="${id}" aria-pressed="${id === endGusset}">${label}</button>`,
+      )
+      .join("")}</div></div>
+    ${slots ? `<div class="g-widget-head"><strong>${slots} Clarity Stones</strong><div class="g-segmented" role="group" aria-label="Clarity per stone">${["T3", "T4"].map((t) => `<button type="button" data-clarity="${t}" aria-pressed="${t === clarity}">${t} · ${t === "T3" ? 50 : 100}%</button>`).join("")}</div></div>` : ""}
+    <label>Wormhole Dampening levels bought <select id="end-wd">${Array.from({ length: 26 }, (_, n) => `<option${wd === n ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+    <div class="g-shift-stats">
+      <div class="g-shift-stat"><span>Hab capacity</span><b>${capacity.toFixed(3)}B</b></div>
+      <div class="g-shift-stat"><span>Wormhole Dampening</span><b id="end-wd-val">${required ? required + " levels" : "0 levels needed!"}</b></div>
+      <div class="g-shift-stat"><span>Estimated EB</span><b id="end-eb-val">${eb}</b></div>
+    </div>
+    <p role="status" class="g-shift-verdict">${wd >= required ? "Ready for 10B capacity." : "Buy " + (required - wd) + " more WD level" + (required - wd === 1 ? "" : "s") + " to fit 10B."} Assumes four Chicken Universes and all other hab research. EB estimates assume a T4 Light and Friday’s research sale.</p>
+  </div>`;
+}
+
+function guideLink(slug, label) {
+  return `<a href="/guides/${esc(slug)}" data-guide-slug="${esc(slug)}">${esc(label)}</a>`;
+}
+
+function timeline(multi) {
+  const legs = multi ? 3 : 1;
+  return `<div class="g-timing">
+ <div>${multi ? '<a data-guide-slug="prestige-preload" data-section-id="preload-steps" href="/guides/prestige-preload#preload-steps">Equip Dilithium</a>' : "Equip Dilithium"} → Start boosts → Swap to ${multi ? "hatchery or prestige" : "prestige"} gear</div>
+ <svg viewBox="0 0 336 60" role="img" aria-label="${multi ? "Three prestige legs" : "One prestige"} inside one extended boost timer">
+ <path d="M4 13V7H332V13" stroke="#5654d7" fill="none" stroke-width="2"/>
+ <rect x="82" width="172" height="16" fill="#efedff"/><text x="168" y="11" text-anchor="middle" font-size="12" fill="#4644bf">One extended boost timer</text>
+ ${Array.from({ length: legs }, (_, i) => `<g transform="translate(${i * 112} 21)"><rect width="${336 / legs - 4}" height="35" rx="7" fill="${["#514fc4", "#44529e", "#177e6e"][i]}"/><text x="${168 / legs - 2}" text-anchor="middle" y="23" fill="white" font-size="15">${multi ? "Leg " + (i + 1) : "Run chickens → Prestige"}</text></g>`).join("")}
+ </svg><small>${multi ? "Each leg ends with a prestige. Climb back to Universe and fill again." : "Dilithium extends the timer even after you swap it out."}</small></div>`;
+}
+
+function renderSuffixGrid(items) {
+  return `<div class="g-suffix-grid">${items
+    .map(
+      (it) =>
+        `<div class="g-suffix-chip${it.pair ? " is-pair" : ""}"><strong>${esc(it.sym)}</strong><span>${esc(it.exp)}</span><small>${esc(it.name)}</small></div>`,
+    )
+    .join("")}</div>`;
 }
 
 function renderBlock(block, uiState) {
@@ -280,6 +522,20 @@ function renderBlock(block, uiState) {
               .join("")}</div></div>`,
         )
         .join("")}</div>`;
+    case "timeline":
+      return timeline(block.multi);
+    case "route":
+      return `<div class="g-passes">${["Pass 1", "Pass 2", "Finish"]
+        .map(
+          (title, i) =>
+            `<div><strong>${title}</strong><div>${block.nodes
+              .slice(i * 3, i * 3 + 3)
+              .map((n) => `<span>${iconImg(n.icon)}${esc(n.label)}</span>`)
+              .join(" → ")}</div></div>`,
+        )
+        .join("")}</div>`;
+    case "methods":
+      return `<div class="g-methods">${block.rows.map(([stage, method], i) => `<div><span>${esc(stage)}</span> → ${i ? guideLink(["", "prestige-preload", "prestige-multistige", "prestige-lunarstige"][i], method) : esc(method)}</div>`).join("")}</div>`;
     case "flow":
       return `<div class="g-flow">${block.nodes
         .map(
@@ -302,6 +558,24 @@ function renderBlock(block, uiState) {
       return renderBoostCombos(block.group, uiState.permit);
     case "shift-explorer":
       return renderShiftExplorer(uiState.shiftCount);
+    case "bottleneck-pipeline":
+      return renderBottleneckPipeline(block.stages);
+    case "weekly-strip":
+      return renderWeeklyStrip(block.days);
+    case "prestige-curve":
+      return renderPrestigeCurve(block.caption);
+    case "ship-roadmap":
+      return renderShipRoadmap(block);
+    case "fuel-tank-calc":
+      return renderFuelTankCalc(uiState.fuelCap, uiState.fuelParkDM);
+    case "delivery-balance":
+      return renderDeliveryBalance();
+    case "pov-board":
+      return renderPovBoard(block.eggs);
+    case "end-checker":
+      return renderEndChecker(uiState);
+    case "suffix-grid":
+      return renderSuffixGrid(block.items);
     default:
       return "";
   }
@@ -313,15 +587,8 @@ export function renderGuide(guide, uiState) {
   const prev = idx > 0 ? GUIDES[idx - 1] : null;
   const next = idx >= 0 && idx < GUIDES.length - 1 ? GUIDES[idx + 1] : null;
 
-  const toc =
-    guide.sections.length > 1
-      ? `<nav class="g-toc" aria-label="On this page">${guide.sections
-          .map((s) => `<a href="#${esc(s.id)}">${esc(s.title)}</a>`)
-          .join("")}</nav>`
-      : "";
-
   const tldr = `<section class="g-tldr" aria-label="Quick summary">
-    <h2>${guide.sequential ? "In order" : "At a glance"}</h2>
+
     <ol${guide.sequential ? ' class="g-sequence"' : ""}>${guide.tldr
       .map(
         ([label, text]) =>
@@ -331,12 +598,20 @@ export function renderGuide(guide, uiState) {
   </section>`;
 
   const sections = guide.sections
-    .map(
-      (s) =>
-        `<section class="g-section" id="${esc(s.id)}"><div class="g-section-head">${s.icon ? iconImg(s.icon) : ""}<h2>${esc(s.title)}</h2></div>${s.blocks
-          .map((b) => renderBlock(b, uiState))
-          .join("")}</section>`,
-    )
+    .map((s) => {
+      const collapsible = [
+        "challenge-list",
+        "advanced-variants",
+        "game-stages",
+        "legendary-tiers",
+        "never-consume",
+        "when-to-target",
+        "why-checkins-matter",
+      ].includes(s.id);
+      const tag = collapsible ? "details" : "section";
+      const heading = collapsible ? "summary" : "div";
+      return `<${tag} class="g-section" id="${esc(s.id)}"><${heading} class="g-section-head">${s.icon ? iconImg(s.icon) : ""}<h2>${esc(s.title)}</h2></${heading}>${s.blocks.map((b) => renderBlock(b, uiState)).join("")}</${tag}>`;
+    })
     .join("");
 
   const pager = `<nav class="g-pager" aria-label="Adjacent guides">
@@ -351,17 +626,17 @@ export function renderGuide(guide, uiState) {
         <span aria-hidden="true">/</span>
         <button type="button" class="g-topic-link" data-cat-filter="${esc(guide.category)}">${esc(cat.title)}</button>
       </div>
-      <button type="button" class="g-copy-btn" id="copy-guide-link">Copy link</button>
+      <button type="button" class="g-copy-btn" id="copy-guide-link" aria-label="Copy link" title="Copy link"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H2V2H13V4"/></svg></button>
     </div>
     <div class="g-article-head">
       <div class="g-article-icon">${iconImg(guide.icon)}</div>
       <div>
         <h1>${esc(guide.title)}</h1>
+        <p class="g-lead">${esc(guide.lead || guide.summary)}</p>
       </div>
     </div>
-    ${tldr}
-    ${toc}
     ${sections}
+    ${tldr}
     ${pager}
   `;
 }

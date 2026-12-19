@@ -2,6 +2,7 @@ import {
   CATEGORIES,
   GUIDES,
   GUIDE_MAP,
+  GUIDE_ALIASES,
   EPIC_CHECKLIST,
   BOOST_COMBOS,
 } from "./content/index.js";
@@ -54,12 +55,18 @@ function slugFromPath(pathname) {
   const match = pathname.match(/^\/guides\/([^/]+)\/?$/);
   if (!match) return "";
   const slug = decodeURIComponent(match[1]);
+  if (GUIDE_ALIASES.has(slug)) {
+    const target = GUIDE_ALIASES.get(slug);
+    history.replaceState(history.state, "", "/guides/" + target);
+    return target.split("#")[0];
+  }
   return GUIDE_MAP.has(slug) ? slug : "";
 }
 
 function extractBlockText(b, parts) {
   if (b.tag) parts.push(b.tag);
   if (b.text) parts.push(b.text);
+  if (b.caption) parts.push(b.caption);
   if (b.headers) parts.push(...b.headers);
   if (b.items) {
     for (const it of b.items) {
@@ -67,6 +74,29 @@ function extractBlockText(b, parts) {
       if (it.title) parts.push(it.title);
       if (it.badge) parts.push(it.badge);
       if (it.text) parts.push(it.text);
+      if (it.sym) parts.push(it.sym);
+      if (it.name) parts.push(it.name);
+    }
+  }
+  if (b.stages) {
+    for (const st of b.stages) {
+      parts.push(st.title, st.sign, st.fix);
+    }
+  }
+  if (b.days) {
+    for (const d of b.days) {
+      parts.push(d.day, d.event, d.action);
+    }
+  }
+  if (b.shortShips) {
+    for (const s of b.shortShips) parts.push(s.name);
+  }
+  if (b.finalShip) {
+    parts.push(b.finalShip.name, b.finalShip.sub || "");
+  }
+  if (b.eggs) {
+    for (const e of b.eggs) {
+      parts.push(e.name, e.code, e.unlocked, e.note);
     }
   }
   if (b.nodes) {
@@ -125,6 +155,7 @@ const SEARCH_INDEX = GUIDES.map((guide) => {
   }));
   const headerText = [
     guide.title,
+    guide.lead || "",
     guide.summary,
     ...(guide.keywords || []),
     ...guide.tldr.flat(),
@@ -150,13 +181,15 @@ export function searchGuides(query) {
       entry.sections.find((sec) => terms.every((t) => sec.text.includes(t))) ||
       entry.sections.find((sec) => terms.some((t) => sec.text.includes(t))) ||
       null;
+    if (entry.guide.keywords?.some((k) => k.toLowerCase() === terms.join(" ")))
+      score += 4;
     if (matchedSection) score += 2;
     results.push({
       score,
       guide: entry.guide,
       sectionId: matchedSection?.id || "",
       sectionTitle: matchedSection?.title || "",
-      snippet: entry.guide.summary,
+      snippet: entry.guide.lead || entry.guide.summary,
     });
   }
   results.sort((a, b) => b.score - a.score);
@@ -176,6 +209,11 @@ const uiState = {
   epicDone: loadEpicDone(),
   permit: loadPermit(),
   shiftCount: 50,
+  fuelCap: 100,
+  fuelParkDM: true,
+  endGusset: "t4e",
+  clarity: "T3",
+  wd: 0,
 };
 
 const sidebarEl = document.getElementById("guides-sidebar");
@@ -231,6 +269,7 @@ function render(scrollTo = null) {
     window.scrollTo({ top: 0, behavior: "instant" });
   } else if (typeof scrollTo === "string" && scrollTo) {
     const target = document.getElementById(scrollTo);
+    if (target?.tagName === "DETAILS") target.open = true;
     if (target) target.scrollIntoView({ behavior: "smooth" });
   }
 }
@@ -353,6 +392,38 @@ document.addEventListener("click", (event) => {
         : "pro";
     savePermit(uiState.permit);
     render();
+    document
+      .querySelector('[data-permit-choice][aria-pressed="true"]')
+      .focus({ preventScroll: true });
+    return;
+  }
+
+  const fuelCapBtn = event.target.closest("button[data-fuel-cap]");
+  if (fuelCapBtn) {
+    uiState.fuelCap = Number(fuelCapBtn.getAttribute("data-fuel-cap")) || 100;
+    render();
+    document
+      .querySelector('[data-fuel-cap][aria-pressed="true"]')
+      .focus({ preventScroll: true });
+    return;
+  }
+
+  const stone = event.target.closest("button[data-clarity]");
+  if (stone) {
+    uiState.clarity = stone.dataset.clarity;
+    render();
+    document
+      .querySelector('[data-clarity][aria-pressed="true"]')
+      .focus({ preventScroll: true });
+    return;
+  }
+  const endGussetBtn = event.target.closest("button[data-end-gusset]");
+  if (endGussetBtn) {
+    uiState.endGusset = endGussetBtn.getAttribute("data-end-gusset") || "t4e";
+    render();
+    document
+      .querySelector('[data-end-gusset][aria-pressed="true"]')
+      .focus({ preventScroll: true });
     return;
   }
 
@@ -387,6 +458,19 @@ document.addEventListener("change", (event) => {
     else uiState.epicDone.delete(id);
     saveEpicDone(uiState.epicDone);
     render();
+    return;
+  }
+
+  if (event.target.id === "end-wd") {
+    uiState.wd = Number(event.target.value);
+    render();
+    document.getElementById("end-wd").focus({ preventScroll: true });
+    return;
+  }
+  if (event.target.id === "fuel-park-dm") {
+    uiState.fuelParkDM = Boolean(event.target.checked);
+    render();
+    document.getElementById("fuel-park-dm").focus({ preventScroll: true });
   }
 });
 

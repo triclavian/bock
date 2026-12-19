@@ -2,8 +2,9 @@ export const shipsGuides = [
   {
     slug: "ships",
     category: "ships",
-    title: "Spaceships Roadmap (Shorts → ExLiners)",
-    shortTitle: "Spaceships Roadmap",
+    title: "Ships & Targeting",
+    shortTitle: "Ships & Targeting",
+    lead: "Each launch counts toward unlocking the next ship, even on a short mission.",
     summary:
       "Run Shorts on every ship until Atreggies Henliner, then run Extended Henliners.",
     icon: "afx_ship_atreggies.png",
@@ -20,62 +21,84 @@ export const shipsGuides = [
       "henerprise",
       "stars",
       "unlock",
+      "dubcap",
+      "2x capacity",
+      "mission event",
+      "targeting",
+      "target",
+      "stars",
+      "quality",
+      "loot",
+      "books",
+      "geodes",
+      "gold",
+      "gusset",
+      "henliner stars",
     ],
     sequential: true,
     tldr: [
-      ["Unlock", "Send short missions on your newest ship."],
-      ["Henliner", "Switch to extended missions for better loot."],
-      ["Research", "Max FTL Drive and Zero-g Quantum Containment."],
+      [
+        "Ships 1–10",
+        "Spam Short missions on your newest ship to unlock the next.",
+      ],
+      [
+        "Ship 11",
+        "Switch to Extended Atreggies Henliners (ExLiners) for top loot.",
+      ],
+      [
+        "Events & ER",
+        "Launch ExLiners on 2× Capacity (DubCap) and max ship ER.",
+      ],
     ],
     sections: [
       {
         id: "the-rule",
-        title: "Why Shorts First, Then Extended Henliners",
+        title: "All 11 Ships: Shorts First, Then Extended Henliner",
         icon: "afx_ship_henerprise.png",
         blocks: [
           {
             type: "p",
-            text: "Spaceships unlock on Rocket Fuel egg once you have 10,000+ Soul Eggs. There are 11 ships total, and the strategy couldn't be simpler:",
+            text: "Spaceships unlock on Rocket Fuel egg at 10,000+ Soul Eggs. Early ship loot gets replaced immediately, so rush through Ships 1–10 with Shorts:",
           },
           {
-            type: "flow",
-            nodes: [
+            type: "ship-roadmap",
+            shortShips: [
+              { num: 1, name: "Chicken One", icon: "afx_ship_chicken_1.png" },
+              { num: 2, name: "Chicken Nine" },
               {
-                icon: "afx_ship_chicken_1.png",
-                label: "Chicken One → BCR",
-                sub: "Send Shorts",
+                num: 3,
+                name: "Chicken Heavy",
+                icon: "afx_ship_chicken_heavy.png",
               },
-              {
-                icon: "afx_ship_galeggtica.png",
-                label: "Corvette → Defihent",
-                sub: "Send Shorts",
-              },
-              {
-                icon: "afx_ship_voyegger.png",
-                label: "Voyegger → Henerprise",
-                sub: "Send Shorts",
-              },
-              {
-                icon: "afx_ship_atreggies.png",
-                label: "Atreggies Henliner",
-                sub: "Send Extended!",
-              },
+              { num: 4, name: "BCR", icon: "afx_ship_bcr.png" },
+              { num: 5, name: "Quintillion" },
+              { num: 6, name: "Cornish-Hen" },
+              { num: 7, name: "Galeggtica", icon: "afx_ship_galeggtica.png" },
+              { num: 8, name: "Defihent" },
+              { num: 9, name: "Voyegger", icon: "afx_ship_voyegger.png" },
+              { num: 10, name: "Henerprise", icon: "afx_ship_henerprise.png" },
             ],
+            finalShip: {
+              num: 11,
+              name: "Atreggies Henliner",
+              icon: "afx_ship_atreggies.png",
+              sub: "Switch to Extended (ExLiner) here — best loot & 8★ path!",
+            },
           },
           {
             type: "bullets",
             items: [
               {
-                lead: "Why Shorts before Henliner?",
-                text: "Unlocking the next ship only counts launch count, not duration. Shorts finish fastest, and any shiny gear from early ships is instantly replaced by Henliner drops.",
+                lead: "Why Extended Henliners (ExLiners) instead of Shorts?",
+                text: "Extended missions drop far higher-tier artifacts and still reach 8★ in ~420 days (vs ~380 for Shorts).",
               },
               {
-                lead: "Why Extended Henliners (ExLiners) instead of Short Henliners?",
-                text: "Extended Henliners carry better loot and reach eight stars in about 420 days, versus 380 for shorts.",
+                lead: "2× Capacity (DubCap) & Fast Ship events:",
+                text: "Launch Extended Henliners BEFORE a DubCap event ends (return time doesn't matter) for double loot. Between events, keep ships flying nonstop.",
               },
               {
                 lead: "All-Stars Club (ASC):",
-                text: "Some endgame players go back to max stars on all 11 ships purely as a completionist badge — only ever consider that AFTER your Henliner is 8★!",
+                text: "Maxing stars on all 11 ships is purely cosmetic—only consider it AFTER your Henliner is 8★.",
               },
             ],
           },
@@ -94,14 +117,38 @@ export const shipsGuides = [
                 title: "FTL Drive Upgrades",
                 badge: "-60% Time",
                 tone: "green",
-                text: "Cuts mission time from Quintillion Chicken onward. Turns a 4-day Extended Henliner into under 2 days!",
+                text: "Cuts mission time from Quintillion Chicken onward—turns a 4-day ExLiner into under 2 days!",
               },
               {
                 icon: "r_icon_afx_mission_capacity.png",
                 title: "Zero-g Quantum Containment",
                 badge: "+50% Loot",
                 tone: "green",
-                text: "Adds up to 50% more artifacts on every single ship launch. Huge multiplier over hundreds of ExLiners.",
+                text: "Adds up to +50% more artifacts on every single launch. Huge multiplier over hundreds of ExLiners.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "when-to-target",
+        title: "Untargeted vs. Targeted Missions",
+        icon: "afx_tau_ceti_geode_3.png",
+        blocks: [
+          {
+            type: "bullets",
+            items: [
+              {
+                lead: "0★ – 4★ Henliner → Go Untargeted:",
+                text: "Builds a strong foundation across every family—Necklaces, Ankhs, Cubes, Chalices, Metronomes, and Lunar Totems.",
+              },
+              {
+                lead: "Late Game → Target Specific Bottlenecks:",
+                text: "Target Books of Basan (for T4 Books, Feathers, Deflectors) or Gold Meteorites / Tau Ceti Geodes when crafting ingredients hold you back.",
+              },
+              {
+                lead: "Trade-off of targeting:",
+                text: "Targeting pulls more drops into your chosen family (often lower tiers to craft up), slightly lowering the quality of non-targeted slots.",
               },
             ],
           },
@@ -114,6 +161,7 @@ export const shipsGuides = [
     category: "ships",
     title: "Fuel Tank & Refueling Setup",
     shortTitle: "Fuel Tank Setup",
+    lead: "The Fuel Tank stores eggs from previous farms so you can launch ships without revisiting every fuel egg.",
     summary:
       "How to fill your Fuel Tank for Extended Henliners without constantly prestiging.",
     icon: "egg_darkmatter.png",
@@ -130,59 +178,40 @@ export const shipsGuides = [
       "tank size",
     ],
     tldr: [
-      ["Per ExLiner", "2T Tachyon plus 6T each of the other three fuels."],
-      ["Storage", "Tank three fuels and farm the fourth directly."],
-      ["Planning", "Use Bock’s Fuel Tank Planner for slider settings."],
+      [
+        "Per ExLiner",
+        "2T Tachyon + 6T Dilithium + 6T Antimatter + 6T Dark Matter (20T total).",
+      ],
+      [
+        "Stretch capacity",
+        "Park your home farm on Dark Matter and tank the other 3 fuels (+42% launches).",
+      ],
+      [
+        "Exact sliders",
+        "Use the tank planner below or Bock's Fuel Tank dialog.",
+      ],
     ],
     sections: [
       {
         id: "henliner-fuel",
-        title: "Extended Henliner Fuel Ratios",
+        title: "Extended Henliner Fuel Split",
         icon: "afx_ship_atreggies.png",
         blocks: [
-          {
-            type: "icon-grid",
-            items: [
-              {
-                icon: "egg_tachyon.png",
-                title: "Tachyon",
-                badge: "2T / launch",
-                text: "10% of total fuel — smallest slice.",
-              },
-              {
-                icon: "egg_dilithium.png",
-                title: "Dilithium",
-                badge: "6T / launch",
-                text: "30% of total fuel.",
-              },
-              {
-                icon: "egg_antimatter.png",
-                title: "Antimatter",
-                badge: "6T / launch",
-                text: "30% of total fuel.",
-              },
-              {
-                icon: "egg_darkmatter.png",
-                title: "Dark Matter",
-                badge: "6T / launch",
-                text: "30% of total fuel — great egg to park on!",
-              },
-            ],
-          },
+          { type: "fuel-tank-calc" },
           {
             type: "bullets",
             items: [
               {
                 lead: "Park on one fuel egg:",
-                text: "Sitting on Dark Matter (or Antimatter/Dilithium) lets you store only 3 eggs in your tank, stretching your tank capacity by over 40%!",
+                text: "Sitting on Dark Matter (or Antimatter/Dilithium) lets you store only 3 fuels in your tank, stretching capacity by over 40%.",
               },
               {
                 lead: "Standard Permit (2B tank):",
-                text: "On Standard, prestige through the fuel eggs as needed. Short missions keep fuel costs low until Henliner.",
+                text: "Prestige through the fuel eggs as needed. Short missions keep fuel costs low until you reach Henliner.",
               },
               {
-                lead: "Watch the 100% slider rounding:",
-                text: "Leave a tiny sliver of buffer or use Bock's exact slider limits so egg #3 doesn't run 0.1T short of your last launch!",
+                lead: "Watch slider rounding:",
+                text: "Leave a tiny sliver of buffer on the first fuels so the last egg doesn't fall 0.1T short of a launch.",
               },
             ],
           },
@@ -191,107 +220,6 @@ export const shipsGuides = [
             tone: "bock",
             tag: "Bock Tip",
             text: "Open Bock's Fuel Tank dialog to see how many ExLiners your current tank can launch and get an exact refill plan for your tank size.",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "ship-targeting",
-    category: "ships",
-    title: "Ship Stars, Quality & Targeting",
-    shortTitle: "Stars & Targeting",
-    summary:
-      "How star levels boost loot, and when to leave ships untargeted vs. targeting.",
-    icon: "afx_book_of_basan_4.png",
-    keywords: [
-      "targeting",
-      "target",
-      "stars",
-      "quality",
-      "loot",
-      "books",
-      "geodes",
-      "gold",
-      "gusset",
-      "henliner stars",
-    ],
-    tldr: [
-      ["More stars", "Increase cargo capacity and potential loot quality."],
-      ["Early flights", "Leave extended Henliners untargeted for variety."],
-      ["Later flights", "Target a specific missing ingredient or artifact."],
-    ],
-    sections: [
-      {
-        id: "when-to-target",
-        title: "Untargeted vs. Targeted Missions",
-        icon: "afx_tau_ceti_geode_3.png",
-        blocks: [
-          {
-            type: "bullets",
-            items: [
-              {
-                lead: "0★ – 4★ Henliner → Go Untargeted:",
-                text: "Start untargeted to build a range of gear, including Necklaces, Ankhs, Cubes, Chalices and Metronomes.",
-              },
-              {
-                lead: "Late Game → Target Specific Bottlenecks:",
-                text: "Target Books of Basan for T4 Books, Feathers and Deflectors. Target Gold Meteorites or Tau Ceti Geodes when short on ingredients.",
-              },
-              {
-                lead: "How targeting affects drops:",
-                text: "Targeting pulls more drops into your chosen family (often lower tiers to craft up), slightly lowering the quality of non-targeted slots.",
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "ship-events",
-    category: "ships",
-    title: "Mission Events (DubCap & Fast Ships)",
-    shortTitle: "Mission Events",
-    summary:
-      "How to maximize 2x Capacity ('DubCap') and Reduced Mission Duration Sundays.",
-    icon: "afx_ship_henerprise.png",
-    keywords: [
-      "dubcap",
-      "2x capacity",
-      "mission event",
-      "reduced duration",
-      "stagger",
-      "ships event",
-      "sunday",
-    ],
-    tldr: [
-      ["During DubCap", "Launch extended Henliners for double cargo."],
-      ["Deadline", "Launch before the event ends. Return time doesn’t matter."],
-      ["Between events", "Keep ships flying while you wait."],
-    ],
-    sections: [
-      {
-        id: "playing-ship-events",
-        title: "Getting the Most Out of Ship Events",
-        icon: "afx_ship_atreggies.png",
-        blocks: [
-          {
-            type: "bullets",
-            items: [
-              {
-                lead: "2x Capacity (DubCap):",
-                text: "Launch extended Henliners during DubCap. If they return before it ends, send a second wave immediately.",
-              },
-              {
-                lead: "75% Mission Duration:",
-                text: "Great for squeezing in extra Extended Henliners (or fast Short missions if you're still unlocking ships or leveling early stars).",
-              },
-              {
-                lead: "Staggered vs. Synced launches:",
-                text: "Stagger launches daily for more chances to catch DubCap, or launch all three together for easier scheduling.",
-              },
-            ],
           },
         ],
       },
