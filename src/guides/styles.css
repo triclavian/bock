@@ -2423,17 +2423,28 @@ img[src^="/assets/icon_piggy.png"] {
 }
 
 /* Diamond Enlightenment */
-.end-pegg { display: flex; align-items: center; gap: 6px; }
-.end-pegg img { width: 21px; height: 24px; object-fit: contain; }
+#end-checker-widget h3 { display: flex; align-items: center; gap: 7px; margin: 0; }
+#end-checker-widget h3 img { width: 25px; height: 26px; object-fit: contain; }
+.end-gear { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.end-item { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.end-item h3 { font-size: 14px; }
+.end-item button { flex: 1; }
+.end-assumptions b { white-space: nowrap; }
+@container (max-width: 535px) {
+  .end-gear { flex-direction: column; gap: 6px; }
+  .end-item { flex-direction: row; justify-content: space-between; }
+  .end-item .g-segmented button { min-width: 43px; }
+}
 .end-target { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
 .end-target span { display: block; font-size: 13px; color: var(--muted); font-weight: 550; }
 .end-target strong { display: block; font-size: 30px; line-height: 1.3; letter-spacing: -.8px; color: var(--truth); font-variant-numeric: tabular-nums; }
 .end-target div + div { text-align: right; }
 .end-assumptions { display: block; font-size: 13px; margin-top: 10px; color: var(--muted); line-height: 1.5; }
-@container (max-width: 490px) {
+@container (max-width: 535px) {
   #end-checker-widget .g-widget-head { flex-direction: column; align-items: stretch; gap: 5px; }
   #end-checker-widget .g-segmented button { flex: 1; padding-inline: 2px; white-space: nowrap; }
   .end-target { display: block; padding: 12px; }
+  #end-checker-widget .g-widget-head button { flex: 1 0 auto; }
   .end-target div + div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 13px; }
 }
 
