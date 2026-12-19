@@ -146,7 +146,7 @@ function renderFarmPills(selected) {
             esc(icon) +
             '" width="18" height="21" alt="" aria-hidden="true">'
           : "") +
-        '<span class="farm-pill-name">' +
+        '<span class="farm-pill-label"><span class="farm-pill-name">' +
         esc(shortName) +
         "</span>" +
         (sub
@@ -156,7 +156,7 @@ function renderFarmPills(selected) {
             esc(sub) +
             "</span>"
           : "") +
-        "</button>"
+        "</span></button>"
       );
     })
     .join("");

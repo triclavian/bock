@@ -10,19 +10,19 @@ export const CATEGORIES = [
   {
     id: "home",
     title: "Home Farm",
-    hint: "Eggs, research, GE and weekly events",
+    hint: "Research, GE and events",
     icon: "egg_edible.png",
   },
   {
     id: "prestige",
     title: "Prestiging & EB",
-    hint: "Soul Eggs, ranks and prestige methods",
+    hint: "Soul Eggs, ranks and runs",
     icon: "egg_soul.png",
   },
   {
     id: "ships",
     title: "Spaceships & Fuel",
-    hint: "Ship roadmap, fuel tank and targeting",
+    hint: "Unlocks, fuel and targeting",
     icon: "afx_ship_atreggies.png",
   },
   {
@@ -34,45 +34,20 @@ export const CATEGORIES = [
   {
     id: "contracts",
     title: "Contracts & Co-ops",
-    hint: "Playbook, scoring and delivery balance",
+    hint: "Scoring and delivery",
     icon: "egg_chocolate.png",
   },
   {
     id: "pov",
     title: "Path of Virtue",
-    hint: "One-upgrade eggs, routes and shifts",
+    hint: "Virtue Eggs, routes and shifts",
     icon: "egg_truth.png",
   },
   {
     id: "endgame",
     title: "Trophies, EnD & FAQ",
-    hint: "Enlightenment, traps and glossary",
+    hint: "Enlightenment and glossary",
     icon: "egg_enlightenment.png",
-  },
-];
-
-export const QUICK_PATHS = [
-  {
-    slug: "home-farm",
-    icon: "egg_edible.png",
-    title: "Early farm",
-    next: "epic-research",
-    label: "Epic Research",
-  },
-  {
-    slug: "when-to-prestige",
-    icon: "egg_soul.png",
-    title: "First prestige",
-    next: "ships",
-    label: "Spaceships",
-  },
-  {
-    slug: "contracts-basics",
-    icon: "egg_truth.png",
-    title: "Contracts",
-    next: "artifacts",
-    label: "Artifacts",
-    end: "enlightenment-basics",
   },
 ];
 
