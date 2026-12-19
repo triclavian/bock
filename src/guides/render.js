@@ -239,6 +239,29 @@ function renderBoostCombos(group, permit) {
   </div>`;
 }
 
+export function shiftPosition({ count, remainPct }) {
+  return `translate(${44 + count * 1.4} ${114 - remainPct})`;
+}
+
+function shiftChart(metrics) {
+  const points = SHIFT_CURVE.points.slice(0, 220).map((step) => {
+    const remaining = (step.after / SHIFT_REF_SE) * 100;
+    return `${44 + step.step * 1.4},${(114 - remaining).toFixed(2)}`;
+  });
+  return `<svg class="g-shift-chart" viewBox="0 0 366 147" role="img" aria-label="The balance declines slowly at first, then steeply between 100 and 200 shifts.">
+    <g fill="var(--muted)" font-size="12">
+      ${[100, 50, 0].map((n) => `<path d="M44 ${114 - n}h308" stroke="var(--line-strong)"/><text x="38" y="${118 - n}" text-anchor="end">${n}%</text>`).join("")}
+      ${[0, 50, 100, 150, 200].map((n) => `<text x="${44 + n * 1.4}" y="133" text-anchor="middle">${n}</text>`).join("")}
+    </g>
+    <path d="M44 14 L${points.join(" ")} V114 H44 Z" fill="var(--truth)" opacity=".09"/>
+    <polyline points="44,14 ${points.join(" ")}" fill="none" stroke="var(--truth)" stroke-width="2.5"/>
+    <g id="shift-point" transform="${shiftPosition(metrics)}">
+      <circle r="10" fill="var(--accent)" opacity=".15"/>
+      <circle r="5" fill="var(--accent)" stroke="white" stroke-width="2"/>
+    </g>
+  </svg>`;
+}
+
 function renderShiftExplorer(shiftCount) {
   const m = shiftMetrics(shiftCount);
   const tableMilestones = [25, 50, 75, 100, 150, 200]
@@ -252,9 +275,11 @@ function renderShiftExplorer(shiftCount) {
     <div class="g-widget-head">
       <div><h3>Interactive Shift Cost Check</h3><p>Example starting at 1 s (10²¹) SE and 0 shifts, using Bock's exact shiftCost formula.</p></div>
     </div>
+    <strong class="g-shift-caption">Starting Soul Eggs left by shift count</strong>
+    ${shiftChart(m)}
     <div class="g-shift-controls">
       <label for="shift-slider">Total shifts: <strong id="shift-count-val">${m.count}</strong></label>
-      <input id="shift-slider" class="g-shift-range" type="range" min="1" max="220" value="${m.count}" aria-label="Total PoV shifts">
+      <input id="shift-slider" class="g-shift-range" type="range" min="1" max="220" value="${m.count}" aria-label="Total PoV shifts" aria-describedby="shift-remain-pct">
     </div>
     <div class="g-shift-stats">
       <div class="g-shift-stat"><span>Cost of shift #${m.count}</span><b id="shift-step-pct">${m.stepPct < 0.1 ? m.stepPct.toFixed(3) : m.stepPct.toFixed(2)}%</b></div>
@@ -372,12 +397,36 @@ function renderFuelTankCalc(tankCap, parkDarkMatter) {
   </div>`;
 }
 
+function deliveryTruck(laid, capacity) {
+  const shipped = Math.min(laid, capacity);
+  const spare = capacity - shipped;
+  const caption = spare
+    ? `${spare} empty spaces`
+    : `${laid - shipped} left behind`;
+  const eggs = Array.from({ length: Math.max(laid, capacity) }, (_, i) => {
+    const loaded = i < shipped;
+    const color = loaded ? "var(--accent)" : spare ? "#9296b2" : "var(--red)";
+    return `<g transform="translate(${202 - 22 * i} 33)">
+      <path ${loaded ? 'class="g-cargo" style="animation-delay:' + i * 120 + 'ms"' : ""} d="M0 -11C-4 -11 -8 -2 -8 3a8 8 0 0 0 16 0C8 -2 4 -11 0 -11Z" fill="${loaded ? color : "white"}" stroke="${color}" stroke-width="1.6" ${i >= laid ? 'stroke-dasharray="3 2"' : ""}/>
+    </g>`;
+  });
+  const width = capacity * 22 + 6;
+  return `<svg class="g-truck" viewBox="0 0 282 100" role="img" aria-label="${laid} eggs laid, room for ${capacity}, ${shipped} delivered, ${caption}">
+    <rect x="${216 - width}" y="10" width="${width}" height="44" rx="7" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="1.5"/>
+    <path d="M220 55V19H245L261 39V55Z" fill="var(--accent)"/>
+    <path d="M228 25H242L252 38H228Z" fill="white"/>
+    <path d="M${216 - width} 56H262" stroke="var(--ink-soft)" stroke-width="4" stroke-linecap="round"/>
+    ${[234 - width, 241].map((x) => `<circle cx="${x}" cy="58" r="7" fill="white" stroke="var(--ink-soft)" stroke-width="5"/>`).join("")}
+    ${eggs.join("")}
+    <text x="141" y="91" font-size="15" text-anchor="middle" fill="var(--ink)" font-weight="600">${shipped} delivered · ${caption}</text>
+  </svg>`;
+}
+
 function renderDeliveryBalance() {
   return `<div class="g-balance-grid">
     <div class="g-balance-card ok">
       <div class="g-balance-head"><strong>Shipping &gt; Laying</strong><span class="g-balance-pill ok">Green Truck Bar</span></div>
-      <div class="g-meter-row"><span>Laying</span><span class="g-meter-track"><span class="g-meter-fill accent" style="width:65%"></span></span></div>
-      <div class="g-meter-row"><span>Shipping</span><span class="g-meter-track"><span class="g-meter-fill green" style="width:100%"></span></span></div>
+      ${deliveryTruck(5, 8)}
       <p>Trucks have spare room. Equip <strong>Metronome</strong> + socket <strong>Tachyon Stones</strong>.</p>
       <div class="g-items-strip">
         <span class="g-item-card">${iconImg("afx_quantum_metronome_4.png")}<span>Metronome</span></span>
@@ -386,8 +435,7 @@ function renderDeliveryBalance() {
     </div>
     <div class="g-balance-card warn">
       <div class="g-balance-head"><strong>Laying &gt; Shipping</strong><span class="g-balance-pill warn">Red Truck Bar</span></div>
-      <div class="g-meter-row"><span>Laying</span><span class="g-meter-track"><span class="g-meter-fill red" style="width:100%"></span></span></div>
-      <div class="g-meter-row"><span>Shipping</span><span class="g-meter-track"><span class="g-meter-fill accent" style="width:68%"></span></span></div>
+      ${deliveryTruck(8, 5)}
       <p>Eggs are capped at the depot. Equip <strong>Compass</strong> + swap in <strong>Quantum Stones</strong>.</p>
       <div class="g-items-strip">
         <span class="g-item-card">${iconImg("afx_interstellar_compass_4.png")}<span>Compass</span></span>
@@ -452,14 +500,23 @@ function guideLink(slug, label) {
 }
 
 function timeline(multi) {
-  const legs = multi ? 3 : 1;
+  const stages = multi
+    ? [
+        [0, 78, "Leg 1"],
+        [78, 51, "Climb"],
+        [129, 78, "Leg 2"],
+        [207, 51, "Climb"],
+        [258, 78, "Leg 3"],
+      ]
+    : [[0, 336, "Run chickens → Prestige"]];
   return `<div class="g-timing">
  <div>${multi ? '<a data-guide-slug="prestige-preload" data-section-id="preload-steps" href="/guides/prestige-preload#preload-steps">Equip Dilithium</a>' : "Equip Dilithium"} → Start boosts → Swap to ${multi ? "hatchery or prestige" : "prestige"} gear</div>
- <svg viewBox="0 0 336 60" role="img" aria-label="${multi ? "Three prestige legs" : "One prestige"} inside one extended boost timer">
- <path d="M4 13V7H332V13" stroke="#5654d7" fill="none" stroke-width="2"/>
- <rect x="82" width="172" height="16" fill="#efedff"/><text x="168" y="11" text-anchor="middle" font-size="12" fill="#4644bf">One extended boost timer</text>
- ${Array.from({ length: legs }, (_, i) => `<g transform="translate(${i * 112} 21)"><rect width="${336 / legs - 4}" height="35" rx="7" fill="${["#514fc4", "#44529e", "#177e6e"][i]}"/><text x="${168 / legs - 2}" text-anchor="middle" y="23" fill="white" font-size="15">${multi ? "Leg " + (i + 1) : "Run chickens → Prestige"}</text></g>`).join("")}
- </svg><small>${multi ? "Each leg ends with a prestige. Climb back to Universe and fill again." : "Dilithium extends the timer even after you swap it out."}</small></div>`;
+ <svg viewBox="0 0 336 68" role="img" aria-label="${multi ? "Three prestige legs and two climbs back to Universe" : "One prestige"} inside one extended boost timer">
+   <text x="168" y="13" text-anchor="middle" font-size="13" fill="var(--accent-hover)">One extended boost timer</text>
+   <rect y="21" width="336" height="5" rx="2.5" fill="#d2d1f6"/>
+   <rect class="g-boost-clock" y="21" width="336" height="5" rx="2.5" fill="var(--truth)"/>
+   ${stages.map(([x, w, label], i) => `<g transform="translate(${x + 1} 32)"><rect width="${w - 2}" height="34" rx="5" fill="${i % 2 ? "#d9d8fa" : "var(--accent-hover)"}"/><text x="${w / 2 - 1}" text-anchor="middle" y="22" fill="${i % 2 ? "var(--ink)" : "white"}" font-size="${i % 2 ? 13 : 15}">${label}</text></g>`).join("")}
+ </svg><small>${multi ? "Each leg ends with a prestige. The clock keeps running while you climb back to Universe." : "Dilithium extends the timer even after you swap it out."}</small></div>`;
 }
 
 function renderSuffixGrid(items) {

@@ -23,6 +23,9 @@ test("dashboard aligns labels and values at responsive widths", () => {
       get("#profile-name").textContent = "A longer farm name";
       get("#refresh-btn").classList.remove("hidden");
       get("#connect-toggle").textContent = "Switch ID";
+      get('[data-stat="earnings"] .stat-number').innerHTML = '22.1 <span class="suffix">s%</span>';
+      get('[data-stat="gold"] .stat-number').innerHTML = '1.11 <span class="suffix">M</span>';
+      get('[data-stat="soul"] .stat-number').innerHTML = '272.5 <span class="suffix">q</span>';
       for (const width of [320, 360, 381, 393, 412, 480, 700, 701, 768, 1071, 1100, 1101, 1280, 1440]) {
         frame.width = width;
         const rows = new Map();
@@ -31,6 +34,8 @@ test("dashboard aligns labels and values at responsive widths", () => {
           const row = box(cell).top;
           const value = cell.querySelector(".stat-value");
           const label = cell.querySelector(".stat-label");
+          if (label.scrollWidth > label.clientWidth + 1 || value.scrollWidth > value.clientWidth + 1)
+            errors.push("overflow " + cell.dataset.stat);
           const positions = [box(label).top, box(value).top, box(value).bottom];
           if (!rows.has(row)) rows.set(row, positions);
           if (positions.some((v, i) => Math.abs(rows.get(row)[i] - v) > 1))
@@ -38,7 +43,9 @@ test("dashboard aligns labels and values at responsive widths", () => {
         }
         if (rows.size !== (width > 1100 ? 1 : 2)) errors.push("rows");
         const donate = box(get("#header-donate"));
-        if (donate.right < width - 32 || donate.right > width) errors.push("donate");
+        const header = get(".header-inner");
+        const padding = parseFloat(frame.contentWindow.getComputedStyle(header).paddingRight);
+        if (Math.abs(box(header).right - padding - donate.right) > 1) errors.push("donate");
         if (box(get("h1")).right > box(get(".header-nav")).left && width > 700)
           errors.push("overlap");
         if (errors.length) report.push([width, errors]);
@@ -47,7 +54,7 @@ test("dashboard aligns labels and values at responsive widths", () => {
     </script>`;
     writeFileSync(
       file,
-      `<!doctype html><iframe></iframe><template id="dashboard">${PAGE}</template>${script}`,
+      `<!doctype html><iframe height="1200" style="border:0"></iframe><template id="dashboard">${PAGE}</template>${script}`,
     );
     const html = execFileSync(
       "google-chrome",
@@ -59,7 +66,12 @@ test("dashboard aligns labels and values at responsive widths", () => {
         "--dump-dom",
         pathToFileURL(file).href,
       ],
-      { encoding: "utf8", timeout: 30000, maxBuffer: 8e6 },
+      {
+        encoding: "utf8",
+        timeout: 30000,
+        maxBuffer: 8e6,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
     );
     assert.equal(html.match(/RESULT (\[.*?\])<\/body>/)?.[1], "[]");
   } finally {

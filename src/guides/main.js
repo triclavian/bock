@@ -11,6 +11,7 @@ import {
   renderGuide,
   renderSearchResults,
   shiftMetrics,
+  shiftPosition,
 } from "./render.js";
 
 const EPIC_KEY = "bock.guides.epicDone";
@@ -291,6 +292,9 @@ function navigate(slug, sectionId = "", push = true) {
 function updateShiftDisplay(value) {
   uiState.shiftCount = Number(value) || 1;
   const m = shiftMetrics(uiState.shiftCount);
+  document
+    .getElementById("shift-point")
+    ?.setAttribute("transform", shiftPosition(m));
   const countEl = document.getElementById("shift-count-val");
   const stepEl = document.getElementById("shift-step-pct");
   const remainEl = document.getElementById("shift-remain-pct");

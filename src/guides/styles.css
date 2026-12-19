@@ -1280,6 +1280,17 @@ button.g-cat-card img {
 }
 
 /* PoV Shift Explorer */
+.g-shift-chart {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  margin: 8px auto;
+}
+.g-shift-caption {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+}
 .g-shift-controls {
   display: flex;
   align-items: center;
@@ -1744,32 +1755,26 @@ button.g-cat-card img {
   color: var(--red);
 }
 
-.g-meter-row {
-  display: grid;
-  grid-template-columns: 64px 1fr;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.g-meter-track {
-  height: 8px;
-  border-radius: 99px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.g-meter-fill {
+.g-truck {
   display: block;
-  height: 100%;
-  border-radius: 99px;
+  width: 100%;
+  max-width: 320px;
+  margin: 12px auto;
 }
 
-.g-meter-fill.accent { background: var(--accent); }
-.g-meter-fill.green { background: var(--green); }
-.g-meter-fill.red { background: var(--red); }
+@media (prefers-reduced-motion: no-preference) {
+  .g-cargo { animation: load-egg 350ms ease-out backwards; }
+  .g-boost-clock { animation: boost-time 4.5s linear; }
+}
+
+@keyframes load-egg {
+  from { transform: translate(-14px, -8px); opacity: 0; }
+  to { transform: translate(0, 0); opacity: 1; }
+}
+@keyframes boost-time {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
 
 .g-balance-card p {
   margin: 10px 0 !important;
