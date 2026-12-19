@@ -531,6 +531,8 @@ function renderBlock(block, uiState) {
       return `<div class="g-diagram ${esc(block.name)}">${diagrams[block.name].join("")}</div>`;
     case "guide-link":
       return `<p>${guideLink(block.slug, block.text)}</p>`;
+    case "ship-loot":
+      return '<div id="loot-explorer">Loading ship drops…</div>';
     case "soul-comparison":
       return '<div id="soul-comparison"></div>';
     case "p":

@@ -1,3 +1,4 @@
+import { mountLoot } from "./loot.js";
 import { mountComparison, readComparison } from "./comparison.js";
 import {
   GUIDES,
@@ -273,6 +274,8 @@ function render(scrollTo = null) {
     rootEl.innerHTML = renderSearchResults(uiState.query.trim(), matches);
   } else if (uiState.slug && GUIDE_MAP.has(uiState.slug)) {
     rootEl.innerHTML = renderGuide(GUIDE_MAP.get(uiState.slug), uiState);
+    const loot = rootEl.querySelector("#loot-explorer");
+    if (loot) mountLoot(loot);
     const panel = rootEl.querySelector("#soul-comparison");
     if (panel) disconnectComparison = mountComparison(panel, comparison);
     rootEl

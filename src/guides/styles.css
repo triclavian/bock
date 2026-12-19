@@ -2331,3 +2331,93 @@ img[src^="/assets/icon_piggy.png"] {
 @container (max-width: 680px) {
   .g-passes li + li::before { content: "↓"; top: -19px; left: 50%; }
 }
+
+/* Ship Loot Explorer */
+#mission-odds .g-section-head { margin-bottom: 12px; }
+#loot-explorer { font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.4; }
+#loot-explorer button { border: 0; background: none; padding: 0; }
+.loot-fields { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 10px; }
+.loot-fields label, .loot-toolbar > div { font-size: 12px; font-weight: 600; color: var(--muted); }
+.loot-fields select { display: block; width: 100%; min-width: 0; margin-top: 4px; border: 1px solid var(--line-strong); border-radius: 8px; background: white; color: var(--ink); padding: 9px; font: 600 14px system-ui; }
+.loot-line, .loot-options, .loot-toolbar, #loot-scale, .loot-metrics { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.loot-line { margin-top: 16px; color: var(--muted); font-size: 13px; }
+.loot-line strong { color: var(--ink); font-size: 15px; }
+#loot-scale { margin: 3px -6px 0; gap: 0; }
+#loot-scale button { color: #d0d3df; width: 28px; font-size: 23px; }
+#loot-scale button:first-child { font-size: 15px; font-weight: 700; color: var(--muted); }
+#loot-scale button.filled { color: #e3a01a; }
+#loot-explorer input { accent-color: var(--accent); margin: 0; cursor: pointer; }
+#loot-explorer input[type=range] { width: 100%; height: 22px; }
+.loot-options { justify-content: flex-start; gap: 20px; font-size: 13px; }
+.loot-options label { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.loot-options input { width: 16px; height: 16px; }
+#loot-note, .loot-key, .loot-method { color: var(--muted); font-size: 13px; }
+.loot-toolbar { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 14px; }
+.loot-switch { display: flex; padding: 3px; margin-top: 4px; border-radius: 9px; background: var(--soft); }
+#loot-explorer .loot-switch button { flex: 1; min-width: 44px; border-radius: 7px; height: 34px; font-size: 14px; color: var(--ink-soft); }
+#loot-explorer .loot-switch button[aria-pressed=true] { background: var(--accent); color: white; }
+#loot-heading { margin: 22px 0 3px; font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
+#loot-explorer table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; margin: 12px 0 16px; }
+#loot-explorer th { font-size: 13px; padding: 8px 0; }
+#loot-explorer thead { background: var(--soft); }
+#loot-explorer th:first-child { text-align: left; width: 30%; padding-left: 6px; }
+#loot-explorer th div { display: flex; align-items: center; gap: 9px; line-height: 1.2; font-weight: 600; }
+#loot-explorer img { width: 32px; height: 32px; object-fit: contain; }
+#loot-explorer tr { border-bottom: 1px solid var(--line); }
+#loot-explorer td { color: var(--muted); font-size: 13px; padding: 0; }
+.rarity-0 { --tone: var(--ink-soft); }
+.rarity-1 { --tone: #1665a6; }
+.rarity-2 { --tone: var(--soul); }
+.rarity-3 { --tone: var(--gold); }
+#loot-explorer thead th, #loot-explorer [data-odd] { color: var(--tone,var(--ink)); }
+#loot-explorer [data-odd] { width: 100%; min-height: 42px; position: relative; font-weight: 650; border-radius: 7px; white-space: nowrap; }
+#loot-explorer [data-odd]:hover, #loot-explorer [aria-expanded=true] { background: color-mix(in srgb,var(--tone) 9%,white); }
+#loot-explorer [data-odd] i { position: absolute; bottom: 5px; left: 8%; background: currentColor; height: 3px; border-radius: 2px; opacity: .65; }
+.loot-detail { text-align: left; padding: 12px 16px; background: #f8f9fc; border-left: 3px solid var(--tone); }
+.loot-detail .loot-line { margin: 0; }
+.loot-detail .loot-line strong { color: var(--tone); }
+#loot-explorer [data-close] { font-size: 22px; width: 32px; }
+.loot-chart { height: 128px; display: flex; gap: 4px; }
+#loot-explorer .loot-chart button { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+.loot-chart i { width: 68%; border-radius: 4px 4px 0 0; background: #ced4e1; }
+.loot-chart [aria-pressed=true] { font-weight: 700; color: var(--tone); }
+.loot-chart [aria-pressed=true] i, .loot-chart button:hover i { background: var(--tone); }
+.loot-metrics { justify-content: flex-start; gap: 16px; margin: 12px 0 5px; color: var(--ink-soft); }
+.loot-method { line-height: 1.55; }
+.loot-method strong { color: var(--ink); font-size: 15px; }
+.loot-method div { margin-top: 7px; }
+@container (max-width: 520px) {
+ .loot-fields { grid-template-columns: 1fr 1fr; gap: 7px; }
+ .loot-fields label:first-child { grid-column: 1/-1; }
+ .loot-toolbar, .loot-options { gap: 6px; justify-content: space-between; }
+ .loot-toolbar > div { flex: 4; }
+ .loot-toolbar > div:last-child { flex: 5; }
+ #loot-explorer .loot-switch button { min-width: 0; font-size: 12px; }
+ #loot-explorer th:first-child { padding-left: 0; width: 29%; }
+ #loot-explorer th div { gap: 4px; }
+ #loot-explorer img { width: 24px; height: 24px; }
+ #loot-explorer td, #loot-explorer th, .loot-options, .loot-key { font-size: 12px; }
+ #loot-explorer thead th { font-size: 11px; }
+ .loot-detail { padding: 8px; }
+ .loot-chart { gap: 1px; height: 147px; }
+ .loot-chart span { writing-mode: vertical-rl; transform: rotate(180deg); }
+ .loot-metrics { align-items: start; }
+}
+@container (max-width: 355px) {
+ #loot-explorer td, #loot-explorer th, .loot-options { font-size: 11px; letter-spacing: -.25px; }
+ #loot-explorer thead th { font-size: 10px; }
+ #loot-explorer img { width: 19px; height: 19px; }
+}
+.loot-key span { white-space: nowrap; }
+#loot-hint:not(:empty) { margin-top: 10px; padding: 10px; background: var(--soft); border-radius: 8px; font-size: 13px; }
+@container (max-width: 420px) {
+ .loot-key span { display: block; margin-top: 3px; }
+ .loot-detail .loot-line strong { font-size: 13px; }
+ #loot-explorer th div { overflow-wrap: normal; }
+}
+@media (max-width: 380px) {
+ #mission-odds { padding: 16px 9px; }
+ #loot-explorer thead th.rarity-3 { width: 20%; letter-spacing: -.5px; }
+ #loot-explorer th div { font-size: 10px; gap: 2px; }
+ #loot-explorer [data-odd] { font-size: 10px; }
+}
