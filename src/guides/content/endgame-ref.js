@@ -185,7 +185,7 @@ export const endgameRefGuides = [
     shortTitle: "Diamond EnD Prep",
     lead: "Raising 10 billion chickens on Enlightenment earns the Diamond trophy and 10 Prophecy Eggs.",
     summary:
-      "Interactive Gusset & EB readiness check, 50–70 day survival tips, and optional post-EnD challenges.",
+      "Estimate your starting EB from your gear and Colleggtibles, then plan the 50–70 day run.",
     icon: "icon_trophy_diamond.png",
     keywords: [
       "diamond enlightenment",
@@ -214,7 +214,7 @@ export const endgameRefGuides = [
       ],
       [
         "Readiness",
-        "Your Gusset and P.E.G.G. determine how much habitat research you need.",
+        "Your Gusset and P.E.G.G. set the research target. Chocolate and Wood help pay for it.",
       ],
       [
         "Prep",
@@ -230,7 +230,7 @@ export const endgameRefGuides = [
           { type: "end-checker" },
           {
             type: "p",
-            text: "With four Chicken Universes and all other hab research, your Gusset and P.E.G.G. determine how many Wormhole Dampening levels you need to reach 10B. Each level costs over three times the last.",
+            text: "P.E.G.G. can save entire levels of habitat research. Wood and Chocolate multiply away earnings by 2× and 3×, or 6× together. Estimates use EffiMess’s May 2026 chart and interpolate between setups.",
           },
         ],
       },
@@ -245,7 +245,7 @@ export const endgameRefGuides = [
             items: [
               {
                 lead: "Grow first.",
-                text: "Wear a Chalice, Light and Life Stones. Maxed Internal Hatchery Calm triples growth offline. On Friday’s 70% research sale, switch to earnings gear, buy WD at a discount, then switch back.",
+                text: "Go offline with a Chalice, Light, Necklace and Lunar Totem. On Friday, equip the Puzzle Cube to buy research at 70% off, then switch back. Once you can afford the research, favor Life Stones for faster growth.",
               },
               {
                 lead: "Near capacity.",

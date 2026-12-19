@@ -1,3 +1,4 @@
+import { diamondDefaults } from "./diamond.js";
 import { mountLoot } from "./loot.js";
 import { mountComparison, readComparison } from "./comparison.js";
 import {
@@ -11,6 +12,7 @@ import {
   renderSidebar,
   renderOverview,
   renderGuide,
+  renderEndChecker,
   renderSearchResults,
   shiftMetrics,
   shiftPosition,
@@ -211,9 +213,7 @@ const uiState = {
   shiftCount: 50,
   fuelCap: 100,
   fuelParkDM: true,
-  endGusset: "t4e",
-  pegg: 0,
-  clarity: "T3",
+  ...diamondDefaults,
 };
 
 const sidebarEl = document.getElementById("guides-sidebar");
@@ -421,30 +421,22 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  const pegg = event.target.closest("button[data-pegg]");
-  if (pegg) {
-    uiState.pegg = Number(pegg.dataset.pegg);
-    render();
+  const choice = event.target.closest("#end-checker-widget button");
+  if (choice) {
+    const key = Object.keys(diamondDefaults).find((k) => k in choice.dataset);
+    if (!key) return;
+    uiState[key] =
+      key === "pegg" ? Number(choice.dataset[key]) : choice.dataset[key];
+    if (
+      key === "endGusset" &&
+      uiState.clarity === "mixed" &&
+      !["t2e", "t4e"].includes(uiState.endGusset)
+    )
+      uiState.clarity = "T3";
+    choice.closest("#end-checker-widget").outerHTML = renderEndChecker(uiState);
+    const attr = key === "endGusset" ? "end-gusset" : key;
     document
-      .querySelector('[data-pegg][aria-pressed="true"]')
-      .focus({ preventScroll: true });
-    return;
-  }
-  const stone = event.target.closest("button[data-clarity]");
-  if (stone) {
-    uiState.clarity = stone.dataset.clarity;
-    render();
-    document
-      .querySelector('[data-clarity][aria-pressed="true"]')
-      .focus({ preventScroll: true });
-    return;
-  }
-  const endGussetBtn = event.target.closest("button[data-end-gusset]");
-  if (endGussetBtn) {
-    uiState.endGusset = endGussetBtn.getAttribute("data-end-gusset") || "t4e";
-    render();
-    document
-      .querySelector('[data-end-gusset][aria-pressed="true"]')
+      .querySelector(`#end-checker-widget [data-${attr}][aria-pressed="true"]`)
       .focus({ preventScroll: true });
     return;
   }

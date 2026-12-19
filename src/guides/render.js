@@ -1,4 +1,10 @@
-import farmFacts from "../data/farm-facts.json" with { type: "json" };
+import {
+  gussets,
+  diamondEstimate,
+  peggBonuses,
+  awayBonuses,
+  diamondRange,
+} from "./diamond.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
@@ -80,13 +86,6 @@ export function fuelTankPlan(capacityT, parkDarkMatter) {
     free: cap - launches * perLaunchInTank,
   };
 }
-
-const END_GUSSETS = {
-  t4l: ["T4L", 0.25, 3],
-  t4e: ["T4E", 0.22, 2],
-  t2e: ["T2E", 0.12, 2],
-  none: ["None", 0, 0],
-};
 
 const POV_MENUS = ["Research", "Habs", "Vehicles", "Silos", "Ships"];
 
@@ -459,61 +458,86 @@ function renderPovBoard(eggs) {
     .join("")}</div>`;
 }
 
-const peggBonuses = [
-  1,
-  ...farmFacts.customEggs
-    .find((egg) => egg.id === "pegg")
-    .buffs.map((b) => b.value),
-];
-
-// Rough planning bands, indexed by the minimum WD level, not game thresholds.
-// Community benchmarks vary with the earnings set and time spent farming.
-// See the gear discussion linked in the guide and r/EggsInc/1f5ov14 (WD 10).
-// Intermediate bands are rounded estimates. A lower WD bill doesn't translate
-// directly to the same reduction in EB because egg value upgrades change too.
-const ebBands = [
-  "1s–10s",
-  "2s–15s",
-  "5s–20s",
-  "10s–30s",
-  "20s–50s",
-  "30s–100s",
-  "80s–250s",
-  "200s–600s",
-  "500s–1.5S",
-  "1S–4S",
-  "3S–10S",
-  "10S–40S",
-  "30S–150S",
-  "100S–500S",
-  "300S–2o",
-  "1o–5o",
-  "3o–20o",
-  "10o–100o",
-];
-
-function renderEndChecker({ endGusset, clarity, pegg }) {
-  const [, bonus, slots] = END_GUSSETS[endGusset];
-  const effect = slots * (clarity === "T4" ? 1 : 0.5);
-  const base = 7.56 * (1 + effect * bonus) * peggBonuses[pegg];
-  const required = Math.max(0, Math.ceil((10 / base - 1) / 0.02));
-  const option = (key, value, current, name) =>
-    `<button type="button" data-${key}="${value}" aria-pressed="${value === current}">${name}</button>`;
+export function renderEndChecker(state) {
+  const { endGusset, away } = state;
+  const [, , slots] = gussets[endGusset];
+  const { wd, capacity, eb } = diamondEstimate(state);
+  function group(key, label, options, image, cls = "g-widget-head") {
+    const attr = key === "endGusset" ? "end-gusset" : key;
+    return `<div class="${cls}"><h3>${image ? iconImg(image) : ""}${label}</h3>
+      <div class="g-segmented" role="group" aria-label="${label}">${options
+        .map(
+          ([id, text]) =>
+            `<button type="button" data-${attr}="${id}" aria-pressed="${id === state[key]}">${text}</button>`,
+        )
+        .join("")}</div></div>`;
+  }
+  const stones =
+    slots === 2
+      ? [
+          ["T3", "2 × T3"],
+          ["mixed", "T3 + T4"],
+          ["T4", "2 × T4"],
+        ]
+      : [
+          ["T3", slots + " × T3"],
+          ["T4", slots + " × T4"],
+        ];
+  const gear = (key, label, file, tiers) =>
+    group(
+      key,
+      label,
+      tiers.map((t) => [t, t]),
+      "afx_" + file + "_4.png",
+      "end-item",
+    );
   return `<div class="g-widget" id="end-checker-widget">
-    <div class="g-widget-head"><h3>Gusset</h3>
-    <div class="g-segmented" role="group" aria-label="Gusset tier">${Object.entries(
-      END_GUSSETS,
-    )
-      .map(([id, [label]]) => option("end-gusset", id, endGusset, label))
-      .join("")}</div></div>
-    ${slots ? `<div class="g-widget-head"><h3>${slots} Clarity Stones</h3><div class="g-segmented" role="group" aria-label="Clarity per stone">${["T3", "T4"].map((t) => option("clarity", t, clarity, t === "T3" ? "T3 · 50%" : "T4 · 100%")).join("")}</div></div>` : ""}
-    <div class="g-widget-head"><h3 class="end-pegg">${iconImg("egg_pegg.png")} P.E.G.G.</h3>
-    <div class="g-segmented" role="group" aria-label="P.E.G.G. hab space bonus">${peggBonuses.map((m, i) => option("pegg", i, pegg, i ? "+" + Math.round((m - 1) * 100) + "%" : "None")).join("")}</div></div>
+    ${group(
+      "endGusset",
+      "Gusset",
+      Object.entries(gussets).map(([id, [label]]) => [id, label]),
+      "afx_ornate_gusset_" + (endGusset === "none" ? 4 : endGusset[1]) + ".png",
+    )}
+    ${slots ? group("clarity", "Gusset Clarity", stones, "afx_clarity_stone_3.png") : ""}
+    ${group(
+      "pegg",
+      "P.E.G.G.",
+      peggBonuses.map((m, i) => [
+        i,
+        i ? "+" + Math.round((m - 1) * 100) + "%" : "None",
+      ]),
+      "egg_pegg.png",
+    )}
+    ${
+      wd
+        ? group(
+            "away",
+            "Maxed away eggs · " + awayBonuses[away] + "×",
+            [
+              ["none", "None"],
+              ["wood", "Wood"],
+              ["chocolate", "Chocolate"],
+              ["both", "Both"],
+            ],
+            "egg_chocolate.png",
+          )
+        : ""
+    }
     <div class="end-target" role="status" aria-atomic="true">
-      <div><span>Suggested starting EB</span><strong id="end-eb-val">${ebBands[required]}%</strong></div>
-      <div><span>Wormhole Dampening</span><b id="end-wd-val">${required ? required + " level" + (required === 1 ? "" : "s") : "None needed"}</b></div>
+      <div><span>${wd ? "Suggested starting EB" : "Capacity before Wormhole Dampening"}</span><strong id="end-eb-val">${wd ? diamondRange(eb) : capacity.toFixed(1) + "B"}</strong></div>
+      <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
     </div>
-    <small class="end-assumptions">Use your EB without artifacts. Aim toward the high end for a more comfortable run. Assumes a T4 Light, T4E or better Lunar Totem and Cube, and Friday’s research sale.</small>
+    ${
+      wd
+        ? `<small class="end-assumptions">Use your EB without artifacts. Aim for the upper end for an easier run. <b>1S = 1,000s.</b></small>
+    <div class="end-gear">
+      ${gear("necklace", "Necklace", "demeters_necklace", ["T4R", "T4E"])}
+      ${gear("totem", "Lunar Totem", "lunar_totem", ["T4E", "T4L"])}
+      ${gear("cube", "Puzzle Cube", "puzzle_cube", ["T4E", "T4L"])}
+    </div>
+    <small class="end-assumptions">Assumes a T4 Light, T3 Clarity in every Necklace, Totem and Cube slot, and Friday’s 70% research sale.</small>`
+        : `<small class="end-assumptions">No specific EB target for this setup. Four Chicken Universes and the earlier habitat upgrades get you past 10B.</small>`
+    }
   </div>`;
 }
 
