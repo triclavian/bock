@@ -55,7 +55,7 @@ export const homeFarmGuides = [
               },
               {
                 num: "2",
-                icon: "r_icon_epic_egg_laying.png",
+                icon: "egg_edible.png",
                 title: "Laying",
                 sign: "Trucks have spare room",
                 fix: "Buy egg-laying research.",

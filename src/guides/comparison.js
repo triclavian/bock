@@ -3,7 +3,6 @@ import { displayNumber } from "../ui/display.js";
 
 const { logSE, truth, density } = sample,
   max = logSE.length - 1;
-const colors = ["var(--gold)", "var(--truth)", "var(--soul)"];
 const clamp = (p) => Math.max(0, Math.min(max, Math.round(p)));
 
 // The dashboard passes counts in a fragment so they stay out of requests and copied links.
@@ -69,15 +68,18 @@ function plot(width, isTruth, farm) {
   } else {
     for (const [i, j, n] of density)
       body += `<circle cx="${x(Math.min(max, i * 10 + 4.5))}" cy="${y(j / 2 + 0.25)}" r="${Math.min(width / 110, 2 + Math.sqrt(n) / 2)}" fill="var(--muted)" opacity="${Math.min(0.48, 0.08 + n / 150)}"/>`;
-    colors.forEach((color, i) => {
-      const points = logSE
-        .map((row, p) => x(p).toFixed(1) + "," + y(row[i]).toFixed(1))
-        .join(" ");
-      body += `<polyline fill="none" stroke="${color}" stroke-width="${i === 1 ? 3 : 2}" points="${points}"/>`;
-    });
+    const [lower, median, upper] = [0, 1, 2].map((i) =>
+      logSE.map((row, p) => x(p).toFixed(1) + "," + y(row[i]).toFixed(1)),
+    );
+    body += `<polygon fill="var(--soul)" opacity=".12" points="${lower.join(" ")} ${upper.slice().reverse().join(" ")}"/>`;
+    for (const edge of [lower, upper]) {
+      body += `<polyline fill="none" stroke="var(--soul)" opacity=".75" stroke-width="1.5" stroke-dasharray="4 3" points="${edge.join(" ")}"/>`;
+    }
+    body += `<polyline fill="none" stroke="var(--soul)" stroke-width="3" points="${median.join(" ")}"/>`;
   }
+  body += "<g></g>";
   if (farm && !isTruth && farm.se > 0 && farm.se <= 1e24) {
-    body += `<circle cx="${x(farm.pe)}" cy="${y(Math.log10(farm.se))}" r="6" stroke="white" stroke-width="2" fill="var(--ink)"/>`;
+    body += `<path transform="translate(${x(farm.pe)} ${y(Math.log10(farm.se))})" d="M0 -7L7 0 0 7 -7 0Z" stroke="white" stroke-width="1.5" fill="var(--ink)"/>`;
   }
   return { body, x, y, left, right, bottom, h };
 }
@@ -116,7 +118,7 @@ export function mountComparison(root, farm) {
       (isTruth ? [median] : [lo, mid, hi])
         .map(
           (v, i) =>
-            `<circle cx="${x(pe)}" cy="${y(v)}" r="4" fill="${isTruth ? colors[1] : colors[i]}" stroke="white" stroke-width="1.5"/>`,
+            `<circle cx="${x(pe)}" cy="${y(v)}" r="${isTruth || i === 1 ? 4.5 : 3.5}" fill="${isTruth ? "var(--truth)" : i === 1 ? "var(--soul)" : "white"}" stroke="${isTruth || i === 1 ? "white" : "var(--soul)"}" stroke-width="1.5"/>`,
         )
         .join("");
     const caption = isTruth
@@ -128,7 +130,13 @@ export function mountComparison(root, farm) {
       const back = document.createElement("button");
       back.type = "button";
       const amount = isTruth ? farm.te + " TE" : displayNumber(farm.se) + " SE";
-      back.textContent = "Your farm · " + amount + " at " + farm.pe + " PE";
+      back.textContent =
+        (isTruth ? "" : "◆ ") +
+        "Your farm · " +
+        amount +
+        " at " +
+        farm.pe +
+        " PE";
       back.onclick = () => select(farm.pe);
       note.replaceChildren(back);
       if (pe === farm.pe && !isTruth) {
@@ -143,7 +151,7 @@ export function mountComparison(root, farm) {
     const width = Math.max(240, Math.round(root.clientWidth) || 600);
     graph = plot(width, isTruth, farm);
     svg.setAttribute("viewBox", `0 0 ${width} ${graph.h}`);
-    svg.innerHTML = graph.body + "<g></g>";
+    svg.innerHTML = graph.body;
     tabs.forEach((b, i) =>
       b.setAttribute("aria-pressed", String(Boolean(i) === isTruth)),
     );
