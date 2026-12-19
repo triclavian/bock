@@ -206,7 +206,8 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     }
     assert.ok($("profile-pill").classList.contains("is-connected"));
     assert.equal($("connect-toggle").textContent, "Switch ID");
-    assert.ok($("profile-pill").querySelector("#header-donate"));
+    assert.ok($("header-donate").closest("header"));
+    assert.equal($("header-donate").closest("#profile-pill"), null);
     const activePov = normalize(fixture).farms.find(
       (f) => f.eggId >= 50 && f.eggId <= 54 && !f.snapshotOnly,
     );

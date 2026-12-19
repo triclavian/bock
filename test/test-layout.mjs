@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { PAGE } from "../build/page.js";
+
+test("dashboard aligns labels and values at responsive widths", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bock-layout-"));
+  try {
+    const file = join(dir, "layout.html");
+    const script = `<script>
+      const report = [];
+      const box = el => el.getBoundingClientRect();
+      const frame = document.querySelector("iframe");
+      const doc = frame.contentDocument;
+      const get = selector => doc.querySelector(selector);
+      doc.open();
+      doc.write("<!doctype html>" + document.getElementById("dashboard").innerHTML);
+      doc.close();
+      get("#profile-name").textContent = "A longer farm name";
+      get("#refresh-btn").classList.remove("hidden");
+      get("#connect-toggle").textContent = "Switch ID";
+      for (const width of [320, 360, 381, 393, 412, 480, 700, 701, 768, 1071, 1100, 1101, 1280, 1440]) {
+        frame.width = width;
+        const rows = new Map();
+        const errors = [];
+        for (const cell of doc.querySelectorAll(".overall .stat")) {
+          const row = box(cell).top;
+          const value = cell.querySelector(".stat-value");
+          const label = cell.querySelector(".stat-label");
+          const positions = [box(label).top, box(value).top, box(value).bottom];
+          if (!rows.has(row)) rows.set(row, positions);
+          if (positions.some((v, i) => Math.abs(rows.get(row)[i] - v) > 1))
+            errors.push(cell.dataset.stat || "completion");
+        }
+        if (rows.size !== (width > 1100 ? 1 : 2)) errors.push("rows");
+        const donate = box(get("#header-donate"));
+        if (donate.right < width - 32 || donate.right > width) errors.push("donate");
+        if (box(get("h1")).right > box(get(".header-nav")).left && width > 700)
+          errors.push("overlap");
+        if (errors.length) report.push([width, errors]);
+      }
+      document.body.textContent = "RESULT " + JSON.stringify(report);
+    </script>`;
+    writeFileSync(
+      file,
+      `<!doctype html><iframe></iframe><template id="dashboard">${PAGE}</template>${script}`,
+    );
+    const html = execFileSync(
+      "google-chrome",
+      [
+        "--headless",
+        "--disable-gpu",
+        "--no-first-run",
+        "--user-data-dir=" + dir,
+        "--dump-dom",
+        pathToFileURL(file).href,
+      ],
+      { encoding: "utf8", timeout: 30000, maxBuffer: 8e6 },
+    );
+    assert.equal(html.match(/RESULT (\[.*?\])<\/body>/)?.[1], "[]");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

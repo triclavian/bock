@@ -47,6 +47,10 @@ export const prestigingGuides = [
                 badge: "Base Multiplier",
                 text: "Earned by prestiging. Each SE adds +10% to +150% EB (with maxed Soul Food). Diminishing returns within a single run.",
               },
+          {
+            type: "p",
+            text: "To estimate a prestige, divide the Soul Eggs waiting to be claimed by the ones you already have. With 100q banked and 25q waiting, you’ll gain 25% Base EB if your other bonuses stay the same. The same 25q adds just 5% once you have 500q.",
+          },
               {
                 icon: "egg_of_prophecy.png",
                 title: "Prophecy Eggs (PE)",
@@ -78,7 +82,7 @@ export const prestigingGuides = [
         blocks: [
           {
             type: "p",
-            text: "Each rank covers 1,000× of EB and splits into three sub-ranks: I (1×), II (10×), and III (100×).",
+            text: "Use Base EB on the dashboard for a consistent comparison across artifact swaps. Each rank covers 1,000× of EB and splits into three sub-ranks: I (1×), II (10×), and III (100×).",
           },
           {
             type: "table",
@@ -181,6 +185,10 @@ export const prestigingGuides = [
               "Earning 10× as much cash adds only 62% more Soul Eggs. Prestige when gains slow down.",
           },
           {
+            type: "p",
+            text: "Check your pending SE, run chickens for a minute and check again. If the counter barely moves and the next big egg-value upgrade is out of reach, bank the gain. If a doubler is a minute away, buy it first and see how quickly the counter moves.",
+          },
+          {
             type: "bullets",
             items: [
               {
@@ -280,12 +288,16 @@ export const prestigingGuides = [
               {
                 icon: "egg_universe.png",
                 title: "1. Build Universe & leave 1 hab upgrade unbought",
-                text: "Buy 4 Chicken Universes, Hyperloops, and all research EXCEPT the last level of Wormhole Dampening (so habs can't lock at 100%).",
+                text: "Buy four Chicken Universes, Hyperloops and all research except the last level of Wormhole Dampening. Save enough cash to buy it later. The empty space you’ll open up is what lets you run chickens during the earnings boosts.",
               },
+          {
+            type: "p",
+            text: "Test the red button before spending your prestige boosts. If chickens can’t run, check for a full hab and open more space first. An active Prism can fill that last bit of space in seconds.",
+          },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
                 title: "2. Fill habs offline",
-                text: "Equip Dilithium Set (4 spare shinies full of Dilithium Stones) → pop 1× 1000x Prism (10m) + 1× 10x Boost Beacon (10m) → swap to Chalice + Monocle + Life Stones → CLOSE the app for 10 minutes!",
+                text: "Equip your Dilithium set and start a 1000× Prism and 10× Boost Beacon (10 minutes each). Switch to Chalice, Monocle and Life Stones, then close the app. Check the extended Prism timer before you leave so you know when to return.",
               },
               {
                 icon: "r_icon_lab_upgrade.png",
@@ -358,6 +370,10 @@ export const prestigingGuides = [
                 title: "1. Start on a fresh Universe farm",
                 text: "Build Universe up (4 Chicken Universes, Hyperloop trains, max research) BEFORE activating boosts—free leg #1 setup!",
               },
+          {
+            type: "p",
+            text: "Time one rebuild without boosts first. Count from the moment you prestige until you’re back on Universe with research bought and chickens running. That’s time you’ll spend on every leg. If you have 90 seconds left on your boosts and a rebuild takes two minutes, stay on Universe for the finish.",
+          },
               {
                 icon: "afx_dilithium_stone_4.png",
                 title: "2. Activate boosts in your Dilithium Set",
@@ -477,7 +493,7 @@ export const prestigingGuides = [
             type: "callout",
             tone: "tip",
             tag: "Surprisingly Strong",
-            text: "Lunarstige rivals active Multistige until ~180 PE with T4 Prophecy Stones—and Internal Hatchery Calm runs 3× faster while you're offline.",
+            text: "A Lunar Totem pays while you’re away. Every check-in interrupts that bonus. Set a timer and leave the app closed until it rings. Maxed Internal Hatchery Calm also triples growth while you’re away.",
           },
         ],
       },
@@ -493,6 +509,10 @@ export const prestigingGuides = [
                 lead: "1. Lazy Single Lunarstige (All-in-One):",
                 text: "Max Universe. In Dilithium gear, pop 1× 1000× Prism, 1× 500× Soul Beacon, 1× 50× Feed, and 2× 50× Beacons. Swap to Lunar gear, close the app, and prestige when boosts end.",
               },
+          {
+            type: "p",
+            text: "Compare one active run and one lunar run with the same boosts and event multiplier. Add up the Soul Eggs from every prestige in each set. A smaller gain per leg can still win if you finish more legs.",
+          },
               {
                 lead: "2. Lunar Multistige (Higher SE/boost):",
                 text: "Same setup, but close the app for 65–70 seconds per leg, reopen, prestige, rebuild Universe, and repeat until boosts expire.",

@@ -31,7 +31,7 @@ export const endgameRefGuides = [
       ],
       [
         "10B hurdle",
-        "You need Wormhole Dampening or a shiny Gusset to fit 10B.",
+        "Check that your hab capacity reaches 10B before boosting.",
       ],
       ["Reward", "Tachyon down to Edible award 19 permanent Prophecy Eggs."],
     ],
@@ -41,6 +41,10 @@ export const endgameRefGuides = [
         title: "Diamond Trophy Reward Tiers (Easiest → Hardest)",
         icon: "icon_trophy_gold.png",
         blocks: [
+          {
+            type: "p",
+            text: "Work backward when choosing your next target. Lower-value eggs make the same research harder to afford. Within one boost timer you can only move up, so start with the cheapest egg you can finish and collect easier trophies on the way back to Universe.",
+          },
           {
             type: "table",
             headers: ["Tier", "Eggs Included", "Diamond (10B) Reward"],
@@ -102,7 +106,7 @@ export const endgameRefGuides = [
     tldr: [
       [
         "First target",
-        "Reach 1B chickens (Platinum) for 11 easy PE + PoV unlock.",
+        "Reach 1B chickens for Platinum. Deliver 100T eggs to unlock PoV.",
       ],
       [
         "No boosts",
@@ -119,6 +123,10 @@ export const endgameRefGuides = [
         title: "Clarity Stones & Early 11 PE",
         icon: "afx_light_eggendil_4.png",
         blocks: [
+          {
+            type: "p",
+            text: "Check both counters before you prestige. You can reach Platinum while still short of 100T deliveries. If that happens, keep your chickens, check the truck bar and let the farm ship the remaining eggs. You don’t need the Diamond trophy to start Path of Virtue.",
+          },
           {
             type: "icon-grid",
             items: [
@@ -206,6 +214,10 @@ export const endgameRefGuides = [
         title: "Can you fit 10B chickens?",
         icon: "afx_ornate_gusset_4.png",
         blocks: [
+          {
+            type: "p",
+            text: "A Gusset’s listed bonus assumes full effectiveness. Two T3 Clarity Stones give a T4E Gusset its full 22% bonus. With four Chicken Universes and the other hab research finished, that leaves five levels of Wormhole Dampening to buy. Check the cost of the last level before committing.",
+          },
           { type: "end-checker" },
           {
             type: "callout",
@@ -225,7 +237,7 @@ export const endgameRefGuides = [
             items: [
               {
                 lead: "Fill your Fuel Tank FIRST:",
-                text: "You'll be parked on Enlightenment for ~2 months! Fill your tank with Henliner fuel beforehand so ships keep flying the whole time.",
+                text: "A 500T tank holds 25 Extended Henliner launches at 20T each. Once that fuel runs out, refilling means leaving Enlightenment and losing your trophy progress. Plan for a break from ships.",
               },
               {
                 lead: "Finish before Egg Day (July 14):",
@@ -326,7 +338,7 @@ export const endgameRefGuides = [
               {
                 icon: "r_icon_internal_hatchery_calm.png",
                 title: "3. Staying online while Tachyon Prisms run",
-                text: "Internal Hatchery Calm triples your hatchery speed ONLY while the app is closed. Pop prisms and close the game!",
+                text: "Maxed Internal Hatchery Calm triples growth while you’re away. Before starting a Prism, check for empty hab space and enough silo time. Otherwise the farm can stall while the boost timer runs down.",
               },
               {
                 icon: "ei_hab_icon_chicken_universe.png",
@@ -341,7 +353,7 @@ export const endgameRefGuides = [
               {
                 icon: "egg_truth.png",
                 title: "6. Avoiding Path of Virtue out of fear of shifts",
-                text: "Even 100 shifts leaves 83.7% of your SE untouched. Don't miss permanent compounding Truth Eggs!",
+                text: "Starting with 1s SE and zero shifts, you keep 83.7% after 100 shifts. Check your own starting point in Shift Budget because later shifts cost more.",
               },
               {
                 icon: "afx_tau_ceti_geode_3.png",
@@ -356,12 +368,12 @@ export const endgameRefGuides = [
               {
                 icon: "egg_soul.png",
                 title: "9. Sitting stuck on an egg instead of prestiging",
-                text: "If upgrades stall, prestige! You'll breeze right past your old wall in minutes.",
+                text: "Compare the pending Soul Eggs with what you have banked. If you can double your SE now, you can double your Base EB for the next climb. Check for unfinished trophy goals first.",
               },
               {
                 icon: "icon_piggy.png",
                 title: "10. Cracking a tiny Piggy Bank",
-                text: "Let contracts and the daily calendar overflow your Piggy into the multi-millions before cracking it.",
+                text: "Price the permanent upgrades you want first. Daily rewards and contracts can keep growing the Piggy past its cap. Wait until one crack covers your list.",
               },
             ],
           },
@@ -374,7 +386,7 @@ export const endgameRefGuides = [
     category: "endgame",
     title: "Glossary & Big Numbers",
     shortTitle: "Glossary & Numbers",
-    lead: "Egg, Inc. shortens large numbers with letters, and changing one letter’s case can multiply a value by 1,000.",
+    lead: "Egg, Inc. shortens large numbers with letters. Each step along the scale multiplies the value by 1,000.",
     summary:
       "Quick decoder for every Egg, Inc. acronym, artifact shorthand, and big number suffix.",
     icon: "egg_ai.png",
@@ -410,7 +422,7 @@ export const endgameRefGuides = [
         blocks: [
           {
             type: "p",
-            text: "Highlighted chips mark case-sensitive pairs—lowercase always comes BEFORE uppercase (q < Q, s < S, d < D):",
+            text: "Compare the suffix first. For example, 0.3Q is 300q, so a farm with 275q Soul Eggs needs another 25q to reach it. Watch for letters between a lowercase and uppercase pair. Going from d to D takes two steps through U, a factor of one million.",
           },
           {
             type: "suffix-grid",
@@ -445,6 +457,10 @@ export const endgameRefGuides = [
         title: "Common Abbreviations",
         icon: "egg_quantum.png",
         blocks: [
+          {
+            type: "p",
+            text: "In a co-op post, “T4E Gusset, 10B habs, send runs” means the player has a Tier 4 Epic Gusset and room for ten billion chickens. They’re asking teammates to visit and send chickens to help fill that space.",
+          },
           {
             type: "table",
             headers: ["Term", "Meaning", "Quick Context"],

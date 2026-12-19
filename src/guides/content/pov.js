@@ -60,6 +60,10 @@ export const povGuides = [
                 unlocked: "Research",
                 note: "Buy Common Research only.",
               },
+          {
+            type: "p",
+            text: "A shift keeps the farm you’ve built. Buy larger habs on Integrity, then move to Kindness and the new habs keep filling while you buy trucks. To expand the habs again you’ll need another visit to Integrity, so check how much space you’ll need before leaving.",
+          },
               {
                 code: "I",
                 name: "Integrity",
@@ -102,7 +106,7 @@ export const povGuides = [
             items: [
               {
                 lead: "How Truth Eggs (TE) work:",
-                text: "Delivery milestones earn pending TE. Prestige to claim them. Each adds 10% to PoV earnings and internal hatchery rate (IHR), and 1% to both at home.",
+                text: "Each egg tracks its own lifetime deliveries. Passing a milestone earns a pending TE. Prestige to start receiving its bonus. Each adds 10% to PoV earnings and internal hatchery rate (IHR), and 1% to both at home.",
               },
               {
                 lead: "Why prestige?",
@@ -164,6 +168,10 @@ export const povGuides = [
             type: "p",
             text: "If the next Truth Egg and useful upgrade are both over a day away, consider shifting. Later runs often need fewer shifts as claimed TE speed up rebuilding.",
           },
+          {
+            type: "p",
+            text: "Judge the whole run. A shift to Integrity might earn no TE but unlock enough hab space to reach several milestones elsewhere. For example, 12 pending TE over six shifts still meets the target.",
+          },
           { type: "shift-explorer" },
           {
             type: "callout",
@@ -214,7 +222,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "When to shift",
-            text: "If your next Truth Egg and your next useful upgrade are both over a day away, shift to an egg where you can progress sooner.",
+            text: "If your next Truth Egg and your next useful upgrade are both over a day away, shift to an egg where you can progress sooner. If a TE is 30 hours away but a truck upgrade is just two hours away, buy the truck first and check the forecast again.",
           },
           {
             type: "callout",
@@ -254,7 +262,7 @@ export const povGuides = [
                     sub: "Humility · Ships",
                   },
                 ],
-                text: "Add overnight silos on Resilience if needed, then launch ships on Humility.",
+                text: "Add overnight silos on Resilience if needed, then launch ships on Humility. Check the fuel recipe before leaving each earlier egg.",
               },
             ],
           },
@@ -269,6 +277,10 @@ export const povGuides = [
         title: "Prestige milestones",
         icon: "egg_truth.png",
         blocks: [
+          {
+            type: "p",
+            text: "Count across all five eggs. If Curiosity has already earned ten TE and Integrity has only four, compare the next targets. The fifth TE takes 500B lifetime deliveries, while the eleventh takes 500T. A short visit to the less developed egg can pay off sooner.",
+          },
           {
             type: "steps",
             items: [
@@ -300,7 +312,7 @@ export const povGuides = [
     shortTitle: "PoV Gear & Ships",
     lead: "Path of Virtue has its own artifact inventory, built from missions you launch on Humility.",
     summary:
-      "How Humility ships work, best starter PoV artifacts, and why Lunar Totem rules PoV.",
+      "When to swap earnings and research gear for laying and shipping, plus fuel for Humility ships.",
     icon: "egg_humility.png",
     keywords: [
       "pov artifacts",
@@ -311,66 +323,87 @@ export const povGuides = [
       "cube",
       "gusset",
       "pov gear",
+      "120 te",
+      "metronome",
+      "compass",
+      "shipping",
       "separate inventory",
     ],
     tldr: [
-      ["Fuel", "PoV ships launch using Humility eggs alone."],
-      ["Inventory", "Your PoV gear carries over permanently between runs."],
-      ["Overnight", "Lunar Totem + Lunar Stones is the #1 PoV cash engine."],
+      ["Before ~120 TE", "Prioritize earnings and cheaper research."],
+      ["Around 120 TE", "Switch to delivery gear once upgrades come easily."],
+      ["New run", "Start with earnings gear again while you rebuild."],
     ],
     sections: [
       {
         id: "best-pov-gear",
-        title: "Best PoV Artifacts to Hunt on Humility",
-        icon: "afx_lunar_totem_4.png",
+        title: "Which set should you wear?",
         blocks: [
           {
-            type: "icon-grid",
-            items: [
+            type: "loadout-list",
+            rows: [
               {
-                icon: "afx_lunar_totem_4.png",
-                title: "Lunar Totem",
-                badge: "MVP!",
-                tone: "truth",
-                text: "Massive away cash multiplier—lets you afford Curiosity research, Integrity habs, and Kindness trains offline.",
+                name: "Build the farm",
+                note: "If you’re waiting for cash, use Lunar Stones and close the app. Equip the Cube on Curiosity before buying research. Swap in a Chalice while you need more chickens.",
+                items: [
+                  {
+                    icon: "afx_lunar_totem_4.png",
+                    name: "Lunar Totem",
+                    sub: "Away earnings",
+                  },
+                  {
+                    icon: "afx_demeters_necklace_4.png",
+                    name: "Necklace",
+                    sub: "Egg value",
+                  },
+                  {
+                    icon: "afx_tungsten_ankh_4.png",
+                    name: "Ankh",
+                    sub: "Egg value",
+                  },
+                  {
+                    icon: "afx_puzzle_cube_4.png",
+                    name: "Puzzle Cube",
+                    sub: "Research discount",
+                  },
+                ],
               },
               {
-                icon: "afx_the_chalice_4.png",
-                title: "The Chalice",
-                badge: "Growth",
-                text: "Multiplies population growth across every Virtue Egg (stacks with TE's +10% IHR!).",
-              },
-              {
-                icon: "afx_puzzle_cube_4.png",
-                title: "Puzzle Cube",
-                badge: "Curiosity",
-                text: "Slashes Common Research costs on Curiosity—always equip before buying!",
-              },
-              {
-                icon: "afx_demeters_necklace_4.png",
-                title: "Necklace & Ankh",
-                badge: "Earnings",
-                text: "Core egg-value boosts that work both online and offline.",
-              },
-              {
-                icon: "afx_ornate_gusset_4.png",
-                title: "Gusset",
-                badge: "Extra Space",
-                text: "Gives extra hab room without needing another shift to Integrity.",
-              },
-              {
-                icon: "afx_interstellar_compass_4.png",
-                title: "Compass & Metronome",
-                badge: "Delivery",
-                text: "Speed up TE delivery thresholds once population is built.",
+                name: "Reach the next Truth Egg",
+                note: "Once the wait is for deliveries, compare laying and shipping. If trucks are full, favor Compass and Quantum Stones. If they have room, favor Metronome and Tachyon Stones.",
+                items: [
+                  {
+                    icon: "afx_quantum_metronome_4.png",
+                    name: "Metronome",
+                    sub: "Laying rate",
+                  },
+                  {
+                    icon: "afx_interstellar_compass_4.png",
+                    name: "Compass",
+                    sub: "Shipping capacity",
+                  },
+                  {
+                    icon: "afx_ornate_gusset_4.png",
+                    name: "Gusset",
+                    sub: "Hab space",
+                  },
+                  {
+                    icon: "afx_the_chalice_4.png",
+                    name: "Chalice",
+                    sub: "Until habs fill",
+                  },
+                ],
               },
             ],
           },
           {
+            type: "p",
+            text: "Treat 120 claimed TE as a rough guide. If you can already afford your upgrades, switch sooner. Once habs fill, replace the Chalice with a piece that holds more delivery stones.",
+          },
+          {
             type: "callout",
-            tone: "tip",
-            tag: "Ship Tip",
-            text: "Send short missions on Humility to unlock stronger ships and build your permanent PoV inventory.",
+            tag: "Before shifting to Humility",
+            text: "Your gear carries over between runs. The first three ships use only Humility eggs. The BCR also needs Integrity eggs, so store some on the way. Check later recipes in Bock’s Fuel Tank planner.",
           },
         ],
       },
