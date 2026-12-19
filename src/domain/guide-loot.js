@@ -1,11 +1,15 @@
 import { normalMissionCapacity } from "./mission-capacity.js";
 
-export function missionAt(data, state, stars = state.stars) {
+export function missionAt(data, state) {
+  const { stars } = state;
   const ship = data.ships[state.ship];
   const voyage = ship.voyages[state.duration];
-  const capacity =
-    normalMissionCapacity(ship.key, state.duration, stars, state.research) *
-    (state.double ? 2 : 1);
+  const capacity = normalMissionCapacity(
+    ship.key,
+    state.duration,
+    stars,
+    state.research,
+  );
   return {
     voyage,
     stars,

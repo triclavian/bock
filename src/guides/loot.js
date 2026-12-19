@@ -2,6 +2,7 @@ import { missionAt, lootOdds } from "../domain/guide-loot.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { esc } from "./render.js";
 
+const launchCounts = [1, 3, 10, 30, 100];
 const rarities = ["Common", "Rare", "Epic", "Legendary"];
 const num = (n) => n.toLocaleString("en-US");
 function percent(p) {
@@ -22,22 +23,25 @@ function controls(data) {
  <label>Mission<select name="duration"><option value="2">Extended</option><option value="1">Standard</option><option value="0">Short</option></select></label>
  <label>Zero-G level<select name="research">${Array.from({ length: 11 }, (_, i) => `<option value="${10 - i}">${10 - i} (+${(10 - i) * 5}%)</option>`).join("")}</select></label>
  </div>
- <div class="loot-line"><strong id="loot-level"></strong><span id="loot-cap"></span></div>
- <div id="loot-scale"></div>
- <input type="range" min="0" step="1" name="stars" aria-label="Ship stars">
  <div class="loot-options">
  <label><input name="target" type="checkbox"> Target each row</label>
- <label><input name="double" type="checkbox"> 2× capacity</label>
+ <span id="loot-cap"></span>
  </div>
  <div id="loot-note"></div>
  <div class="loot-toolbar">
  <div>Artifact tier${segments("tier", [1, 2, 3, 4], "Artifact tier")}</div>
- <div>Launches${segments("launches", [1, 3, 10, 30, 100], "Launches")}</div>
+ <div>Launches${segments("launches", launchCounts, "Launches")}</div>
  </div>
  <div id="loot-heading" aria-live="polite"></div>
- <div class="loot-key">Tap odds to compare stars. <span>— Unavailable &nbsp; ··· Limited data</span></div>
+ <div class="loot-key">Tap odds to compare launch counts. <span>— Unavailable &nbsp; ··· Limited data</span></div>
  <div id="loot-hint"></div>
+ <div class="loot-results">
+ <div class="loot-stars">
+ <div id="loot-scale"></div>
+ <input type="range" min="0" step="1" name="stars" aria-label="Ship stars">
+ </div>
  <table aria-labelledby="loot-heading"></table>
+ </div>
  <div class="loot-method"><strong>How to read the odds</strong>
  <div>Each cell estimates at least one drop of that exact tier and rarity. Different drops can arrive together. Bars compare chances within each column.</div>
  <div>We divide matching drops by all items reported for that mission, star level and target, then treat each cargo slot as an independent draw. Estimates require at least five matches and 20 ships’ worth of items. Small samples can fluctuate between stars.</div>
@@ -47,22 +51,26 @@ function controls(data) {
 function chart(data, state, row, r) {
   const artifact = data.artifacts[row];
   const mission = missionAt(data, state);
-  const points = mission.voyage.levels.map((_, s) =>
-    lootOdds(missionAt(data, state, s), artifact, row, state.tier, r),
+  const points = launchCounts.map((launches) =>
+    lootOdds({ ...mission, launches }, artifact, row, state.tier, r),
   );
-  const current = points[state.stars];
-  const peak = Math.max(...points.map((p) => p.chance || 0));
+  const current = points[launchCounts.indexOf(state.launches)];
+  const peak = points.at(-1).chance;
   const label = `T${state.tier}${rarities[r][0]} ${esc(artifact.name)}`;
   return `<div class="loot-detail rarity-${r}">
- <div class="loot-line"><strong>${label} · ${state.launches} launch${state.launches === 1 ? "" : "es"}</strong><button data-close aria-label="Close chart">×</button></div>
- <div class="loot-chart">${points
-   .map((p, s) => {
-     const value =
-       p.reason === "Limited data" ? "···" : p.reason ? "—" : percent(p.chance);
-     return `<button data-star="${s}" aria-pressed="${s === state.stars}" aria-label="${s} stars, ${esc(p.reason || value)}">
- <span>${esc(value)}</span><i style="height:${p.chance ? Math.max(2, (78 * p.chance) / peak) : 0}px"></i>${s}★</button>`;
-   })
-   .join("")}</div>
+ <div class="loot-line"><strong>${label} · Odds by launch count</strong><button data-close="${row}-${r}" aria-label="Close chart">×</button></div>
+ ${
+   current.reason
+     ? ""
+     : `<div class="loot-chart" role="group" aria-label="Chance of at least one by number of launches">${points
+         .map((p, i) => {
+           const launches = launchCounts[i];
+           const value = esc(percent(p.chance));
+           return `<button data-choice="launches" value="${launches}" aria-pressed="${launches === state.launches}" aria-label="${launches} launch${launches === 1 ? "" : "es"}, ${value}">
+ <span>${value}</span><i style="height:${Math.max(2, (78 * p.chance) / peak)}px"></i>${launches}</button>`;
+         })
+         .join("")}</div>`
+ }
  <div class="loot-metrics">${current.reason ? current.reason : `<span><b>${esc(percent(current.single))}</b> per launch</span><span><b>${num(current.median)} launch${current.median === 1 ? "" : "es"}</b> for a 50% chance</span>`}</div>
  <div>${current.total ? `${num(current.count)} matching drops in ${num(current.total)} reported items` : "No usable sample"} · Quality ${artifact.tiers[state.tier - 1].quality} · Ship max ${mission.maxQuality}</div>
  </div>`;
@@ -109,7 +117,6 @@ export function renderLoot(root, data) {
     tier: 4,
     launches: 3,
     target: false,
-    double: false,
   };
   let selected = null;
   root.innerHTML = controls(data);
@@ -122,7 +129,7 @@ export function renderLoot(root, data) {
     const mission = missionAt(data, state);
     slider.max = max;
     slider.value = state.stars;
-    slider.hidden = !max;
+    find(".loot-stars").hidden = !max;
     find('[name="target"]').disabled = !ship.canTarget;
     find('[name="target"]').checked = mission.target;
     const available = [1, 2, 3, 4].filter((tier) =>
@@ -136,21 +143,12 @@ export function renderLoot(root, data) {
           available.map((t) => "T" + t).join(" or ") +
           "."
         : "";
-    find("#loot-level").textContent = max
-      ? `${state.stars} / ${max} ★`
-      : "No star upgrades";
     find("#loot-cap").textContent = `${mission.capacity} items per launch`;
     const focus = root.ownerDocument.activeElement;
     const scale = find("#loot-scale");
     const inScale = scale.contains(focus);
-    const chartStar = focus?.closest(".loot-chart") && focus.dataset.star;
-    const activeOdd =
-      focus?.dataset.odd ||
-      (focus?.hasAttribute("data-close") &&
-        focus
-          .closest("tr")
-          .previousElementSibling.querySelector("[aria-expanded=true]")?.dataset
-          .odd);
+    const chartChoice = focus?.closest(".loot-chart") && focus.value;
+    const activeOdd = focus?.dataset.odd || focus?.dataset.close;
     scale.innerHTML = max
       ? Array.from(
           { length: max + 1 },
@@ -169,13 +167,17 @@ export function renderLoot(root, data) {
         state[b.dataset.choice] === Number(b.value),
       );
     find("#loot-heading").textContent =
-      `T${state.tier} odds in ${state.launches} launch${state.launches === 1 ? "" : "es"} · ${state.stars}★`;
+      `T${state.tier} odds in ${state.launches} launch${state.launches === 1 ? "" : "es"}`;
 
     find("table").innerHTML = table(data, state, selected);
-    if (inScale || chartStar)
-      find(
-        `${inScale ? "#loot-scale" : ".loot-chart"} [data-star="${state.stars}"]`,
-      )?.focus({ preventScroll: true });
+    if (inScale)
+      find(`#loot-scale [data-star="${state.stars}"]`)?.focus({
+        preventScroll: true,
+      });
+    if (chartChoice)
+      find(`.loot-chart [value="${chartChoice}"]`)?.focus({
+        preventScroll: true,
+      });
     if (activeOdd)
       find(`[data-odd="${activeOdd}"]`)?.focus({ preventScroll: true });
   }

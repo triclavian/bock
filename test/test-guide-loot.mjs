@@ -13,7 +13,6 @@ const base = {
   research: 10,
   launches: 3,
   target: false,
-  double: false,
 };
 function odds(id, tier, r, overrides = {}) {
   const row = data.artifacts.findIndex((a) => a.id === id);
@@ -43,9 +42,10 @@ test("T4L Totem counts become the chance of at least one across all slots", () =
   assert.ok(Math.abs(p.chance - (1 - (1 - 1041 / 61092022) ** 612)) < 1e-12);
   assert.equal(p.median, 200);
   assert.equal(odds(0, 4, 3, { launches: 1 }).chance, p.single);
-  assert.equal(
-    odds(0, 4, 3, { double: true }).chance,
-    odds(0, 4, 3, { launches: 6 }).chance,
+  assert.ok(
+    Math.abs(
+      odds(0, 4, 3, { launches: 6 }).chance - (1 - (1 - p.chance) ** 2),
+    ) < 1e-12,
   );
   assert.ok(odds(0, 4, 3, { research: 0 }).chance < p.chance);
 });
@@ -102,7 +102,29 @@ test("explorer updates in place and resets invalid star levels and targeting", (
     const get = (q) => root.querySelector(q);
     get('[data-odd="3-3"]').click();
     assert.match(get(".loot-detail").textContent, /T4L Lunar Totem/);
-    get('.loot-chart [data-star="8"]').click();
+    assert.equal(get("[name=double]"), null);
+    const bars = () =>
+      Array.from(
+        root.querySelectorAll(".loot-chart span"),
+        (el) => el.textContent,
+      );
+    assert.deepEqual(
+      bars(),
+      [1, 3, 10, 30, 100].map(
+        (n) =>
+          Number(
+            (100 * (1 - (1 - 1041 / 61092022) ** (204 * n))).toPrecision(3),
+          ) + "%",
+      ),
+    );
+    get('.loot-chart [value="30"]').click();
+    assert.equal(get("[name=stars]").value, "5");
+    assert.equal(get('[data-odd="3-3"]').textContent.trim(), bars()[3]);
+    const before = bars();
+    get("[name=stars]").value = "8";
+    get("[name=stars]").dispatchEvent(new win.Event("input"));
+    assert.notDeepEqual(bars(), before);
+    assert.equal(get('[data-odd="3-3"]').textContent.trim(), bars()[3]);
     assert.equal(get("[name=stars]").value, "8");
     get('[data-choice=tier][value="1"]').click();
     assert.equal(get(".loot-detail"), null);
