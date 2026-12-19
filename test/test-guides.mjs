@@ -8,7 +8,6 @@ import {
   GUIDES,
   GUIDE_SLUGS,
   GUIDE_ALIASES,
-  QUICK_PATHS,
   EPIC_CHECKLIST,
   BOOST_COMBOS,
 } from "../src/guides/content/index.js";
@@ -20,7 +19,6 @@ const ASSETS = JSON.parse(
 function collectIcons() {
   const icons = new Set();
   for (const c of CATEGORIES) icons.add(c.icon);
-  for (const q of QUICK_PATHS) icons.add(q.icon);
   for (const t of EPIC_CHECKLIST) {
     for (const i of t.items) icons.add(i.icon);
   }
@@ -156,6 +154,9 @@ test("guides site renders overview, filters categories, navigates, searches, and
       doc.querySelector('img[src^="/assets/egg_truth.png?v="]'),
       "images should use versioned /assets/ URLs",
     );
+
+    assert.equal(doc.querySelector(".g-start"), null);
+    assert.ok(doc.querySelector(".g-hero"));
 
     // Filter overview by category chip
     doc.querySelector('button[data-cat-filter="prestige"]').click();

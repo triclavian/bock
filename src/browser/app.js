@@ -167,12 +167,9 @@ function setProfile(p) {
     $("inventory-sort").value = "best";
     $("profile-name").textContent = p.name;
     $("refresh-btn").classList.toggle("hidden", !p.sourceEid);
-    $("profile-tag").textContent = p.demo ? "Demo" : "Connected";
     if ($("connect-toggle"))
       $("connect-toggle").textContent = p.demo ? "Connect ID" : "Switch ID";
     $("profile-pill")?.classList.toggle("is-connected", !p.demo);
-    $("permit-label").textContent =
-      p.slots === 4 ? "Pro Permit" : "Standard Permit";
     state.selectedFarmIndex = p.farms?.some((f) => f.index === p.currentFarm)
       ? p.currentFarm
       : (p.farms?.[0]?.index ?? 0);
@@ -743,7 +740,8 @@ $("find-id").onclick = () => {
   $("help").showModal();
 };
 $("close-help").onclick = () => $("help").close();
-$("donate-btn").onclick = () => $("donate-dialog").showModal();
+for (const id of ["header-donate", "donate-btn"])
+  $(id).onclick = () => $("donate-dialog").showModal();
 $("close-donate").onclick = () => $("donate-dialog").close();
 setProfile(state.profile);
 setInterval(() => {

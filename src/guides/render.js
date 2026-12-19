@@ -3,7 +3,6 @@ import { shiftBudget } from "../domain/pov.js";
 import {
   CATEGORIES,
   GUIDES,
-  QUICK_PATHS,
   EPIC_CHECKLIST,
   BOOST_COMBOS,
 } from "./content/index.js";
@@ -139,11 +138,6 @@ export function renderOverview(activeCategory = "all") {
       <section class="g-cat-card"><h1>${esc(category.title)}</h1><ul class="g-cat-links">${links}</ul></section>`;
   }
 
-  const quick = QUICK_PATHS.map(
-    (q, i) =>
-      `<div><b>${i + 1}</b><span>${guideLink(q.slug, q.title)} · ${guideLink(q.next, q.label)}${q.end ? " · " + guideLink(q.end, "Endgame") : ""}</span></div>`,
-  ).join("");
-
   const topics = CATEGORIES.map(
     (cat) =>
       `<button class="g-cat-card" type="button" data-cat-filter="${esc(cat.id)}">
@@ -157,11 +151,10 @@ export function renderOverview(activeCategory = "all") {
     <section class="g-hero">
       <div>
         <h1>Simple Egg, Inc. Guides</h1>
-        <p>Visual, plain-English guides from your first farm to Diamond Enlightenment and Path of Virtue.</p>
+        <p>Choose a topic or search for a guide.</p>
       </div>
       <div class="g-hero-icons" aria-hidden="true">${heroIcons}</div>
     </section>
-    <nav class="g-start" aria-label="Getting started"><strong>Start here</strong>${quick}</nav>
     <div class="g-cat-grid">${topics}</div>
   `;
 }

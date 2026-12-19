@@ -199,7 +199,6 @@ export function createSession({ setProfile, showMessage, toast }) {
         if (normalizePlayerId($("eid").value) === id)
           $("track-progress").checked = data.tracking.enabled;
       }
-      $("profile-tag").textContent = "Connected";
       $("connect-drawer")?.classList.add("is-collapsed");
       $("connect-toggle")?.setAttribute("aria-expanded", "false");
       showMessage(

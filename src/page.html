@@ -49,8 +49,12 @@
           <div class="profile-pill" id="profile-pill">
             <span class="profile-dot" aria-hidden="true"></span>
             <span id="profile-name"></span>
-            <span class="permit-badge" id="permit-label"></span>
-            <span class="tag" id="profile-tag">Demo</span>
+            <button type="button" id="header-donate" aria-haspopup="dialog" aria-controls="donate-dialog">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 21 3 12C-3 5 6-2 12 5c6-7 15 0 9 7Z"/>
+              </svg>
+              Donate
+            </button>
             <span class="profile-divider" aria-hidden="true"></span>
             <button
               id="connect-toggle"
@@ -681,7 +685,7 @@
             rel="noopener noreferrer"
             >Guides</a
           >
-          <button class="text-button footer-link" id="donate-btn" type="button">
+          <button class="text-button footer-link" id="donate-btn" type="button" aria-haspopup="dialog" aria-controls="donate-dialog">
             Donate
           </button>
           <a
@@ -878,26 +882,39 @@
       id="donate-dialog"
       class="donate-dialog"
       aria-labelledby="donate-title"
+      aria-describedby="donate-description"
     >
-      <h2 id="donate-title">Support a good cause</h2>
-      <p>
-        If you enjoy The Bock Stops Here, please consider donating to
-        <a
-          href="https://www.thetrevorproject.org/"
-          target="_blank"
-          rel="noreferrer"
-          >The Trevor Project</a
-        >.
-      </p>
-      <div class="donate-actions">
-        <a
-          class="primary donate-link"
-          href="https://www.thetrevorproject.org/"
-          target="_blank"
-          rel="noreferrer"
-          >Donate to The Trevor Project</a
-        >
-        <button type="button" id="close-donate">Close</button>
+      <div class="donate-banner">
+        <svg viewBox="0 0 400 128" aria-hidden="true" fill="none">
+          <g stroke="#bdb6ff" opacity=".24">
+            <circle cx="200" cy="65" r="58"/>
+            <circle cx="200" cy="65" r="79"/>
+            <circle cx="200" cy="65" r="106"/>
+          </g>
+          <g fill="#d4cdff">
+            <path id="spark" d="M123 30q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10"/>
+            <use href="#spark" x="145" y="45"/>
+            <use href="#spark" x="167" y="0"/>
+            <circle cx="86" cy="78" r="2.5"/>
+            <circle cx="248" cy="22" r="2"/>
+            <circle cx="151" cy="95" r="2"/>
+            <circle cx="320" cy="72" r="2.5"/>
+          </g>
+          <path fill="#fff" d="M166 78c0-22 16-55 34-55s34 33 34 55a34 32 0 0 1-68 0"/>
+          <path fill="#e4dfff" d="M179 103c37 5 51-30 43-64 7 11 12 26 12 39 0 28-33 41-55 25"/>
+          <path fill="#f16789" d="M200 87 184 71c-11-13 6-26 16-14 10-12 27 1 16 14Z"/>
+        </svg>
+        <button type="button" id="close-donate" aria-label="Close" autofocus>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14"/></svg>
+        </button>
+      </div>
+      <div class="donate-copy">
+        <h2 id="donate-title">Support The Trevor Project</h2>
+        <p id="donate-description">If Bock has helped you, consider helping LGBTQ+ young people get free, confidential crisis support, 24 hours a day.</p>
+        <a class="primary donate-link" href="https://give.thetrevorproject.org/campaign/874649/donate" target="_blank" rel="noopener noreferrer">
+          Donate to The Trevor Project <span aria-hidden="true">↗</span>
+        </a>
+        <small>Donations go directly to The Trevor Project.</small>
       </div>
     </dialog>
     <div id="toast" class="toast hidden" role="status"></div>

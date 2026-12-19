@@ -930,33 +930,50 @@ dialog button {
   border-color: #992332;
 }
 .donate-dialog {
-  max-width: 480px;
+  max-width: 430px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 26px 90px #10102952;
 }
-.donate-dialog p a {
-  color: var(--accent);
+.donate-dialog::backdrop {
+  background: #13132d94;
+  backdrop-filter: blur(4px);
 }
-.donate-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+.donate-banner {
+  position: relative;
+  background: radial-gradient(circle at center, #514995, #211f46 78%);
 }
-.donate-actions button {
-  margin-top: 0;
+.donate-banner > svg { display: block; width: 100%; }
+#close-donate {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #ffffff38;
+  border-radius: 50%;
+  background: #ffffff12;
+  color: #fff;
 }
+#close-donate:hover { background: #ffffff33; }
+.donate-copy { padding: 26px clamp(18px, 5vw, 32px); text-align: center; }
+.donate-copy h2 { font-size: 22px; line-height: 1.25; margin-bottom: 12px; }
+.donate-copy p { font-size: 15px; color: var(--ink-soft, #484960); }
+.donate-copy small { display: block; font-size: 12px; color: var(--muted); margin-top: 12px; }
 .donate-link {
-  display: inline-flex;
+  display: flex;
+  gap: 8px;
   align-items: center;
-  min-height: 42px;
-  padding: 10px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px;
   font-size: 15px;
-  font-weight: 550;
+  font-weight: 600;
   text-decoration: none;
-}
-.donate-link:hover {
-  opacity: 0.92;
 }
 .toast {
   position: fixed;

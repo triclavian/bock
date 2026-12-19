@@ -37,7 +37,10 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
       );
     window.eval(script);
     const $ = (id) => window.document.getElementById(id);
-    assert.equal($("profile-tag").textContent, "Demo");
+    assert.equal($("connect-toggle").textContent, "Connect ID");
+    assert.ok(!$("profile-pill").classList.contains("is-connected"));
+    assert.equal($("profile-tag"), null);
+    assert.equal($("permit-label"), null);
     const connectLinks = window.document.querySelector(".connect-links");
     assert.equal(connectLinks.querySelector('a[href*="github.com"]'), null);
     const footer = window.document.querySelector("footer");
@@ -49,15 +52,17 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
         'a[href="https://github.com/triclavian/bock/blob/main/docs/tracking.md"]',
       ),
     );
-    $("donate-btn").click();
-    assert.equal($("donate-dialog").open, true);
-    assert.ok(
-      $("donate-dialog").querySelector(
-        'a[href="https://www.thetrevorproject.org/"]',
-      ),
-    );
-    $("close-donate").click();
-    assert.equal($("donate-dialog").open, false);
+    for (const id of ["header-donate", "donate-btn"]) {
+      $(id).click();
+      assert.equal($("donate-dialog").open, true);
+      assert.ok(
+        $("donate-dialog").querySelector(
+          'a[href^="https://give.thetrevorproject.org/"]',
+        ),
+      );
+      $("close-donate").click();
+      assert.equal($("donate-dialog").open, false);
+    }
     assert.equal($("show-all-tiers").checked, true);
     assert.equal($("craft-sale").checked, false);
     assert.equal(
@@ -194,12 +199,14 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     $("load-btn").click();
     for (
       let i = 0;
-      i < 20 && $("profile-tag").textContent !== "Connected";
+      i < 20 && !$("profile-pill").classList.contains("is-connected");
       i++
     ) {
       await new Promise((resolve) => setImmediate(resolve));
     }
-    assert.equal($("profile-tag").textContent, "Connected");
+    assert.ok($("profile-pill").classList.contains("is-connected"));
+    assert.equal($("connect-toggle").textContent, "Switch ID");
+    assert.ok($("profile-pill").querySelector("#header-donate"));
     const activePov = normalize(fixture).farms.find(
       (f) => f.eggId >= 50 && f.eggId <= 54 && !f.snapshotOnly,
     );
