@@ -70,12 +70,13 @@ export function diamondEstimate({
       : slots * (clarity === "T4" ? 1 : 0.5);
   const capacity = 7.56 * (1 + effect * bonus) * peggBonuses[pegg];
   const wd = Math.max(0, Math.ceil((10 / capacity - 1) / 0.02));
-  if (!wd) return { wd, capacity, eb: null };
+  // Without WD, use 500Q% as a planning baseline for earlier upgrades.
+  const baseEB = wd ? targetAt(wd, away) : 0.5 / awayBonuses[away];
   const factor =
     (necklace === "T4R" ? 1.75 : 1) *
     (totem === "T4L" ? 0.5 : 1) *
     (cube === "T4L" ? 0.6 : 1);
-  return { wd, capacity, eb: targetAt(wd, away) * factor };
+  return { wd, capacity, eb: baseEB * factor };
 }
 
 // Keep the displayed estimate to two significant digits before selecting a suffix.

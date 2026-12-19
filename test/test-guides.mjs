@@ -452,8 +452,9 @@ test("P.E.G.G. and Gusset change starting EB only when required WD changes", asy
           n === 0 ? "None needed" : n === 1 ? "1 level" : n + " levels",
         );
         if (!n) {
-          assert.match(eb(), /^1[0-9]\.[0-9]B$/);
-          assert.equal(doc.querySelector("[data-away]"), null);
+          assert.equal(eb(), "500Q%");
+          assert.ok(doc.querySelector("[data-away]"));
+          assert.ok(doc.querySelector(".end-gear + .end-target"));
           continue;
         }
         assert.match(eb(), /^[0-9.]+[QsSo]%$/);
@@ -524,6 +525,7 @@ test("Away bonuses and gear change earnings separately from capacity", async () 
     assert.equal(doc.getElementById("end-wd-val").textContent, "2 levels");
     click('[data-clarity="mixed"]');
     assert.equal(doc.getElementById("end-wd-val").textContent, "None needed");
+    assert.equal(eb(), "44Q%");
     click('[data-end-gusset="t3r"]');
     assert.equal(
       doc.querySelector('[data-clarity][aria-pressed="true"]').dataset.clarity,
