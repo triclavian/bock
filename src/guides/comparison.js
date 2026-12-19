@@ -71,11 +71,11 @@ function plot(width, isTruth, farm) {
     const [lower, median, upper] = [0, 1, 2].map((i) =>
       logSE.map((row, p) => x(p).toFixed(1) + "," + y(row[i]).toFixed(1)),
     );
-    body += `<polygon fill="var(--soul)" opacity=".12" points="${lower.join(" ")} ${upper.slice().reverse().join(" ")}"/>`;
+    body += `<polygon fill="var(--series)" opacity=".09" points="${lower.join(" ")} ${upper.slice().reverse().join(" ")}"/>`;
     for (const edge of [lower, upper]) {
-      body += `<polyline fill="none" stroke="var(--soul)" opacity=".75" stroke-width="1.5" stroke-dasharray="4 3" points="${edge.join(" ")}"/>`;
+      body += `<polyline fill="none" stroke="var(--muted)" opacity=".85" stroke-width="1.5" stroke-dasharray="4 3" points="${edge.join(" ")}"/>`;
     }
-    body += `<polyline fill="none" stroke="var(--soul)" stroke-width="3" points="${median.join(" ")}"/>`;
+    body += `<polyline fill="none" stroke="var(--series)" stroke-width="3" points="${median.join(" ")}"/>`;
   }
   body += "<g></g>";
   if (farm && !isTruth && farm.se > 0 && farm.se <= 1e24) {
@@ -118,7 +118,7 @@ export function mountComparison(root, farm) {
       (isTruth ? [median] : [lo, mid, hi])
         .map(
           (v, i) =>
-            `<circle cx="${x(pe)}" cy="${y(v)}" r="${isTruth || i === 1 ? 4.5 : 3.5}" fill="${isTruth ? "var(--truth)" : i === 1 ? "var(--soul)" : "white"}" stroke="${isTruth || i === 1 ? "white" : "var(--soul)"}" stroke-width="1.5"/>`,
+            `<circle cx="${x(pe)}" cy="${y(v)}" r="${isTruth || i === 1 ? 4.5 : 3.5}" fill="${isTruth ? "var(--truth)" : i === 1 ? "var(--series)" : "white"}" stroke="${isTruth || i === 1 ? "white" : "var(--muted)"}" stroke-width="1.5"/>`,
         )
         .join("");
     const caption = isTruth
@@ -148,6 +148,7 @@ export function mountComparison(root, farm) {
     }
   }
   function draw() {
+    root.toggleAttribute("data-truth", isTruth);
     const width = Math.max(240, Math.round(root.clientWidth) || 600);
     graph = plot(width, isTruth, farm);
     svg.setAttribute("viewBox", `0 0 ${width} ${graph.h}`);

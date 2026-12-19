@@ -2238,21 +2238,20 @@ button.g-cat-card img {
   #one-day-rule > .g-callout { margin: 0; }
 }
 
+#soul-comparison { --series: #2165a3; --series-tint: #eef6fd; }
+#soul-comparison[data-truth] { --series: var(--truth); --series-tint: var(--truth-tint); }
 #compare .g-section-head { margin-bottom: 10px; }
 .sc-row, .sc-tabs, .sc-values { display: flex; align-items: center; gap: 10px; }
 .sc-row input[type=number] { width: 80px; padding: 7px 9px; color: var(--ink); font: inherit; font-weight: 700; border: 1px solid var(--line-strong); border-radius: 8px; }
-.sc-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.sc-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--series); cursor: pointer; }
 .sc-tabs { margin: 16px 0 12px; gap: 3px; padding: 3px; background: var(--soft); border-radius: 10px; }
 .sc-tabs button, .sc-note button { border: 0; font: inherit; font-weight: 600; color: var(--muted); background: transparent; padding: 6px; cursor: pointer; }
 .sc-tabs button { flex: 1; font-size: 14px; border-radius: 8px; }
-.sc-tabs button[aria-pressed=true] { background: var(--panel); color: var(--accent); box-shadow: var(--shadow-xs); }
-.sc-values div { flex: 1; background: var(--truth-tint); color: var(--truth); padding: 9px 2px; font-size: 13px; font-weight: 600; border-radius: 9px; text-align: center; }
-.sc-tabs button[aria-pressed=true]:first-child { color: var(--soul); }
-.sc-tabs button[aria-pressed=true]:last-child { color: var(--truth); }
-.sc-values div:not(:only-child) { background: var(--soul-tint); color: var(--soul); }
-.sc-values div:nth-child(2) { background: var(--soul); color: white; }
-.sc-values div:not(:only-child)::before { content: ""; display: block; width: 24px; margin: 0 auto 4px; border-top: 2px dashed currentColor; }
-.sc-values div:nth-child(2)::before { border-top-style: solid; }
+.sc-tabs button[aria-pressed=true] { background: var(--panel); color: var(--series); box-shadow: var(--shadow-xs); }
+.sc-values div { flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--ink-soft); padding: 9px 2px; font-size: 13px; font-weight: 600; border-radius: 9px; text-align: center; }
+.sc-values div:nth-child(2), .sc-values div:only-child { background: var(--series-tint); color: var(--series); border-color: transparent; }
+.sc-values div:not(:only-child)::before { content: ""; display: block; width: 24px; margin: 0 auto 4px; border-top: 2px dashed var(--muted); }
+.sc-values div:nth-child(2)::before { border-top: 2px solid var(--series); }
 .sc-values strong { display: block; font-size: clamp(17px,4cqi,24px); }
 #soul-comparison svg { width: 100%; display: block; margin-top: 12px; font-size: 11px; fill: var(--muted); cursor: crosshair; }
 .sc-source, .sc-note { text-align: center; font-size: 13px; color: var(--muted); }

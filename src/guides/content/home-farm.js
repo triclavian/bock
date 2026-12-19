@@ -186,7 +186,7 @@ export const homeFarmGuides = [
                 text: "Finish challenges to unlock trophies. Prestige whenever upgrades stall and buy Tier 1 Epic Research at 35% off.",
               },
               {
-                icon: "afx_ship_chicken_1.png",
+                icon: "egg_rocketfuel.png",
                 title: "Stage 2 · Unlocking Ships & Climbing Eggs",
                 text: "At 10k SE on Rocket Fuel egg, unlock the Launch Pad and spam Short missions up the ship ladder. Join Contracts every week for free GE and Prophecy Eggs.",
               },
