@@ -1,6 +1,6 @@
 import { displayNumber } from "../ui/display.js";
-import { customEggs, dimensions } from "../data/farm-facts.json";
-import { research } from "../data/enlightenment-prices.json";
+import farmFacts from "../data/farm-facts.json" with { type: "json" };
+import prices from "../data/enlightenment-prices.json" with { type: "json" };
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { shiftBudget } from "../domain/pov.js";
@@ -460,6 +460,7 @@ function renderPovBoard(eggs) {
     .join("")}</div>`;
 }
 
+const { customEggs, dimensions } = farmFacts;
 const endEggs = [
   ["pegg", "Hab space"],
   ["firework", "Earnings"],
@@ -510,7 +511,7 @@ function renderEndChecker({ endGusset, clarity, wd, endTiers }) {
   const capacity = base * (1 + 0.02 * wd);
   // Match the planner's max Lab Upgrade and Friday sale, before a Puzzle Cube.
   const wdCost =
-    research.wormhole_dampening
+    prices.research.wormhole_dampening
       .slice(wd, required)
       .reduce((sum, price) => sum + price, 0) *
     0.5 *
