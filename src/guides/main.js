@@ -1,5 +1,4 @@
 import {
-  CATEGORIES,
   GUIDES,
   GUIDE_MAP,
   GUIDE_ALIASES,
@@ -70,6 +69,7 @@ function extractBlockText(b, parts) {
   if (b.headers) parts.push(...b.headers);
   if (b.items) {
     for (const it of b.items) {
+      if (it.nodes) for (const n of it.nodes) parts.push(n.sub, n.label);
       if (it.lead) parts.push(it.lead);
       if (it.title) parts.push(it.title);
       if (it.badge) parts.push(it.badge);
@@ -197,15 +197,10 @@ export function searchGuides(query) {
 }
 
 const initialSlug = slugFromPath(location.pathname);
-const initialGuide = initialSlug ? GUIDE_MAP.get(initialSlug) : null;
-
 const uiState = {
   slug: initialSlug,
   query: "",
   activeCategory: history.state?.topic || "all",
-  openGroups: new Set(
-    initialGuide ? [initialGuide.category] : [CATEGORIES[0].id],
-  ),
   epicDone: loadEpicDone(),
   permit: loadPermit(),
   shiftCount: 50,
@@ -252,10 +247,7 @@ function updateTitle() {
 
 function render(scrollTo = null) {
   if (!sidebarEl || !rootEl) return;
-  sidebarEl.innerHTML = renderSidebar(
-    uiState.query ? "" : uiState.slug,
-    uiState.openGroups,
-  );
+  sidebarEl.innerHTML = renderSidebar(uiState.query ? "" : uiState.slug);
   if (uiState.query.trim()) {
     const matches = searchGuides(uiState.query);
     rootEl.innerHTML = renderSearchResults(uiState.query.trim(), matches);
@@ -265,11 +257,16 @@ function render(scrollTo = null) {
     rootEl.innerHTML = renderOverview(uiState.activeCategory);
   }
   updateTitle();
+  const active = sidebarEl.querySelector(".g-nav-link.active");
+  if (active && sidebarEl.clientHeight) {
+    const offset = active.offsetTop - sidebarEl.scrollTop;
+    if (offset < 40 || offset + active.offsetHeight > sidebarEl.clientHeight)
+      sidebarEl.scrollTop = active.offsetTop - sidebarEl.clientHeight / 2;
+  }
   if (scrollTo === "top") {
     window.scrollTo({ top: 0, behavior: "instant" });
   } else if (typeof scrollTo === "string" && scrollTo) {
     const target = document.getElementById(scrollTo);
-    if (target?.tagName === "DETAILS") target.open = true;
     if (target) target.scrollIntoView({ behavior: "smooth" });
   }
 }
@@ -279,9 +276,6 @@ function navigate(slug, sectionId = "", push = true) {
   uiState.activeCategory = "all";
   uiState.slug = validSlug;
   uiState.query = "";
-  if (validSlug) {
-    uiState.openGroups.add(GUIDE_MAP.get(validSlug).category);
-  }
   if (searchInput && searchInput.value) searchInput.value = "";
   setDrawer(false);
   if (push) {
@@ -315,18 +309,6 @@ function updateShiftDisplay(value) {
 }
 
 document.addEventListener("click", (event) => {
-  const toggleCat = event.target.closest("button[data-toggle-cat]");
-  if (toggleCat) {
-    const catId = toggleCat.getAttribute("data-toggle-cat");
-    if (uiState.openGroups.has(catId)) uiState.openGroups.delete(catId);
-    else uiState.openGroups.add(catId);
-    sidebarEl.innerHTML = renderSidebar(
-      uiState.query ? "" : uiState.slug,
-      uiState.openGroups,
-    );
-    return;
-  }
-
   const filterChip = event.target.closest("button[data-cat-filter]");
   if (filterChip) {
     const previous = uiState.activeCategory;
@@ -520,8 +502,6 @@ window.addEventListener("popstate", () => {
   uiState.slug = slugFromPath(location.pathname);
   uiState.activeCategory = history.state?.topic || "all";
   uiState.query = "";
-  if (uiState.slug)
-    uiState.openGroups.add(GUIDE_MAP.get(uiState.slug).category);
   if (searchInput) searchInput.value = "";
   render(location.hash ? location.hash.slice(1) : "top");
 });

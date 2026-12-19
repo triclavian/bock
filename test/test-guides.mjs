@@ -37,7 +37,10 @@ function collectIcons() {
       if (s.icon) icons.add(s.icon);
       for (const b of s.blocks) {
         if (b.items) {
-          for (const it of b.items) if (it.icon) icons.add(it.icon);
+          for (const it of b.items) {
+            if (it.icon) icons.add(it.icon);
+            for (const node of it.nodes || []) icons.add(node.icon);
+          }
         }
         if (b.stages) {
           for (const st of b.stages) if (st.icon) icons.add(st.icon);
@@ -161,15 +164,28 @@ test("guides site renders overview, filters categories, navigates, searches, and
     doc.querySelector('button[data-cat-filter="all"]').click();
     assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
 
-    // Toggle collapsible sidebar group
-    const shipsToggle = doc.querySelector('button[data-toggle-cat="ships"]');
-    assert.equal(shipsToggle.getAttribute("aria-expanded"), "false");
-    shipsToggle.click();
     assert.equal(
+      doc.querySelectorAll(".g-nav-list[hidden], [data-toggle-cat]").length,
+      0,
+    );
+    for (const guide of GUIDES) {
       doc
-        .querySelector('button[data-toggle-cat="ships"]')
-        .getAttribute("aria-expanded"),
-      "true",
+        .querySelector(`a.g-nav-link[data-guide-slug="${guide.slug}"]`)
+        .click();
+      assert.equal(
+        doc.querySelectorAll(".g-section").length,
+        guide.sections.length,
+      );
+      assert.equal(doc.querySelectorAll("details").length, 0);
+    }
+    doc.querySelector('a.g-nav-link[data-guide-slug="ships"]').click();
+    assert.equal(doc.querySelectorAll("#ship-epic-research img").length, 2);
+    doc.querySelector('a.g-nav-link[data-guide-slug="artifacts"]').click();
+    assert.equal(
+      doc.querySelectorAll(
+        "#core-loadouts .g-loadout-row:first-child .g-item-card",
+      ).length,
+      4,
     );
 
     // Search indexes checklist items and links directly to the checklist section
@@ -199,6 +215,9 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.title, /PoV Quick Routes/);
     assert.equal(doc.querySelectorAll(".g-toc").length, 0);
     assert.ok(doc.querySelector(".g-lead"));
+    assert.match(doc.querySelector(".g-section h2").textContent, /1-day rule/i);
+    assert.match(doc.querySelector(".g-section").textContent, /10.8×/);
+    assert.equal(doc.querySelectorAll(".g-passes li").length, 3);
 
     // Navigate to PoV Basics and verify 1-per-egg board
     doc.querySelector('a[data-guide-slug="pov-basics"]').click();

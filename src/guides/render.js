@@ -94,25 +94,18 @@ const END_GUSSETS = {
 
 const POV_MENUS = ["Research", "Habs", "Vehicles", "Silos", "Ships"];
 
-export function renderSidebar(activeSlug, openGroups) {
+export function renderSidebar(activeSlug) {
   const groups = CATEGORIES.map((cat) => {
     const catGuides = GUIDES.filter((g) => g.category === cat.id);
-    const hasActive = catGuides.some((g) => g.slug === activeSlug);
-    const isOpen = hasActive || openGroups.has(cat.id);
     const items = catGuides
       .map(
         (g) =>
           `<li><a class="g-nav-link${activeSlug === g.slug ? " active" : ""}" href="/guides/${esc(g.slug)}" data-guide-slug="${esc(g.slug)}"${activeSlug === g.slug ? ' aria-current="page"' : ""}>${iconImg(g.icon)}<span>${esc(g.shortTitle)}</span></a></li>`,
       )
       .join("");
-    return `<div class="g-nav-group${isOpen ? " is-open" : ""}">
-      <button type="button" class="g-nav-group-btn" data-toggle-cat="${esc(cat.id)}" aria-expanded="${isOpen}">
-        ${iconImg(cat.icon)}
-        <span class="g-nav-group-label">${esc(cat.title)}</span>
-        <span class="g-nav-count">${catGuides.length}</span>
-        <span class="g-nav-chev" aria-hidden="true">▾</span>
-      </button>
-      <ul class="g-nav-list"${isOpen ? "" : " hidden"}>${items}</ul>
+    return `<div class="g-nav-group">
+      <h2 class="g-nav-heading">${esc(cat.title)}</h2>
+      <ul class="g-nav-list">${items}</ul>
     </div>`;
   }).join("");
 
@@ -222,22 +215,24 @@ function renderEpicChecklist(doneSet) {
   </div>`;
 }
 
-function renderBoostCombos(group, permit) {
-  const data = BOOST_COMBOS[group];
-  if (!data) return "";
-  const activePermit = permit === "standard" ? "standard" : "pro";
-  const rows = data[activePermit]
+function renderLoadouts(rows) {
+  return `<div class="g-loadout-list">${rows
     .map(
       (r) =>
         `<div class="g-loadout-row"><div class="g-loadout-top"><strong>${esc(r.name)}</strong><span>${esc(r.note)}</span></div><div class="g-items-strip">${r.items
           .map(
-            (item) =>
-              `<span class="g-item-chip">${iconImg(item.icon)}<span>${esc(item.name)}</span>${item.sub ? `<small>${esc(item.sub)}</small>` : ""}</span>`,
+            (it) =>
+              `<span class="g-item-card">${iconImg(it.icon)}<span>${esc(it.name)}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>`,
           )
           .join("")}</div></div>`,
     )
-    .join("");
+    .join("")}</div>`;
+}
 
+function renderBoostCombos(group, permit) {
+  const data = BOOST_COMBOS[group];
+  if (!data) return "";
+  const activePermit = permit === "standard" ? "standard" : "pro";
   return `<div class="g-widget" data-boost-group="${esc(group)}">
     <div class="g-widget-head">
       <div><h3>Boost Combos</h3><p>Matching boosts add. Different types multiply. Boost Beacons amplify other boosts except Soul Mirrors.</p></div>
@@ -247,7 +242,7 @@ function renderBoostCombos(group, permit) {
       </div>
     </div>
     ${group === "contract" ? '<p><a href="/guides/prestige-preload#preload-steps" data-guide-slug="prestige-preload" data-section-id="preload-steps">Start boosts in Dilithium gear</a>, then switch to your hatchery set.</p>' : ""}
-    <div class="g-loadout-list">${rows}</div>
+    ${renderLoadouts(data[activePermit])}
   </div>`;
 }
 
@@ -392,8 +387,8 @@ function renderDeliveryBalance() {
       <div class="g-meter-row"><span>Shipping</span><span class="g-meter-track"><span class="g-meter-fill green" style="width:100%"></span></span></div>
       <p>Trucks have spare room. Equip <strong>Metronome</strong> + socket <strong>Tachyon Stones</strong>.</p>
       <div class="g-items-strip">
-        <span class="g-item-chip">${iconImg("afx_quantum_metronome_4.png")}<span>Metronome</span></span>
-        <span class="g-item-chip">${iconImg("afx_tachyon_stone_4.png")}<span>Tachyon Stones</span></span>
+        <span class="g-item-card">${iconImg("afx_quantum_metronome_4.png")}<span>Metronome</span></span>
+        <span class="g-item-card">${iconImg("afx_tachyon_stone_4.png")}<span>Tachyon Stones</span></span>
       </div>
     </div>
     <div class="g-balance-card warn">
@@ -402,8 +397,8 @@ function renderDeliveryBalance() {
       <div class="g-meter-row"><span>Shipping</span><span class="g-meter-track"><span class="g-meter-fill accent" style="width:68%"></span></span></div>
       <p>Eggs are capped at the depot. Equip <strong>Compass</strong> + swap in <strong>Quantum Stones</strong>.</p>
       <div class="g-items-strip">
-        <span class="g-item-chip">${iconImg("afx_interstellar_compass_4.png")}<span>Compass</span></span>
-        <span class="g-item-chip">${iconImg("afx_quantum_stone_4.png")}<span>Quantum Stones</span></span>
+        <span class="g-item-card">${iconImg("afx_interstellar_compass_4.png")}<span>Compass</span></span>
+        <span class="g-item-card">${iconImg("afx_quantum_stone_4.png")}<span>Quantum Stones</span></span>
       </div>
     </div>
   </div>`;
@@ -502,38 +497,27 @@ function renderBlock(block, uiState) {
         )
         .join("")}</ol>`;
     case "callout":
-      return `<div class="g-callout ${esc(block.tone || "tip")}"><span class="g-callout-tag">${esc(block.tag || "Note")}</span><p>${esc(block.text)}</p></div>`;
+      return `<div class="g-callout"><span class="g-callout-tag">${esc(block.tag || "Note")}</span><p>${esc(block.text)}</p></div>`;
     case "icon-grid":
-      return `<div class="g-icon-grid">${block.items
+      return `<div class="g-icon-grid${block.items.length % 3 === 0 ? " thirds" : ""}">${block.items
         .map(
           (it) =>
-            `<div class="g-icon-card">${iconImg(it.icon)}<div>${it.badge ? `<span class="g-badge${it.tone ? " " + esc(it.tone) : ""}">${esc(it.badge)}</span>` : ""}<strong>${esc(it.title)}</strong><p>${esc(it.text)}</p></div></div>`,
+            `<div class="g-icon-card">${iconImg(it.icon)}<div>${it.badge ? `<span class="g-badge">${esc(it.badge)}</span>` : ""}<strong>${esc(it.title)}</strong><p>${esc(it.text)}</p></div></div>`,
         )
         .join("")}</div>`;
     case "loadout-list":
-      return `<div class="g-loadout-list">${block.rows
-        .map(
-          (r) =>
-            `<div class="g-loadout-row"><div class="g-loadout-top"><strong>${esc(r.name)}</strong><span>${esc(r.note)}</span></div><div class="g-items-strip">${r.items
-              .map(
-                (it) =>
-                  `<span class="g-item-chip">${iconImg(it.icon)}<span>${esc(it.name)}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>`,
-              )
-              .join("")}</div></div>`,
-        )
-        .join("")}</div>`;
+      return renderLoadouts(block.rows);
     case "timeline":
       return timeline(block.multi);
     case "route":
-      return `<div class="g-passes">${["Pass 1", "Pass 2", "Finish"]
+      return `<ol class="g-passes">${block.items
         .map(
-          (title, i) =>
-            `<div><strong>${title}</strong><div>${block.nodes
-              .slice(i * 3, i * 3 + 3)
-              .map((n) => `<span>${iconImg(n.icon)}${esc(n.label)}</span>`)
-              .join(" → ")}</div></div>`,
+          (pass) => `<li>
+        <div class="g-pass-head"><strong>${esc(pass.title)}</strong>
+        <div class="g-pass-path">${pass.nodes.map((n) => `<span title="${esc(n.sub)}">${iconImg(n.icon)}${esc(n.label)}</span>`).join(' <span aria-hidden="true">→</span> ')}</div></div>
+        <p>${esc(pass.text)}</p></li>`,
         )
-        .join("")}</div>`;
+        .join("")}</ol>`;
     case "methods":
       return `<div class="g-methods">${block.rows.map(([stage, method], i) => `<div><span>${esc(stage)}</span> → ${i ? guideLink(["", "prestige-preload", "prestige-multistige", "prestige-lunarstige"][i], method) : esc(method)}</div>`).join("")}</div>`;
     case "flow":
@@ -599,18 +583,17 @@ export function renderGuide(guide, uiState) {
 
   const sections = guide.sections
     .map((s) => {
-      const collapsible = [
-        "challenge-list",
-        "advanced-variants",
-        "game-stages",
-        "legendary-tiers",
-        "never-consume",
-        "when-to-target",
-        "why-checkins-matter",
-      ].includes(s.id);
-      const tag = collapsible ? "details" : "section";
-      const heading = collapsible ? "summary" : "div";
-      return `<${tag} class="g-section" id="${esc(s.id)}"><${heading} class="g-section-head">${s.icon ? iconImg(s.icon) : ""}<h2>${esc(s.title)}</h2></${heading}>${s.blocks.map((b) => renderBlock(b, uiState)).join("")}</${tag}>`;
+      const showIcon =
+        s.icon &&
+        s.icon !== guide.icon &&
+        !s.blocks.some(
+          (b) =>
+            b.items?.some((it) => it.icon === s.icon) ||
+            b.eggs?.some((e) => e.icon === s.icon) ||
+            b.nodes?.some((n) => n.icon === s.icon) ||
+            b.rows?.some((r) => r.items?.some((it) => it.icon === s.icon)),
+        );
+      return `<section class="g-section" id="${esc(s.id)}"><div class="g-section-head">${showIcon ? iconImg(s.icon) : ""}<h2>${esc(s.title)}</h2></div>${s.blocks.map((b) => renderBlock(b, uiState)).join("")}</section>`;
     })
     .join("");
 

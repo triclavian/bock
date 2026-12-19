@@ -332,7 +332,6 @@ export const contractGuides = [
       {
         id: "balancing-laying-shipping",
         title: "Laying vs. Shipping Balance",
-        icon: "afx_quantum_metronome_4.png",
         blocks: [
           { type: "delivery-balance" },
           {
