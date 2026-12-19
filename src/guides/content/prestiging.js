@@ -67,11 +67,10 @@ export const prestigingGuides = [
             type: "p",
             text: "To estimate a prestige, divide the Soul Eggs waiting to be claimed by the ones you already have. With 100q banked and 25q waiting, you’ll gain 25% Base EB if your other bonuses stay the same. The same 25q adds just 5% once you have 500q.",
           },
+          { type: "diagram", name: "earnings" },
           {
-            type: "callout",
-            tone: "tip",
-            tag: "Why PE Are King",
-            text: "With maxed Prophecy Bonus, every 10 extra Prophecy Eggs multiply your total Earnings Bonus by ~2.6×.",
+            type: "p",
+            text: "Base EB = SE × bonus per Soul Egg × PE multiplier × TE multiplier. The examples assume maxed Prophecy Bonus research.",
           },
         ],
       },
@@ -329,7 +328,7 @@ export const prestigingGuides = [
               {
                 icon: "b_icon_soul_beacon_orange.png",
                 title: "4. Run your Prestige boosts",
-                text: "Equip Dilithium gear → activate your Prestige boosts below (duration locks in immediately!) → swap to Feather, Necklace, Ankh, and Book/Vial → run chickens until boosts expire, then prestige.",
+                text: "Equip Dilithium gear → activate your Prestige boosts (duration locks in immediately!) → swap to Feather, Necklace, Ankh, and Book/Vial → run chickens until boosts expire, then prestige.",
               },
             ],
           },
@@ -388,6 +387,7 @@ export const prestigingGuides = [
         icon: "afx_dilithium_stone_4.png",
         blocks: [
           { type: "timeline", multi: true },
+          { type: "boost-combos", group: "timed" },
           {
             type: "steps",
             items: [
@@ -399,7 +399,7 @@ export const prestigingGuides = [
               {
                 icon: "afx_dilithium_stone_4.png",
                 title: "2. Activate boosts in your Dilithium Set",
-                text: "Pop 1× 1000x Prism, 1× 500x Soul Beacon, 1× 50x Bird Feed, and 2× 50x Boost Beacons (all 10m). Immediately swap to your Prestige artifact set!",
+                text: "Start the combo for your permit, then immediately swap to your Prestige set.",
               },
               {
                 icon: "afx_phoenix_feather_4.png",
@@ -528,12 +528,14 @@ export const prestigingGuides = [
         title: "Two Ways to Lunarstige",
         icon: "b_icon_boost_beacon_orange.png",
         blocks: [
+          { type: "diagram", name: "lunar" },
+          { type: "boost-combos", group: "timed" },
           {
             type: "bullets",
             items: [
               {
                 lead: "1. Lazy Single Lunarstige (All-in-One):",
-                text: "Max Universe. In Dilithium gear, pop 1× 1000× Prism, 1× 500× Soul Beacon, 1× 50× Feed, and 2× 50× Beacons. Swap to Lunar gear, close the app, and prestige when boosts end.",
+                text: "Max Universe. Start your permit’s combo in Dilithium gear. Swap to Lunar gear, close the app, and prestige when boosts end.",
               },
               {
                 lead: "2. Lunar Multistige (Higher SE/boost):",

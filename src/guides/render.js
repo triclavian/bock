@@ -1,3 +1,4 @@
+import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { shiftBudget } from "../domain/pov.js";
 import {
@@ -34,21 +35,15 @@ export function shiftMetrics(count) {
   const point = SHIFT_CURVE.points[n - 1];
   const stepPct = point ? point.percent : 0;
   const remainPct = point ? (point.after / SHIFT_REF_SE) * 100 : 0;
-  let verdict =
-    "Barely a scratch — over 95% of your starting Soul Eggs remain untouched, so shift freely whenever waiting slows your loop.";
-  if (remainPct < 10) {
-    verdict =
-      "Heavy SE drain from your starting balance — still recoverable over time, so keep shifts purposeful and check Bock's Shift Budget for your own account.";
-  } else if (remainPct < 40) {
-    verdict =
-      "Steeper per-shift cost, though still recoverable with future prestiges — worth it when shifts unlock strong permanent Truth Eggs.";
-  } else if (remainPct < 80) {
-    verdict =
-      "Noticeable now, but very manageable — Soul Eggs can always be prestiged back later, while Truth Eggs compound permanently.";
-  } else if (remainPct < 95) {
-    verdict =
-      "Still modest — over 80% of your starting Soul Eggs remain untouched, so don't let shift anxiety stall your run.";
-  }
+  const advice =
+    remainPct >= 95
+      ? "Batch upgrades, but don’t wait a day to save one shift."
+      : remainPct >= 80
+        ? "Aim for a Truth Egg milestone on each stop."
+        : remainPct >= 40
+          ? "Skip repeat stops unless they unlock a major upgrade."
+          : "Check your farm’s shift budget before another loop.";
+  const verdict = `After ${n} ${n === 1 ? "shift" : "shifts"}, you’ve spent ${remainPct > 99.9 ? "less than 0.1" : (100 - remainPct).toFixed(1)}% of your starting SE. ${advice}`;
   return { count: n, stepPct, remainPct, verdict };
 }
 
@@ -281,12 +276,12 @@ function renderShiftExplorer(shiftCount) {
       <label for="shift-slider">Total shifts: <strong id="shift-count-val">${m.count}</strong></label>
       <input id="shift-slider" class="g-shift-range" type="range" min="1" max="220" value="${m.count}" aria-label="Total PoV shifts" aria-describedby="shift-remain-pct">
     </div>
+    <p class="g-shift-verdict" id="shift-verdict">${esc(m.verdict)}</p>
     <div class="g-shift-stats">
       <div class="g-shift-stat"><span>Cost of shift #${m.count}</span><b id="shift-step-pct">${m.stepPct < 0.1 ? m.stepPct.toFixed(3) : m.stepPct.toFixed(2)}%</b></div>
       <div class="g-shift-stat"><span>Starting SE remaining</span><b id="shift-remain-pct">${m.remainPct.toFixed(1)}%</b></div>
       <div class="g-shift-stat"><span>Target TE at 2/shift</span><b id="shift-te-target">~${m.count * 2} TE</b></div>
     </div>
-    <p class="g-shift-verdict" id="shift-verdict">${esc(m.verdict)}</p>
     <div class="g-table-wrap" style="margin-top:14px">
       <table class="g-table">
         <thead><tr><th>Milestone</th><th>Cost of That Shift</th><th>Starting SE Left</th></tr></thead>
@@ -405,14 +400,16 @@ function deliveryTruck(laid, capacity) {
     : `${laid - shipped} left behind`;
   const eggs = Array.from({ length: Math.max(laid, capacity) }, (_, i) => {
     const loaded = i < shipped;
-    const color = loaded ? "var(--accent)" : spare ? "#9296b2" : "var(--red)";
+    const color = loaded ? "#92400e" : spare ? "#3b82f6" : "#dc2626";
     return `<g transform="translate(${202 - 22 * i} 33)">
-      <path ${loaded ? 'class="g-cargo" style="animation-delay:' + i * 120 + 'ms"' : ""} d="M0 -11C-4 -11 -8 -2 -8 3a8 8 0 0 0 16 0C8 -2 4 -11 0 -11Z" fill="${loaded ? color : "white"}" stroke="${color}" stroke-width="1.6" ${i >= laid ? 'stroke-dasharray="3 2"' : ""}/>
+      ${loaded ? '<g class="g-cargo">' : ""}
+      <path d="M0 -11C-4 -11 -8 -2 -8 3a8 8 0 0 0 16 0C8 -2 4 -11 0 -11Z" fill="${loaded ? "#fef3c7" : spare ? "none" : "#fee2e2"}" stroke="${color}" stroke-width="1.6" ${i >= laid ? 'stroke-dasharray="3 2"' : ""}/>
+      ${loaded ? '<circle cx="-3" cy="-3" r="2" fill="white"/></g>' : ""}
     </g>`;
   });
   const width = capacity * 22 + 6;
-  return `<svg class="g-truck" viewBox="0 0 282 100" role="img" aria-label="${laid} eggs laid, room for ${capacity}, ${shipped} delivered, ${caption}">
-    <rect x="${216 - width}" y="10" width="${width}" height="44" rx="7" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="1.5"/>
+  return `<svg width="100%" class="g-truck" viewBox="0 0 282 100" role="img" aria-label="${laid} eggs laid, room for ${capacity}, ${shipped} delivered, ${caption}">
+    <rect x="${216 - width}" y="10" width="${width}" height="44" rx="7" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.5"/>
     <path d="M220 55V19H245L261 39V55Z" fill="var(--accent)"/>
     <path d="M228 25H242L252 38H228Z" fill="white"/>
     <path d="M${216 - width} 56H262" stroke="var(--ink-soft)" stroke-width="4" stroke-linecap="round"/>
@@ -530,6 +527,10 @@ function renderSuffixGrid(items) {
 
 function renderBlock(block, uiState) {
   switch (block.type) {
+    case "diagram":
+      return `<div class="g-diagram ${esc(block.name)}">${diagrams[block.name].join("")}</div>`;
+    case "guide-link":
+      return `<p>${guideLink(block.slug, block.text)}</p>`;
     case "soul-comparison":
       return '<div id="soul-comparison"></div>';
     case "p":

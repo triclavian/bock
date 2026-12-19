@@ -1758,7 +1758,7 @@ button.g-cat-card img {
 .g-truck {
   display: block;
   width: 100%;
-  max-width: 320px;
+  max-width: 282px;
   margin: 12px auto;
 }
 
@@ -2263,3 +2263,54 @@ button.g-cat-card img {
 }
 .sc-note strong { display: block; font-size: 15px; color: var(--ink); }
 .sc-source span { white-space: nowrap; }
+
+/* Wrap complete illustrations instead of shrinking their labels. */
+.g-diagram {
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  grid-template-columns: minmax(0, 336px);
+  gap: 8px;
+  margin: 14px auto;
+}
+.g-diagram svg { display: block; height: auto; min-width: 0; }
+.g-diagram:is(.runs, .mixed, .virtue, .stones) {
+  grid-template-columns: repeat(2, minmax(0, 180px));
+}
+.g-diagram:is(.clarity, .sync) {
+  grid-template-columns: repeat(4, minmax(0, 180px));
+}
+.g-diagram:is(.rules, .earnings) {
+  grid-template-columns: repeat(3, minmax(0, 180px));
+}
+@container (max-width: 635px) {
+  .g-diagram:is(.clarity, .sync) {
+    grid-template-columns: repeat(2, minmax(0, 180px));
+  }
+}
+@container (max-width: 480px) {
+  .g-diagram:is(.rules, .earnings) { grid-template-columns: 1fr; }
+}
+.sc-key {
+  max-width: 62ch;
+  margin: 12px auto;
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.5;
+}
+.g-passes li { position: relative; }
+.g-passes li + li::before {
+  content: "→";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  color: var(--accent-hover);
+  border-radius: 50%;
+  padding: 2px;
+}
+@container (max-width: 680px) {
+  .g-passes li + li::before { content: "↓"; top: -8px; left: 50%; }
+}

@@ -128,9 +128,15 @@ export const EPIC_CHECKLIST = [
       },
       {
         id: "cheaper_contractors",
-        name: "Cheaper Contractors & Bust Unions",
+        name: "Cheaper Contractors",
         icon: "r_icon_cheaper_contractors.png",
-        note: "-50% hab & vehicle costs (especially helpful in PoV & EnD).",
+        note: "Cuts the cost of habs by up to 50%.",
+      },
+      {
+        id: "bust_unions",
+        name: "Bust Unions",
+        icon: "r_icon_bust_unions.png",
+        note: "Cuts the cost of vehicles by up to 50%.",
       },
     ],
   },
@@ -157,9 +163,15 @@ export const EPIC_CHECKLIST = [
       },
       {
         id: "video_doubler_time",
-        name: "Video Doubler Time & Epic Multiplier",
+        name: "Video Doubler Time",
+        icon: "r_icon_video_doubler_time.png",
+        note: "Extends the earnings bonus from each video.",
+      },
+      {
+        id: "epic_multiplier",
+        name: "Epic Multiplier",
         icon: "r_icon_epic_multiplier.png",
-        note: "Nice QoL & bigger Running Chicken Bonus.",
+        note: "Raises your maximum Running Chicken Bonus.",
       },
     ],
   },
@@ -227,32 +239,6 @@ export const BOOST_COMBOS = {
           },
         ],
       },
-      {
-        name: "Multistige / Lunarstige All-in-One (5 boosts)",
-        note: "Use once you reach Universe in ~2 min (or offline with Lunar Set!).",
-        items: [
-          {
-            icon: "b_icon_jimbos_orange.png",
-            name: "1× 50x Bird Feed",
-            sub: "10m",
-          },
-          {
-            icon: "b_icon_tachyon_prism_orange_big.png",
-            name: "1× 1000x Prism",
-            sub: "10m",
-          },
-          {
-            icon: "b_icon_soul_beacon_orange.png",
-            name: "1× 500x Soul Beacon",
-            sub: "10m",
-          },
-          {
-            icon: "b_icon_boost_beacon_orange.png",
-            name: "2× 50x Boost Beacon",
-            sub: "10m",
-          },
-        ],
-      },
     ],
     standard: [
       {
@@ -299,6 +285,54 @@ export const BOOST_COMBOS = {
           {
             icon: "b_icon_boost_beacon_purple.png",
             name: "1× 10x Boost Beacon",
+            sub: "10m",
+          },
+        ],
+      },
+    ],
+  },
+  timed: {
+    pro: [
+      {
+        name: "Multistige / Lunarstige All-in-One (5 boosts)",
+        note: "Use once you reach Universe in ~2 min (or offline with Lunar Set!).",
+        items: [
+          {
+            icon: "b_icon_jimbos_orange.png",
+            name: "1× 50x Bird Feed",
+            sub: "10m",
+          },
+          {
+            icon: "b_icon_tachyon_prism_orange_big.png",
+            name: "1× 1000x Prism",
+            sub: "10m",
+          },
+          {
+            icon: "b_icon_soul_beacon_orange.png",
+            name: "1× 500x Soul Beacon",
+            sub: "10m",
+          },
+          {
+            icon: "b_icon_boost_beacon_orange.png",
+            name: "2× 50x Boost Beacon",
+            sub: "10m",
+          },
+        ],
+      },
+    ],
+    standard: [
+      {
+        name: "Growth + Soul Eggs (2 boosts)",
+        note: "Without Boost Beacons, growth is slower. If rebuilding takes too long, prefill and do a single prestige.",
+        items: [
+          {
+            icon: "b_icon_tachyon_prism_orange_big.png",
+            name: "1× 1000x Prism",
+            sub: "10m",
+          },
+          {
+            icon: "b_icon_soul_beacon_orange.png",
+            name: "1× 500x Soul Beacon",
             sub: "10m",
           },
         ],

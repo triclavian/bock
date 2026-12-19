@@ -195,7 +195,7 @@ export const shipsGuides = [
       ],
       [
         "Exact sliders",
-        "Use the tank planner below or Bock's Fuel Tank dialog.",
+        "Use the tank planner to set the fill limit for each fuel.",
       ],
     ],
     sections: [
@@ -207,7 +207,7 @@ export const shipsGuides = [
           { type: "fuel-tank-calc" },
           {
             type: "p",
-            text: "With a 100T tank and a Dark Matter farm, store 14T Tachyon, 42T Dilithium and 42T Antimatter for seven launches. The remaining 2T gives you room for rounding. You’ll supply 6T Dark Matter directly for each launch.",
+            text: "Fill Tachyon, Dilithium and Antimatter to the planner’s targets first. Top off with Dark Matter, or stay on Dark Matter and supply 6T per launch directly from your farm.",
           },
           {
             type: "bullets",

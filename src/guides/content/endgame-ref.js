@@ -41,27 +41,33 @@ export const endgameRefGuides = [
         title: "Diamond Trophy Reward Tiers (Easiest → Hardest)",
         icon: "icon_trophy_gold.png",
         blocks: [
+          { type: "diagram", name: "trophies" },
           {
             type: "p",
             text: "Work backward when choosing your next target. Lower-value eggs make the same research harder to afford. Within one boost timer you can only move up, so start with the cheapest egg you can finish and collect easier trophies on the way back to Universe.",
+          },
+          {
+            type: "guide-link",
+            slug: "enlightenment-basics",
+            text: "Enlightenment disables boosts. See its separate trophy rules →",
           },
           {
             type: "table",
             headers: ["Tier", "Eggs Included", "Diamond (10B) Reward"],
             rows: [
               [
-                "1. Easiest (Warmup)",
+                "Warmup",
                 "Universe, Nebula, AI, Dark Matter, Antimatter, Terraform, Prodigy, Dilithium, Graviton",
                 "Golden Eggs & Soul Eggs (0 PE)",
               ],
               [
-                "2. Mid (1 PE each)",
+                "Mid",
                 "Tachyon, Immortality, Quantum, Fusion, Super Material",
-                "5 PE total",
+                "5 PE (1 each)",
               ],
-              ["3. Harder", "Rocket Fuel", "2 PE"],
+              ["Harder", "Rocket Fuel", "2 PE"],
               [
-                "4. Hardest (3–5 PE)",
+                "Hardest",
                 "Medical (3 PE), Superfood (4 PE), Edible (5 PE)",
                 "12 PE total",
               ],
@@ -89,9 +95,9 @@ export const endgameRefGuides = [
     category: "endgame",
     title: "Enlightenment Egg & Clarity Stones",
     shortTitle: "Enlightenment Basics",
-    lead: "Enlightenment eggs earn just $0.0000001 each, boosts are disabled, and most artifacts need Clarity Stones.",
+    lead: "On the final egg, aim for Platinum first and come back for Diamond months later.",
     summary:
-      "How Enlightenment works, additive Clarity Stones, and grabbing 11 easy Prophecy Eggs early.",
+      "How to activate artifacts, earn 11 Prophecy Eggs and unlock Path of Virtue.",
     icon: "egg_enlightenment.png",
     keywords: [
       "enlightenment",
@@ -119,50 +125,54 @@ export const endgameRefGuides = [
     ],
     sections: [
       {
+        id: "enlightenment-rules",
+        title: "What changes on Enlightenment?",
+        blocks: [{ type: "diagram", name: "rules" }],
+      },
+      {
         id: "clarity-mechanics",
-        title: "Clarity Stones & Early 11 PE",
-        icon: "afx_light_eggendil_4.png",
+        title: "How Clarity Stones work",
+        icon: "afx_clarity_stone_3.png",
         blocks: [
+          { type: "diagram", name: "clarity" },
           {
             type: "p",
-            text: "Check both counters before you prestige. You can reach Platinum while still short of 100T deliveries. If that happens, keep your chickens, check the truck bar and let the farm ship the remaining eggs. You don’t need the Diamond trophy to start Path of Virtue.",
+            text: "Add the Clarity in each artifact separately. T2 adds 25%, T3 adds 50% and T4 adds 100%. Three T3s give a Chalice 150% of its usual bonus.",
           },
+          { type: "diagram", name: "mixed" },
           {
-            type: "icon-grid",
+            type: "bullets",
             items: [
               {
-                icon: "afx_light_eggendil_4.png",
-                title: "Light of Eggendil",
-                badge: "Always Active",
-                tone: "gold",
-                text: "Multiplies Enlightenment egg value (up to 10,000x at T4). Needs NO Clarity Stones.",
+                lead: "Mixing stones.",
+                text: "One T3 Clarity in a Legendary Chalice powers the Chalice and both Life Stones at half strength. Clarity in another artifact won’t help.",
               },
               {
-                icon: "afx_clarity_stone_3.png",
-                title: "T3 Clarity Stone (50%)",
-                badge: "Stacks Past 100%!",
-                text: "1 stone = 50% effect, 2 stones = 100%, 3 stones = 150%! Works on Chalice, Gusset, Totem, Brooch, etc.",
-              },
-              {
-                icon: "icon_trophy_plat.png",
-                title: "Early Platinum (1B)",
-                badge: "+11 PE!",
-                tone: "green",
-                text: "Bronze through Platinum award 1 + 2 + 3 + 5 = 11 PE in ~1–2 weeks. Delivering 100T eggs also unlocks Path of Virtue!",
-              },
-              {
-                icon: "afx_clarity_stone_4.png",
-                title: "T4 Clarity Stone (100%)",
-                badge: "Endgame Craft",
-                text: "Expensive late-game craft—you do NOT need any T4 Clarity Stones for Diamond Enlightenment.",
+                lead: "Light of Eggendil (LoE).",
+                text: "The Light raises egg value without Clarity. Put Life Stones directly into any sockets it has.",
               },
             ],
           },
+        ],
+      },
+      {
+        id: "two-runs",
+        title: "Two runs, months apart",
+        icon: "icon_trophy_plat.png",
+        blocks: [
+          { type: "diagram", name: "runs" },
           {
-            type: "callout",
-            tone: "tip",
-            tag: "Mix Clarity + Life Stones!",
-            text: "For faster chicken growth on Enlightenment, put 1× T3 Clarity + 2× T4 Life Stones inside a 3-slot legendary.",
+            type: "p",
+            text: "Start with a Light and a Clarity-powered Chalice. Bronze through Platinum pay 1 + 2 + 3 + 5 = 11 PE. Check deliveries before leaving. Path of Virtue unlocks at 100T Enlightenment eggs shipped, even if you reach 1B chickens first.",
+          },
+          {
+            type: "p",
+            text: "Once both goals are done, prestige out. Return for Diamond when your earnings and Gusset can support 10B chickens. T4 Clarity Stones are optional.",
+          },
+          {
+            type: "guide-link",
+            slug: "enlightenment-diamond",
+            text: "Check your Diamond setup →",
           },
         ],
       },
@@ -189,7 +199,7 @@ export const endgameRefGuides = [
       "t4l",
       "enlightenment planner",
       "friday",
-      "nahe",
+      "nah",
       "acre",
       "fed",
       "asc",
@@ -216,9 +226,14 @@ export const endgameRefGuides = [
         blocks: [
           {
             type: "p",
-            text: "A Gusset’s listed bonus assumes full effectiveness. Two T3 Clarity Stones give a T4E Gusset its full 22% bonus. With four Chicken Universes and the other hab research finished, that leaves five levels of Wormhole Dampening to buy. Check the cost of the last level before committing.",
+            text: "Four Chicken Universes with all other hab research hold 7.56B chickens. Cover the remaining 2.44B with Wormhole Dampening (WD) and a Clarity-powered Gusset.",
           },
+          { type: "diagram", name: "capacity" },
           { type: "end-checker" },
+          {
+            type: "p",
+            text: "For example, two T3 Clarity Stones give a T4E Gusset its full 22% bonus. You still need five WD levels. Check that you can afford the fifth before committing.",
+          },
           {
             type: "callout",
             tone: "bock",
@@ -229,12 +244,21 @@ export const endgameRefGuides = [
       },
       {
         id: "end-tips",
-        title: "Practical EnD Survival Tips",
+        title: "When to switch to the Gusset",
         icon: "afx_the_chalice_4.png",
         blocks: [
+          { type: "diagram", name: "phases" },
           {
             type: "bullets",
             items: [
+              {
+                lead: "Grow first.",
+                text: "Wear a Chalice, Light and Life Stones. Maxed Internal Hatchery Calm triples growth offline. On Friday’s 70% research sale, switch to earnings gear, buy WD at a discount, then switch back.",
+              },
+              {
+                lead: "Near capacity.",
+                text: "Add the Clarity-powered Gusset just before your habs fill. Use the population counter to time the swap.",
+              },
               {
                 lead: "Fill your Fuel Tank FIRST:",
                 text: "A 500T tank holds 25 Extended Henliner launches at 20T each. Once that fuel runs out, refilling means leaving Enlightenment and losing your trophy progress. Plan for a break from ships.",
@@ -242,10 +266,6 @@ export const endgameRefGuides = [
               {
                 lead: "Finish before Egg Day (July 14):",
                 text: "Check your finish date in Bock so you don't get stuck on Enlightenment during the biggest prestige event of the year.",
-              },
-              {
-                lead: "Equip the Gusset only at the end:",
-                text: "Wear your IHR/Chalice + Life Stone set for 90% of the run, and swap in the Gusset only when population nears your bare hab cap.",
               },
             ],
           },
@@ -261,7 +281,7 @@ export const endgameRefGuides = [
             headers: ["Acronym", "Name", "What It Requires"],
             rows: [
               [
-                "NAHE",
+                "NAH",
                 "Nobel Prize in Animal Husbandry",
                 "19.845B chickens on Enlightenment (T4L Gusset + 3× T4 Clarity + maxed WD).",
               ],
@@ -278,7 +298,7 @@ export const endgameRefGuides = [
               [
                 "FED",
                 "Full Enlightenment Drone / Diamond",
-                "Optional endgame variants paired with NAHE/ACRE.",
+                "Optional endgame variants paired with NAH/ACRE.",
               ],
             ],
           },
@@ -526,7 +546,7 @@ export const endgameRefGuides = [
                 "Curiosity → Integrity → Kindness (×2) → Resilience → Humility.",
               ],
               [
-                "EnD / NAHE / ACRE",
+                "EnD / NAH / ACRE",
                 "Enlightenment Diamond / Max Habs / All Research",
                 "10B EnD (+10 PE) plus optional endgame community challenges.",
               ],

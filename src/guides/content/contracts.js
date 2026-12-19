@@ -190,6 +190,7 @@ export const contractGuides = [
         title: "How Offline Syncing Works",
         icon: "r_icon_silo_capacity.png",
         blocks: [
+          { type: "diagram", name: "sync" },
           {
             type: "callout",
             tone: "warn",
@@ -201,7 +202,7 @@ export const contractGuides = [
             items: [
               {
                 lead: "Mid-contract check-ins:",
-                text: "Open the contract before your silos run empty. Staying offline past 24 hours puts a 'Zzz' sleep icon next to your name and lets teammates kick you.",
+                text: "Check your silo timer separately from the 24-hour inactivity limit. With maxed Silo Capacity, two silos last 6 hours and ten last 30 hours. Staying offline past 24 hours puts a 'Zzz' sleep icon next to your name and lets teammates kick you.",
               },
               {
                 lead: "The Yellow Scroll (Finish Window):",
