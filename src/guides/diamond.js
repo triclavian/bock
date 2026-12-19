@@ -78,17 +78,14 @@ export function diamondEstimate({
   return { wd, capacity, eb: targetAt(wd, away) * factor };
 }
 
-// A rounded planning range around the recommendation, not a confidence interval.
-export function diamondRange(eb) {
+// Three significant digits preserve the chart's recommendations.
+export function formatDiamondEB(eb) {
   const units = ["Q", "s", "S", "o"];
-  function format(n) {
-    let i = 0;
-    n *= 1000;
-    while (Number(n.toPrecision(2)) >= 1000 && i < units.length - 1) {
-      n /= 1000;
-      i++;
-    }
-    return Number(n.toPrecision(2)) + units[i];
+  let value = Number((eb * 1000).toPrecision(3));
+  let i = 0;
+  while (value >= 1000 && i < units.length - 1) {
+    value /= 1000;
+    i++;
   }
-  return format(eb / 1.25) + "–" + format(eb * 1.25) + "%";
+  return value + units[i] + "%";
 }
