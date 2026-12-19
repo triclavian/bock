@@ -331,7 +331,7 @@ export const povGuides = [
     ],
     tldr: [
       ["Before ~120 TE", "Prioritize earnings and cheaper research."],
-      ["Around 120 TE", "Switch to delivery gear once upgrades come easily."],
+      ["From ~120 TE", "Try Metronome and Compass for faster delivery."],
       ["New run", "Start with earnings gear again while you rebuild."],
     ],
     sections: [
@@ -343,7 +343,7 @@ export const povGuides = [
             type: "loadout-list",
             rows: [
               {
-                name: "Build the farm",
+                name: "Before ~120 TE · Earnings and research",
                 note: "If you’re waiting for cash, use Lunar Stones and close the app. Equip the Cube on Curiosity before buying research. Swap in a Chalice while you need more chickens.",
                 items: [
                   {
@@ -369,7 +369,7 @@ export const povGuides = [
                 ],
               },
               {
-                name: "Reach the next Truth Egg",
+                name: "From ~120 TE · Laying and shipping",
                 note: "Once the wait is for deliveries, compare laying and shipping. If trucks are full, favor Compass and Quantum Stones. If they have room, favor Metronome and Tachyon Stones.",
                 items: [
                   {

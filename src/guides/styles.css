@@ -1763,8 +1763,8 @@ button.g-cat-card img {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .g-cargo { animation: load-egg 350ms ease-out backwards; }
-  .g-boost-clock { animation: boost-time 4.5s linear; }
+  .in-view .g-cargo { animation: load-egg 350ms ease-out backwards; }
+  .in-view .g-boost-clock { animation: boost-time 4.5s linear; }
 }
 
 @keyframes load-egg {

@@ -246,7 +246,22 @@ function updateTitle() {
       : "Guides — The Bock Stops Here";
 }
 
+// On phones the diagrams often start below the fold.
+const diagrams = window.IntersectionObserver
+  ? new window.IntersectionObserver(
+      (entries, observer) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("in-view");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.5 },
+    )
+  : null;
+
 function render(scrollTo = null) {
+  diagrams?.disconnect();
   if (!sidebarEl || !rootEl) return;
   sidebarEl.innerHTML = renderSidebar(uiState.query ? "" : uiState.slug);
   if (uiState.query.trim()) {
@@ -254,6 +269,9 @@ function render(scrollTo = null) {
     rootEl.innerHTML = renderSearchResults(uiState.query.trim(), matches);
   } else if (uiState.slug && GUIDE_MAP.has(uiState.slug)) {
     rootEl.innerHTML = renderGuide(GUIDE_MAP.get(uiState.slug), uiState);
+    rootEl
+      .querySelectorAll(".g-timing svg, .g-truck")
+      .forEach((svg) => diagrams?.observe(svg));
   } else {
     rootEl.innerHTML = renderOverview(uiState.activeCategory);
   }
