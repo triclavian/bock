@@ -107,7 +107,6 @@ export const shipsGuides = [
       {
         id: "ship-epic-research",
         title: "Ship Epic Research",
-        icon: "r_icon_afx_mission_duration.png",
         blocks: [
           {
             type: "icon-grid",
@@ -115,16 +114,16 @@ export const shipsGuides = [
               {
                 icon: "r_icon_afx_mission_duration.png",
                 title: "FTL Drive Upgrades",
-                badge: "-60% Time",
+                badge: "−60% duration at max",
                 tone: "green",
-                text: "Cuts mission time from Quintillion Chicken onward—turns a 4-day ExLiner into under 2 days!",
+                text: "Shortens missions from Quintillion Chicken onward. A four-day trip drops below two days.",
               },
               {
                 icon: "r_icon_afx_mission_capacity.png",
                 title: "Zero-g Quantum Containment",
-                badge: "+50% Loot",
+                badge: "+50% capacity at max",
                 tone: "green",
-                text: "Adds up to +50% more artifacts on every single launch. Huge multiplier over hundreds of ExLiners.",
+                text: "Bring back more artifacts per launch without spending extra fuel.",
               },
             ],
           },

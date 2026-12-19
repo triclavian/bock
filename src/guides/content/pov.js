@@ -1,3 +1,9 @@
+const buildPass = [
+  { icon: "egg_curiosity.png", label: "C", sub: "Curiosity · Research" },
+  { icon: "egg_integrity.png", label: "I", sub: "Integrity · Habs" },
+  { icon: "egg_kindness.png", label: "K", sub: "Kindness · Vehicles" },
+];
+
 export const povGuides = [
   {
     slug: "pov-basics",
@@ -96,7 +102,11 @@ export const povGuides = [
             items: [
               {
                 lead: "How Truth Eggs (TE) work:",
-                text: "Each Virtue Egg tracks lifetime deliveries (50M, 1B, 10B, 70B…). Crossing a milestone earns a pending TE—prestige out of PoV to activate pending TE (+1% home / +10% PoV each).",
+                text: "Delivery milestones earn pending TE. Prestige to claim them. Each adds 10% to PoV earnings and internal hatchery rate (IHR), and 1% to both at home.",
+              },
+              {
+                lead: "Why prestige?",
+                text: "Each 25 TE you claim multiplies PoV earnings and IHR by about 10.8×. Faster growth means fewer shifts to rebuild on later runs.",
               },
               {
                 lead: "Before you Ascend:",
@@ -142,20 +152,17 @@ export const povGuides = [
         "Early shifts barely touch your SE (98.7% left after 50 shifts).",
       ],
       ["Pace", "Aim for roughly 2+ Truth Eggs per shift."],
-      [
-        "Budget",
-        "Slide below to see exact costs, then check Bock for your own SE.",
-      ],
+      ["Budget", "Use Bock’s Shift Budget for your own Soul Egg balance."],
     ],
     sections: [
       {
         id: "shift-cost-reality",
-        title: "The Real Math Behind Shift Costs",
+        title: "Shift costs",
         icon: "egg_soul.png",
         blocks: [
           {
             type: "p",
-            text: "Move the slider to see how repeated shifts affect your Soul Egg balance:",
+            text: "If the next Truth Egg and useful upgrade are both over a day away, consider shifting. Later runs often need fewer shifts as claimed TE speed up rebuilding.",
           },
           { type: "shift-explorer" },
           {
@@ -171,9 +178,9 @@ export const povGuides = [
   {
     slug: "pov-routes",
     category: "pov",
-    title: "PoV Quick Routes (0 → 20 → 50 → 80 TE)",
+    title: "PoV Quick Routes",
     shortTitle: "PoV Quick Routes",
-    lead: "A route is the order you visit Virtue Eggs to upgrade different parts of the same farm.",
+    lead: "Shift to upgrade another part of your farm, or prestige to claim pending Truth Eggs (TE) and speed up your next run.",
     summary:
       "Fast, practical progression guides using the simple CIKCIKRH loop and the 1-Day Shift Rule.",
     icon: "egg_integrity.png",
@@ -196,50 +203,70 @@ export const povGuides = [
       ["Timing", "Check your next TE milestone ETA in Bock or Wasmegg."],
       [
         "Shift rule",
-        "Move on if the next useful upgrade or TE is over 1 day away.",
+        "Shift when both the next useful upgrade and TE are over a day away.",
       ],
     ],
     sections: [
       {
+        id: "one-day-rule",
+        title: "The 1-day rule",
+        blocks: [
+          {
+            type: "callout",
+            tag: "When to shift",
+            text: "If your next Truth Egg and your next useful upgrade are both over a day away, shift to an egg where you can progress sooner.",
+          },
+          {
+            type: "callout",
+            tag: "When to prestige",
+            text: "If every egg is slow, prestige to claim your TE. Each adds 10% to PoV earnings and internal hatchery rate (IHR). That compounds to 10.8× both for every 25 TE claimed.",
+          },
+        ],
+      },
+      {
         id: "cikcikrh-loop",
-        title: "The Simple CIK → CIK → RH Loop",
-        icon: "egg_kindness.png",
+        title: "Two passes, then finish",
         blocks: [
           {
             type: "route",
-            nodes: [
-              { icon: "egg_curiosity.png", label: "C", sub: "1. Research" },
-              { icon: "egg_integrity.png", label: "I", sub: "2. Habs" },
-              { icon: "egg_kindness.png", label: "K", sub: "3. Vehicles" },
-              { icon: "egg_curiosity.png", label: "C", sub: "4. Research" },
-              { icon: "egg_integrity.png", label: "I", sub: "5. Habs" },
-              { icon: "egg_kindness.png", label: "K", sub: "6. Vehicles" },
-              { icon: "egg_resilience.png", label: "R", sub: "7. Silos" },
-              { icon: "egg_humility.png", label: "H", sub: "8. Ships/Gear" },
+            items: [
+              {
+                title: "Pass 1",
+                nodes: buildPass,
+                text: "Buy research on Curiosity, starter habs on Integrity and trucks on Kindness.",
+              },
+              {
+                title: "Pass 2",
+                nodes: buildPass,
+                text: "Use your higher income to push research, expand habs and upgrade the fleet.",
+              },
+              {
+                title: "Finish",
+                nodes: [
+                  {
+                    icon: "egg_resilience.png",
+                    label: "R",
+                    sub: "Resilience · Silos",
+                  },
+                  {
+                    icon: "egg_humility.png",
+                    label: "H",
+                    sub: "Humility · Ships",
+                  },
+                ],
+                text: "Add overnight silos on Resilience if needed, then launch ships on Humility.",
+              },
             ],
           },
           {
-            type: "bullets",
-            items: [
-              {
-                lead: "Pass 1 (C → I → K):",
-                text: "Kickstart research on Curiosity, buy starter habs on Integrity, and upgrade shipping on Kindness so cash starts flowing.",
-              },
-              {
-                lead: "Pass 2 (C → I → K):",
-                text: "With real population & shipping online, leap ahead in Curiosity research, unlock top habs on Integrity, and max your fleet on Kindness.",
-              },
-              {
-                lead: "Finish (R → H):",
-                text: "Grab overnight silos on Resilience (skip R on short runs if you have enough), then visit Humility to launch PoV ships and scoop Humility TE.",
-              },
-            ],
+            type: "p",
+            text: "Later Truth Eggs often take fewer shifts. Once you can afford the upgrades in one pass, skip the second and go straight to the eggs closest to a milestone.",
           },
         ],
       },
       {
         id: "milestones",
-        title: "Quick Guides: 0 → 20 → 50 → 80 TE",
+        title: "Prestige milestones",
         icon: "egg_truth.png",
         blocks: [
           {
@@ -258,15 +285,9 @@ export const povGuides = [
               {
                 icon: "egg_truth.png",
                 title: "50 → ~80 TE (2–3 weeks)",
-                text: "At 50 TE you have ~117× PoV earnings and growth. Run 1–2 loops, hit Curiosity on Friday's 70% sale, and aim for ~16 TE per egg.",
+                text: "At 50 claimed TE, earnings and IHR reach 117×. Visit Curiosity on Friday’s 70% research sale and aim for 16 TE per egg.",
               },
             ],
-          },
-          {
-            type: "callout",
-            tone: "truth",
-            tag: "The 1-Day Rule",
-            text: "Check Bock or Wasmegg for your next TE, research, hab, or vehicle. If the next useful milestone is over a day away, shift!",
           },
         ],
       },
