@@ -10,6 +10,7 @@ import {
   craftableCount,
   craftingPlanCost,
 } from "../domain/crafting.js";
+import { henlinerDrops } from "../domain/ship-drops.js";
 import { craftBadge } from "./inventory.js";
 
 const materials = Object.entries(materialNames).map(([id, name]) => ({
@@ -139,6 +140,10 @@ function renderStones() {
                                   $("craft-sale").checked,
                                 )
                               : null,
+                            shipDrops:
+                              domain === "normal" && f.material
+                                ? henlinerDrops(t.key, state.profile.henliner)
+                                : null,
                           },
                           "stone",
                         ) +

@@ -329,7 +329,9 @@ function craftBadge(c, context) {
         (c.shipDrops
           ? '<span class="craft-tip-section"><span class="craft-tip-heading">' +
             c.shipDrops.stars +
-            "★ Ext. Henliner · any rarity</span>" +
+            "★ Ext. Henliner" +
+            (context === "stone" ? "" : " · any rarity") +
+            "</span>" +
             c.shipDrops.rows
               .map(
                 (row) =>

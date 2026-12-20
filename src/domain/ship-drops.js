@@ -1,25 +1,25 @@
-import FACTS from "../data/ship-drop-facts.json" with { type: "json" };
+import LOOT_MODEL from "../data/guide-loot.json" with { type: "json" };
 import {
   completionShipProgress,
   shipStarProgress,
   COMPLETION_FACTS,
 } from "./completion.js";
 import { read } from "./farm.js";
+import { DEFAULT_CONSTANTS, tierDropRate } from "./guide-loot.js";
 import { normalMissionCapacity, zeroGLevel } from "./mission-capacity.js";
 
-// Community rates are per collected item, not per ship. Convert to the
-// estimated chance of at least one matching tier in a full normal mission.
-export function missionDropChance(count, total, capacity) {
-  if (!(
-    count >= 20 &&
-    total >= capacity * 20 &&
-    capacity > 0 &&
-    count <= total
-  ))
-    return null;
-  const chance = -Math.expm1(capacity * Math.log1p(-count / total));
+const HENLINER_EXTENDED = LOOT_MODEL.ships[10].voyages[2];
+const CONSTANTS = LOOT_MODEL.constants || DEFAULT_CONSTANTS;
+const ITEM_BY_ID = new Map(LOOT_MODEL.artifacts.map((a) => [a.id, a]));
+
+// Convert a per-item drop rate to the estimated chance of at least one
+// matching drop in a full normal mission.
+export function missionDropChance(rate, capacity) {
+  if (!(rate > 0 && rate <= 1 && capacity > 0)) return null;
+  const chance = -Math.expm1(capacity * Math.log1p(-rate));
   return { percent: chance * 100 };
 }
+
 export function henlinerContext(backup) {
   const db = read(backup, "artifactsDb", "artifacts_db", {});
   const saved = completionShipProgress(db)?.find((s) => Number(s.ship) === 10);
@@ -35,15 +35,37 @@ export function henlinerContext(backup) {
   );
   return capacity === null ? null : { stars, capacity };
 }
+
 export function henlinerDrops(key, context) {
   if (!context) return null;
-  const counts = FACTS.levels[context.stars]?.[key];
-  if (!counts) return null;
-  const rows = ["untargeted", "targeted"]
-    .filter((mode) => counts[mode])
-    .map((mode) => {
-      const [count, total] = counts[mode];
-      const chance = missionDropChance(count, total, context.capacity);
+  if (!(
+    Number.isInteger(context.stars) &&
+    context.stars >= 0 &&
+    context.stars <= HENLINER_EXTENDED.maxStars &&
+    context.capacity > 0
+  ))
+    return null;
+  const parts = String(key).split(":");
+  if (parts.length < 2) return null;
+  const id = Number(parts[0]);
+  const level = Number(parts[1]);
+  const item = ITEM_BY_ID.get(id);
+  if (!item || !Number.isInteger(level) || !item.tiers[level]) return null;
+  const tier = level + 1;
+  const rows = [
+    ["untargeted", false],
+    ["targeted", true],
+  ]
+    .map(([mode, target]) => {
+      const rate = tierDropRate(
+        CONSTANTS,
+        HENLINER_EXTENDED,
+        context.stars,
+        item,
+        tier,
+        target,
+      );
+      const chance = missionDropChance(rate, context.capacity);
       return chance ? { mode, ...chance } : null;
     })
     .filter(Boolean);

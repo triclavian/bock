@@ -5,15 +5,18 @@ import {
   henlinerDrops,
   missionDropChance,
 } from "../src/domain/ship-drops.js";
-import facts from "../src/data/ship-drop-facts.json" with { type: "json" };
+import data from "../src/data/guide-loot.json" with { type: "json" };
+
 test("ship odds measure at least one drop, not expected item count", () => {
-  const result = missionDropChance(20, 1000, 40);
+  const result = missionDropChance(0.02, 40);
   assert.ok(Math.abs(result.percent - (1 - 0.98 ** 40) * 100) < 1e-10);
   assert.notEqual(result.percent, 80);
-  assert.equal(missionDropChance(1, 10000, 249), null);
-  assert.equal(missionDropChance(0, 10000, 249), null);
-  assert.equal(missionDropChance(100, 100, 249), null);
+  assert.equal(missionDropChance(0, 249), null);
+  assert.equal(missionDropChance(-0.01, 249), null);
+  assert.equal(missionDropChance(1.5, 249), null);
+  assert.equal(missionDropChance(0.01, 0), null);
 });
+
 test("Henliner odds require actual progress and known capacity research", () => {
   assert.equal(henlinerContext({}), null);
   assert.equal(
@@ -37,14 +40,50 @@ test("Henliner odds require actual progress and known capacity research", () => 
   assert.equal(henlinerContext(unknownResearch), null);
   b.game.epicResearch = [];
   assert.equal(henlinerContext(b).capacity, 116);
+});
+
+test("Henliner equation covers all 21 artifacts and 3 crafting materials", () => {
   const context = { stars: 8, capacity: 249 };
-  const result = henlinerDrops("27:3:0", context);
-  for (const row of result.rows) {
-    const [count, total] = facts.levels[8]["27:3:0"][row.mode];
-    assert.deepEqual(
-      { percent: row.percent },
-      missionDropChance(count, total, 249),
-    );
-  }
+  // T4 Compass (27:3:0): ~42% untargeted, ~80% targeted on 8* max-ZG ExLiner.
+  const compass = henlinerDrops("27:3:0", context);
+  assert.equal(compass.stars, 8);
+  assert.equal(compass.rows.length, 2);
+  const byMode = Object.fromEntries(
+    compass.rows.map((r) => [r.mode, r.percent]),
+  );
+  assert.ok(byMode.untargeted > 35 && byMode.untargeted < 50);
+  assert.ok(byMode.targeted > 70 && byMode.targeted < 90);
+  assert.ok(byMode.targeted > byMode.untargeted);
+
+  // Secondary artifact families (e.g. T4 Carved Rainstick 22:3:0) work too.
+  const rainstick = henlinerDrops("22:3:0", context);
+  assert.equal(rainstick.rows.length, 2);
+  assert.ok(rainstick.rows[0].percent > 30 && rainstick.rows[0].percent < 55);
+
+  // Crafting materials: T3 Tau Ceti Geode (18:2:0) and T1 Gold Meteorite (17:0:0).
+  const geodeT3 = henlinerDrops("18:2:0", context);
+  assert.equal(geodeT3.rows.length, 2);
+  assert.ok(geodeT3.rows[1].percent > geodeT3.rows[0].percent);
+  const goldT1 = henlinerDrops("17:0:0", context);
+  assert.deepEqual(
+    goldT1.rows.map((r) => r.mode),
+    ["targeted"],
+  );
+  assert.ok(goldT1.rows[0].percent > 99);
+
+  // Craft-only items (T4 Book of Basan) and unknown keys return null.
+  assert.equal(henlinerDrops("10:3:0", context), null);
   assert.equal(henlinerDrops("missing", context), null);
+  assert.equal(henlinerDrops("27:3:0", { stars: 9, capacity: 249 }), null);
+
+  // Every droppable non-T1 artifact and material tier in the model returns odds at 8*.
+  for (const a of data.artifacts) {
+    for (let ti = 1; ti < a.tiers.length; ti++) {
+      const t = a.tiers[ti];
+      const res = henlinerDrops(`${a.id}:${ti}:0`, context);
+      if (t.drops)
+        assert.ok(res && res.rows.length >= 1, `${a.name} T${ti + 1}`);
+      else assert.equal(res, null, `${a.name} T${ti + 1}`);
+    }
+  }
 });

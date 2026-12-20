@@ -9,6 +9,7 @@ import {
 import { completionProgress, completionShipProgress } from "./completion.js";
 import { savedFuelTanks } from "./fuel-tank.js";
 import { savedShipFlights } from "./ship-flights.js";
+import { henlinerContext } from "./ship-drops.js";
 function specKey(s) {
   return [s.name ?? 0, s.level ?? 0, s.rarity ?? 0]
     .map((x) => (typeof x === "string" ? (ENUMS[x] ?? Number(x)) : x))
@@ -123,6 +124,7 @@ function normalize(raw) {
     stoneCraftCounts: savedStoneCraftCounts(b),
     completion: completionProgress(b, items, stoneInventory),
     shipProgress: completionShipProgress(db),
+    henliner: henlinerContext(b),
     shipFlights: savedShipFlights(
       db,
       read(b, "approxTime", "approx_time", 0),

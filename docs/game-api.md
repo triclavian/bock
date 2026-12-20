@@ -31,9 +31,9 @@ Game protocol definitions, artifact values, and community reference data come fr
   - Uses standard bock prices for research, habitats, and vehicles with saved Epic Research, colleggtibles, sale toggles, and usable Puzzle Cube/Lunar Totem setups.
 - **Fuel tanks (`src/domain/fuel-tank.js`, `fuel-planner.js`):**
   - Both normal (slot 0 = Edible) and Virtue (slots 20–24 = eggs 50–54) share `backup.artifacts.tankLevel` (levels 0–7 → 2 B through 500 T). Exact floating-point amounts are preserved without rounding away shortfalls.
-- **Crafting & ship drops (`src/domain/crafting.js`, `ship-drops.js`):**
+- **Crafting & ship drops (`src/domain/crafting.js`, `guide-loot.js`, `ship-drops.js`):**
   - Rarity odds follow [Auxbrain's published formula](https://medium.com/@kevin_67107/how-artifact-rarity-is-determined-6e9c1c772a08).
-  - Extended Henliner drop chance uses `1 - (1 - p)^n` where `n = floor((86 + 10 * stars) * (1 + 0.05 * zeroGLevel))`.
+  - Ship drop rates for all 21 artifacts and 3 crafting materials use a parametric quality-curve equation fitted to wasmegg drop logs in `src/data/guide-loot.json`, converted to mission chance via `1 - (1 - p)^n`.
 
 ## Refreshing bundled reference data
 
@@ -42,7 +42,7 @@ Game build/version constants live in `src/data/game-config.json`. Refresh archiv
 ```sh
 node scripts/update-contract-facts.mjs /path/to/egg YYYY-MM-DD
 node scripts/update-prophecy-target.mjs /path/to/egg YYYY-MM-DD
-node scripts/import-ship-drops.mjs /path/to/egg/wasmegg/artifact-explorer/data/loot.json
+node scripts/import-guide-loot.mjs /path/to/wasmegg-json-dir
 npm test
 ```
 
