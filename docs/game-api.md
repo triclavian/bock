@@ -45,3 +45,5 @@ node scripts/update-prophecy-target.mjs /path/to/egg YYYY-MM-DD
 node scripts/import-ship-drops.mjs /path/to/egg/wasmegg/artifact-explorer/data/loot.json
 npm test
 ```
+
+- `node scripts/update-soul-comparison.mjs` refreshes `src/data/soul-comparison.json` using read-only `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` credentials and read-only Auxbrain co-op lookups, saving only the aggregated 5-PE spline summary (no Egg IDs, names, or raw player records).

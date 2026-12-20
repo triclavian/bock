@@ -497,75 +497,379 @@ test("retired guide links resolve to existing sections without adding sidebar pa
   assert.ok(GUIDES.every((g) => g.lead?.trim()));
 });
 
-test("Soul Egg comparison uses only dashboard counts and clears them from the shared link", async () => {
+test("Soul Egg comparison supports dashboard links and visitor percentile estimates", async () => {
+  const data = JSON.parse(
+    readFileSync(new URL("../src/data/soul-comparison.json", import.meta.url)),
+  );
+  const { summaryAt, estimatedRank, estimateTePercentile, formatOrdinal } =
+    await import("../src/guides/comparison.js");
+
   const win = await openGuidesDom("/guides/soul-eggs#pe=150&se=1e20&te=15");
   try {
     const doc = win.document,
       get = (q) => doc.querySelector("#soul-comparison " + q);
     assert.equal(win.location.hash, "");
     assert.equal(get("input").value, "150");
-    assert.match(get(".sc-note").textContent, /Estimated 74th percentile/);
-    assert.match(get(".sc-source").textContent, /10,515/);
-    get(".sc-tabs button:last-child").click();
-    const { truth } = JSON.parse(
-      readFileSync(
-        new URL("../src/data/soul-comparison.json", import.meta.url),
+    assert.equal(get(".sc-val").value, "100 Q");
+    assert.equal(get(".sc-val").inputMode, "text");
+    assert.equal(get(".sc-val").getAttribute("autocapitalize"), "off");
+    assert.equal(get(".sc-val").getAttribute("autocomplete"), "off");
+    assert.equal(get(".sc-val").getAttribute("spellcheck"), "false");
+    assert.equal(
+      get(".sc-rank").textContent,
+      `Estimated ${estimatedRank(1e20, 150)} percentile at 150 PE`,
+    );
+    assert.match(get(".sc-note button").textContent, /^◆ Your farm · /);
+    assert.ok(
+      get(".sc-source").textContent.includes(
+        data.count.toLocaleString("en-US"),
       ),
     );
+    assert.ok(get(".sc-source").textContent.includes(data.collectedAt));
+    assert.equal(get("svg").querySelectorAll("polyline").length, 3);
+    const markerAt150 = get("svg g path[transform]").getAttribute("transform");
+
+    // Moving the PE slider moves the diamond marker and switches the button label to Reset.
+    const range = get("[type=range]");
+    range.value = "235";
+    range.dispatchEvent(new win.Event("input"));
+    assert.equal(
+      get(".sc-rank").textContent,
+      `Estimated ${estimatedRank(1e20, 235)} percentile at 235 PE`,
+    );
+    assert.notEqual(
+      get("svg g path[transform]").getAttribute("transform"),
+      markerAt150,
+    );
+    assert.match(get(".sc-note button").textContent, /^Reset to your farm · /);
+    get(".sc-note button").click();
+    assert.equal(range.value, "150");
+    assert.equal(
+      get("svg g path[transform]").getAttribute("transform"),
+      markerAt150,
+    );
+    assert.match(get(".sc-note button").textContent, /^◆ Your farm · /);
+
+    get(".sc-tabs button:last-child").click();
     const values = () =>
       Array.from(
         get(".sc-values").querySelectorAll("strong"),
         (x) => x.textContent,
       );
+    assert.equal(get(".sc-val").value, "15");
+    assert.equal(get(".sc-val").inputMode, "numeric");
     assert.deepEqual(
       values(),
-      truth.curve[150].map((n) => n + " TE"),
+      summaryAt(150, true).map((n) => n + " TE"),
+    );
+    assert.equal(
+      get(".sc-rank").textContent,
+      `Estimated ${formatOrdinal(estimateTePercentile(15, 150).pct)} percentile at 150 PE`,
     );
     assert.equal(get("svg").querySelectorAll("polyline").length, 3);
     assert.ok(
       get(".sc-source").textContent.includes(
-        truth.count.toLocaleString("en-US"),
+        data.truth.count.toLocaleString("en-US"),
       ),
     );
-    assert.equal(truth.curve.length, 236);
-    assert.equal(truth.zero.length, 236);
-    for (const [i, [low, mid, high]] of truth.curve.entries()) {
-      assert.ok(low >= 0 && low <= mid && mid <= high);
-      assert.ok([low, mid, high].every(Number.isSafeInteger));
-      assert.ok(truth.zero[i] >= 0 && truth.zero[i] <= 100);
-    }
-    assert.ok(truth.points.every(([, , n]) => n >= 5));
     assert.match(get(".sc-note").textContent, /15 TE/);
-    const range = get("[type=range]");
     range.value = "0";
     range.dispatchEvent(new win.Event("input"));
     assert.deepEqual(
       values(),
-      truth.curve[0].map((n) => n + " TE"),
+      summaryAt(0, true).map((n) => n + " TE"),
     );
     assert.match(get(".sc-note").textContent, /% have 0 TE near 0 PE/);
+    assert.match(get(".sc-note button").textContent, /^Reset to your farm · /);
     get(".sc-note button").click();
     assert.equal(range.value, "150");
     get(".sc-tabs button:first-child").click();
-    assert.match(get(".sc-note").textContent, /Estimated 74th percentile/);
-    assert.match(get(".sc-source").textContent, /10,515/);
+    assert.equal(
+      get(".sc-rank").textContent,
+      `Estimated ${estimatedRank(1e20, 150)} percentile at 150 PE`,
+    );
+    assert.ok(
+      get(".sc-source").textContent.includes(
+        data.count.toLocaleString("en-US"),
+      ),
+    );
   } finally {
     await win.happyDOM.close();
   }
+
+  // Visitor without dashboard hash can type PE, SE, and TE directly.
+  const visitor = await openGuidesDom("/guides/soul-eggs");
+  try {
+    const doc = visitor.document,
+      get = (q) => doc.querySelector("#soul-comparison " + q);
+    assert.equal(get(".sc-rank").textContent, "");
+    const peInput = get("input"),
+      valInput = get(".sc-val");
+    assert.equal(valInput.inputMode, "text");
+    assert.equal(valInput.getAttribute("autocapitalize"), "off");
+    assert.equal(valInput.getAttribute("spellcheck"), "false");
+    peInput.value = "120";
+    peInput.dispatchEvent(new visitor.Event("input"));
+    valInput.value = "100Q";
+    valInput.dispatchEvent(new visitor.Event("input"));
+    assert.equal(
+      get(".sc-rank").textContent,
+      `Estimated ${estimatedRank(1e20, 120)} percentile at 120 PE`,
+    );
+    assert.ok(get("svg g path[transform]"));
+
+    get(".sc-tabs button:last-child").click();
+    assert.equal(valInput.inputMode, "numeric");
+    valInput.value = "0";
+    valInput.dispatchEvent(new visitor.Event("input"));
+    assert.match(get(".sc-rank").textContent, /with 0 TE at 120 PE/);
+    assert.ok(get("svg g path[transform]"));
+
+    valInput.value = "40";
+    valInput.dispatchEvent(new visitor.Event("input"));
+    assert.equal(
+      get(".sc-rank").textContent,
+      `Estimated ${formatOrdinal(estimateTePercentile(40, 120).pct)} percentile at 120 PE`,
+    );
+    assert.ok(get("svg g path[transform]"));
+  } finally {
+    await visitor.happyDOM.close();
+  }
 });
 
-test("SE rank estimates match all three curves at every PE", async () => {
-  const { estimatedRank } = await import("../src/guides/comparison.js");
-  const { logSE } = JSON.parse(
+test("Soul comparison observation selection is order-independent and uses member save time", async () => {
+  const {
+    createObservationStore,
+    recordObservation,
+    memberObservationTime,
+    storeToTuples,
+  } = await import("../scripts/update-soul-comparison.mjs");
+
+  const observations = [
+    { pe: 50, se: 1e15, te: 0, time: 100 },
+    { pe: 100, se: 1e18, te: 25, time: 200 },
+    { pe: 150, se: 1e20, te: null, time: 300 },
+  ];
+  const permutations = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ];
+  for (const order of permutations) {
+    const store = createObservationStore();
+    for (const idx of order) {
+      recordObservation(store, "player-a", observations[idx]);
+    }
+    const { seTuples, teTuples } = storeToTuples(store);
+    assert.deepEqual(seTuples, [[150, 20]]);
+    assert.deepEqual(teTuples, [[100, 25]]);
+  }
+
+  // Prefer valid lastFarmSaveAt over contract acceptance time, falling back when missing/invalid.
+  const now = 1_766_000_000;
+  const monAccepted = now - 5 * 86400;
+  const wedAccepted = now - 3 * 86400;
+  const thuSave = now - 2 * 86400;
+  const friSave = now - 1 * 86400;
+  assert.equal(
+    memberObservationTime({ lastFarmSaveAt: friSave }, monAccepted, now),
+    friSave,
+  );
+  assert.equal(
+    memberObservationTime({ lastFarmSaveAt: thuSave }, wedAccepted, now),
+    thuSave,
+  );
+  assert.equal(
+    memberObservationTime({ lastFarmSaveAt: null }, wedAccepted, now),
+    wedAccepted,
+  );
+  assert.equal(
+    memberObservationTime(
+      { lastFarmSaveAt: now + 7 * 86400 },
+      wedAccepted,
+      now,
+    ),
+    wedAccepted,
+  );
+
+  const store = createObservationStore();
+  // Thursday save from Wednesday's co-op arrives after Friday save from Monday's co-op.
+  recordObservation(store, "player-b", {
+    pe: 120,
+    se: 1e19,
+    te: 18,
+    time: memberObservationTime({ lastFarmSaveAt: friSave }, monAccepted, now),
+  });
+  recordObservation(store, "player-b", {
+    pe: 115,
+    se: 5e18,
+    te: 12,
+    time: memberObservationTime({ lastFarmSaveAt: thuSave }, wedAccepted, now),
+  });
+  assert.deepEqual(storeToTuples(store), {
+    seTuples: [[120, 19]],
+    teTuples: [[120, 18]],
+  });
+});
+
+test("Soul comparison dataset satisfies 5-PE spline, monotonicity, and privacy invariants", () => {
+  const data = JSON.parse(
     readFileSync(new URL("../src/data/soul-comparison.json", import.meta.url)),
   );
-  assert.equal(logSE.length, 236);
-  for (const row of logSE) {
-    assert.ok(row[0] < row[1] && row[1] < row[2]);
-    assert.deepEqual(
-      row.map((x) => estimatedRank(10 ** x, row)),
-      ["20th", "50th", "80th"],
+  assert.deepEqual(Object.keys(data).sort(), [
+    "collectedAt",
+    "count",
+    "density",
+    "logSE",
+    "maxPE",
+    "percentiles",
+    "step",
+    "truth",
+  ]);
+  assert.deepEqual(Object.keys(data.truth).sort(), [
+    "count",
+    "percentiles",
+    "points",
+    "pos",
+    "zero",
+  ]);
+  assert.equal(data.step, 5);
+  assert.equal(data.maxPE, 235);
+  assert.equal(data.maxPE % data.step, 0);
+  const expectedKnots = data.maxPE / data.step + 1;
+  assert.ok(data.count >= 10000);
+  assert.ok(data.truth.count >= 9000);
+  assert.equal(data.logSE.length, expectedKnots);
+  assert.equal(data.truth.zero.length, expectedKnots);
+  assert.equal(data.truth.pos.length, expectedKnots);
+
+  for (let i = 0; i < expectedKnots; i++) {
+    const seRow = data.logSE[i];
+    assert.equal(seRow.length, data.percentiles.length);
+    for (let j = 1; j < seRow.length; j++) {
+      assert.ok(seRow[j] > seRow[j - 1], `logSE crossing at knot ${i}`);
+      if (i > 0) {
+        assert.ok(
+          seRow[j] >= data.logSE[i - 1][j],
+          `logSE non-monotone across PE at knot ${i}, q=${j}`,
+        );
+      }
+    }
+    if (i > 0) {
+      assert.ok(
+        seRow[0] >= data.logSE[i - 1][0],
+        `logSE non-monotone across PE at knot ${i}, q=0`,
+      );
+      assert.ok(
+        data.truth.zero[i] <= data.truth.zero[i - 1],
+        `truth.zero increasing at knot ${i}`,
+      );
+    }
+    assert.ok(data.truth.zero[i] >= 0 && data.truth.zero[i] <= 1);
+    const posRow = data.truth.pos[i];
+    assert.equal(posRow.length, data.truth.percentiles.length);
+    for (let j = 1; j < posRow.length; j++) {
+      assert.ok(posRow[j] >= posRow[j - 1], `truth.pos crossing at knot ${i}`);
+      if (i > 0) {
+        assert.ok(
+          posRow[j] >= data.truth.pos[i - 1][j],
+          `truth.pos non-monotone across PE at knot ${i}, q=${j}`,
+        );
+      }
+    }
+    if (i > 0) {
+      assert.ok(posRow[0] >= data.truth.pos[i - 1][0]);
+    }
+  }
+  for (const pts of [data.density, data.truth.points]) {
+    assert.ok(
+      pts.every(
+        (entry) =>
+          entry.length === 3 &&
+          entry.every(Number.isSafeInteger) &&
+          entry[2] >= 5,
+      ),
     );
+  }
+});
+
+test("parseEggNumber, SE ranks, and TE percentile estimates match stored quantiles", async () => {
+  const {
+    parseEggNumber,
+    estimatedRank,
+    estimateSePercentile,
+    estimateTePercentile,
+    formatOrdinal,
+    truthZeroAt,
+  } = await import("../src/guides/comparison.js");
+  const data = JSON.parse(
+    readFileSync(new URL("../src/data/soul-comparison.json", import.meta.url)),
+  );
+
+  // Exact-case colliding suffixes, unambiguous aliases, scientific notation, invalid inputs.
+  assert.equal(parseEggNumber("100Q"), 1e20);
+  assert.equal(parseEggNumber("100q"), 1e17);
+  assert.equal(parseEggNumber("2.5s"), 2.5e21);
+  assert.equal(parseEggNumber("2.5S"), 2.5e24);
+  assert.equal(parseEggNumber("12K"), 12000);
+  assert.equal(parseEggNumber("3m"), 3e6);
+  assert.equal(parseEggNumber("4b"), 4e9);
+  assert.equal(parseEggNumber("5t"), 5e12);
+  assert.equal(parseEggNumber("2O"), 2e27);
+  assert.equal(parseEggNumber("1.5n"), 1.5e30);
+  assert.equal(parseEggNumber("50,000"), 50000);
+  assert.equal(parseEggNumber("1.5 Q"), 1.5e18);
+  assert.equal(parseEggNumber("1e20"), 1e20);
+  assert.equal(parseEggNumber("2.5E18"), 2.5e18);
+  for (const bad of ["", "abc", "-5", "0", "100X", "1e20Q", null]) {
+    assert.equal(parseEggNumber(bad), null, `expected null for ${bad}`);
+  }
+
+  // SE matches every stored percentile at every 5-PE knot.
+  const expectedLabels = data.percentiles.map((p) => formatOrdinal(p));
+  for (let i = 0; i < data.logSE.length; i++) {
+    const pe = i * data.step;
+    assert.deepEqual(
+      data.logSE[i].map((x) => estimatedRank(10 ** x, pe)),
+      expectedLabels,
+    );
+  }
+  for (const pe of [123, 152]) {
+    let prev = 0;
+    for (let logV = 8; logV <= 22; logV += 0.5) {
+      const pct = estimateSePercentile(10 ** logV, pe);
+      assert.ok(pct > prev, `non-increasing SE pct at pe=${pe}, log=${logV}`);
+      prev = pct;
+    }
+  }
+  assert.equal(estimatedRank(1, 150), "below 1st");
+  assert.equal(estimatedRank(1e30, 150), "above 99th");
+
+  // TE hurdle model: zero share and monotone positive inversion.
+  for (const pe of [0, 75, 150, 235]) {
+    const zero = estimateTePercentile(0, pe);
+    assert.equal(zero.pct, null);
+    assert.ok(Math.abs(zero.zeroShare - truthZeroAt(pe)) < 1e-12);
+    let prev = 0;
+    for (const te of [1, 2, 5, 10, 20, 40, 80, 150, 300]) {
+      const res = estimateTePercentile(te, pe);
+      assert.ok(res.pct >= prev, `non-monotone TE pct at pe=${pe}, te=${te}`);
+      prev = res.pct;
+    }
+  }
+  const knotIdx = 180 / data.step;
+  const z180 = data.truth.zero[knotIdx];
+  const pos180 = data.truth.pos[knotIdx];
+  for (let j = 0; j < pos180.length; j++) {
+    const v = pos180[j];
+    const unique = pos180.filter((x) => Math.abs(x - v) <= 1e-9).length === 1;
+    if (!unique) continue;
+    const expected =
+      (z180 + (1 - z180) * (data.truth.percentiles[j] / 100)) * 100;
+    assert.ok(Math.abs(estimateTePercentile(v, 180).pct - expected) < 1e-6);
   }
 });
 
