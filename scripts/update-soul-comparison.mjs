@@ -13,7 +13,6 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { database } from "../ops/cloudflare.mjs";
 import { fetchProfileBackup, gameMessage } from "../src/server/upstream.js";
 import {
   decodeCoop,
@@ -145,36 +144,61 @@ function quantile(sorted, q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-function recordPlayer(map, key, entry) {
-  const prev = map.get(key);
-  if (!prev) {
-    map.set(key, entry);
-    return;
+export function createObservationStore() {
+  return { se: new Map(), te: new Map() };
+}
+
+export function memberObservationTime(member, fallbackTime, now) {
+  const saveAt = member?.lastFarmSaveAt;
+  if (Number.isFinite(saveAt) && saveAt > 1e9 && saveAt <= now + DAY) {
+    return saveAt;
   }
-  // Prefer newer observation; tie-break higher PE, then higher SE.
-  // Never overwrite a valid TE observation with a null-TE one of the same recency.
+  return fallbackTime;
+}
+
+export function recordObservation(store, key, obs) {
+  const { pe, se, te, time } = obs;
+  const prevSe = store.se.get(key);
   if (
-    entry.time > prev.time ||
-    (entry.time === prev.time &&
-      (entry.pe > prev.pe || (entry.pe === prev.pe && entry.se > prev.se)))
+    !prevSe ||
+    time > prevSe.time ||
+    (time === prevSe.time &&
+      (pe > prevSe.pe || (pe === prevSe.pe && se > prevSe.se)))
   ) {
-    map.set(key, {
-      ...entry,
-      te: entry.te !== null ? entry.te : prev.te,
-    });
-  } else if (prev.te === null && entry.te !== null) {
-    prev.te = entry.te;
+    store.se.set(key, { pe, se, time });
+  }
+  if (te !== null) {
+    // Keep PE paired with its own TE observation so arrival order never mixes snapshots.
+    const prevTe = store.te.get(key);
+    if (
+      !prevTe ||
+      time > prevTe.time ||
+      (time === prevTe.time &&
+        (pe > prevTe.pe || (pe === prevTe.pe && te > prevTe.te)))
+    ) {
+      store.te.set(key, { pe, te, time });
+    }
   }
 }
 
+export function storeToTuples(store) {
+  const seTuples = [...store.se.values()].map((v) => [
+    v.pe,
+    Number(Math.log10(v.se).toFixed(4)),
+  ]);
+  const teTuples = [...store.te.values()].map((v) => [v.pe, v.te]);
+  return { seTuples, teTuples };
+}
+
 async function collectTuples() {
+  const { database } = await import("../ops/cloudflare.mjs");
   const db = await database(false);
   const rows = await db.query("SELECT eid FROM player_accounts");
   console.log(`Seed accounts: ${rows.length}`);
 
   const now = Date.now() / 1000;
   const directCoops = new Map();
-  const players = new Map();
+  const store = createObservationStore();
 
   let backupsOk = 0,
     backupsErr = 0;
@@ -192,7 +216,7 @@ async function collectTuples() {
         : null;
       const name = normalizeName(b.userName);
       if (name && isValidPe(pe) && isValidSe(se)) {
-        recordPlayer(players, name, {
+        recordObservation(store, name, {
           pe,
           se,
           te: Number.isSafeInteger(te) && te >= 0 ? te : null,
@@ -240,30 +264,26 @@ async function collectTuples() {
     try {
       const decoded = await fetchCoop(c.contractId, c.coopId);
       if (!decoded?.production?.length) return;
-      // Reject stale Leggacy co-op instances older than 400 days when timestamps are present.
-      const maxSave = Math.max(
-        0,
-        ...decoded.production.map((m) => m.lastFarmSaveAt || 0),
-      );
-      if (maxSave > 1e9 && maxSave < now - 400 * DAY) {
-        stale++;
-        return;
-      }
       ok++;
       for (const m of decoded.production) {
         const key = normalizeName(m.name);
         if (!key || !isValidPe(m.pe) || !isValidSe(m.se)) continue;
+        const obsTime = memberObservationTime(m, c.timeAccepted, now);
+        if (obsTime < now - 365 * DAY) {
+          stale++;
+          continue;
+        }
         const items = m.artifacts
           ? m.artifacts.map(resolveMemberArtifact)
           : null;
         const inferred = inferredTruthEggs(m, items);
         const te =
           Number.isSafeInteger(inferred) && inferred >= 0 ? inferred : null;
-        recordPlayer(players, key, {
+        recordObservation(store, key, {
           pe: m.pe,
           se: m.se,
           te,
-          time: c.timeAccepted,
+          time: obsTime,
         });
       }
     } catch {
@@ -271,14 +291,9 @@ async function collectTuples() {
     }
   });
 
-  const tuples = [];
-  let teCount = 0;
-  for (const v of players.values()) {
-    if (v.te !== null) teCount++;
-    tuples.push([v.pe, Number(Math.log10(v.se).toFixed(4)), v.te]);
-  }
+  const tuples = storeToTuples(store);
   console.log(
-    `Direct 1y co-ops: ${coops.length} queried, ${ok} ok, ${stale} stale, ${err} err | Unique SE=${tuples.length}, TE=${teCount}`,
+    `Direct 1y co-ops: ${coops.length} queried, ${ok} ok, ${stale} stale members skipped, ${err} err | Unique SE=${tuples.seTuples.length}, TE=${tuples.teTuples.length}`,
   );
   return tuples;
 }
@@ -499,18 +514,16 @@ function evalCurve(basis, c, pe, sign = 1) {
   return val;
 }
 
-function fitAllModels(tuples, maxPE, opts) {
+function fitAllModels({ seTuples, teTuples }, maxPE, opts) {
   const knots = [];
   for (let p = 0; p <= maxPE; p += STEP) knots.push(p);
   const basis = buildISplineTable(maxPE);
 
-  const sePoints = tuples.map(([pe, logSE]) => [pe, logSE]);
-  const teAllPoints = tuples
-    .filter(([, , te]) => te !== null)
-    .map(([pe, , te]) => [pe, te === 0 ? 1 : 0]);
-  const tePosPoints = tuples
-    .filter(([, , te]) => te !== null && te > 0)
-    .map(([pe, , te]) => [pe, Math.sqrt(te)]);
+  const sePoints = seTuples;
+  const teAllPoints = teTuples.map(([pe, te]) => [pe, te === 0 ? 1 : 0]);
+  const tePosPoints = teTuples
+    .filter(([, te]) => te > 0)
+    .map(([pe, te]) => [pe, Math.sqrt(te)]);
 
   console.log(
     `Fitting models: SE n=${sePoints.length}, TE n=${teAllPoints.length} (positive n=${tePosPoints.length}), maxPE=${maxPE}, knots=${knots.length}`,
@@ -567,17 +580,18 @@ function fitAllModels(tuples, maxPE, opts) {
   }
 
   const seBins = new Map();
-  const teBins = new Map();
-  for (const [pe, logVal, te] of tuples) {
+  for (const [pe, logVal] of seTuples) {
     const i = Math.floor(pe / STEP);
     const j = Math.floor(logVal * 2);
     const seKey = `${i},${j}`;
     seBins.set(seKey, (seBins.get(seKey) || 0) + 1);
-    if (te !== null) {
-      const tj = te === 0 ? 0 : Math.floor((te - 1) / 5) * 5 + 3;
-      const teKey = `${i},${tj}`;
-      teBins.set(teKey, (teBins.get(teKey) || 0) + 1);
-    }
+  }
+  const teBins = new Map();
+  for (const [pe, te] of teTuples) {
+    const i = Math.floor(pe / STEP);
+    const tj = te === 0 ? 0 : Math.floor((te - 1) / 5) * 5 + 3;
+    const teKey = `${i},${tj}`;
+    teBins.set(teKey, (teBins.get(teKey) || 0) + 1);
   }
   const toPoints = (binMap) =>
     [...binMap.entries()]
@@ -686,7 +700,7 @@ function invertSePercentile(summary, pe, logVal) {
   return 50;
 }
 
-function printFitDiagnostics(tuples, summary) {
+function printFitDiagnostics({ seTuples, teTuples }, summary) {
   const maxPE = summary.maxPE;
   const seErr20 = [],
     seErr50 = [],
@@ -694,10 +708,10 @@ function printFitDiagnostics(tuples, summary) {
     zErr = [];
   for (let lo = 0; lo <= maxPE; lo += STEP) {
     const hi = Math.min(maxPE, lo + STEP - 1);
-    const sub = tuples.filter((r) => r[0] >= lo && r[0] <= hi);
-    if (sub.length >= 30) {
-      const meanPe = sub.reduce((a, r) => a + r[0], 0) / sub.length;
-      const seVals = sub.map((r) => r[1]).sort((a, b) => a - b);
+    const subSe = seTuples.filter((r) => r[0] >= lo && r[0] <= hi);
+    if (subSe.length >= 30) {
+      const meanPe = subSe.reduce((a, r) => a + r[0], 0) / subSe.length;
+      const seVals = subSe.map((r) => r[1]).sort((a, b) => a - b);
       const qAt = (idx) =>
         pchipAt(
           summary.logSE.map((r) => r[idx]),
@@ -714,10 +728,10 @@ function printFitDiagnostics(tuples, summary) {
         Math.abs(qAt(summary.percentiles.indexOf(80)) - quantile(seVals, 0.8)),
       );
     }
-    const teVals = sub.filter((r) => r[2] !== null);
+    const teVals = teTuples.filter((r) => r[0] >= lo && r[0] <= hi);
     if (teVals.length >= 30) {
       const meanPe = teVals.reduce((a, r) => a + r[0], 0) / teVals.length;
-      const empZ = teVals.filter((r) => r[2] === 0).length / teVals.length;
+      const empZ = teVals.filter((r) => r[1] === 0).length / teVals.length;
       const fitZ = pchipAt(summary.truth.zero, meanPe, summary.step);
       zErr.push(Math.abs(fitZ - empZ));
     }
@@ -747,7 +761,7 @@ function printFitDiagnostics(tuples, summary) {
     "  band     | " + checks.map((c) => String(c).padStart(5)).join(" "),
   );
   for (const [label, lo, hi] of bands) {
-    const sub = tuples.filter((r) => r[0] >= lo && r[0] <= hi);
+    const sub = seTuples.filter((r) => r[0] >= lo && r[0] <= hi);
     const ests = sub.map(([pe, logSE]) =>
       invertSePercentile(summary, pe, logSE),
     );
@@ -760,8 +774,8 @@ function printFitDiagnostics(tuples, summary) {
   }
 
   const posChecks = [10, 25, 50, 75, 90];
-  const tePos = tuples.filter((r) => r[2] !== null && r[2] > 0);
-  const posEsts = tePos.map(([pe, , te]) => {
+  const tePos = teTuples.filter((r) => r[1] > 0);
+  const posEsts = tePos.map(([pe, te]) => {
     const ps = summary.truth.percentiles;
     const qs = ps.map((_, j) =>
       pchipAt(
@@ -798,16 +812,20 @@ function printFitDiagnostics(tuples, summary) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const rawTuples = await collectTuples();
+  const raw = await collectTuples();
 
   const peCounts = new Map();
-  for (const [pe] of rawTuples) peCounts.set(pe, (peCounts.get(pe) || 0) + 1);
+  for (const [pe] of raw.seTuples)
+    peCounts.set(pe, (peCounts.get(pe) || 0) + 1);
   let rawMaxPE = 0;
   for (const [pe, n] of peCounts) if (n >= 10 && pe > rawMaxPE) rawMaxPE = pe;
   const maxPE = Math.floor(rawMaxPE / STEP) * STEP;
-  const tuples = rawTuples.filter((r) => r[0] <= maxPE);
+  const tuples = {
+    seTuples: raw.seTuples.filter((r) => r[0] <= maxPE),
+    teTuples: raw.teTuples.filter((r) => r[0] <= maxPE),
+  };
   console.log(
-    `Filtered to pe <= ${maxPE} (highest PE with >=10 obs was ${rawMaxPE}): ${tuples.length} players`,
+    `Filtered to pe <= ${maxPE} (highest PE with >=10 obs was ${rawMaxPE}): SE=${tuples.seTuples.length}, TE=${tuples.teTuples.length}`,
   );
 
   const summary = fitAllModels(tuples, maxPE, opts);
@@ -823,7 +841,12 @@ async function main() {
   console.log(`Wrote ${OUTPUT_PATH}`);
 }
 
-main().catch((err) => {
-  console.error(err.message);
-  process.exit(1);
-});
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main().catch((err) => {
+    console.error(err.message);
+    process.exit(1);
+  });
+}

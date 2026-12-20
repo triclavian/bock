@@ -511,10 +511,15 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     assert.equal(win.location.hash, "");
     assert.equal(get("input").value, "150");
     assert.equal(get(".sc-val").value, "100 Q");
+    assert.equal(get(".sc-val").inputMode, "text");
+    assert.equal(get(".sc-val").getAttribute("autocapitalize"), "off");
+    assert.equal(get(".sc-val").getAttribute("autocomplete"), "off");
+    assert.equal(get(".sc-val").getAttribute("spellcheck"), "false");
     assert.equal(
       get(".sc-rank").textContent,
-      `Estimated ${estimatedRank(1e20, 150)} percentile`,
+      `Estimated ${estimatedRank(1e20, 150)} percentile at 150 PE`,
     );
+    assert.match(get(".sc-note button").textContent, /^◆ Your farm · /);
     assert.ok(
       get(".sc-source").textContent.includes(
         data.count.toLocaleString("en-US"),
@@ -522,7 +527,28 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     );
     assert.ok(get(".sc-source").textContent.includes(data.collectedAt));
     assert.equal(get("svg").querySelectorAll("polyline").length, 3);
-    assert.ok(get("svg g path[transform]"));
+    const markerAt150 = get("svg g path[transform]").getAttribute("transform");
+
+    // Moving the PE slider moves the diamond marker and switches the button label to Reset.
+    const range = get("[type=range]");
+    range.value = "235";
+    range.dispatchEvent(new win.Event("input"));
+    assert.equal(
+      get(".sc-rank").textContent,
+      `Estimated ${estimatedRank(1e20, 235)} percentile at 235 PE`,
+    );
+    assert.notEqual(
+      get("svg g path[transform]").getAttribute("transform"),
+      markerAt150,
+    );
+    assert.match(get(".sc-note button").textContent, /^Reset to your farm · /);
+    get(".sc-note button").click();
+    assert.equal(range.value, "150");
+    assert.equal(
+      get("svg g path[transform]").getAttribute("transform"),
+      markerAt150,
+    );
+    assert.match(get(".sc-note button").textContent, /^◆ Your farm · /);
 
     get(".sc-tabs button:last-child").click();
     const values = () =>
@@ -531,13 +557,14 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
         (x) => x.textContent,
       );
     assert.equal(get(".sc-val").value, "15");
+    assert.equal(get(".sc-val").inputMode, "numeric");
     assert.deepEqual(
       values(),
       summaryAt(150, true).map((n) => n + " TE"),
     );
     assert.equal(
       get(".sc-rank").textContent,
-      `Estimated ${formatOrdinal(estimateTePercentile(15, 150).pct)} percentile`,
+      `Estimated ${formatOrdinal(estimateTePercentile(15, 150).pct)} percentile at 150 PE`,
     );
     assert.equal(get("svg").querySelectorAll("polyline").length, 3);
     assert.ok(
@@ -546,7 +573,6 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       ),
     );
     assert.match(get(".sc-note").textContent, /15 TE/);
-    const range = get("[type=range]");
     range.value = "0";
     range.dispatchEvent(new win.Event("input"));
     assert.deepEqual(
@@ -554,12 +580,13 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       summaryAt(0, true).map((n) => n + " TE"),
     );
     assert.match(get(".sc-note").textContent, /% have 0 TE near 0 PE/);
+    assert.match(get(".sc-note button").textContent, /^Reset to your farm · /);
     get(".sc-note button").click();
     assert.equal(range.value, "150");
     get(".sc-tabs button:first-child").click();
     assert.equal(
       get(".sc-rank").textContent,
-      `Estimated ${estimatedRank(1e20, 150)} percentile`,
+      `Estimated ${estimatedRank(1e20, 150)} percentile at 150 PE`,
     );
     assert.ok(
       get(".sc-source").textContent.includes(
@@ -578,32 +605,114 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     assert.equal(get(".sc-rank").textContent, "");
     const peInput = get("input"),
       valInput = get(".sc-val");
+    assert.equal(valInput.inputMode, "text");
+    assert.equal(valInput.getAttribute("autocapitalize"), "off");
+    assert.equal(valInput.getAttribute("spellcheck"), "false");
     peInput.value = "120";
     peInput.dispatchEvent(new visitor.Event("input"));
     valInput.value = "100Q";
     valInput.dispatchEvent(new visitor.Event("input"));
     assert.equal(
       get(".sc-rank").textContent,
-      `Estimated ${estimatedRank(1e20, 120)} percentile`,
+      `Estimated ${estimatedRank(1e20, 120)} percentile at 120 PE`,
     );
     assert.ok(get("svg g path[transform]"));
 
     get(".sc-tabs button:last-child").click();
+    assert.equal(valInput.inputMode, "numeric");
     valInput.value = "0";
     valInput.dispatchEvent(new visitor.Event("input"));
-    assert.match(get(".sc-rank").textContent, /with 0 TE/);
+    assert.match(get(".sc-rank").textContent, /with 0 TE at 120 PE/);
     assert.ok(get("svg g path[transform]"));
 
     valInput.value = "40";
     valInput.dispatchEvent(new visitor.Event("input"));
     assert.equal(
       get(".sc-rank").textContent,
-      `Estimated ${formatOrdinal(estimateTePercentile(40, 120).pct)} percentile`,
+      `Estimated ${formatOrdinal(estimateTePercentile(40, 120).pct)} percentile at 120 PE`,
     );
     assert.ok(get("svg g path[transform]"));
   } finally {
     await visitor.happyDOM.close();
   }
+});
+
+test("Soul comparison observation selection is order-independent and uses member save time", async () => {
+  const {
+    createObservationStore,
+    recordObservation,
+    memberObservationTime,
+    storeToTuples,
+  } = await import("../scripts/update-soul-comparison.mjs");
+
+  const observations = [
+    { pe: 50, se: 1e15, te: 0, time: 100 },
+    { pe: 100, se: 1e18, te: 25, time: 200 },
+    { pe: 150, se: 1e20, te: null, time: 300 },
+  ];
+  const permutations = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ];
+  for (const order of permutations) {
+    const store = createObservationStore();
+    for (const idx of order) {
+      recordObservation(store, "player-a", observations[idx]);
+    }
+    const { seTuples, teTuples } = storeToTuples(store);
+    assert.deepEqual(seTuples, [[150, 20]]);
+    assert.deepEqual(teTuples, [[100, 25]]);
+  }
+
+  // Prefer valid lastFarmSaveAt over contract acceptance time, falling back when missing/invalid.
+  const now = 1_766_000_000;
+  const monAccepted = now - 5 * 86400;
+  const wedAccepted = now - 3 * 86400;
+  const thuSave = now - 2 * 86400;
+  const friSave = now - 1 * 86400;
+  assert.equal(
+    memberObservationTime({ lastFarmSaveAt: friSave }, monAccepted, now),
+    friSave,
+  );
+  assert.equal(
+    memberObservationTime({ lastFarmSaveAt: thuSave }, wedAccepted, now),
+    thuSave,
+  );
+  assert.equal(
+    memberObservationTime({ lastFarmSaveAt: null }, wedAccepted, now),
+    wedAccepted,
+  );
+  assert.equal(
+    memberObservationTime(
+      { lastFarmSaveAt: now + 7 * 86400 },
+      wedAccepted,
+      now,
+    ),
+    wedAccepted,
+  );
+
+  const store = createObservationStore();
+  // Thursday save from Wednesday's co-op arrives after Friday save from Monday's co-op.
+  recordObservation(store, "player-b", {
+    pe: 120,
+    se: 1e19,
+    te: 18,
+    time: memberObservationTime({ lastFarmSaveAt: friSave }, monAccepted, now),
+  });
+  recordObservation(store, "player-b", {
+    pe: 115,
+    se: 5e18,
+    te: 12,
+    time: memberObservationTime({ lastFarmSaveAt: thuSave }, wedAccepted, now),
+  });
+  assert.deepEqual(storeToTuples(store), {
+    seTuples: [[120, 19]],
+    teTuples: [[120, 18]],
+  });
 });
 
 test("Soul comparison dataset satisfies 5-PE spline, monotonicity, and privacy invariants", () => {

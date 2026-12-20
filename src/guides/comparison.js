@@ -367,6 +367,9 @@ export function mountComparison(root, farm) {
       valLabel.textContent = "Your Truth Eggs";
       valInput.type = "number";
       valInput.inputMode = "numeric";
+      valInput.removeAttribute("autocapitalize");
+      valInput.removeAttribute("autocomplete");
+      valInput.removeAttribute("spellcheck");
       valInput.min = "0";
       valInput.max = "490";
       valInput.placeholder = "e.g. 25";
@@ -374,7 +377,11 @@ export function mountComparison(root, farm) {
     } else {
       valLabel.textContent = "Your Soul Eggs";
       valInput.type = "text";
-      valInput.inputMode = "decimal";
+      valInput.inputMode = "text";
+      valInput.setAttribute("autocapitalize", "off");
+      valInput.setAttribute("autocomplete", "off");
+      valInput.spellcheck = false;
+      valInput.setAttribute("spellcheck", "false");
       valInput.removeAttribute("min");
       valInput.removeAttribute("max");
       valInput.placeholder = "e.g. 50Q";
@@ -398,26 +405,20 @@ export function mountComparison(root, farm) {
         if (teVal === 0) {
           rankEl.textContent =
             res.zeroShare < 0.005
-              ? "Below 1st percentile"
-              : `In the ${Math.round(res.zeroShare * 100)}% with 0 TE`;
+              ? `Below 1st percentile at ${pe} PE`
+              : `In the ${Math.round(res.zeroShare * 100)}% with 0 TE at ${pe} PE`;
         } else {
-          rankEl.textContent = `Estimated ${formatOrdinal(res.pct)} percentile`;
+          rankEl.textContent = `Estimated ${formatOrdinal(res.pct)} percentile at ${pe} PE`;
         }
-        marker = {
-          pe: !editedTe && farm && farm.te !== null ? farm.pe : pe,
-          v: teVal,
-        };
+        marker = { pe, v: teVal };
       } else {
         rankEl.textContent = "";
       }
     } else {
       if (seVal !== null) {
-        rankEl.textContent = `Estimated ${estimatedRank(seVal, pe)} percentile`;
+        rankEl.textContent = `Estimated ${estimatedRank(seVal, pe)} percentile at ${pe} PE`;
         if (seVal <= 1e24) {
-          marker = {
-            pe: !editedSe && farm ? farm.pe : pe,
-            v: Math.log10(seVal),
-          };
+          marker = { pe, v: Math.log10(seVal) };
         }
       } else {
         rankEl.textContent = seText.trim() ? "Try e.g. 50Q or 1e20" : "";
@@ -449,8 +450,13 @@ export function mountComparison(root, farm) {
       const back = document.createElement("button");
       back.type = "button";
       const amount = isTruth ? farm.te + " TE" : displayNumber(farm.se) + " SE";
+      const atFarm = pe === farm.pe && (isTruth ? !editedTe : !editedSe);
       back.textContent =
-        "◆ " + "Your farm · " + amount + " at " + farm.pe + " PE";
+        (atFarm ? "◆ Your farm · " : "Reset to your farm · ") +
+        amount +
+        " at " +
+        farm.pe +
+        " PE";
       back.onclick = () => {
         editedSe = false;
         editedTe = false;
