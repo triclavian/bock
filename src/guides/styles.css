@@ -2310,10 +2310,14 @@ img[src^="/assets/icon_piggy.png"] {
 .sc-row, .sc-tabs, .sc-values { display: flex; align-items: center; gap: 10px; }
 .sc-row input[type=number] { width: 80px; padding: 7px 9px; color: var(--ink); font: inherit; font-weight: 700; border: 1px solid var(--line-strong); border-radius: 8px; }
 .sc-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--series); cursor: pointer; }
-.sc-tabs { margin: 16px 0 12px; gap: 3px; padding: 3px; background: var(--soft); border-radius: 10px; }
+.sc-tabs { margin: 16px 0 10px; gap: 3px; padding: 3px; background: var(--soft); border-radius: 10px; }
 .sc-tabs button, .sc-note button { border: 0; font: inherit; font-weight: 600; color: var(--muted); background: transparent; padding: 6px; cursor: pointer; }
 .sc-tabs button { flex: 1; font-size: 14px; border-radius: 8px; }
 .sc-tabs button[aria-pressed=true] { background: var(--panel); color: var(--series); box-shadow: var(--shadow-xs); }
+.sc-you { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.sc-you label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.sc-you input { width: 112px; padding: 6px 9px; color: var(--ink); font: inherit; font-weight: 700; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); }
+.sc-rank { font-size: 14px; font-weight: 700; color: var(--ink); margin-left: auto; }
 .sc-values div { flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--ink-soft); padding: 9px 2px; font-size: 13px; font-weight: 600; border-radius: 9px; text-align: center; }
 .sc-values div:nth-child(2), .sc-values div:only-child { background: var(--series-tint); color: var(--series); border-color: transparent; }
 .sc-values div:not(:only-child)::before { content: ""; display: block; width: 24px; margin: 0 auto 4px; border-top: 2px dashed var(--muted); }
@@ -2326,6 +2330,8 @@ img[src^="/assets/icon_piggy.png"] {
 @container (max-width: 400px) {
   .sc-values { gap: 5px; }
   .sc-values div { font-size: 11px; }
+  .sc-you { gap: 6px 10px; }
+  .sc-rank { margin-left: 0; width: 100%; }
 }
 .sc-note strong { display: block; font-size: 15px; color: var(--ink); }
 .sc-source span { white-space: nowrap; }
