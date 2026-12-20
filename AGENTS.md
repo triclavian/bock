@@ -31,7 +31,7 @@ Run `npm run format` and `npm run verify` before considering changes done.
 
 ## Codebase Rules
 
-- **Module boundaries (enforced by ESLint):**
+- **Module boundaries (partially enforced by ESLint):**
   - `src/domain/` — pure game math only (no DOM, browser, UI, or server imports/globals).
   - `src/server/` — Cloudflare Worker, routes, protobufs, and D1 (no DOM, browser, or UI).
   - `src/browser/` & `src/ui/` — frontend state, controller, and views.
@@ -39,4 +39,4 @@ Run `npm run format` and `npm run verify` before considering changes done.
 - **Stylesheets:** Any new CSS file in `src/styles/` must be added to `stylesheets` in `scripts/build.mjs` in cascade order.
 - **Database migrations:** Never modify already-applied SQL files in `drizzle/`. Edit `db/schema.ts`, run `npm run db:generate`, and commit both the new SQL and `drizzle/meta/` updates.
 - **Data invariants:** Treat a loaded profile as an immutable snapshot (replace via `setProfile` so `WeakMap` caches invalidate cleanly). Represent unknown values as `null`, never `0`.
-- **Tests:** Add or update offline tests in `test/` for behavior changes; never require a live game account or network access.
+- **Tests:** Add or update offline tests for behavior changes. Name new suites `test/test-<feature>.mjs` so CI runs them. Never require a live game account or network access.
