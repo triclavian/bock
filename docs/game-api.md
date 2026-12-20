@@ -33,7 +33,7 @@ Game protocol definitions, artifact values, and community reference data come fr
   - Both normal (slot 0 = Edible) and Virtue (slots 20–24 = eggs 50–54) share `backup.artifacts.tankLevel` (levels 0–7 → 2 B through 500 T). Exact floating-point amounts are preserved without rounding away shortfalls.
 - **Crafting & ship drops (`src/domain/crafting.js`, `guide-loot.js`, `ship-drops.js`):**
   - Rarity odds follow [Auxbrain's published formula](https://medium.com/@kevin_67107/how-artifact-rarity-is-determined-6e9c1c772a08).
-  - Ship drop rates for all 21 artifacts and 3 crafting materials use a parametric quality-curve equation fitted to wasmegg drop logs in `src/data/guide-loot.json`, converted to mission chance via `1 - (1 - p)^n`.
+  - Ship drop rates for all 21 artifacts, 3 crafting materials, and 10 Eggfinity stone/fragment families use a parametric quality-curve equation fitted to wasmegg drop logs in `src/data/guide-loot.json`, converted to mission chance via `1 - (1 - p)^n`.
 
 ## Refreshing bundled reference data
 

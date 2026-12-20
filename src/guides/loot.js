@@ -54,9 +54,10 @@ function chart(data, state, row, r) {
   );
   const current = points[launchCounts.indexOf(state.launches)];
   const item = artifact.tiers[state.tier - 1];
-  const label = artifact.material
-    ? `T${state.tier} ${esc(artifact.name)}`
-    : `T${state.tier}${rarities[r][0]} ${esc(artifact.name)}`;
+  const label =
+    artifact.material || artifact.stone
+      ? `T${state.tier} ${esc(artifact.name)}${artifact.stone && state.tier === 1 ? " Fragment" : ""}`
+      : `T${state.tier}${rarities[r][0]} ${esc(artifact.name)}`;
   return `<div class="loot-detail rarity-${r}">
  <div class="loot-line"><strong>${label} · Odds by launch count</strong><button data-close="${row}-${r}" aria-label="Close chart">×</button></div>
  ${
@@ -84,7 +85,7 @@ function table(data, state, selected) {
       ? columns.map((_, r) => lootOdds(mission, a, i, state.tier, r))
       : null,
   );
-  return `<thead><tr><th scope="col">${state.tier === 4 ? "Artifact" : "Item"}</th>${columns.map((name, r) => `<th scope="col" class="rarity-${r}">${name}</th>`).join("")}</tr></thead>
+  return `<thead><tr><th scope="col">Item</th>${columns.map((name, r) => `<th scope="col" class="rarity-${r}">${name}</th>`).join("")}</tr></thead>
  <tbody>${rows
    .map((row, i) => {
      if (!row) return "";

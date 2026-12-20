@@ -62,7 +62,7 @@ function configEnumFor(family) {
   return name;
 }
 
-// Keep the 14 primary artifacts first, then the remaining 7 artifacts, then all 3 materials.
+// Keep the 14 primary artifacts first, then the remaining 7 artifacts, 3 materials, and 10 stones.
 const orderedFamilies = [
   [8, "Gusset"],
   [27, "Compass"],
@@ -85,18 +85,38 @@ const orderedFamilies = [
   [30, "Mercury's Lens"],
   [22, "Rainstick"],
   [29, "Actuator"],
-  [17, "Gold Meteorite", true],
-  [18, "Tau Ceti Geode", true],
-  [43, "Solar Titanium", true],
+  [17, "Gold Meteorite", "material"],
+  [18, "Tau Ceti Geode", "material"],
+  [43, "Solar Titanium", "material"],
+  [33, "Lunar Stone", "stone"],
+  [32, "Shell Stone", "stone"],
+  [1, "Tachyon Stone", "stone"],
+  [37, "Terra Stone", "stone"],
+  [34, "Soul Stone", "stone"],
+  [31, "Dilithium Stone", "stone"],
+  [36, "Quantum Stone", "stone"],
+  [38, "Life Stone", "stone"],
+  [40, "Clarity Stone", "stone"],
+  [39, "Prophecy Stone", "stone"],
 ];
 
-const artifacts = orderedFamilies.map(([id, name, material]) => {
+const artifacts = orderedFamilies.map(([id, name, kind]) => {
   const family = families.find((f) => f.afx_id === id);
   assert(family, `Missing family ${id}`);
-  const omByTier = configByEnum.get(configEnumFor(family));
+  const enumName = configEnumFor(family);
+  const omByTier = configByEnum.get(enumName);
+  const fragOm =
+    kind === "stone" ? configByEnum.get(enumName + "_FRAGMENT") : null;
+  if (kind === "stone") assert(fragOm, `Missing fragment config for ${id}`);
   const tiers = family.tiers.map((t, ti) => {
     assert(Object.hasOwn(assets, t.icon_filename));
-    const odds = t.possible_afx_rarities.map((r) => omByTier[ti][r]);
+    const omRow =
+      kind === "stone"
+        ? ti === 0
+          ? fragOm[0]
+          : omByTier[ti - 1]
+        : omByTier[ti];
+    const odds = t.possible_afx_rarities.map((r) => omRow[r]);
     assert(odds.every((v) => v > 0));
     return {
       icon: t.icon_filename,
@@ -106,8 +126,11 @@ const artifacts = orderedFamilies.map(([id, name, material]) => {
       odds,
     };
   });
-  assert.equal(tiers.length, material ? 3 : 4);
-  return material ? { id, name, material: true, tiers } : { id, name, tiers };
+  assert.equal(tiers.length, kind === "material" ? 3 : 4);
+  if (kind === "material") return { id, name, material: true, tiers };
+  if (kind === "stone")
+    return { id, fragId: family.tiers[0].afx_id, name, stone: true, tiers };
+  return { id, name, tiers };
 });
 
 const artifactById = new Map(artifacts.map((a) => [a.id, a]));
@@ -116,28 +139,32 @@ const round4 = (n) => Math.round(n * 1e4) / 1e4;
 const chance = (p, n) =>
   p <= 0 ? 0 : p >= 1 ? 1 : -Math.expm1(n * Math.log1p(-p));
 
-function coordOpt(lossFn, p0, steps, bounds, iters = 6) {
+function coordOpt(lossFn, p0, steps, bounds, iters = 6, passes = 2) {
   const p = [...p0];
   let best = lossFn(p);
-  for (let it = 0; it < iters; it++) {
-    const shrink = 0.5 ** it;
-    for (let i = 0; i < p.length; i++) {
-      const step = steps[i] * shrink;
-      const [lo, hi] = bounds[i];
-      let improved = true;
-      while (improved) {
-        improved = false;
-        for (const dir of [-step, step]) {
-          const cand = Math.max(lo, Math.min(hi, p[i] + dir));
-          if (cand === p[i]) continue;
-          const prev = p[i];
-          p[i] = cand;
-          const val = lossFn(p);
-          if (val < best) {
-            best = val;
-            improved = true;
-          } else {
-            p[i] = prev;
+  for (let pass = 0; pass < passes; pass++) {
+    const passScale = pass === 0 ? 1 : 0.25;
+    for (let it = 0; it < iters; it++) {
+      const shrink = passScale * 0.5 ** it;
+      for (let i = 0; i < p.length; i++) {
+        const step = steps[i] * shrink;
+        if (step <= 0) continue;
+        const [lo, hi] = bounds[i];
+        let improved = true;
+        while (improved) {
+          improved = false;
+          for (const dir of [-step, step]) {
+            const cand = Math.max(lo, Math.min(hi, p[i] + dir));
+            if (cand === p[i]) continue;
+            const prev = p[i];
+            p[i] = cand;
+            const val = lossFn(p);
+            if (val < best) {
+              best = val;
+              improved = true;
+            } else {
+              p[i] = prev;
+            }
           }
         }
       }
@@ -150,6 +177,8 @@ function catalogZ(minQ, qBase, maxQ0, bump, stars, durIdx) {
   const qEff = qBase + 0.2 * stars * bump;
   const maxQ = Math.round(100 * (maxQ0 + stars * bump)) / 100;
   const alpha = [0.95, 0.87, 0.77][durIdx];
+  const wFrag = [0.51, 1.25, 2.05][durIdx];
+  const wStone = [1.0, 1.4, 2.35][durIdx];
   const wIng = [1.2, 1.5, 1.86][durIdx];
   let z = 0;
   for (const item of fullCatalog) {
@@ -166,7 +195,8 @@ function catalogZ(minQ, qBase, maxQ0, bump, stars, durIdx) {
     if (k <= 0) continue;
     let w = k * item.om ** alpha;
     if (item.isT1Art && item.q < qEff) w *= constants.mT1;
-    if (item.cat === 2) w *= 2.54;
+    if (item.cat === 1) w *= wFrag;
+    else if (item.cat === 2) w *= wStone;
     else if (item.cat === 3) w *= wIng;
     z += w;
   }
@@ -181,19 +211,35 @@ function collectObservations(mission, shipKey, durIdx, params, targetMode) {
       Math.round(100 * (params.maxQuality + stars * params.levelQualityBump)) /
       100;
     const byTarget = new Map(targets.map((t) => [t.targetAfxId, t]));
-    for (const a of artifacts) {
-      const bucket = byTarget.get(targetMode ? a.id : 10000);
-      if (!bucket || bucket.totalDrops < 20 * cap) continue;
-      const byLevel = new Map();
-      for (const item of bucket.items) {
-        if (item.afxId === a.id) byLevel.set(item.afxLevel, item.counts);
+    const indexBucket = (bucket) => {
+      const m = new Map();
+      for (const item of bucket.items)
+        m.set(`${item.afxId}:${item.afxLevel}`, item.counts);
+      return m;
+    };
+    const indexed = new Map();
+    const getCounts = (targetId) => {
+      const bucket = byTarget.get(targetId);
+      if (!bucket || bucket.totalDrops < 20 * cap) return null;
+      let map = indexed.get(targetId);
+      if (!map) {
+        map = indexBucket(bucket);
+        indexed.set(targetId, map);
       }
+      return { total: bucket.totalDrops, map };
+    };
+    for (const a of artifacts) {
       for (let ti = 0; ti < a.tiers.length; ti++) {
         const tier = a.tiers[ti];
         if (!tier.drops) continue;
         if (!targetMode && tier.quality < params.minQuality) continue;
         if (tier.quality > maxQ) continue;
-        const counts = byLevel.get(ti);
+        const itemAfxId = a.stone && ti === 0 ? a.fragId : a.id;
+        const itemAfxLevel = a.stone ? (ti === 0 ? 0 : ti - 1) : ti;
+        const bucketId = targetMode ? itemAfxId : 10000;
+        const bucket = getCounts(bucketId);
+        if (!bucket) continue;
+        const counts = bucket.map.get(`${itemAfxId}:${itemAfxLevel}`);
         for (const r of tier.rarities) {
           const c = counts?.[r] ?? 0;
           if (c < 5) continue;
@@ -204,8 +250,8 @@ function collectObservations(mission, shipKey, durIdx, params, targetMode) {
             rarity: r,
             cap,
             count: c,
-            total: bucket.totalDrops,
-            pEmp: c / bucket.totalDrops,
+            total: bucket.total,
+            pEmp: c / bucket.total,
           });
         }
       }
@@ -215,7 +261,9 @@ function collectObservations(mission, shipKey, durIdx, params, targetMode) {
 }
 
 assert.equal(missionParameters.length, 11);
-const evalErrors = { u: [], t: [], exU: [], exT: [] };
+const evalItem = { u: [], t: [], exU: [], exT: [] };
+const evalLaunch = { u: [], t: [], exU: [], exT: [] };
+let bookT3CReport = null;
 
 const ships = missionParameters.map((params, id) => {
   const name =
@@ -251,11 +299,15 @@ const ships = missionParameters.map((params, id) => {
       z,
     };
 
-    // Fit untargeted parameters: [s0, s1, b0, b1, ac0, ac1, ar0, ar1, wIng]
+    // Fit untargeted parameters: [s0, s1, b0, b1, ac0, ac1, ar0, ar1, wIng, wStone, wFrag]
     const uObs = collectObservations(mission, params.ship, durIdx, d, false);
     const aInit = [0.96, 0.87, 0.77][durIdx];
     const wIngInit = [1.2, 1.5, 1.86][durIdx];
+    const wStoneInit = [1.0, 1.4, 2.35][durIdx];
+    const wFragInit = [0.51, 1.25, 2.05][durIdx];
     const hasMatU = uObs.some((o) => o.artifact.material);
+    const hasStoneU = uObs.some((o) => o.artifact.stone && o.tier > 1);
+    const hasFragU = uObs.some((o) => o.artifact.stone && o.tier === 1);
     const uParams = coordOpt(
       (p) => {
         const voyage = { ...baseVoyage, u: p };
@@ -273,12 +325,24 @@ const ships = missionParameters.map((params, id) => {
           const lr = Math.log((pHat + 1e-7) / (o.pEmp + 1e-7));
           const d1 = chance(pHat, o.cap) - chance(o.pEmp, o.cap);
           const di = pHat - o.pEmp;
-          loss += w * (0.2 * lr * lr + 30 * d1 * d1 + 1500 * di * di);
+          loss += w * (0.2 * lr * lr + 35 * d1 * d1 + 1500 * di * di);
         }
         return loss;
       },
-      [0, 0, 2.38, 0, aInit, 0, aInit, 0, wIngInit],
-      [0.12, 0.02, 0.12, 0.02, 0.05, 0.01, 0.04, 0.008, hasMatU ? 0.1 : 0],
+      [0, 0, 2.38, 0, aInit, 0, aInit, 0, wIngInit, wStoneInit, wFragInit],
+      [
+        0.12,
+        0.02,
+        0.12,
+        0.02,
+        0.05,
+        0.01,
+        0.04,
+        0.008,
+        hasMatU ? 0.1 : 0,
+        hasStoneU ? 0.12 : 0,
+        hasFragU ? 0.12 : 0,
+      ],
       [
         [-1.5, 1.5],
         [-0.2, 0.2],
@@ -288,16 +352,20 @@ const ships = missionParameters.map((params, id) => {
         [-0.05, 0.05],
         [0.5, 1.2],
         [-0.03, 0.03],
-        [0.7, 2.5],
+        [0.5, 2.8],
+        [0.4, 3.5],
+        [0.2, 3.5],
       ],
       6,
     ).map(round4);
 
-    // Fit targeted parameters: [z0, z1, dq, dmaxFrac, delta, b0, b1, ac0, ar0, ar1, wIng]
+    // Fit targeted parameters: [z0, z1, dq, dmaxFrac, delta, b0, b1, ac0, ac1, ar0, ar1, wIng, wStone, wFrag]
     let tParams = null;
     if (canTarget) {
       const tObs = collectObservations(mission, params.ship, durIdx, d, true);
       const hasMatT = tObs.some((o) => o.artifact.material);
+      const hasStoneT = tObs.some((o) => o.artifact.stone && o.tier > 1);
+      const hasFragT = tObs.some((o) => o.artifact.stone && o.tier === 1);
       const ar1Step = id === 10 && durIdx === 2 ? 0.005 : 0.003;
       tParams = coordOpt(
         (p) => {
@@ -312,11 +380,13 @@ const ships = missionParameters.map((params, id) => {
               o.tier,
               o.rarity,
             );
-            const w = Math.min(1, o.count / 30);
+            const w =
+              Math.min(1, o.count / 30) *
+              (1 + 0.35 * Math.log10(Math.max(1, o.total / 10000)));
             const lr = Math.log((pHat + 1e-6) / (o.pEmp + 1e-6));
             const d1 = chance(pHat, o.cap) - chance(o.pEmp, o.cap);
             const di = pHat - o.pEmp;
-            loss += w * (0.25 * lr * lr + 30 * d1 * d1 + 1500 * di * di);
+            loss += w * (0.4 * lr * lr + 100 * d1 * d1 + 150 * di * di);
           }
           return loss;
         },
@@ -326,12 +396,15 @@ const ships = missionParameters.map((params, id) => {
           0.02 * d.quality,
           0.036,
           0.09,
-          2.36,
-          0,
-          aInit,
-          aInit,
-          0,
-          wIngInit,
+          uParams[2],
+          uParams[3],
+          uParams[4],
+          uParams[5],
+          uParams[6],
+          uParams[7],
+          uParams[8],
+          uParams[9],
+          uParams[10],
         ],
         [
           0.25,
@@ -342,9 +415,12 @@ const ships = missionParameters.map((params, id) => {
           0.15,
           0.02,
           0.05,
+          0.01,
           0.04,
           ar1Step,
           hasMatT ? 0.15 : 0,
+          hasStoneT ? 0.18 : 0,
+          hasFragT ? 0.18 : 0,
         ],
         [
           [0.5, 5.5],
@@ -355,9 +431,12 @@ const ships = missionParameters.map((params, id) => {
           [1.2, 3.8],
           [-0.12, 0.12],
           [0.4, 1.2],
+          [-0.05, 0.05],
           [0.5, 1.2],
           [-0.03, 0.02],
-          [0.7, 2.8],
+          [0.5, 3.0],
+          [0.4, 4.5],
+          [0.2, 4.0],
         ],
         6,
       ).map(round4);
@@ -372,9 +451,26 @@ const ships = missionParameters.map((params, id) => {
           o.tier,
           o.rarity,
         );
-        const err = Math.abs(pHat - o.pEmp) * 100;
-        evalErrors.t.push(err);
-        if (id === 10 && durIdx === 2) evalErrors.exT.push(err);
+        const itemErr = Math.abs(pHat - o.pEmp) * 100;
+        const cHat = chance(pHat, o.cap) * 100;
+        const cEmp = chance(o.pEmp, o.cap) * 100;
+        const launchErr = Math.abs(cHat - cEmp);
+        evalItem.t.push(itemErr);
+        if (id === 10 && durIdx === 2) evalItem.exT.push(itemErr);
+        if (o.count >= 50 && o.total >= 50000) {
+          evalLaunch.t.push(launchErr);
+          if (id === 10 && durIdx === 2) evalLaunch.exT.push(launchErr);
+        }
+        if (
+          id === 10 &&
+          durIdx === 2 &&
+          o.stars === 8 &&
+          o.artifact.id === 10 &&
+          o.tier === 3 &&
+          o.rarity === 0
+        ) {
+          bookT3CReport = { pHat, pEmp: o.pEmp, cHat, cEmp };
+        }
       }
     }
 
@@ -388,9 +484,15 @@ const ships = missionParameters.map((params, id) => {
         o.tier,
         o.rarity,
       );
-      const err = Math.abs(pHat - o.pEmp) * 100;
-      evalErrors.u.push(err);
-      if (id === 10 && durIdx === 2) evalErrors.exU.push(err);
+      const itemErr = Math.abs(pHat - o.pEmp) * 100;
+      const launchErr =
+        Math.abs(chance(pHat, o.cap) - chance(o.pEmp, o.cap)) * 100;
+      evalItem.u.push(itemErr);
+      if (id === 10 && durIdx === 2) evalItem.exU.push(itemErr);
+      if (o.count >= 50 && o.total >= 50000) {
+        evalLaunch.u.push(launchErr);
+        if (id === 10 && durIdx === 2) evalLaunch.exU.push(launchErr);
+      }
     }
 
     return fitted;
@@ -398,7 +500,7 @@ const ships = missionParameters.map((params, id) => {
   return { name, key: params.ship, canTarget, voyages };
 });
 
-assert.equal(artifactById.size, 24);
+assert.equal(artifactById.size, 34);
 const out = {
   revision,
   retrieved: "2026-12-19",
@@ -411,14 +513,33 @@ writeFileSync(
   JSON.stringify(out) + "\n",
 );
 
-const stat = (label, arr) => {
+const pct = (arr, q) => {
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(s.length * q))];
+};
+const statItem = (label, arr) => {
   const mae = arr.reduce((s, x) => s + x, 0) / arr.length;
   const w02 = (arr.filter((x) => x <= 0.2).length / arr.length) * 100;
   console.log(
     `${label}: n=${arr.length}, per-item MAE=${mae.toFixed(4)}%, <=0.2%: ${w02.toFixed(1)}%`,
   );
 };
-stat("Untargeted (all 24 families, 11 ships)", evalErrors.u);
-stat("Targeted   (all 24 families, 7 ships) ", evalErrors.t);
-stat("ExLiner Untargeted (all 24 families)  ", evalErrors.exU);
-stat("ExLiner Targeted   (all 24 families)  ", evalErrors.exT);
+const statLaunch = (label, arr) => {
+  const mae = arr.reduce((s, x) => s + x, 0) / arr.length;
+  console.log(
+    `${label}: n=${arr.length}, per-launch MAE=${mae.toFixed(2)}pp, med=${pct(arr, 0.5).toFixed(2)}pp, p90=${pct(arr, 0.9).toFixed(2)}pp, p95=${pct(arr, 0.95).toFixed(2)}pp`,
+  );
+};
+statItem("Untargeted (all 34 families, 11 ships)", evalItem.u);
+statItem("Targeted   (all 34 families, 7 ships) ", evalItem.t);
+statItem("ExLiner Untargeted (all 34 families)  ", evalItem.exU);
+statItem("ExLiner Targeted   (all 34 families)  ", evalItem.exT);
+statLaunch("Untargeted per-launch (c>=50, n>=50k) ", evalLaunch.u);
+statLaunch("Targeted   per-launch (c>=50, n>=50k) ", evalLaunch.t);
+statLaunch("ExLiner Untargeted per-launch         ", evalLaunch.exU);
+statLaunch("ExLiner Targeted   per-launch         ", evalLaunch.exT);
+if (bookT3CReport) {
+  console.log(
+    `8* ExLiner Book-targeted T3C: pred=${bookT3CReport.cHat.toFixed(2)}% (p=${(bookT3CReport.pHat * 100).toFixed(4)}%) vs emp=${bookT3CReport.cEmp.toFixed(2)}% (p=${(bookT3CReport.pEmp * 100).toFixed(4)}%)`,
+  );
+}

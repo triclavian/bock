@@ -25,10 +25,19 @@ function odds(id, tier, r, overrides = {}) {
   );
 }
 
-test("loot data covers all 21 artifacts and 3 materials and is independently cacheable", async () => {
-  assert.equal(data.artifacts.length, 24);
-  assert.equal(data.artifacts.filter((a) => !a.material).length, 21);
+test("loot data covers all 21 artifacts, 3 materials, and 10 stones and is independently cacheable", async () => {
+  assert.equal(data.artifacts.length, 34);
+  assert.equal(
+    data.artifacts.filter((a) => !a.material && !a.stone).length,
+    21,
+  );
   assert.equal(data.artifacts.filter((a) => a.material).length, 3);
+  assert.equal(data.artifacts.filter((a) => a.stone).length, 10);
+  assert.ok(
+    data.artifacts
+      .filter((a) => a.stone)
+      .every((a) => Number.isInteger(a.fragId)),
+  );
   const url = "https://example.test/guide-data/ship-loot.json";
   const response = await worker.fetch(new Request(url));
   assert.deepEqual(await response.json(), data);
@@ -54,11 +63,22 @@ test("T4L Totem fitted rate becomes the chance of at least one across all slots"
   assert.ok(odds(0, 4, 3, { research: 0 }).chance < p.chance);
 });
 
-test("quality bounds, targeting, rarity gaps, and material tiers stay distinct", () => {
+test("quality bounds, targeting, rarity gaps, materials, and stones stay distinct", () => {
   assert.equal(
     odds(0, 4, 0, { ship: 9, duration: 0, stars: 5 }).reason,
     "Needs 6★",
   );
+  // Boundary item (T1 Ankh q=2.0 on Short Chicken Nine: 0★ maxQ=1.9, 1★ maxQ=2.0, 2★ maxQ=2.1)
+  // reports the first star with a positive rate consistently from 0★ and 1★.
+  assert.equal(
+    odds(12, 1, 0, { ship: 1, duration: 0, stars: 0 }).reason,
+    "Needs 2★",
+  );
+  assert.equal(
+    odds(12, 1, 0, { ship: 1, duration: 0, stars: 1 }).reason,
+    "Needs 2★",
+  );
+  assert.ok(odds(12, 1, 0, { ship: 1, duration: 0, stars: 2 }).rate > 0);
   assert.equal(odds(8, 1, 0).reason, "Below mission range");
   assert.ok(odds(8, 1, 0, { target: true }).rate > 0.015);
   assert.ok(odds(8, 4, 3, { target: true }).rate > 0);
@@ -82,9 +102,22 @@ test("quality bounds, targeting, rarity gaps, and material tiers stay distinct",
   assert.ok(odds(17, 2, 0, { target: true }).rate > odds(17, 2, 0).rate * 3);
   assert.ok(odds(18, 2, 0, { target: true }).rate > odds(18, 2, 0).rate * 3);
   assert.ok(odds(43, 3, 0, { target: true }).rate > odds(43, 3, 0).rate * 2);
+  // Stones have separate T1 fragment vs T2-T4 stone targeting pools and craft-only T4s.
+  assert.equal(odds(39, 4, 0).reason, "Craft only");
+  assert.equal(odds(40, 4, 0).reason, "Craft only");
+  assert.equal(odds(31, 4, 0).reason, "Craft only");
+  assert.ok(odds(33, 4, 0, { stars: 8 }).rate > 0);
+  assert.equal(odds(33, 1, 0, { stars: 8 }).reason, "Below mission range");
+  assert.ok(odds(33, 1, 0, { stars: 8, target: true }).rate > 0.025);
+  assert.ok(
+    odds(39, 2, 0, { stars: 8, target: true }).rate >
+      odds(39, 2, 0, { stars: 8 }).rate * 3,
+  );
+  const propT3 = odds(39, 3, 0, { stars: 8, target: true, launches: 1 });
+  assert.ok(Math.abs(propT3.single * 100 - 36.85) < 3);
 });
 
-test("targeting reproduces the Book T1 2★ and LoE T1 5★ threshold spikes", () => {
+test("targeting reproduces threshold spikes and high-sample 8★ ExLiner per-launch benchmarks", () => {
   const book1 = odds(10, 1, 0, { stars: 1, target: true }).rate;
   const book2 = odds(10, 1, 0, { stars: 2, target: true }).rate;
   const book8 = odds(10, 1, 0, { stars: 8, target: true }).rate;
@@ -94,6 +127,13 @@ test("targeting reproduces the Book T1 2★ and LoE T1 5★ threshold spikes", (
   const loe5 = odds(5, 1, 0, { stars: 5, target: true }).rate;
   const loe8 = odds(5, 1, 0, { stars: 8, target: true }).rate;
   assert.ok(loe5 > loe4 * 1.35 && loe5 > loe8 * 1.5);
+
+  // Empirical 8★ ExLiner Book-targeted T3C (185,886 / 71,784,474 at 249 cap) = 47.57% per launch.
+  const bookT3 = odds(10, 3, 0, { stars: 8, target: true, launches: 1 });
+  assert.ok(
+    Math.abs(bookT3.single * 100 - 47.57) < 2,
+    `Expected ~47.57% per launch, got ${(bookT3.single * 100).toFixed(2)}%`,
+  );
 });
 
 test("all ship levels and mission lengths have valid probabilities", () => {
@@ -129,14 +169,17 @@ test("all ship levels and mission lengths have valid probabilities", () => {
   assert.equal(missions, 180);
 });
 
-test("explorer updates in place, hides 3-tier materials on T4, and resets invalid settings", () => {
+test("explorer updates in place, shows all 34 families, hides 3-tier materials on T4, and resets invalid settings", () => {
   const win = new Window();
   try {
     const root = win.document.body;
     renderLoot(root, data);
     const get = (q) => root.querySelector(q);
-    // Default T4 shows 21 artifact rows (materials have only T1-T3).
-    assert.equal(root.querySelectorAll("tbody tr").length, 21);
+    // Default T4 shows 31 rows (21 artifacts + 10 stones; 3-tier materials have no T4).
+    assert.equal(root.querySelectorAll("tbody tr").length, 31);
+    const lunarRow = data.artifacts.findIndex((a) => a.id === 33);
+    get(`[data-odd="${lunarRow}-0"]`).click();
+    assert.match(get(".loot-detail").textContent, /T4 Lunar Stone · Odds/);
     get('[data-odd="3-3"]').click();
     assert.match(get(".loot-detail").textContent, /T4L Lunar Totem/);
     assert.match(get(".loot-detail").textContent, /Est\..*per item/);
@@ -165,14 +208,17 @@ test("explorer updates in place, hides 3-tier materials on T4, and resets invali
     assert.equal(get("[name=stars]").value, "8");
     get('[data-choice=tier][value="1"]').click();
     assert.equal(get(".loot-detail"), null);
-    // T1 includes all 21 artifacts + 3 crafting materials.
-    assert.equal(root.querySelectorAll("tbody tr").length, 24);
+    // T1 includes all 21 artifacts + 3 crafting materials + 10 stone fragments.
+    assert.equal(root.querySelectorAll("tbody tr").length, 34);
     get("[name=target]").click();
     assert.ok(get('[data-odd="0-0"]'));
     // Clicking Gold Meteorite on T1 shows material label without rarity letter.
     const goldRow = data.artifacts.findIndex((a) => a.id === 17);
     get(`[data-odd="${goldRow}-0"]`).click();
     assert.match(get(".loot-detail").textContent, /T1 Gold Meteorite/);
+    // Clicking a stone on T1 labels it as a Fragment without a rarity letter.
+    get(`[data-odd="${lunarRow}-0"]`).click();
+    assert.match(get(".loot-detail").textContent, /T1 Lunar Stone Fragment/);
     const select = get("[name=ship]");
     select.value = "0";
     select.dispatchEvent(new win.Event("change", { bubbles: true }));

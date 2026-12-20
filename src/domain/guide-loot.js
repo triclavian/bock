@@ -45,7 +45,8 @@ export function untargetedItemRate(
   const q = item.quality;
   if (q < voyage.minQuality || q > maxQ) return 0;
   const qEff = voyage.quality + 0.2 * stars * voyage.levelQualityBump;
-  const [s0, s1, b0, b1, ac0, ac1, ar0, ar1, wIng] = voyage.u;
+  const [s0, s1, b0, b1, ac0, ac1, ar0, ar1, wIng, wStone = 1, wFrag = 1] =
+    voyage.u;
   const [k, ur] = qualityKernel(
     q,
     voyage.minQuality,
@@ -64,6 +65,7 @@ export function untargetedItemRate(
   if (rarity === 2) w *= constants.r2b;
   else if (rarity === 3) w *= constants.r3b;
   if (artifact.material) w *= wIng;
+  else if (artifact.stone) w *= tier === 1 ? wFrag : wStone;
   else if (tier === 1 && q < qEff) w *= constants.mT1;
   return Math.min(1, w / voyage.z[stars]);
 }
@@ -83,14 +85,33 @@ export function targetedItemRate(
     Math.round(100 * (voyage.maxQuality + stars * voyage.levelQualityBump)) /
     100;
   if (item.quality > maxQ) return 0;
-  const [z0, z1, dq, dmaxFrac, delta, b0, b1, ac0, ar0, ar1, wIng] = voyage.t;
+  const [
+    z0,
+    z1,
+    dq,
+    dmaxFrac,
+    delta,
+    b0,
+    b1,
+    ac0,
+    ac1,
+    ar0,
+    ar1,
+    wIng,
+    wStone = 1,
+    wFrag = 1,
+  ] = voyage.t;
   const qEffT = voyage.quality + 0.2 * stars * voyage.levelQualityBump - dq;
   const maxQT = Math.max(qEffT + 0.3, maxQ * (1 - dmaxFrac));
-  const minQT = artifact.tiers[0].quality - delta;
+  // Fragments (T1) and stones (T2-T4) have separate in-game target pools.
+  const startTi = artifact.stone && tier > 1 ? 1 : 0;
+  const endTi = artifact.stone && tier === 1 ? 1 : artifact.tiers.length;
+  const minQT = artifact.tiers[startTi].quality - delta;
   const beta = b0 + b1 * stars;
+  const ac = ac0 + ac1 * stars;
   let famSum = 0;
   let selfW = 0;
-  for (let ti = 0; ti < artifact.tiers.length; ti++) {
+  for (let ti = startTi; ti < endTi; ti++) {
     const t = artifact.tiers[ti];
     if (!t.drops || t.quality > maxQ) continue;
     const [k, ur] = qualityKernel(
@@ -105,14 +126,11 @@ export function targetedItemRate(
     if (k <= 0) continue;
     const om0 = t.odds[0];
     const ar = ar0 + ar1 * stars + constants.tArQ * ur;
-    const base =
-      k *
-      om0 ** ac0 *
-      (artifact.material
-        ? wIng
-        : ti === 0 && t.quality < qEffT
-          ? constants.tMT1
-          : 1);
+    let mult = 1;
+    if (artifact.material) mult = wIng;
+    else if (artifact.stone) mult = ti === 0 ? wFrag : wStone;
+    else if (ti === 0 && t.quality < qEffT) mult = constants.tMT1;
+    const base = k * om0 ** ac * mult;
     for (let j = 0; j < t.rarities.length; j++) {
       const r = t.rarities[j];
       let w = base * (t.odds[j] / om0) ** ar;
@@ -161,32 +179,22 @@ export function missionAt(data, state) {
 }
 
 export function lootOdds(mission, artifact, _row, tier, rarity) {
-  const { constants, voyage, stars, capacity, target, maxQuality, launches } =
-    mission;
+  const { constants, voyage, stars, capacity, target, launches } = mission;
   const item = artifact.tiers[tier - 1];
   if (!item) return { reason: `No T${tier}` };
   if (!item.rarities.includes(rarity)) return { reason: "No such rarity" };
   if (!item.drops) return { reason: "Craft only" };
   if (!target && item.quality < voyage.minQuality)
     return { reason: "Below mission range" };
-  if (item.quality > maxQuality) {
-    let first = -1;
-    for (let s = 0; s <= voyage.maxStars; s++) {
-      if (
-        Math.round(100 * (voyage.maxQuality + s * voyage.levelQualityBump)) >=
-        Math.round(100 * item.quality)
-      ) {
-        first = s;
-        break;
-      }
+  const rateFn = target ? targetedItemRate : untargetedItemRate;
+  const rate = rateFn(constants, voyage, stars, artifact, tier, rarity);
+  if (!(rate > 0)) {
+    for (let s = stars + 1; s <= voyage.maxStars; s++) {
+      if (rateFn(constants, voyage, s, artifact, tier, rarity) > 0)
+        return { reason: `Needs ${s}★` };
     }
-    return { reason: first < 0 ? "Above mission range" : `Needs ${first}★` };
-  }
-  const rate = target
-    ? targetedItemRate(constants, voyage, stars, artifact, tier, rarity)
-    : untargetedItemRate(constants, voyage, stars, artifact, tier, rarity);
-  if (!(rate > 0))
     return { reason: target ? "Above target range" : "Above mission range" };
+  }
   const logMiss = capacity * Math.log1p(-rate);
   return {
     rate,

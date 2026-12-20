@@ -10,7 +10,14 @@ import { normalMissionCapacity, zeroGLevel } from "./mission-capacity.js";
 
 const HENLINER_EXTENDED = LOOT_MODEL.ships[10].voyages[2];
 const CONSTANTS = LOOT_MODEL.constants || DEFAULT_CONSTANTS;
-const ITEM_BY_ID = new Map(LOOT_MODEL.artifacts.map((a) => [a.id, a]));
+const ITEM_BY_KEY = new Map();
+for (const item of LOOT_MODEL.artifacts) {
+  for (let ti = 0; ti < item.tiers.length; ti++) {
+    const id = item.stone && ti === 0 ? item.fragId : item.id;
+    const level = item.stone ? (ti === 0 ? 0 : ti - 1) : ti;
+    ITEM_BY_KEY.set(`${id}:${level}`, { item, tier: ti + 1 });
+  }
+}
 
 // Convert a per-item drop rate to the estimated chance of at least one
 // matching drop in a full normal mission.
@@ -47,11 +54,8 @@ export function henlinerDrops(key, context) {
     return null;
   const parts = String(key).split(":");
   if (parts.length < 2) return null;
-  const id = Number(parts[0]);
-  const level = Number(parts[1]);
-  const item = ITEM_BY_ID.get(id);
-  if (!item || !Number.isInteger(level) || !item.tiers[level]) return null;
-  const tier = level + 1;
+  const entry = ITEM_BY_KEY.get(`${Number(parts[0])}:${Number(parts[1])}`);
+  if (!entry) return null;
   const rows = [
     ["untargeted", false],
     ["targeted", true],
@@ -61,8 +65,8 @@ export function henlinerDrops(key, context) {
         CONSTANTS,
         HENLINER_EXTENDED,
         context.stars,
-        item,
-        tier,
+        entry.item,
+        entry.tier,
         target,
       );
       const chance = missionDropChance(rate, context.capacity);

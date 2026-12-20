@@ -42,7 +42,7 @@ test("Henliner odds require actual progress and known capacity research", () => 
   assert.equal(henlinerContext(b).capacity, 116);
 });
 
-test("Henliner equation covers all 21 artifacts and 3 crafting materials", () => {
+test("Henliner equation covers all 21 artifacts, 3 materials, and 10 stones/fragments", () => {
   const context = { stars: 8, capacity: 249 };
   // T4 Compass (27:3:0): ~42% untargeted, ~80% targeted on 8* max-ZG ExLiner.
   const compass = henlinerDrops("27:3:0", context);
@@ -71,19 +71,39 @@ test("Henliner equation covers all 21 artifacts and 3 crafting materials", () =>
   );
   assert.ok(goldT1.rows[0].percent > 99);
 
+  // Stones and fragments: Lunar fragment (46:0:0), Prophecy fragment (48:0:0),
+  // Prophecy T2 (39:0:0) & T3 (39:1:0), craft-only T4 Prophecy (39:2:0).
+  const lunarFrag = henlinerDrops("46:0:0", context);
+  assert.deepEqual(
+    lunarFrag.rows.map((r) => r.mode),
+    ["targeted"],
+  );
+  assert.ok(lunarFrag.rows[0].percent > 99);
+  const propFrag = henlinerDrops("48:0:0", context);
+  assert.equal(propFrag.rows.length, 2);
+  const propT3 = henlinerDrops("39:1:0", context);
+  assert.equal(propT3.rows.length, 2);
+  assert.ok(propT3.rows[1].percent > 33 && propT3.rows[1].percent < 41);
+  assert.equal(henlinerDrops("39:2:0", context), null);
+
   // Craft-only items (T4 Book of Basan) and unknown keys return null.
   assert.equal(henlinerDrops("10:3:0", context), null);
   assert.equal(henlinerDrops("missing", context), null);
   assert.equal(henlinerDrops("27:3:0", { stars: 9, capacity: 249 }), null);
 
-  // Every droppable non-T1 artifact and material tier in the model returns odds at 8*.
+  // Every droppable non-T1 artifact, material, and stone tier returns odds at 8*.
   for (const a of data.artifacts) {
     for (let ti = 1; ti < a.tiers.length; ti++) {
       const t = a.tiers[ti];
-      const res = henlinerDrops(`${a.id}:${ti}:0`, context);
+      const level = a.stone ? ti - 1 : ti;
+      const res = henlinerDrops(`${a.id}:${level}:0`, context);
       if (t.drops)
         assert.ok(res && res.rows.length >= 1, `${a.name} T${ti + 1}`);
       else assert.equal(res, null, `${a.name} T${ti + 1}`);
+    }
+    if (a.stone) {
+      const frag = henlinerDrops(`${a.fragId}:0:0`, context);
+      assert.ok(frag && frag.rows.length >= 1, `${a.name} Fragment`);
     }
   }
 });
