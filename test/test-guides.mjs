@@ -222,16 +222,20 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(doc.querySelectorAll(".g-toc").length, 0);
     assert.ok(doc.querySelector(".g-lead"));
     assert.match(doc.querySelector(".g-section h2").textContent, /1-day rule/i);
-    assert.match(doc.querySelector(".g-section").textContent, /10.8×/);
+    assert.match(
+      doc.querySelector(".g-section").textContent,
+      /lock in big gains/i,
+    );
     assert.equal(doc.querySelectorAll(".g-passes li").length, 3);
     assert.match(doc.querySelector("#cikcikrh-loop").textContent, /early R/i);
-    assert.equal(doc.querySelectorAll("#milestones table tbody tr").length, 7);
+    assert.equal(doc.querySelectorAll("#milestones table tbody tr").length, 12);
     const milestonesText = doc.querySelector("#milestones").textContent;
     assert.match(milestonesText, /T4C Lunar Totem/);
-    assert.match(milestonesText, /340 → 400/);
-    assert.match(milestonesText, /490/);
-    assert.match(milestonesText, /8–9 months/);
-    assert.match(milestonesText, /91–94%/);
+    assert.match(milestonesText, /400 → 490/);
+    assert.match(milestonesText, /Total · 490/);
+    assert.match(milestonesText, /92/);
+    assert.match(milestonesText, /3\.2 years/);
+    assert.match(milestonesText, /87\.9%/);
 
     // Search for 400 TE roadmap finds PoV Quick Routes
     search.value = "400 te";
