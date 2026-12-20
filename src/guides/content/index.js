@@ -205,7 +205,7 @@ export function epicChecklist(permit = "pro") {
           id: "video_doubler_time",
           name: "Video Doubler Time",
           icon: "r_icon_video_doubler_time.png",
-          note: "Extend the 2× video bonus up to 8 hours.",
+          note: "Extend the 2× bonus to 8 hours per ad. With ads disabled, the free bonus lasts 1 hour.",
         },
       ],
       milestone: pro && "Fuel Tank · 100T (1,000,000 GE)",
@@ -219,7 +219,7 @@ export function epicChecklist(permit = "pro") {
           id: "prophecy_bonus",
           name: "Prophecy Bonus",
           icon: "r_icon_prophecy_bonus.png",
-          note: "Raises each Prophecy Egg from +5% to +10% compounding. Most worthwhile once you have ~20+ PE.",
+          note: "Raise the bonus per Prophecy Egg from 5% to 10%. With 20 PE and no artifacts, that’s 2.5× the earnings.",
         },
         {
           id: "afx_mission_time",

@@ -590,7 +590,7 @@ function renderClarityExample(block, sockets) {
   const status = count === 0 ? "Inactive" : `${strength}% power`;
   const results = [
     "Without Clarity, the Ankh and all three Life Stones are inactive.",
-    "One T3 Clarity Stone cuts the Ankh and each T4 Life Stone to half strength (+2% IHR instead of +4%).",
+    "One T3 Clarity Stone activates the Ankh at half strength. Each T4 Life Stone adds +2% to internal hatchery rate (IHR) instead of +4%.",
     "Two T3 Clarity Stones restore full strength, giving the remaining T4 Life Stone its full +4% IHR.",
     "Three T3 Clarity Stones boost the Ankh past full strength, leaving no socket for Life Stones.",
   ];
