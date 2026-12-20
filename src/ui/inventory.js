@@ -260,9 +260,14 @@ function inventoryTiers(domain) {
 }
 
 function craftBadge(c, context) {
-  if (!c.count && !c.ingredients?.length) return "";
+  const hasRecipe = Boolean(c.count || c.ingredients?.length);
+  if (!hasRecipe && !c.shipDrops) return "";
   const sale = $("craft-sale").checked;
-  const cost = c.count ? c.cost : nextCraftCost(c.key, c.previousCrafts, sale);
+  const cost = !hasRecipe
+    ? null
+    : c.count
+      ? c.cost
+      : nextCraftCost(c.key, c.previousCrafts, sale);
 
   const outcomes = c.odds?.outcomes || [],
     recipe = craftRecipe(c.ingredients),
@@ -271,7 +276,27 @@ function craftBadge(c, context) {
         c.previousCrafts.toLocaleString("en-US") +
         "</b></span>"
       : "",
-    tip = !!(recipe || crafted || cost || c.shipDrops || outcomes.length > 1),
+    hasCraftSection = Boolean(
+      hasRecipe && (crafted || recipe || cost || outcomes.length > 1),
+    ),
+    shipDropsHtml = c.shipDrops
+      ? '<span class="craft-tip-heading">' +
+        c.shipDrops.stars +
+        "★ Ext. Henliner" +
+        (context === "stone" ? "" : " · any rarity") +
+        "</span>" +
+        c.shipDrops.rows
+          .map(
+            (row) =>
+              '<span class="craft-tip-row"><span>' +
+              (row.mode === "targeted" ? "Targeted" : "Untargeted") +
+              "</span><b>" +
+              fmt(row.percent) +
+              "%</b></span>",
+          )
+          .join("")
+      : "",
+    tip = !!(hasCraftSection || c.shipDrops),
     id = "craft-" + c.domain + "-" + c.key.replaceAll(":", "-") + "-" + context;
   return (
     (c.count
@@ -280,7 +305,11 @@ function craftBadge(c, context) {
     (tip
       ? ' data-joke="craftTip" tabindex="0" aria-describedby="' + id + '"'
       : "") +
-    (c.count ? ">Can craft " + displayNumber(c.count) : ">Recipe") +
+    (c.count
+      ? ">Can craft " + displayNumber(c.count)
+      : hasRecipe
+        ? ">Recipe"
+        : ">Drops") +
     (tip
       ? '<span class="artifact-craft-tip" role="tooltip" id="' +
         id +
@@ -288,59 +317,51 @@ function craftBadge(c, context) {
         c.tier +
         " " +
         esc(c.family) +
-        '</span><span class="craft-tip-heading">Craft' +
-        (c.odds ? " · Level " + c.odds.level : "") +
         "</span>" +
-        crafted +
-        recipe +
-        (cost
-          ? '<span class="craft-tip-section"><span class="craft-tip-heading">Cost · ' +
-            (sale ? "30% off" : "no sale") +
+        (hasCraftSection
+          ? '<span class="craft-tip-heading">Craft' +
+            (c.odds ? " · Level " + c.odds.level : "") +
             "</span>" +
-            '<span class="craft-tip-row"><span>Item craft</span><b>' +
-            cost.item.toLocaleString("en-US") +
-            " GE</b></span>" +
-            (cost.ingredients > 0
-              ? '<span class="craft-tip-row"><span>With ingredients</span><b>' +
-                cost.total.toLocaleString("en-US") +
-                " GE</b></span>"
+            crafted +
+            recipe +
+            (cost
+              ? '<span class="craft-tip-section"><span class="craft-tip-heading">Cost · ' +
+                (sale ? "30% off" : "no sale") +
+                "</span>" +
+                '<span class="craft-tip-row"><span>Item craft</span><b>' +
+                cost.item.toLocaleString("en-US") +
+                " GE</b></span>" +
+                (cost.ingredients > 0
+                  ? '<span class="craft-tip-row"><span>With ingredients</span><b>' +
+                    cost.total.toLocaleString("en-US") +
+                    " GE</b></span>"
+                  : "") +
+                "</span>"
               : "") +
-            "</span>"
-          : "") +
-        (c.count > c.directCount
-          ? '<span class="craft-tip-heading">' +
-            displayNumber(c.directCount) +
-            " direct · " +
-            displayNumber(c.count - c.directCount) +
-            " via ingredients</span>"
-          : "") +
-        (outcomes.length > 1 ? outcomes : [])
-          .map(
-            (o) =>
-              '<span class="craft-tip-row"><span class="rarity rarity-' +
-              o.rarity +
-              '">' +
-              (o.rarity === 0 ? "Normal" : RARITIES[o.rarity]) +
-              "</span><b>" +
-              fmt(o.percent) +
-              "%</b></span>",
-          )
-          .join("") +
-        (c.shipDrops
-          ? '<span class="craft-tip-section"><span class="craft-tip-heading">' +
-            c.shipDrops.stars +
-            "★ Ext. Henliner · any rarity</span>" +
-            c.shipDrops.rows
+            (c.count > c.directCount
+              ? '<span class="craft-tip-heading">' +
+                displayNumber(c.directCount) +
+                " direct · " +
+                displayNumber(c.count - c.directCount) +
+                " via ingredients</span>"
+              : "") +
+            (outcomes.length > 1 ? outcomes : [])
               .map(
-                (row) =>
-                  '<span class="craft-tip-row"><span>' +
-                  (row.mode === "targeted" ? "Targeted" : "Untargeted") +
+                (o) =>
+                  '<span class="craft-tip-row"><span class="rarity rarity-' +
+                  o.rarity +
+                  '">' +
+                  (o.rarity === 0 ? "Normal" : RARITIES[o.rarity]) +
                   "</span><b>" +
-                  fmt(row.percent) +
+                  fmt(o.percent) +
                   "%</b></span>",
               )
-              .join("") +
-            "</span>"
+              .join("")
+          : "") +
+        (shipDropsHtml
+          ? hasCraftSection
+            ? '<span class="craft-tip-section">' + shipDropsHtml + "</span>"
+            : shipDropsHtml
           : "") +
         "</span>"
       : "") +

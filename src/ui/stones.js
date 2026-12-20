@@ -10,6 +10,7 @@ import {
   craftableCount,
   craftingPlanCost,
 } from "../domain/crafting.js";
+import { henlinerDrops } from "../domain/ship-drops.js";
 import { craftBadge } from "./inventory.js";
 
 const materials = Object.entries(materialNames).map(([id, name]) => ({
@@ -98,7 +99,12 @@ function renderStones() {
                     )
                   : 0;
               if (!showAll && !owned && !craft) return "";
-              const showRecipe = recipe && (craft || showAll);
+              const showRecipe = Boolean(recipe && (craft || showAll));
+              const shipDrops =
+                domain === "normal"
+                  ? henlinerDrops(t.key, state.profile.henliner)
+                  : null;
+              const showBadge = showRecipe || Boolean(shipDrops);
               return (
                 '<div class="stone-tier ' +
                 (!owned ? "unowned" : "") +
@@ -114,10 +120,10 @@ function renderStones() {
                   ? " (" + displayNumber(c.free) + " free)"
                   : "") +
                 "</span></div>" +
-                (t.effect || showRecipe
+                (t.effect || showBadge
                   ? '<div class="stone-tier-effect">' +
                     esc(t.effect || "") +
-                    (showRecipe
+                    (showBadge
                       ? (t.effect ? " · " : "") +
                         '<span class="stone-craft">' +
                         craftBadge(
@@ -127,18 +133,22 @@ function renderStones() {
                             tier: t.tier,
                             domain,
                             count: craft,
-                            ingredients: recipe.ingredients,
-                            previousCrafts: previous.get(t.key) || 0,
-                            cost: craft
-                              ? craftingPlanCost(
-                                  recipe,
-                                  freeStones,
-                                  STONE_AND_MATERIAL_RECIPES,
-                                  previous,
-                                  undefined,
-                                  $("craft-sale").checked,
-                                )
-                              : null,
+                            ingredients: showRecipe ? recipe.ingredients : null,
+                            previousCrafts: showRecipe
+                              ? previous.get(t.key) || 0
+                              : undefined,
+                            cost:
+                              showRecipe && craft
+                                ? craftingPlanCost(
+                                    recipe,
+                                    freeStones,
+                                    STONE_AND_MATERIAL_RECIPES,
+                                    previous,
+                                    undefined,
+                                    $("craft-sale").checked,
+                                  )
+                                : null,
+                            shipDrops,
                           },
                           "stone",
                         ) +

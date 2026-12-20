@@ -1584,10 +1584,65 @@ assert.doesNotMatch(
 assert.equal(
   el("stone-inventory-grid").querySelector('[id^="craft-normal-50-0-0"]'),
   null,
-  "Fragments have no crafting tooltip",
+  "Fragments have no crafting tooltip without Henliner progress",
+);
+
+// With Henliner progress, drop-only items (T1 Gold Meteorite, T1 fragments) and
+// uncraftable owned tiers show Henliner odds independently of crafting recipes on normal farms.
+setProfile(
+  normalize({
+    userName: "HenlinerMaterials",
+    game: {
+      soulEggsD: 1e12,
+      eggsOfProphecy: 10,
+      epicResearch: [{ id: "afx_mission_capacity", level: 10 }],
+    },
+    farms: [
+      { farmType: 2, eggType: 19, chickens: 1e6 },
+      { farmType: 2, eggType: 52, chickens: 1e6 },
+    ],
+    artifactsDb: {
+      missionProgress: [{ ship: 10, points: 2000, level: 8 }],
+      inventoryItems: [
+        craftItem(17, 0, 3),
+        craftItem(18, 1, 2),
+        craftItem(48, 0, 4),
+      ],
+      virtueAfxDb: {
+        inventoryItems: [craftItem(17, 0, 3)],
+      },
+    },
+  }),
+);
+el("show-all-tiers").checked = false;
+state.selectedFarmIndex = 0;
+applyFarm();
+const goldDropBadge = el("stone-inventory-grid").querySelector(
+  '[aria-describedby="craft-normal-17-0-0-stone"]',
+);
+assert.ok(goldDropBadge, "T1 Gold Meteorite shows drop badge without a recipe");
+assert.match(goldDropBadge.textContent, /^Drops/);
+const goldDropTip = el("craft-normal-17-0-0-stone");
+assert.match(goldDropTip.textContent, /8★ Ext\. Henliner/);
+assert.match(goldDropTip.textContent, /Targeted/);
+assert.doesNotMatch(goldDropTip.textContent, /Craft|Cost/);
+assert.ok(
+  el("craft-normal-18-1-0-stone")?.textContent.includes("8★ Ext. Henliner"),
+  "Uncraftable owned T2 Tau Ceti Geode still shows Henliner drop odds",
+);
+assert.ok(
+  el("craft-normal-48-0-0-stone")?.textContent.includes("8★ Ext. Henliner"),
+  "Owned Prophecy fragment shows Henliner drop odds",
+);
+state.selectedFarmIndex = 1;
+applyFarm();
+assert.equal(
+  el("stone-inventory-grid").querySelector('[id^="craft-virtue-17-0-0"]'),
+  null,
+  "PoV farm hides Henliner drop odds",
 );
 console.log(
-  "Stone UI includes intermediate crafts and focusable GE tooltips while keeping slotted Dilithium reserved.",
+  "Stone UI includes intermediate crafts, focusable GE tooltips, and independent Henliner drop odds.",
 );
 storage.clear();
 
