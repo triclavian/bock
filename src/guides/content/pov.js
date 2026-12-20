@@ -238,7 +238,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "When to prestige",
-            text: "If every egg is slow, prestige to claim your TE. The sample path below is designed around prestiging to lock in big gains.",
+            text: "While building, prestige when progress stalls across all five eggs and you have TE to claim. Once delivery is the bottleneck, stay for your targets even if the next TE takes days—the sample path below is designed to lock in big gains.",
           },
         ],
       },
@@ -295,7 +295,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "One sample path to the 490 TE cap (11 ascents), keeping all five eggs roughly even and including an early Resilience stop on every run for overnight silos.",
+            text: "One sample path to the 490 TE cap (11 ascents), keeping all five eggs roughly even and including an early Resilience stop on every run for overnight silos. The final two runs assume about 280q/day.",
           },
           {
             type: "table",
@@ -380,11 +380,11 @@ export const povGuides = [
             items: [
               {
                 lead: "What the shifts look like:",
-                text: "Early runs use CRIKCIKRH (8 shifts). Once 4 Universes and 17 Hyperloops fit in one pass, drop the extra build pass (CRIKCIRH, 7 shifts). From 125 TE on, build with earnings artifacts, visit H to swap to delivery artifacts, then deliver on the other eggs (9 shifts). Between runs, ascend to H, equip earnings artifacts, and prestige right away (0 shifts).",
+                text: "Early runs use CRIKCIKRH (8 shifts). Once 4 Universes and 17 Hyperloops fit in one pass, drop the extra build pass (CRIKCIRH, 7 shifts). From 125 TE on, build with earnings artifacts, visit H to swap to delivery artifacts, then deliver on the other eggs (CRIKCHKCIR, 9 shifts). Between runs, ascend to H, equip earnings artifacts, and prestige right away (0 shifts).",
               },
               {
                 lead: "Fuel tank:",
-                text: "Upgrade to 500T before running Extended Henerprises (70T tank fuel per ship) or Henliners (165T per ship).",
+                text: "With the right fuel mix, 500T holds enough for 7 Extended Henerprises or 3 Extended Henliners. You can start with 100T or 200T respectively.",
               },
             ],
           },
