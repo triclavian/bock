@@ -431,6 +431,7 @@ test("Enlightenment Ankh scales its three sockets with local Clarity", async () 
   const win = await openGuidesDom("/guides/enlightenment-basics");
   try {
     const doc = win.document;
+    const ankh = () => doc.querySelector(".g-ankh");
     const result = () => doc.querySelector(".g-ankh-result").textContent;
     const swap = (i) => doc.querySelector(`[data-socket="${i}"]`).click();
     for (const img of doc.querySelectorAll("#clarity-mechanics img")) {
@@ -443,13 +444,21 @@ test("Enlightenment Ankh scales its three sockets with local Clarity", async () 
       doc.querySelectorAll('.g-sockets img[src*="life_stone_4"]').length,
       2,
     );
+    assert.ok(ankh().classList.contains("is-partial"));
+    assert.equal(
+      doc.querySelectorAll('.g-sockets button[aria-pressed="true"]').length,
+      1,
+    );
     assert.match(result(), /\+50% egg value.*\+2%/s);
     swap(0);
+    assert.ok(ankh().classList.contains("is-off"));
     assert.match(result(), /\+0% egg value.*inactive/s);
     swap(0);
     swap(1);
+    assert.ok(ankh().classList.contains("is-active"));
     assert.match(result(), /\+100% egg value.*\+4%/s);
     swap(2);
+    assert.ok(ankh().classList.contains("is-active"));
     assert.match(result(), /\+150% egg value/);
     assert.equal(
       doc.querySelectorAll('.g-sockets img[src*="life_stone"]').length,
@@ -465,7 +474,12 @@ test("old PoV gear bookmarks open the combined guide at the sets", async () => {
   try {
     assert.equal(win.location.pathname, "/guides/pov-routes");
     assert.equal(win.location.hash, "#best-pov-gear");
-    assert.ok(win.document.getElementById("best-pov-gear"));
+    const gear = win.document.getElementById("best-pov-gear");
+    assert.ok(gear);
+    assert.match(
+      gear.querySelector('a[data-guide-slug="ship-loot"]').textContent,
+      /\u00A0→$/,
+    );
   } finally {
     win.close();
   }

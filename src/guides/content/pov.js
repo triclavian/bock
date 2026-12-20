@@ -246,7 +246,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "First stop · Curiosity",
-            text: "At 0 TE, egg sales won’t pay for much. You’ll need to catch drones and open gift boxes for most of your first gems. Start during a drone event if you can, then bank gems for Friday.",
+            text: "At 0 TE, egg sales barely pay. Catch drones and open gift boxes for your first gems—start during a drone event if you can, then save for Friday.",
           },
           {
             type: "route",
@@ -366,7 +366,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "If habs are full on Humility, trade the Chalice for extra delivery stone slots. After a delivery run, ascend to Humility, equip earnings gear and prestige immediately. You’re ready to rebuild without spending a shift.",
+            text: "If habs are full on Humility, swap the Chalice for extra delivery stone slots. Between runs, ascend straight to Humility, equip earnings gear, and prestige immediately—resetting your gear for the next run costs 0 shifts.",
           },
           {
             type: "guide-link",
@@ -422,7 +422,7 @@ export const povGuides = [
                 "125 → 160",
                 "9",
                 "4 months",
-                "Build with earnings gear on C → R → I → K → C. Switch to delivery gear on H, then visit K → C → I → R to reach the remaining targets.",
+                "Build in earnings gear on C → R → I → K → C, switch to delivery gear on H, then finish K → C → I → R.",
               ],
               [
                 "160 → 200",

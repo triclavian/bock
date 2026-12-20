@@ -205,7 +205,7 @@ function renderEpicChecklist(doneSet, permit) {
         ${doneCount > 0 ? '<button type="button" class="g-clear-btn" id="epic-reset-btn">Reset</button>' : ""}
       </div>
     </div>
-    <div class="g-widget-head">
+    <div class="g-widget-head g-permit-bar">
       <div class="g-segmented" role="group" aria-label="Permit type">
         <button type="button" data-permit-choice="pro" aria-pressed="${permit === "pro"}">Pro Permit</button>
         <button type="button" data-permit-choice="standard" aria-pressed="${permit === "standard"}">Standard</button>
@@ -546,7 +546,7 @@ export function renderEndChecker(state) {
 }
 
 function guideLink(slug, label) {
-  return `<a href="/guides/${esc(slug)}" data-guide-slug="${esc(slug)}">${esc(label)}</a>`;
+  return `<a href="/guides/${esc(slug)}" data-guide-slug="${esc(slug)}">${esc(label.replace(/ →$/, "\u00A0→"))}</a>`;
 }
 
 function timeline(multi) {
@@ -585,28 +585,31 @@ function renderTableRow(row) {
 function renderClarityExample(block, sockets) {
   const count = sockets.filter(Boolean).length;
   const strength = count * 50;
+  const state =
+    count === 0 ? "is-off" : count === 1 ? "is-partial" : "is-active";
+  const status = count === 0 ? "Inactive" : `${strength}% power`;
   const results = [
     "Without Clarity, the Ankh and all three Life Stones are inactive.",
-    "One T3 Clarity Stone halves the Ankh’s usual +100% bonus. Each T4 Life Stone gives +2% internal hatchery rate (IHR) instead of +4%.",
-    "Two T3 Clarity Stones restore the full Ankh bonus. The remaining Life Stone gives its full +4% internal hatchery rate.",
-    "Three T3 Clarity Stones push the Ankh above full strength, using all three sockets. There’s no room left for Life Stones.",
+    "One T3 Clarity Stone cuts the Ankh and each T4 Life Stone to half strength (+2% IHR instead of +4%).",
+    "Two T3 Clarity Stones restore full strength, giving the remaining T4 Life Stone its full +4% IHR.",
+    "Three T3 Clarity Stones boost the Ankh past full strength, leaving no socket for Life Stones.",
   ];
   return `<div class="g-clarity-tiers">${block.items.map((it) => `<div>${iconImg(it.icon)}<span>${esc(it.name)}</span><strong>${esc(it.value)}</strong></div>`).join("")}</div>
-   <div class="g-widget g-ankh">
+   <div class="g-widget g-ankh ${state}">
     <div class="g-widget-head"><div><h3>${esc(block.title)}</h3><p>Select a socket to switch between T3 Clarity and T4 Life.</p></div></div>
     <div class="g-ankh-mix">
-      <div class="g-ankh-host">${iconImg("afx_tungsten_ankh_3.png")}<strong>T3L Ankh</strong></div>
+      <div class="g-ankh-host">${iconImg("afx_tungsten_ankh_3.png")}<div><strong>T3L Ankh</strong><small>+100% base</small></div></div>
       <div class="g-sockets">${sockets
         .map((clarity, i) => {
           const name = clarity ? "T3 Clarity" : "T4 Life";
-          return `<button type="button" data-socket="${i}" aria-label="Socket ${i + 1}, ${name}. Switch to ${clarity ? "T4 Life" : "T3 Clarity"}">
+          return `<button type="button" class="${clarity ? "is-clarity" : "is-life"}" data-socket="${i}" aria-pressed="${clarity}" aria-label="Socket ${i + 1}, ${name}. Switch to ${clarity ? "T4 Life" : "T3 Clarity"}">
           ${iconImg(clarity ? "afx_clarity_stone_3.png" : "afx_life_stone_4.png")}
           <strong>${name}</strong><small>${clarity ? "50% power" : "+" + count * 2 + "% IHR"}</small>
         </button>`;
         })
         .join("")}</div>
     </div>
-    <div class="g-ankh-result" role="status"><strong>+${strength}% egg value</strong><p>${results[count]}</p></div>
+    <div class="g-ankh-result" role="status"><strong>+${strength}% egg value · ${status}</strong><p>${results[count]}</p></div>
    </div>`;
 }
 

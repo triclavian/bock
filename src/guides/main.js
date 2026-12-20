@@ -406,7 +406,11 @@ document.addEventListener("click", (event) => {
     const i = Number(socket.dataset.socket);
     uiState.sockets[i] = !uiState.sockets[i];
     render();
-    rootEl.querySelector(`[data-socket="${i}"]`).focus({ preventScroll: true });
+    if (event.detail === 0) {
+      rootEl
+        .querySelector(`[data-socket="${i}"]`)
+        .focus({ preventScroll: true });
+    }
     return;
   }
 
