@@ -193,7 +193,7 @@ export const povGuides = [
     category: "pov",
     title: "PoV Quick Routes",
     shortTitle: "PoV Quick Routes",
-    lead: "Shift to upgrade another part of your farm, or prestige to claim pending Truth Eggs (TE) and speed up your next run.",
+    lead: "Keep Bock or Wasmegg open at all times—they show exactly what’s going on in your farm and how far away your next upgrade and Truth Egg (TE) are.",
     summary:
       "Fast, practical progression from 0 to 490 TE using the CIKCIKRH loop, early Resilience silos, and the 1-Day Shift Rule.",
     icon: "egg_integrity.png",
@@ -219,7 +219,10 @@ export const povGuides = [
     ],
     tldr: [
       ["Route", "Run C → I → K twice (build up), then finish with R → H."],
-      ["Timing", "Check your next TE milestone ETA in Bock or Wasmegg."],
+      [
+        "Tools",
+        "Keep Bock or Wasmegg open at all times to see exact ETAs and farm bottlenecks.",
+      ],
       [
         "Shift rule",
         "Shift when both the next useful upgrade and TE are over a day away.",
@@ -233,7 +236,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "When to shift",
-            text: "If your next Truth Egg and your next useful upgrade are both over a day away, shift to an egg where you can progress sooner. If a TE is 30 hours away but a truck upgrade is just two hours away, buy the truck first and check the forecast again.",
+            text: "Check Bock or Wasmegg: if your next Truth Egg and your next useful upgrade are both over a day away, shift to an egg where you can progress sooner. If a TE is 30 hours away but a truck upgrade is just two hours away, buy the truck first and check the forecast again.",
           },
           {
             type: "callout",

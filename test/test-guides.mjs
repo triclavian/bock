@@ -221,6 +221,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.title, /PoV Quick Routes/);
     assert.equal(doc.querySelectorAll(".g-toc").length, 0);
     assert.ok(doc.querySelector(".g-lead"));
+    assert.match(doc.querySelector(".g-lead").textContent, /Bock or Wasmegg/i);
     assert.match(doc.querySelector(".g-section h2").textContent, /1-day rule/i);
     assert.match(
       doc.querySelector(".g-section").textContent,
