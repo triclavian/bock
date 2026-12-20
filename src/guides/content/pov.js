@@ -195,7 +195,7 @@ export const povGuides = [
     shortTitle: "PoV Quick Routes",
     lead: "Shift to upgrade another part of your farm, or prestige to claim pending Truth Eggs (TE) and speed up your next run.",
     summary:
-      "Fast, practical progression guides using the simple CIKCIKRH loop and the 1-Day Shift Rule.",
+      "Fast, practical progression from 0 to 400+ TE using the CIKCIKRH loop, early Resilience silos, and the 1-Day Shift Rule.",
     icon: "egg_integrity.png",
     keywords: [
       "pov guide",
@@ -203,6 +203,12 @@ export const povGuides = [
       "20 te",
       "50 te",
       "80 te",
+      "400 te",
+      "490 te",
+      "early resilience",
+      "silos",
+      "lunar totem",
+      "roadmap",
       "loop",
       "route",
       "when to shift",
@@ -275,11 +281,16 @@ export const povGuides = [
             type: "p",
             text: "Each arrow costs one shift. Buy upgrades in batches before moving on. Once you can afford the upgrades in one pass, skip the second and go straight to the eggs closest to a milestone.",
           },
+          {
+            type: "callout",
+            tag: "Offline sanity · Early R",
+            text: "Every run starts with 1 silo (at most 3 hours away). On any cycle, if you don’t leave the app open, add an early R stop (for example C → R → I → K…) for overnight silos. One extra shift per ascent adds ~10 shifts across the climb to 400 TE—a small share of a large SE balance (check Shift Budget if you’re starting low).",
+          },
         ],
       },
       {
         id: "milestones",
-        title: "Prestige milestones",
+        title: "Roadmap: 0 → 400+ TE",
         icon: "egg_truth.png",
         blocks: [
           {
@@ -287,22 +298,80 @@ export const povGuides = [
             text: "Count across all five eggs. If Curiosity has already earned ten TE and Integrity has only four, compare the next targets. The fifth TE takes 500B lifetime deliveries, while the eleventh takes 500T. A short visit to the less developed egg can pay off sooner.",
           },
           {
-            type: "steps",
+            type: "table",
+            headers: [
+              "TE range",
+              "Ascents (+TE)",
+              "Shifts / loop",
+              "Time / ascent",
+              "Big milestone",
+            ],
+            rows: [
+              [
+                "0 → ~20",
+                "1 (+20 · 4/egg)",
+                "7 · CIKCIKRH",
+                "1–2 days",
+                "Hit 70B/egg; unlock first ships; lock in 6.7× PoV bonus.",
+              ],
+              [
+                "20 → ~50",
+                "1 (+30 · 10/egg)",
+                "7 · CIKCIKRH",
+                "1–2 weeks",
+                "Hit 150T/egg; craft a T4C Lunar Totem from early ships.",
+              ],
+              [
+                "50 → ~80",
+                "1 (+30 · 16/egg)",
+                "7 · CIKCIKRH",
+                "2–3 weeks",
+                "Hit 50q/egg on Friday’s sale; run Defihents for T4 earnings gear.",
+              ],
+              [
+                "80 → ~125",
+                "2 (+20–25 · 25/egg)",
+                "6–7 · 1-pass + 2nd C",
+                "1.5–3 mo",
+                "1-pass Universes & Hyperloops; fund Henerprises & start Delivery gear.",
+              ],
+              [
+                "125 → ~230",
+                "3 (+30–40 · 46/egg)",
+                "7–8 · Build → H swap",
+                "3–5 mo",
+                "Build in Earnings gear, swap to Delivery on H; grow stones via ships.",
+              ],
+              [
+                "230 → ~340",
+                "2 (+50–60 · 68/egg)",
+                "7–8 · Build → H swap",
+                "4–5 mo",
+                "Max all delivery Common Research (~310–340 TE); ~250–290q/day solo.",
+              ],
+              [
+                "340 → 400",
+                "1 (+60 · 80/egg)",
+                "7–8 · Final push",
+                "4.5–5 mo",
+                "Research maxed; pure delivery to 400 TE (22.8Q/egg).",
+              ],
+            ],
+          },
+          {
+            type: "bullets",
             items: [
               {
-                icon: "egg_curiosity.png",
-                title: "0 → ~20 TE (1–2 days)",
-                text: "Hit 50M, 1B, 10B, and 70B deliveries on each egg. Prestige out to lock in 20 TE (~6.7× PoV earnings and growth).",
+                lead: "Total to 400 TE:",
+                text: "~11 ascents, ~75–85 shifts, and ~2.5–3 years of delivery time (reaching the 490 TE cap at 98/egg, 36.55Q takes roughly another 8–9 months at ~250–290q/day). Starting from 1s SE and zero shifts, expect ~91–94% left after 75–85 shifts, or ~86–91% after 85–95 with an early R every run. Check Shift Budget for your farm.",
               },
               {
-                icon: "egg_humility.png",
-                title: "20 → ~50 TE (1–2 weeks)",
-                text: "Repeat the loop. Launch ships on Humility for starter PoV gear and aim for ~10 TE per egg.",
+                lead: "Mid-run gear swap & free reset:",
+                text: "PoV artifacts can only be swapped on Humility. Build in Earnings gear (C → I → K → C), visit H to equip Delivery gear, then deliver on the other eggs. Between runs, ascend to H, swap back to Earnings gear, and prestige immediately (0 shifts).",
               },
               {
-                icon: "egg_truth.png",
-                title: "50 → ~80 TE (2–3 weeks)",
-                text: "At 50 claimed TE, earnings and IHR reach 117×. Visit Curiosity on Friday’s 70% research sale and aim for 16 TE per egg.",
+                lead: "Fuel tank:",
+                text: "Upgrade toward 300T–500T before running Extended Henerprises (70T tank fuel/ship) or Henliners (165T/ship).",
               },
             ],
           },
@@ -337,7 +406,10 @@ export const povGuides = [
     tldr: [
       ["Before ~120 TE", "Prioritize earnings and cheaper research."],
       ["From ~120 TE", "Try Metronome and Compass for faster delivery."],
-      ["New run", "Start with earnings gear again while you rebuild."],
+      [
+        "New run",
+        "Ascend to Humility, equip earnings gear, and prestige immediately (0 shifts) before rebuilding.",
+      ],
     ],
     sections: [
       {

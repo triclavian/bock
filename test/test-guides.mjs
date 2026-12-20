@@ -224,6 +224,24 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.querySelector(".g-section h2").textContent, /1-day rule/i);
     assert.match(doc.querySelector(".g-section").textContent, /10.8×/);
     assert.equal(doc.querySelectorAll(".g-passes li").length, 3);
+    assert.match(doc.querySelector("#cikcikrh-loop").textContent, /early R/i);
+    assert.equal(doc.querySelectorAll("#milestones table tbody tr").length, 7);
+    const milestonesText = doc.querySelector("#milestones").textContent;
+    assert.match(milestonesText, /T4C Lunar Totem/);
+    assert.match(milestonesText, /340 → 400/);
+    assert.match(milestonesText, /490/);
+    assert.match(milestonesText, /8–9 months/);
+    assert.match(milestonesText, /91–94%/);
+
+    // Search for 400 TE roadmap finds PoV Quick Routes
+    search.value = "400 te";
+    search.dispatchEvent(new win.Event("input", { bubbles: true }));
+    const roadmapResults = doc.querySelectorAll(".g-result-item");
+    assert.ok(roadmapResults.length >= 1, "search should find 400 TE roadmap");
+    assert.match(
+      roadmapResults[0].getAttribute("href"),
+      /\/guides\/pov-routes/,
+    );
 
     // Navigate to PoV Basics and verify 1-per-egg board
     doc.querySelector('a[data-guide-slug="pov-basics"]').click();
