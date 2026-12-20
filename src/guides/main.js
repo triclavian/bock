@@ -5,7 +5,7 @@ import {
   GUIDES,
   GUIDE_MAP,
   GUIDE_ALIASES,
-  EPIC_CHECKLIST,
+  epicChecklist,
   BOOST_COMBOS,
 } from "./content/index.js";
 import {
@@ -68,6 +68,8 @@ function slugFromPath(pathname) {
 }
 
 function extractBlockText(b, parts) {
+  if (b.title) parts.push(b.title);
+  if (b.footer) parts.push(...b.footer);
   if (b.tag) parts.push(b.tag);
   if (b.text) parts.push(b.text);
   if (b.caption) parts.push(b.caption);
@@ -127,7 +129,8 @@ function extractBlockText(b, parts) {
     }
   }
   if (b.type === "epic-checklist") {
-    for (const tier of EPIC_CHECKLIST) {
+    for (const tier of epicChecklist()) {
+      if (tier.milestone) parts.push(tier.milestone, tier.advice);
       parts.push(tier.tier);
       for (const item of tier.items) {
         parts.push(item.name, item.note);
@@ -211,6 +214,7 @@ const uiState = {
   epicDone: loadEpicDone(),
   permit: loadPermit(),
   shiftCount: 50,
+  sockets: [true, false, false],
   fuelCap: 100,
   fuelParkDM: true,
   ...diamondDefaults,
@@ -394,6 +398,19 @@ document.addEventListener("click", (event) => {
       searchInput.focus();
     }
     render("top");
+    return;
+  }
+
+  const socket = event.target.closest("button[data-socket]");
+  if (socket) {
+    const i = Number(socket.dataset.socket);
+    uiState.sockets[i] = !uiState.sockets[i];
+    render();
+    if (event.detail === 0) {
+      rootEl
+        .querySelector(`[data-socket="${i}"]`)
+        .focus({ preventScroll: true });
+    }
     return;
   }
 

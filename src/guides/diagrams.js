@@ -4,28 +4,17 @@ function figure(width, height, label, drawing) {
   return `<svg width="100%" style="max-width:${width}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}" font-family="system-ui, sans-serif" text-anchor="middle" font-size="12" fill="#0f172a">${drawing}</svg>`;
 }
 
-function card(title, value, note, color = "var(--ink)", graphic = "") {
-  const h = graphic ? 112 : 80;
+function card(title, value, note, color = "var(--ink)") {
+  const h = 80;
   return figure(
     180,
     h,
     [title, value, note].join(". "),
     `<rect x="1" y="1" width="178" height="${h - 2}" rx="9" fill="#f8fafc" stroke="#dbe3ee"/>
     <text x="90" y="22" font-weight="650">${title}</text>
-    ${graphic}
     <text x="90" y="${h - 33}" font-size="14" font-weight="750" fill="${color}">${value}</text>
     <text x="90" y="${h - 13}" fill="#475569">${note}</text>`,
   );
-}
-
-function sockets(count) {
-  return [66, 90, 114]
-    .map((x, i) =>
-      i < count
-        ? `<path transform="translate(${x} 45)" d="M0 -10L8 0 0 10 -8 0Z" fill="#67e8f9" stroke="#155e75" stroke-width="1.5"/>`
-        : `<circle cx="${x}" cy="45" r="8" fill="none" stroke="#64748b" stroke-dasharray="3 2"/>`,
-    )
-    .join("");
 }
 
 const active = "var(--green)";
@@ -41,16 +30,6 @@ export const diagrams = {
     card("Egg value", "$0.0000001", "EB matters most"),
     card("Boosts", "Disabled", "Rely on hatcheries", blocked),
     card("Artifacts", "Need Clarity", "Light of Eggendil works"),
-  ],
-  clarity: [
-    card("No Clarity", "0% · Off", "Empty sockets", blocked, sockets(0)),
-    card("1 × T3", "50%", "Half strength", partial, sockets(1)),
-    card("2 × T3", "100%", "Normal strength", active, sockets(2)),
-    card("3 × T3", "150%", "Above normal", active, sockets(3)),
-  ],
-  mixed: [
-    card("1 T3 Clarity + 2 Life", "50% strength", "Chalice + Life", partial),
-    card("3 Life alone", "0% · Off", "No Clarity in Chalice", blocked),
   ],
   runs: [
     card("1 · Platinum", "1B chickens", "1–2 weeks · +11 PE"),

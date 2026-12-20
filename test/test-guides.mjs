@@ -13,7 +13,7 @@ import {
   GUIDES,
   GUIDE_SLUGS,
   GUIDE_ALIASES,
-  EPIC_CHECKLIST,
+  epicChecklist,
   BOOST_COMBOS,
 } from "../src/guides/content/index.js";
 
@@ -24,7 +24,7 @@ const ASSETS = JSON.parse(
 function collectIcons() {
   const icons = new Set();
   for (const c of CATEGORIES) icons.add(c.icon);
-  for (const t of EPIC_CHECKLIST) {
+  for (const t of epicChecklist()) {
     for (const i of t.items) icons.add(i.icon);
   }
   for (const group of Object.values(BOOST_COMBOS)) {
@@ -152,7 +152,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       7,
       "standalone boosts category should be removed",
     );
-    assert.equal(GUIDES.length, 30);
+    assert.equal(GUIDES.length, 29);
     assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
     assert.equal(doc.querySelectorAll(".g-nav-link").length, GUIDES.length);
     assert.ok(
@@ -224,27 +224,32 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.querySelector(".g-lead").textContent, /Bock or Wasmegg/i);
     assert.match(doc.querySelector(".g-section h2").textContent, /1-day rule/i);
     assert.match(
-      doc.querySelector(".g-section").textContent,
-      /lock in big gains/i,
+      doc.querySelector("#one-day-rule").textContent,
+      /delivery targets/i,
     );
     assert.equal(doc.querySelectorAll(".g-passes li").length, 3);
-    assert.match(doc.querySelector("#cikcikrh-loop").textContent, /early R/i);
+    const loop = doc.querySelector("#cikcikrh-loop").textContent;
+    assert.match(loop, /drones and open gift boxes/i);
+    assert.match(
+      loop,
+      /Curiosity for Friday.*hab sale.*Integrity.*vehicle sale.*Kindness/s,
+    );
+    assert.match(loop, /early R/i);
+    assert.equal(doc.querySelector(".g-tldr"), null);
     const rows = [...doc.querySelectorAll("#milestones table tbody tr")];
-    assert.equal(rows.length, 12);
-    const shiftSum = rows
-      .slice(0, -1)
-      .reduce(
-        (sum, row) => sum + Number(row.querySelectorAll("td")[1].textContent),
-        0,
-      );
+    assert.equal(rows.length, 11);
+    const shiftSum = rows.reduce(
+      (sum, row) => sum + Number(row.querySelectorAll("td")[1].textContent),
+      0,
+    );
     const totalShifts = Number(
-      rows.at(-1).querySelectorAll("td")[1].textContent,
+      doc.querySelector("#milestones tfoot td:nth-child(2)").textContent,
     );
     assert.equal(shiftSum, totalShifts);
     assert.equal(totalShifts, 92);
     const milestonesText = doc.querySelector("#milestones").textContent;
     assert.match(milestonesText, /280q\/day/);
-    assert.match(milestonesText, /CRIKCHKCIR/);
+    assert.match(milestonesText, /C → R → I → K → C.*on H.*K → C → I → R/s);
     assert.match(milestonesText, /T4C Lunar Totem/);
     assert.match(milestonesText, /400 → 490/);
     assert.match(milestonesText, /Total · 490/);
@@ -297,7 +302,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     // Navigate to Epic Research and verify checklist persistence
     doc.querySelector('a[data-guide-slug="epic-research"]').click();
     assert.equal(win.location.pathname, "/guides/epic-research");
-    assert.equal(doc.querySelectorAll("[data-epic-id]").length, 20);
+    assert.equal(doc.querySelectorAll("[data-epic-id]").length, 22);
     const firstCheck = doc.querySelector('input[data-epic-id="hold_to_hatch"]');
     assert.ok(firstCheck);
     firstCheck.checked = true;
@@ -319,9 +324,12 @@ test("guides site renders overview, filters categories, navigates, searches, and
       assert.equal(boosts.querySelectorAll(".g-item-card").length, 2);
     }
 
-    doc.querySelector('a[data-guide-slug="pov-artifacts"]').click();
+    assert.equal(doc.querySelector('a[data-guide-slug="pov-artifacts"]'), null);
+    doc.querySelector('a[data-guide-slug="pov-routes"]').click();
     const gear = doc.getElementById("best-pov-gear");
     assert.equal(gear.querySelectorAll(".g-loadout-row").length, 2);
+    assert.equal(gear.querySelectorAll(".g-item-card img").length, 8);
+    assert.match(gear.textContent, /Only Humility/);
     assert.match(gear.textContent, /120 claimed TE/);
     assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
 
@@ -374,6 +382,106 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
   } finally {
     await win.happyDOM.close();
+  }
+});
+
+test("changing permits moves Silo Capacity without losing checklist progress", async () => {
+  const win = await openGuidesDom("/guides/epic-research");
+  try {
+    const doc = win.document;
+    const silo = () => doc.querySelector('[data-epic-id="silo_capacity"]');
+    const tier = () =>
+      silo().closest(".g-check-tier").querySelector(".g-check-tier-title")
+        .textContent;
+    assert.match(tier(), /^Tier 5/);
+    assert.equal(doc.querySelectorAll(".g-check-tier").length, 7);
+    assert.equal(doc.querySelectorAll(".g-check-note").length, 4);
+    silo().click();
+    doc.querySelector('[data-permit-choice="standard"]').click();
+    assert.match(tier(), /^Tier 2/);
+    assert.ok(silo().checked);
+    assert.equal(doc.querySelectorAll(".g-check-note").length, 1);
+    assert.equal(
+      doc.getElementById("epic-progress-text").textContent,
+      "1 / 22 done",
+    );
+    for (const permit of ["standard", "pro"]) {
+      const tiers = epicChecklist(permit).map((t) => t.items.map((i) => i.id));
+      assert.equal(new Set(tiers.flat()).size, 22);
+      assert.deepEqual(tiers[0], ["hold_to_hatch", "epic_hatchery"]);
+      assert.deepEqual(tiers[1], [
+        "cheaper_research",
+        "epic_internal_incubators",
+        "int_hatch_calm",
+        "epic_egg_laying",
+      ]);
+      assert.deepEqual(tiers[4], ["epic_clucking", "epic_multiplier"]);
+      assert.deepEqual(tiers[6], [
+        "prophecy_bonus",
+        "afx_mission_time",
+        "afx_mission_capacity",
+      ]);
+    }
+  } finally {
+    win.close();
+  }
+});
+
+test("Enlightenment Ankh scales its three sockets with local Clarity", async () => {
+  const win = await openGuidesDom("/guides/enlightenment-basics");
+  try {
+    const doc = win.document;
+    const ankh = () => doc.querySelector(".g-ankh");
+    const result = () => doc.querySelector(".g-ankh-result").textContent;
+    const swap = (i) => doc.querySelector(`[data-socket="${i}"]`).click();
+    for (const img of doc.querySelectorAll("#clarity-mechanics img")) {
+      const file = new URL(img.src).pathname.split("/").pop();
+      assert.ok(Object.hasOwn(ASSETS, file), file);
+    }
+    assert.equal(doc.querySelectorAll(".g-clarity-tiers img").length, 3);
+    assert.ok(doc.querySelector('.g-ankh img[src*="tungsten_ankh_3"]'));
+    assert.equal(
+      doc.querySelectorAll('.g-sockets img[src*="life_stone_4"]').length,
+      2,
+    );
+    assert.ok(ankh().classList.contains("is-partial"));
+    assert.equal(
+      doc.querySelectorAll('.g-sockets button[aria-pressed="true"]').length,
+      1,
+    );
+    assert.match(result(), /\+50% egg value.*\+2%/s);
+    swap(0);
+    assert.ok(ankh().classList.contains("is-off"));
+    assert.match(result(), /\+0% egg value.*inactive/s);
+    swap(0);
+    swap(1);
+    assert.ok(ankh().classList.contains("is-active"));
+    assert.match(result(), /\+100% egg value.*\+4%/s);
+    swap(2);
+    assert.ok(ankh().classList.contains("is-active"));
+    assert.match(result(), /\+150% egg value/);
+    assert.equal(
+      doc.querySelectorAll('.g-sockets img[src*="life_stone"]').length,
+      0,
+    );
+  } finally {
+    win.close();
+  }
+});
+
+test("old PoV gear bookmarks open the combined guide at the sets", async () => {
+  const win = await openGuidesDom("/guides/pov-artifacts");
+  try {
+    assert.equal(win.location.pathname, "/guides/pov-routes");
+    assert.equal(win.location.hash, "#best-pov-gear");
+    const gear = win.document.getElementById("best-pov-gear");
+    assert.ok(gear);
+    assert.match(
+      gear.querySelector('a[data-guide-slug="ship-loot"]').textContent,
+      /\u00A0→$/,
+    );
+  } finally {
+    win.close();
   }
 });
 
