@@ -235,52 +235,23 @@ export const homeFarmGuides = [
       "internal hatchery calm",
       "checklist",
     ],
-    tldr: [
-      ["When", "Wait for the 35% Epic Research sale (every other Sunday)."],
-      ["First buys", "Cut lab costs and speed up offline hatcheries."],
-      ["Later", "Save Prophecy Bonus until you have about 20 PE."],
-    ],
+    tldr: [],
     sections: [
       {
         id: "priority-order",
-        title: "Recommended Buy Order (Checklist)",
+        title: "What to buy first",
         icon: "r_icon_internal_hatchery_calm.png",
         blocks: [
           {
             type: "callout",
-            tone: "warn",
-            tag: "Save 35%",
-            text: "A 35% off Epic Research sale runs every other Sunday. A 10,000 GE purchase drops to 6,500 GE. Set aside any GE you need for boosts before spending the rest.",
+            tag: "Save 35% on Epic Research",
+            text: "Look for the sale every other Sunday after the prestige event. A 10,000 GE upgrade costs 6,500 GE on sale. Hyperloop and Fuel Tank prices stay the same.",
           },
           {
             type: "p",
-            text: "Pick the upgrade you’ll use most. If you check in twice a day, Internal Hatchery Calm helps on every offline stretch. If you’re jumping through eggs in minutes, Lab Upgrade saves cash on every rebuild. Check each item off once you’ve maxed it.",
+            text: "Start with a few Tier 0 levels for easier chicken runs, then focus on Tier 1. If the next level gets expensive, move ahead and come back for it later.",
           },
           { type: "epic-checklist" },
-        ],
-      },
-      {
-        id: "hyperloop-and-tank",
-        title: "When to Buy Hyperloop & Fuel Tank",
-        icon: "ei_vehicle_icon_hyperloop_engine.png",
-        blocks: [
-          {
-            type: "bullets",
-            items: [
-              {
-                lead: "Hyperloop Station (50,000 GE, permanent):",
-                text: "Buy as soon as your contracts or late eggs hit the cap of 17 Quantum Transporters (usually alongside Tier 2 Epic Research).",
-              },
-              {
-                lead: "Fuel Tank Upgrades (Pro Permit):",
-                text: "Upgrade when refueling interrupts your launches. A 10T tank can help with earlier ships, but a single Extended Henliner needs 20T across four eggs.",
-              },
-              {
-                lead: "Hold off on crafting:",
-                text: "Finish core Epic Research before spending GE on artifact crafting—ships give you tons of gear for free.",
-              },
-            ],
-          },
         ],
       },
     ],

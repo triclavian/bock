@@ -127,7 +127,7 @@ export const povGuides = [
               },
               {
                 lead: "What carries over between PoV runs:",
-                text: "Epic Research, Colleggtibles, Hyperloop, PoV artifacts, and lifetime egg delivery totals stay forever. Cash, buildings, vehicles, and common research reset.",
+                text: "Epic Research, Colleggtibles, Hyperloop, PoV artifacts, and lifetime egg delivery totals stay forever. Gems, buildings, vehicles, and common research reset.",
               },
             ],
           },
@@ -191,11 +191,11 @@ export const povGuides = [
   {
     slug: "pov-routes",
     category: "pov",
-    title: "PoV Quick Routes",
-    shortTitle: "PoV Quick Routes",
-    lead: "Keep Bock or Wasmegg open at all times—they show exactly what’s going on in your farm and how far away your next upgrade and Truth Egg (TE) are.",
+    title: "PoV Quick Routes & Gear",
+    shortTitle: "PoV Routes & Gear",
+    lead: "Keep Bock or Wasmegg open as you play. Compare the time to your next Truth Egg (TE) with the time to your next upgrade before spending a shift.",
     summary:
-      "Fast, practical progression from 0 to 490 TE using the CIKCIKRH loop, early Resilience silos, and the 1-Day Shift Rule.",
+      "Plan your first Curiosity stop, choose gear on Humility and follow a sample route to 490 TE.",
     icon: "egg_integrity.png",
     keywords: [
       "pov guide",
@@ -207,7 +207,6 @@ export const povGuides = [
       "490 te",
       "early resilience",
       "silos",
-      "lunar totem",
       "roadmap",
       "loop",
       "route",
@@ -216,18 +215,13 @@ export const povGuides = [
       "wasmegg",
       "bock",
       "quick guide",
+      "pov gear",
+      "pov artifacts",
+      "pov ships",
+      "friday sale",
+      "120 te",
     ],
-    tldr: [
-      ["Route", "Run C → I → K twice (build up), then finish with R → H."],
-      [
-        "Tools",
-        "Keep Bock or Wasmegg open at all times to see exact ETAs and farm bottlenecks.",
-      ],
-      [
-        "Shift rule",
-        "Shift when both the next useful upgrade and TE are over a day away.",
-      ],
-    ],
+    tldr: [],
     sections: [
       {
         id: "one-day-rule",
@@ -236,31 +230,36 @@ export const povGuides = [
           {
             type: "callout",
             tag: "When to shift",
-            text: "Check Bock or Wasmegg: if your next Truth Egg and your next useful upgrade are both over a day away, shift to an egg where you can progress sooner. If a TE is 30 hours away but a truck upgrade is just two hours away, buy the truck first and check the forecast again.",
+            text: "If the next useful upgrade and the next TE are both over a day away, move to an egg where you can progress sooner. If a TE is 30 hours away but you can buy a truck in two hours, buy it first and check the new delivery time.",
           },
           {
             type: "callout",
             tag: "When to prestige",
-            text: "While building, prestige when progress stalls across all five eggs and you have TE to claim. Once delivery is the bottleneck, stay for your targets even if the next TE takes days—the sample path below is designed to lock in big gains.",
+            text: "If all five eggs have stalled and you have pending TE, prestige to claim their bonuses. Later, once upgrades are finished, stay for your delivery targets even when they take several days.",
           },
         ],
       },
       {
         id: "cikcikrh-loop",
-        title: "Two passes, then finish",
+        title: "Your first loop",
         blocks: [
+          {
+            type: "callout",
+            tag: "First stop · Curiosity",
+            text: "At 0 TE, egg sales won’t pay for much. You’ll need to catch drones and open gift boxes for most of your first gems. Start during a drone event if you can, then bank gems for Friday.",
+          },
           {
             type: "route",
             items: [
               {
                 title: "Pass 1 · Build",
                 nodes: buildPass,
-                text: "Buy research on Curiosity, starter habs on Integrity and trucks on Kindness.",
+                text: "Buy egg value and internal hatchery research on Curiosity. Give the new chickens room on Integrity, then add trucks on Kindness.",
               },
               {
                 title: "Pass 2 · Expand",
                 nodes: buildPass,
-                text: "Use your higher income to push research, expand habs and upgrade the fleet.",
+                text: "Bring your higher income back to Curiosity. Buy another round of research, then expand habs and shipping to match your new laying rate.",
               },
               {
                 title: "Finish · Harvest",
@@ -276,168 +275,44 @@ export const povGuides = [
                     sub: "Humility · Ships",
                   },
                 ],
-                text: "Add overnight silos on Resilience if needed, then launch ships on Humility. Check the fuel recipe before leaving each earlier egg.",
+                text: "Top up silos on Resilience, then launch ships on Humility. Stay long enough to collect the returns and equip your first artifacts.",
               },
             ],
           },
           {
             type: "p",
-            text: "Each arrow costs one shift. Buy upgrades in batches before moving on. Once you can afford the upgrades in one pass, skip the second and go straight to the eggs closest to a milestone.",
-          },
-          {
-            type: "callout",
-            tag: "Offline sanity · Early R",
-            text: "Every run starts with 1 silo (at most 3 hours away). On any cycle, if you don’t leave the app open, add an early R stop (for example C → R → I → K…) for overnight silos. The sample path below includes that extra shift on every run (check Shift Budget if you’re starting with low SE).",
-          },
-        ],
-      },
-      {
-        id: "milestones",
-        title: "Sample path: 0 → 490 TE",
-        icon: "egg_truth.png",
-        blocks: [
-          {
-            type: "p",
-            text: "One sample path to the 490 TE cap (11 ascents), keeping all five eggs roughly even and including an early Resilience stop on every run for overnight silos. The final two runs assume about 280q/day.",
-          },
-          {
-            type: "table",
-            headers: ["TE", "Shifts", "Time", "Milestone"],
-            rows: [
-              [
-                "0 → 20",
-                "8",
-                "2 days",
-                "Unlock first ships; lock in 6.7× PoV bonus.",
-              ],
-              [
-                "20 → 50",
-                "8",
-                "2 weeks",
-                "Craft a T4C Lunar Totem from early ships.",
-              ],
-              [
-                "50 → 80",
-                "8",
-                "3 weeks",
-                "Use Friday’s sale; send Defihents for T4 earnings artifacts.",
-              ],
-              [
-                "80 → 100",
-                "7",
-                "6 weeks",
-                "1-pass Universes & Hyperloops; fund Henerprises.",
-              ],
-              [
-                "100 → 125",
-                "7",
-                "3 months",
-                "Upgrade Fuel Tank; start a delivery set (Metronome, Compass, Gusset).",
-              ],
-              [
-                "125 → 160",
-                "9",
-                "4 months",
-                "Build with earnings artifacts, swap to delivery artifacts on H.",
-              ],
-              [
-                "160 → 200",
-                "9",
-                "5 months",
-                "Send Henerprises & Henliners for stones and T4 delivery artifacts.",
-              ],
-              [
-                "200 → 250",
-                "9",
-                "5 months",
-                "Push Tier 12–13 research; upgrade your delivery set.",
-              ],
-              [
-                "250 → 330",
-                "9",
-                "6 months",
-                "Max all delivery Common Research.",
-              ],
-              [
-                "330 → 400",
-                "9",
-                "5 months",
-                "Research maxed; pure delivery to 400 TE (22.8Q/egg).",
-              ],
-              [
-                "400 → 490",
-                "9",
-                "8 months",
-                "Final push to the 490 TE cap (98/egg, 36.55Q each).",
-              ],
-              [
-                "Total · 490",
-                "92",
-                "3.2 years",
-                "11 ascents; 87.9% of 1s SE left (check Shift Budget for your farm).",
-              ],
-            ],
+            text: "Aim to be on Curiosity for Friday’s 70% Common Research sale. If a hab sale lines up with Integrity or a vehicle sale with Kindness, buy in bulk. Check the event timer before spending an extra shift to chase a discount.",
           },
           {
             type: "bullets",
             items: [
               {
-                lead: "What the shifts look like:",
-                text: "Early runs use CRIKCIKRH (8 shifts). Once 4 Universes and 17 Hyperloops fit in one pass, drop the extra build pass (CRIKCIRH, 7 shifts). From 125 TE on, build with earnings artifacts, visit H to swap to delivery artifacts, then deliver on the other eggs (CRIKCHKCIR, 9 shifts). Between runs, ascend to H, equip earnings artifacts, and prestige right away (0 shifts).",
+                lead: "Early R for overnight play.",
+                text: "You start with one silo, good for at most three hours. Insert Resilience after the first Curiosity stop to buy more silos. The sample below counts that extra shift.",
               },
               {
-                lead: "Fuel tank:",
-                text: "With the right fuel mix, 500T holds enough for 7 Extended Henerprises or 3 Extended Henliners. You can start with 100T or 200T respectively.",
+                lead: "Store fuel along the way.",
+                text: "The first three ships run on Humility eggs alone. For the BCR, bank Integrity eggs before leaving. Check Bock’s Fuel Tank planner for later recipes.",
               },
             ],
           },
         ],
       },
-    ],
-  },
-  {
-    slug: "pov-artifacts",
-    category: "pov",
-    title: "PoV Artifacts, Humility Ships & Lunar Play",
-    shortTitle: "PoV Gear & Ships",
-    lead: "Path of Virtue has its own artifact inventory, built from missions you launch on Humility.",
-    summary:
-      "When to swap earnings and research gear for laying and shipping, plus fuel for Humility ships.",
-    icon: "egg_humility.png",
-    keywords: [
-      "pov artifacts",
-      "humility",
-      "pov ships",
-      "lunar totem",
-      "chalice",
-      "cube",
-      "gusset",
-      "pov gear",
-      "120 te",
-      "metronome",
-      "compass",
-      "shipping",
-      "separate inventory",
-    ],
-    tldr: [
-      ["Before ~120 TE", "Prioritize earnings and cheaper research."],
-      ["From ~120 TE", "Try Metronome and Compass for faster delivery."],
-      [
-        "New run",
-        "Ascend to Humility, equip earnings artifacts, and prestige immediately (0 shifts) before rebuilding.",
-      ],
-    ],
-    sections: [
       {
         id: "best-pov-gear",
-        title: "Which set should you wear?",
+        title: "Two sets for the sample path",
+        icon: "egg_humility.png",
         blocks: [
+          {
+            type: "p",
+            text: "Only Humility lets you change PoV gear. Its ships build a separate inventory that carries over between runs. Use the best tiers you have. These examples show four Pro Permit slots.",
+          },
           {
             type: "loadout-list",
             rows: [
               {
-                name: "Before ~120 TE · Earnings and research",
-                note: "If you’re waiting for cash, use Lunar Stones and close the app. Equip the Cube on Curiosity before buying research. Swap in a Chalice while you need more chickens.",
+                name: "Earnings set · While you still need research",
+                note: "Equip the Cube before leaving Humility so research costs less on Curiosity. Add Lunar Stones to boost the Totem’s away earnings and close the app while saving up.",
                 items: [
                   {
                     icon: "afx_lunar_totem_4.png",
@@ -462,8 +337,8 @@ export const povGuides = [
                 ],
               },
               {
-                name: "From ~120 TE · Laying and shipping",
-                note: "Once the wait is for deliveries, compare laying and shipping. If trucks are full, favor Compass and Quantum Stones. If they have room, favor Metronome and Tachyon Stones.",
+                name: "Delivery set · When upgrades are affordable",
+                note: "Around 120 claimed TE, deliveries often take longer than saving for upgrades. If trucks are full, favor Compass and Quantum Stones. If trucks have room, favor Metronome and Tachyon Stones.",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",
@@ -483,7 +358,7 @@ export const povGuides = [
                   {
                     icon: "afx_the_chalice_4.png",
                     name: "Chalice",
-                    sub: "Until habs fill",
+                    sub: "Faster hatching",
                   },
                 ],
               },
@@ -491,17 +366,101 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Treat 120 claimed TE as a rough guide. If you can already afford your upgrades, switch sooner. Once habs fill, replace the Chalice with a piece that holds more delivery stones.",
-          },
-          {
-            type: "callout",
-            tag: "Before shifting to Humility",
-            text: "Your gear carries over between runs. The first three ships use only Humility eggs. The BCR also needs Integrity eggs, so store some on the way. Check later recipes in Bock’s Fuel Tank planner.",
+            text: "If habs are full on Humility, trade the Chalice for extra delivery stone slots. After a delivery run, ascend to Humility, equip earnings gear and prestige immediately. You’re ready to rebuild without spending a shift.",
           },
           {
             type: "guide-link",
             slug: "ship-loot",
-            text: "Check Lunar Totem and other ship drops by tier →",
+            text: "Check which ships drop each artifact →",
+          },
+        ],
+      },
+      {
+        id: "milestones",
+        title: "Sample path to 490 TE",
+        icon: "egg_truth.png",
+        blocks: [
+          {
+            type: "p",
+            text: "Each row shows one run, from your starting TE to the total you claim at prestige. Each arrow costs one shift. Times are estimates for a Pro Permit farm, with the last two runs assuming 280q/day.",
+          },
+          {
+            type: "table",
+            headers: ["TE", "Shifts", "Time", "What to do this run"],
+            rows: [
+              [
+                "0 → 20",
+                "8",
+                "2 days",
+                "Follow C → R → I → K → C → I → K → R → H. Aim for four TE per egg. Claiming 20 gives you 6.7× earnings and hatchery growth on the next run.",
+              ],
+              [
+                "20 → 50",
+                "8",
+                "2 weeks",
+                "Collect early ship returns on Humility. Work toward crafting a T4C Lunar Totem so you can save up for research overnight.",
+              ],
+              [
+                "50 → 80",
+                "8",
+                "3 weeks",
+                "Time your second Curiosity visit for Friday. Send Extended Defihents for a chance at a T4 Necklace to improve earnings on every egg.",
+              ],
+              [
+                "80 → 100",
+                "7",
+                "6 weeks",
+                "Once you can buy four Chicken Universes and 17 Hyperloop trains on the first pass, skip the second Kindness stop. Save for Henerprise launches.",
+              ],
+              [
+                "100 → 125",
+                "7",
+                "3 months",
+                "Start collecting pieces for the delivery set. For each Extended Henerprise, store 25T Curiosity, 25T Kindness and 20T Resilience eggs. Supply Humility eggs directly.",
+              ],
+              [
+                "125 → 160",
+                "9",
+                "4 months",
+                "Build with earnings gear on C → R → I → K → C. Switch to delivery gear on H, then visit K → C → I → R to reach the remaining targets.",
+              ],
+              [
+                "160 → 200",
+                "9",
+                "5 months",
+                "Repeat that route. Send Henerprises or Henliners for better delivery gear. An Extended Henliner needs 165T stored if you supply Humility eggs directly.",
+              ],
+              [
+                "200 → 250",
+                "9",
+                "5 months",
+                "Check which limit you hit first. Buy more laying research if trucks have room, or expand shipping if the fleet is full.",
+              ],
+              [
+                "250 → 330",
+                "9",
+                "6 months",
+                "Finish the laying and shipping upgrades in the last research tiers. Check your delivery rate with the new gear before estimating the next run.",
+              ],
+              [
+                "330 → 400",
+                "9",
+                "5 months",
+                "Aim for 80 TE per egg, about 22.8Q lifetime deliveries each. Check lifetime totals before shifting so you don’t leave an egg just short.",
+              ],
+              [
+                "400 → 490",
+                "9",
+                "8 months",
+                "Finish each egg at 98 TE (36.55Q lifetime deliveries). Once all five reach that mark, prestige to claim the final TE.",
+              ],
+            ],
+            footer: [
+              "Total · 490",
+              "92",
+              "3.2 years",
+              "Across 11 runs, you keep 87.9% of 1s Soul Eggs if you start at zero shifts. Check Shift Budget for your farm.",
+            ],
           },
         ],
       },

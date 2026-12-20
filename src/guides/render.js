@@ -12,7 +12,7 @@ import { shiftBudget } from "../domain/pov.js";
 import {
   CATEGORIES,
   GUIDES,
-  EPIC_CHECKLIST,
+  epicChecklist,
   BOOST_COMBOS,
 } from "./content/index.js";
 
@@ -173,32 +173,44 @@ export function renderSearchResults(query, matches) {
   return header + `<div class="g-result-list">${items}</div>`;
 }
 
-function renderEpicChecklist(doneSet) {
-  const total = EPIC_CHECKLIST.reduce((sum, t) => sum + t.items.length, 0);
-  const doneCount = EPIC_CHECKLIST.reduce(
+function renderEpicChecklist(doneSet, permit) {
+  const checklist = epicChecklist(permit);
+  const total = checklist.reduce((sum, t) => sum + t.items.length, 0);
+  const doneCount = checklist.reduce(
     (sum, t) => sum + t.items.filter((i) => doneSet.has(i.id)).length,
     0,
   );
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
-  const tiers = EPIC_CHECKLIST.map(
-    (t) =>
-      `<div class="g-check-tier"><div class="g-check-tier-title">${esc(t.tier)}</div><div class="g-check-grid">${t.items
-        .map((item) => {
-          const checked = doneSet.has(item.id);
-          return `<label class="g-check-item${checked ? " is-done" : ""}"><input type="checkbox" data-epic-id="${esc(item.id)}"${checked ? " checked" : ""}>${iconImg(item.icon)}<div><strong>${esc(item.name)}</strong><span>${esc(item.note)}</span></div></label>`;
-        })
-        .join("")}</div></div>`,
-  ).join("");
+  const tiers = checklist
+    .map(
+      (t) =>
+        `<div class="g-check-tier"><div class="g-check-tier-title">${esc(t.tier)}</div><div class="g-check-grid">${t.items
+          .map((item) => {
+            const checked = doneSet.has(item.id);
+            return `<label class="g-check-item${checked ? " is-done" : ""}"><input type="checkbox" data-epic-id="${esc(item.id)}"${checked ? " checked" : ""}>${iconImg(item.icon)}<div><strong>${esc(item.name)}</strong><span>${esc(item.note)}</span></div></label>`;
+          })
+          .join(
+            "",
+          )}</div>${t.milestone ? `<div class="g-check-note"${t.anchor ? ` id="${esc(t.anchor)}"` : ""}><strong>${esc(t.milestone)}</strong> ${esc(t.advice)}</div>` : ""}</div>`,
+    )
+    .join("");
 
   return `<div class="g-widget" id="epic-checklist-widget">
     <div class="g-widget-head">
-      <div><h3>Epic Research Checklist</h3><p>Check off upgrades as you max them (saved locally).</p></div>
+      <div><h3>Check off each maxed upgrade</h3><p>Progress is saved on this device.</p></div>
       <div class="g-check-progress">
         <span id="epic-progress-text">${doneCount} / ${total} done</span>
         <span class="g-progress-track" aria-hidden="true"><span id="epic-progress-bar" style="width:${pct}%"></span></span>
         ${doneCount > 0 ? '<button type="button" class="g-clear-btn" id="epic-reset-btn">Reset</button>' : ""}
       </div>
+    </div>
+    <div class="g-widget-head">
+      <div class="g-segmented" role="group" aria-label="Permit type">
+        <button type="button" data-permit-choice="pro" aria-pressed="${permit === "pro"}">Pro Permit</button>
+        <button type="button" data-permit-choice="standard" aria-pressed="${permit === "standard"}">Standard</button>
+      </div>
+      <p>${permit === "pro" ? "Ten silos let you wait until Tier 5 for Silo Capacity." : "With only two silos, prioritize Silo Capacity in Tier 2."}</p>
     </div>
     ${tiers}
   </div>`;
@@ -561,13 +573,47 @@ function renderSuffixGrid(items) {
   return `<div class="g-suffix-grid">${items
     .map(
       (it) =>
-        `<div class="g-suffix-chip${it.pair ? " is-pair" : ""}"><strong>${esc(it.sym)}</strong><span>${esc(it.exp)}</span><small>${esc(it.name)}</small></div>`,
+        `<div class="g-suffix-chip"><strong>${esc(it.sym)}</strong><span>${esc(it.exp)}</span><small>${esc(it.name)}</small></div>`,
     )
     .join("")}</div>`;
 }
 
+function renderTableRow(row) {
+  return `<tr>${row.map((cell, ci) => `<td${ci === 0 ? ' class="g-num"' : ""}>${esc(cell)}</td>`).join("")}</tr>`;
+}
+
+function renderClarityExample(block, sockets) {
+  const count = sockets.filter(Boolean).length;
+  const strength = count * 50;
+  const results = [
+    "Without Clarity, the Ankh and all three Life Stones are inactive.",
+    "One T3 Clarity Stone halves the Ankh’s usual +100% bonus. Each T4 Life Stone gives +2% internal hatchery rate (IHR) instead of +4%.",
+    "Two T3 Clarity Stones restore the full Ankh bonus. The remaining Life Stone gives its full +4% internal hatchery rate.",
+    "Three T3 Clarity Stones push the Ankh above full strength, using all three sockets. There’s no room left for Life Stones.",
+  ];
+  return `<div class="g-clarity-tiers">${block.items.map((it) => `<div>${iconImg(it.icon)}<span>${esc(it.name)}</span><strong>${esc(it.value)}</strong></div>`).join("")}</div>
+   <div class="g-widget g-ankh">
+    <div class="g-widget-head"><div><h3>${esc(block.title)}</h3><p>Select a socket to switch between T3 Clarity and T4 Life.</p></div></div>
+    <div class="g-ankh-mix">
+      <div class="g-ankh-host">${iconImg("afx_tungsten_ankh_3.png")}<strong>T3L Ankh</strong></div>
+      <div class="g-sockets">${sockets
+        .map((clarity, i) => {
+          const name = clarity ? "T3 Clarity" : "T4 Life";
+          return `<button type="button" data-socket="${i}" aria-label="Socket ${i + 1}, ${name}. Switch to ${clarity ? "T4 Life" : "T3 Clarity"}">
+          ${iconImg(clarity ? "afx_clarity_stone_3.png" : "afx_life_stone_4.png")}
+          <strong>${name}</strong><small>${clarity ? "50% power" : "+" + count * 2 + "% IHR"}</small>
+        </button>`;
+        })
+        .join("")}</div>
+    </div>
+    <div class="g-ankh-result" role="status"><strong>+${strength}% egg value</strong><p>${results[count]}</p></div>
+   </div>`;
+}
+
 function renderBlock(block, uiState) {
   switch (block.type) {
+    case "clarity-example":
+      return renderClarityExample(block, uiState.sockets);
     case "diagram":
       return `<div class="g-diagram ${esc(block.name)}">${diagrams[block.name].join("")}</div>`;
     case "guide-link":
@@ -626,14 +672,11 @@ function renderBlock(block, uiState) {
     case "table":
       return `<div class="g-table-wrap"><table class="g-table"><thead><tr>${block.headers
         .map((h) => `<th>${esc(h)}</th>`)
-        .join("")}</tr></thead><tbody>${block.rows
-        .map(
-          (row) =>
-            `<tr>${row.map((cell, ci) => `<td${ci === 0 ? ' class="g-num"' : ""}>${esc(cell)}</td>`).join("")}</tr>`,
-        )
-        .join("")}</tbody></table></div>`;
+        .join(
+          "",
+        )}</tr></thead><tbody>${block.rows.map(renderTableRow).join("")}</tbody>${block.footer ? `<tfoot>${renderTableRow(block.footer)}</tfoot>` : ""}</table></div>`;
     case "epic-checklist":
-      return renderEpicChecklist(uiState.epicDone);
+      return renderEpicChecklist(uiState.epicDone, uiState.permit);
     case "boost-combos":
       return renderBoostCombos(block.group, uiState.permit);
     case "shift-explorer":

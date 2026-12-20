@@ -51,148 +51,195 @@ export const CATEGORIES = [
   },
 ];
 
-export const EPIC_CHECKLIST = [
-  {
-    tier: "Tier 1 · Buy First (Biggest Early Boost)",
-    items: [
-      {
-        id: "hold_to_hatch",
-        name: "Hold to Hatch",
-        icon: "r_icon_hold_to_hatch.png",
-        note: "Huge QoL — hold the button instead of tapping.",
-      },
-      {
-        id: "cheaper_research",
-        name: "Lab Upgrade",
-        icon: "r_icon_lab_upgrade.png",
-        note: "Up to -50% common research cost everywhere.",
-      },
-      {
-        id: "int_hatch_calm",
-        name: "Internal Hatchery Calm",
-        icon: "r_icon_internal_hatchery_calm.png",
-        note: "Up to 3x chicken growth while the app is closed!",
-      },
-      {
-        id: "epic_internal_incubators",
-        name: "Epic Int. Hatcheries",
-        icon: "r_icon_epic_hatchery.png",
-        note: "Doubles your base Internal Hatchery Rate.",
-      },
-      {
-        id: "hold_to_research",
-        name: "Hold to Research",
-        icon: "r_icon_hold_to_research.png",
-        note: "Grab a few levels early so buying tiers feels snappy.",
-      },
-      {
-        id: "silo_capacity",
-        name: "Silo Capacity",
-        icon: "r_icon_silo_capacity.png",
-        note: "Longer offline time per silo (great for overnight).",
-      },
-    ],
-  },
-  {
-    tier: "Tier 2 · Core Power (Contracts & Prestiging)",
-    items: [
-      {
-        id: "soul_eggs",
-        name: "Soul Food",
-        icon: "r_icon_soul_food.png",
-        note: "Huge EB multiplier per Soul Egg (140 levels — buy steadily).",
-      },
-      {
-        id: "prestige_bonus",
-        name: "Prestige Bonus",
-        icon: "r_icon_prestige_bonus.png",
-        note: "Up to +200% Soul Eggs gained every prestige.",
-      },
-      {
-        id: "epic_egg_laying",
-        name: "Epic Comfy Nests",
-        icon: "r_icon_epic_egg_laying.png",
-        note: "Up to +100% egg laying rate (vital for contracts).",
-      },
-      {
-        id: "transportation_lobbyist",
-        name: "Transportation Lobbyists",
-        icon: "r_icon_transportation_lobbyist.png",
-        note: "Up to +150% vehicle shipping capacity.",
-      },
-      {
-        id: "accounting_tricks",
-        name: "Accounting Tricks",
-        icon: "r_icon_accounting_tricks.png",
-        note: "Raises Farm Value to unlock the next egg sooner.",
-      },
-      {
-        id: "cheaper_contractors",
-        name: "Cheaper Contractors",
-        icon: "r_icon_cheaper_contractors.png",
-        note: "Cuts the cost of habs by up to 50%.",
-      },
-      {
-        id: "bust_unions",
-        name: "Bust Unions",
-        icon: "r_icon_bust_unions.png",
-        note: "Cuts the cost of vehicles by up to 50%.",
-      },
-    ],
-  },
-  {
-    tier: "Tier 3 · Mid & Late Game",
-    items: [
-      {
-        id: "prophecy_bonus",
-        name: "Prophecy Bonus",
-        icon: "r_icon_prophecy_bonus.png",
-        note: "Expensive! Huge payoff once you own 20+ Prophecy Eggs.",
-      },
-      {
-        id: "int_hatch_sharing",
-        name: "Internal Hatchery Sharing",
-        icon: "r_icon_internal_hatchery_sharing.png",
-        note: "Full habs send hatch rate to remaining open habs.",
-      },
-      {
-        id: "drone_rewards",
-        name: "Drone Rewards",
-        icon: "r_icon_drone_rewards.png",
-        note: "Higher chance of bigger cash & GE drone drops.",
-      },
-      {
-        id: "video_doubler_time",
-        name: "Video Doubler Time",
-        icon: "r_icon_video_doubler_time.png",
-        note: "Extends the earnings bonus from each video.",
-      },
-      {
-        id: "epic_multiplier",
-        name: "Epic Multiplier",
-        icon: "r_icon_epic_multiplier.png",
-        note: "Raises your maximum Running Chicken Bonus.",
-      },
-    ],
-  },
-  {
-    tier: "Tier 4 · Spaceships (Max When Reaching Henerprise / Henliner)",
-    items: [
-      {
-        id: "afx_mission_time",
-        name: "FTL Drive Upgrades",
-        icon: "r_icon_afx_mission_duration.png",
-        note: "Up to -60% mission time for late ships (massive upgrade!).",
-      },
-      {
-        id: "afx_mission_capacity",
-        name: "Zero-g Quantum Containment",
-        icon: "r_icon_afx_mission_capacity.png",
-        note: "Up to +50% more artifacts per ship launch.",
-      },
-    ],
-  },
-];
+export function epicChecklist(permit = "pro") {
+  const pro = permit === "pro";
+  const silo = {
+    id: "silo_capacity",
+    name: "Silo Capacity",
+    icon: "r_icon_silo_capacity.png",
+    note: pro
+      ? "Extend time away to 30 hours with ten silos."
+      : "Extend time away to 6 hours with two silos.",
+  };
+  return [
+    {
+      tier: "Tier 0 · Easier chicken runs",
+      items: [
+        {
+          id: "hold_to_hatch",
+          name: "Hold to Hatch",
+          icon: "r_icon_hold_to_hatch.png",
+          note: "Hold the hatch button to send a steady stream of chickens.",
+        },
+        {
+          id: "epic_hatchery",
+          name: "Epic Hatchery",
+          icon: "r_icon_epic_hatchery.png",
+          note: "Refill the hatchery faster so you can keep running chickens.",
+        },
+      ],
+    },
+    {
+      tier: "Tier 1 · Research, growth and laying",
+      items: [
+        {
+          id: "cheaper_research",
+          name: "Lab Upgrade",
+          icon: "r_icon_lab_upgrade.png",
+          note: "Cut Common Research costs by up to 50% on every farm.",
+        },
+        {
+          id: "epic_internal_incubators",
+          name: "Epic Int. Hatcheries",
+          icon: "r_icon_epic_internal_hatchery.png",
+          note: "Double the rate at which habs produce chickens.",
+        },
+        {
+          id: "int_hatch_calm",
+          name: "Internal Hatchery Calm",
+          icon: "r_icon_internal_hatchery_calm.png",
+          note: "Triple internal hatchery growth while away. Close the app during a Tachyon Prism.",
+        },
+        {
+          id: "epic_egg_laying",
+          name: "Epic Comfy Nests",
+          icon: "r_icon_epic_egg_laying.png",
+          note: "Double egg laying to finish contracts sooner.",
+        },
+      ],
+      anchor: "hyperloop-and-tank",
+      milestone: "Hyperloop Station · 50,000 GE",
+      advice:
+        "Buy it once a full fleet of Quantum Transporters can’t keep up. The station is permanent. You buy trains and cars with farm cash.",
+    },
+    {
+      tier: "Tier 2 · Habs and shipping",
+      items: [
+        {
+          id: "cheaper_contractors",
+          name: "Cheaper Contractors",
+          icon: "r_icon_cheaper_contractors.png",
+          note: "Pay up to 50% less for bigger habs.",
+        },
+        {
+          id: "transportation_lobbyist",
+          name: "Transportation Lobbyists",
+          icon: "r_icon_transportation_lobbyist.png",
+          note: "Increase vehicle capacity by up to 150%.",
+        },
+        {
+          id: "bust_unions",
+          name: "Bust Unions",
+          icon: "r_icon_bust_unions.png",
+          note: "Cut the cost of hiring vehicles by up to 50%.",
+        },
+        ...(!pro ? [silo] : []),
+      ],
+    },
+    {
+      tier: "Tier 3 · Farm value and Soul Eggs",
+      items: [
+        {
+          id: "accounting_tricks",
+          name: "Accounting Tricks",
+          icon: "r_icon_accounting_tricks.png",
+          note: "Raise farm value to unlock the next egg sooner.",
+        },
+        {
+          id: "drone_rewards",
+          name: "Drone Rewards",
+          icon: "r_icon_drone_rewards.png",
+          note: "Improve your chances of a bigger drone payout.",
+        },
+        {
+          id: "soul_eggs",
+          name: "Soul Food",
+          icon: "r_icon_soul_food.png",
+          note: "Raise the earnings bonus from each Soul Egg you own.",
+        },
+        {
+          id: "prestige_bonus",
+          name: "Prestige Bonus",
+          icon: "r_icon_prestige_bonus.png",
+          note: "Earn up to three times as many Soul Eggs per prestige.",
+        },
+      ],
+      milestone: pro && "Fuel Tank · First two upgrades",
+      advice:
+        "Move to 200B (50,000 GE), then 10T (250,000 GE) when refueling starts interrupting launches.",
+    },
+    {
+      tier: "Tier 4 · Running Chicken Bonus",
+      items: [
+        {
+          id: "epic_clucking",
+          name: "Epic Clucking",
+          icon: "r_icon_epic_clucking.png",
+          note: "Each running chicken adds more to your earnings bonus.",
+        },
+        {
+          id: "epic_multiplier",
+          name: "Epic Multiplier",
+          icon: "r_icon_epic_multiplier.png",
+          note: "Raise the cap on your Running Chicken Bonus.",
+        },
+      ],
+    },
+    {
+      tier: "Tier 5 · Faster rebuilds and longer breaks",
+      items: [
+        {
+          id: "int_hatch_sharing",
+          name: "Internal Hatchery Sharing",
+          icon: "r_icon_internal_hatchery_sharing.png",
+          note: "Send chicks from full habs to those with room left.",
+        },
+        {
+          id: "hold_to_research",
+          name: "Hold to Research",
+          icon: "r_icon_hold_to_research.png",
+          note: "Buy levels faster by holding a research button during rebuilds.",
+        },
+        ...(pro ? [silo] : []),
+        {
+          id: "video_doubler_time",
+          name: "Video Doubler Time",
+          icon: "r_icon_video_doubler_time.png",
+          note: "Extend the earnings bonus from each video.",
+        },
+      ],
+      milestone: pro && "Fuel Tank · 100T for 1 million GE",
+      advice:
+        "An Extended Henerprise takes 10T of fuel at home. This upgrade lets you stock several launches at once.",
+    },
+    {
+      tier: "Tier 6 · Compounding earnings and ships",
+      items: [
+        {
+          id: "prophecy_bonus",
+          name: "Prophecy Bonus",
+          icon: "r_icon_prophecy_bonus.png",
+          note: "Each level makes every Prophecy Egg more powerful. The gain compounds as your collection grows.",
+        },
+        {
+          id: "afx_mission_time",
+          name: "FTL Drive Upgrades",
+          icon: "r_icon_afx_mission_duration.png",
+          note: "Shorten missions by up to 60% from Quintillion Chicken onward.",
+        },
+        {
+          id: "afx_mission_capacity",
+          name: "Zero-g Quantum Containment",
+          icon: "r_icon_afx_mission_capacity.png",
+          note: "Bring back up to 50% more artifacts per mission.",
+        },
+      ],
+      milestone: pro && "Fuel Tank · 200T to 500T",
+      advice:
+        "Extra storage saves refill trips. Finish Epic Research and set aside GE for boosts and crafting before buying these upgrades.",
+    },
+  ];
+}
 
 export const BOOST_COMBOS = {
   prestige: {
@@ -448,6 +495,7 @@ export const GUIDE_ALIASES = new Map(
     "prestige-advanced": "prestige-multistige#advanced-variants",
     "ship-events": "events#weekly-calendar",
     "enlightenment-challenges": "enlightenment-diamond#challenge-list",
+    "pov-artifacts": "pov-routes#best-pov-gear",
     "pov-faq": "pov-basics#how-te-work",
     "drones-gifts": "golden-eggs#drone-farming",
     "progression-roadmap": "home-farm#game-stages",

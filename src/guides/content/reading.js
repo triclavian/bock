@@ -100,8 +100,12 @@ export const reading = {
     thread("1nk3wu6", "Virtue starter guide"),
   ],
   "pov-shifts": [ascension, wiki("Path_of_Virtue", "Path of Virtue")],
-  "pov-routes": [thread("1wjxcax", "Laser’s 50 TE route"), ascension],
-  "pov-artifacts": [virtue, sandbox],
+  "pov-routes": [
+    thread("1wjxcax", "Laser’s 50 TE route"),
+    ascension,
+    virtue,
+    sandbox,
+  ],
   trophies: [
     wiki("Trophies", "Trophy requirements"),
     thread("1m8e72x", "Diamond trophy order and boosts"),
