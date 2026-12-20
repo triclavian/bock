@@ -43,37 +43,105 @@ function controls(data) {
  <div class="loot-method">Odds assume independent drops, fitted to <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/artifact-explorer/data">wasmegg drop data</a> and <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/_common/eiafx">quality tables</a> · Retrieved ${esc(data.retrieved)}</div>`;
 }
 // Both views use the same absolute 0–100% scale, even for very rare drops.
-function probabilityBar(chance) {
-  return `<i class="loot-track" aria-hidden="true" style="--chance:${chance}"></i>`;
+function expected(n) {
+  if (n >= 100) return Math.round(n).toLocaleString("en-US");
+  if (n >= 10) return Number(n.toFixed(1)).toLocaleString("en-US");
+  if (n >= 0.01) return String(Number(n.toFixed(2)));
+  return "<0.01";
+}
+function probabilityBar(chance, cls = "") {
+  return `<i class="loot-track${cls ? " " + cls : ""}" aria-hidden="true" style="--chance:${chance}"></i>`;
+}
+function metricCells(p, launches) {
+  if (p.reason)
+    return `<span class="loot-metric-reason">${esc(p.reason)}</span>`;
+  const avgLabel = launches === 1 ? "avg / launch" : `avg in ${launches}`;
+  return `<span><b>${esc(percent(p.single))}</b> / launch</span><span><b>${esc(expected(p.expected))}</b> ${avgLabel}</span><span><b>${num(p.median)}</b> for 50%</span>`;
 }
 function chart(data, state, row, r) {
   const artifact = data.artifacts[row];
+  const canTarget = data.ships[state.ship].canTarget;
   const mission = missionAt(data, state);
-  const points = launchCounts.map((launches) =>
-    lootOdds({ ...mission, launches }, artifact, row, state.tier, r),
+  const idx = launchCounts.indexOf(state.launches);
+  const uPoints = launchCounts.map((launches) =>
+    lootOdds(
+      { ...mission, target: false, launches },
+      artifact,
+      row,
+      state.tier,
+      r,
+    ),
   );
-  const current = points[launchCounts.indexOf(state.launches)];
+  const tPoints = canTarget
+    ? launchCounts.map((launches) =>
+        lootOdds(
+          { ...mission, target: true, launches },
+          artifact,
+          row,
+          state.tier,
+          r,
+        ),
+      )
+    : null;
+  const activePoints = mission.target ? tPoints : uPoints;
+  const current = activePoints[idx];
   const item = artifact.tiers[state.tier - 1];
   const label =
     artifact.material || artifact.stone
       ? `T${state.tier} ${esc(artifact.name)}${artifact.stone && state.tier === 1 ? " Fragment" : ""}`
       : `T${state.tier}${rarities[r][0]} ${esc(artifact.name)}`;
-  return `<div class="loot-detail rarity-${r}">
- <div class="loot-line"><strong>${label} · Odds by launch count</strong><button data-close="${row}-${r}" aria-label="Close chart">×</button></div>
- ${
-   current.reason
-     ? ""
-     : `<div class="loot-chart" role="group" aria-label="Chance of at least one by number of launches">${points
-         .map((p, i) => {
-           const launches = launchCounts[i];
-           const value = esc(percent(p.chance));
-           return `<button data-choice="launches" value="${launches}" aria-pressed="${launches === state.launches}" aria-label="${launches} launch${launches === 1 ? "" : "es"}, ${value}">
+  const hasAny = canTarget
+    ? !uPoints[idx].reason || !tPoints[idx].reason
+    : !current.reason;
+  const chartHtml = !hasAny
+    ? ""
+    : canTarget
+      ? `<div class="loot-legend" aria-hidden="true"><span class="is-untargeted">Untargeted</span><span class="is-targeted">Targeted</span></div>
+ <div class="loot-chart is-paired" role="group" aria-label="Chance of at least one by number of launches">${launchCounts
+   .map((launches, i) => {
+     const u = uPoints[i];
+     const t = tPoints[i];
+     const uVal = u.reason ? "—" : percent(u.chance);
+     const tVal = t.reason ? "—" : percent(t.chance);
+     return `<button data-choice="launches" value="${launches}" aria-pressed="${launches === state.launches}" aria-label="${launches} launch${launches === 1 ? "" : "es"}: untargeted ${esc(u.reason || uVal)}, targeted ${esc(t.reason || tVal)}">
+ <span class="loot-vals"><span class="loot-val-u">${esc(uVal)}</span><span class="loot-val-t">${esc(tVal)}</span></span>
+ <span class="loot-bars">${probabilityBar(u.reason ? 0 : u.chance, "is-untargeted")}${probabilityBar(t.reason ? 0 : t.chance, "is-targeted")}</span>${launches}</button>`;
+   })
+   .join("")}</div>`
+      : `<div class="loot-chart" role="group" aria-label="Chance of at least one by number of launches">${uPoints
+          .map((p, i) => {
+            const launches = launchCounts[i];
+            const value = esc(percent(p.chance));
+            return `<button data-choice="launches" value="${launches}" aria-pressed="${launches === state.launches}" aria-label="${launches} launch${launches === 1 ? "" : "es"}, ${value}">
  <span>${value}</span>${probabilityBar(p.chance)}${launches}</button>`;
-         })
-         .join("")}</div>`
- }
- <div class="loot-metrics">${current.reason ? current.reason : `<span><b>${esc(percent(current.single))}</b> per launch</span><span><b>${num(current.median)} launch${current.median === 1 ? "" : "es"}</b> for a 50% chance</span>`}</div>
- <div>${current.rate ? `Est. ${esc(percent(current.rate))} per item` : "Out of range"} · Quality ${item.quality} · Ship max ${mission.maxQuality}</div>
+          })
+          .join("")}</div>`;
+  const metricsHtml = canTarget
+    ? `<div class="loot-metrics-rows">
+ <div class="loot-metric-row${!mission.target ? " is-active" : ""}"><span class="loot-mode is-untargeted">Untargeted</span>${metricCells(uPoints[idx], state.launches)}</div>
+ <div class="loot-metric-row${mission.target ? " is-active" : ""}"><span class="loot-mode is-targeted">Targeted</span>${metricCells(tPoints[idx], state.launches)}</div>
+ </div>`
+    : `<div class="loot-metrics">${metricCells(current, state.launches)}</div>`;
+  const rateParts = canTarget
+    ? [
+        uPoints[idx].rate
+          ? `Untargeted ${esc(percent(uPoints[idx].rate))}`
+          : null,
+        tPoints[idx].rate
+          ? `Targeted ${esc(percent(tPoints[idx].rate))}`
+          : null,
+      ].filter(Boolean)
+    : current.rate
+      ? [esc(percent(current.rate))]
+      : [];
+  const rateLine = rateParts.length
+    ? `Est. ${rateParts.join(" · ")} per item`
+    : "Out of range";
+  return `<div class="loot-detail rarity-${r}" data-mode="${mission.target ? "targeted" : "untargeted"}">
+ <div class="loot-line"><strong>${label} · Odds by launch count</strong><button data-close="${row}-${r}" aria-label="Close chart">×</button></div>
+ ${chartHtml}
+ ${metricsHtml}
+ <div>${rateLine} · Quality ${item.quality} · Ship max ${mission.maxQuality}</div>
  </div>`;
 }
 

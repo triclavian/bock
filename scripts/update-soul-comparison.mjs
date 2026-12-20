@@ -579,16 +579,21 @@ function fitAllModels({ seTuples, teTuples }, maxPE, opts) {
     }
   }
 
+  const nBins = Math.floor(maxPE / STEP) + 1;
+  const seBinCounts = new Array(nBins).fill(0);
   const seBins = new Map();
   for (const [pe, logVal] of seTuples) {
     const i = Math.floor(pe / STEP);
+    seBinCounts[i]++;
     const j = Math.floor(logVal * 2);
     const seKey = `${i},${j}`;
     seBins.set(seKey, (seBins.get(seKey) || 0) + 1);
   }
+  const teBinCounts = new Array(nBins).fill(0);
   const teBins = new Map();
   for (const [pe, te] of teTuples) {
     const i = Math.floor(pe / STEP);
+    teBinCounts[i]++;
     const tj = te === 0 ? 0 : Math.floor((te - 1) / 5) * 5 + 3;
     const teKey = `${i},${tj}`;
     teBins.set(teKey, (teBins.get(teKey) || 0) + 1);
@@ -614,11 +619,13 @@ function fitAllModels({ seTuples, teTuples }, maxPE, opts) {
     step: STEP,
     maxPE,
     count: sePoints.length,
+    binCounts: seBinCounts,
     percentiles: SE_PERCENTILES,
     logSE,
     density: toPoints(seBins),
     truth: {
       count: teAllPoints.length,
+      binCounts: teBinCounts,
       percentiles: TE_POS_PERCENTILES,
       zero,
       pos,
