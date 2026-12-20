@@ -501,8 +501,21 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
   const data = JSON.parse(
     readFileSync(new URL("../src/data/soul-comparison.json", import.meta.url)),
   );
-  const { summaryAt, estimatedRank, estimateTePercentile, formatOrdinal } =
-    await import("../src/guides/comparison.js");
+  assert.equal(
+    data.binCounts.reduce((sum, n) => sum + n, 0),
+    data.count,
+  );
+  assert.equal(
+    data.truth.binCounts.reduce((sum, n) => sum + n, 0),
+    data.truth.count,
+  );
+  const {
+    summaryAt,
+    estimatedRank,
+    estimateTePercentile,
+    formatOrdinal,
+    nearbyPlayers,
+  } = await import("../src/guides/comparison.js");
 
   const win = await openGuidesDom("/guides/soul-eggs#pe=150&se=1e20&te=15");
   try {
@@ -520,6 +533,13 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       `Estimated ${estimatedRank(1e20, 150)} percentile at 150 PE`,
     );
     assert.match(get(".sc-note button").textContent, /^◆ Your farm · /);
+    const near150 = nearbyPlayers(150, false);
+    assert.ok(near150.count > 0 && near150.lo === 145 && near150.hi === 155);
+    assert.ok(
+      get(".sc-note").textContent.includes(
+        `~${near150.count.toLocaleString("en-US")} players in 145–155 PE`,
+      ),
+    );
     assert.ok(
       get(".sc-source").textContent.includes(
         data.count.toLocaleString("en-US"),
@@ -537,6 +557,7 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       get(".sc-rank").textContent,
       `Estimated ${estimatedRank(1e20, 235)} percentile at 235 PE`,
     );
+    assert.match(get(".sc-note").textContent, /players in 230–235 PE/);
     assert.notEqual(
       get("svg g path[transform]").getAttribute("transform"),
       markerAt150,
@@ -579,7 +600,10 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       values(),
       summaryAt(0, true).map((n) => n + " TE"),
     );
-    assert.match(get(".sc-note").textContent, /% have 0 TE near 0 PE/);
+    assert.match(
+      get(".sc-note").textContent,
+      /% have 0 TE near 0 PE · ~[\d,]+ players in 0–5 PE/,
+    );
     assert.match(get(".sc-note button").textContent, /^Reset to your farm · /);
     get(".sc-note button").click();
     assert.equal(range.value, "150");
@@ -603,6 +627,7 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     const doc = visitor.document,
       get = (q) => doc.querySelector("#soul-comparison " + q);
     assert.equal(get(".sc-rank").textContent, "");
+    assert.match(get(".sc-note").textContent, /~[\d,]+ players in 115–125 PE/);
     const peInput = get("input"),
       valInput = get(".sc-val");
     assert.equal(valInput.inputMode, "text");
@@ -720,6 +745,7 @@ test("Soul comparison dataset satisfies 5-PE spline, monotonicity, and privacy i
     readFileSync(new URL("../src/data/soul-comparison.json", import.meta.url)),
   );
   assert.deepEqual(Object.keys(data).sort(), [
+    "binCounts",
     "collectedAt",
     "count",
     "density",
@@ -730,6 +756,7 @@ test("Soul comparison dataset satisfies 5-PE spline, monotonicity, and privacy i
     "truth",
   ]);
   assert.deepEqual(Object.keys(data.truth).sort(), [
+    "binCounts",
     "count",
     "percentiles",
     "points",
@@ -743,6 +770,10 @@ test("Soul comparison dataset satisfies 5-PE spline, monotonicity, and privacy i
   assert.ok(data.count >= 10000);
   assert.ok(data.truth.count >= 9000);
   assert.equal(data.logSE.length, expectedKnots);
+  assert.equal(data.binCounts.length, expectedKnots);
+  assert.equal(data.truth.binCounts.length, expectedKnots);
+  assert.ok(data.binCounts.every((n) => Number.isInteger(n) && n >= 0));
+  assert.ok(data.truth.binCounts.every((n) => Number.isInteger(n) && n >= 0));
   assert.equal(data.truth.zero.length, expectedKnots);
   assert.equal(data.truth.pos.length, expectedKnots);
 

@@ -138,6 +138,21 @@ export function truthQuantileAt(pe, q) {
   return pos[last];
 }
 
+export function nearbyPlayers(pe, isTruth, radius = step) {
+  const bins = isTruth ? truth.binCounts : sample.binCounts;
+  if (!Array.isArray(bins) || !bins.length) return null;
+  const lo = Math.max(0, pe - radius);
+  const hi = Math.min(max, pe + radius);
+  let total = 0;
+  for (let i = 0; i < bins.length; i++) {
+    const bLo = i * step;
+    const bHi = Math.min(max, bLo + step - 1);
+    const overlap = Math.max(0, Math.min(hi, bHi) - Math.max(lo, bLo) + 1);
+    if (overlap > 0) total += bins[i] * (overlap / (bHi - bLo + 1));
+  }
+  return { count: Math.round(total), lo, hi };
+}
+
 const seIdx20 = seP.indexOf(20);
 const seIdx50 = seP.indexOf(50);
 const seIdx80 = seP.indexOf(80);
@@ -441,12 +456,18 @@ export function mountComparison(root, farm) {
     const caption = isTruth
       ? "Estimated Truth Eggs (square-root scale) by Prophecy Eggs"
       : "Soul Eggs (log scale) by Prophecy Eggs";
+    const nearby = nearbyPlayers(pe, isTruth);
+    const nearbyText = nearby
+      ? `~${nearby.count.toLocaleString("en-US")} players in ${nearby.lo}–${nearby.hi} PE`
+      : "";
     svg.setAttribute("aria-label", caption);
-    note.textContent = caption;
+    note.textContent =
+      isTruth || !nearbyText ? caption : `${caption} · ${nearbyText}`;
     root.querySelector(".sc-key").textContent = isTruth
       ? "The solid line marks the median TE at each PE count. The dashed lines mark the 20th and 80th percentiles."
       : "The dashed lines enclose the middle 60% at each PE count. If your farm falls below the lower line, try a few prestige runs.";
-    if (farm && (!isTruth || farm.te !== null)) {
+    const hasFarmBtn = Boolean(farm && (!isTruth || farm.te !== null));
+    if (hasFarmBtn) {
       const back = document.createElement("button");
       back.type = "button";
       const amount = isTruth ? farm.te + " TE" : displayNumber(farm.se) + " SE";
@@ -469,9 +490,14 @@ export function mountComparison(root, farm) {
     }
     if (isTruth) {
       const zeroShare = document.createElement("div");
-      zeroShare.textContent =
-        Math.round(truthZeroAt(pe) * 100) + "% have 0 TE near " + pe + " PE";
+      zeroShare.textContent = nearbyText
+        ? `${Math.round(truthZeroAt(pe) * 100)}% have 0 TE near ${pe} PE · ${nearbyText}`
+        : `${Math.round(truthZeroAt(pe) * 100)}% have 0 TE near ${pe} PE`;
       note.append(zeroShare);
+    } else if (hasFarmBtn && nearbyText) {
+      const nearbyEl = document.createElement("div");
+      nearbyEl.textContent = nearbyText;
+      note.append(nearbyEl);
     }
   }
 

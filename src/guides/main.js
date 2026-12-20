@@ -549,4 +549,17 @@ window.addEventListener("popstate", () => {
   render(location.hash ? location.hash.slice(1) : "top");
 });
 
+const headerEl = document.querySelector(".g-header");
+if (headerEl) {
+  const syncHeaderHeight = () => {
+    const h = Math.floor(headerEl.getBoundingClientRect().height);
+    if (h > 0)
+      document.documentElement.style.setProperty("--header-h", h + "px");
+  };
+  syncHeaderHeight();
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(syncHeaderHeight).observe(headerEl);
+  }
+}
+
 render(location.hash ? location.hash.slice(1) : null);

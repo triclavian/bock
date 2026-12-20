@@ -158,6 +158,7 @@ test("all ship levels and mission lengths have valid probabilities", () => {
                     p.rate <= 1 &&
                     p.chance >= p.single &&
                     p.single > 0 &&
+                    p.expected > 0 &&
                     p.chance <= 1 &&
                     p.median >= 1,
                 );
@@ -169,7 +170,7 @@ test("all ship levels and mission lengths have valid probabilities", () => {
   assert.equal(missions, 180);
 });
 
-test("explorer updates in place, shows all 34 families, hides 3-tier materials on T4, and resets invalid settings", () => {
+test("explorer updates in place, shows paired bars and expected drops, and resets invalid settings", () => {
   const win = new Window();
   try {
     const root = win.document.body;
@@ -183,54 +184,94 @@ test("explorer updates in place, shows all 34 families, hides 3-tier materials o
     get('[data-odd="3-3"]').click();
     assert.match(get(".loot-detail").textContent, /T4L Lunar Totem/);
     assert.match(get(".loot-detail").textContent, /Est\..*per item/);
+    assert.match(get(".loot-detail").textContent, /avg in 3/);
     assert.equal(get("[name=double]"), null);
-    const bars = () =>
+    const uBars = () =>
       Array.from(
-        root.querySelectorAll(".loot-chart span"),
+        root.querySelectorAll(".loot-chart .loot-val-u"),
+        (el) => el.textContent,
+      );
+    const tBars = () =>
+      Array.from(
+        root.querySelectorAll(".loot-chart .loot-val-t"),
         (el) => el.textContent,
       );
     const p = odds(0, 4, 3);
+    const pt = odds(0, 4, 3, { target: true });
     assert.deepEqual(
-      bars(),
+      uBars(),
       [1, 3, 10, 30, 100].map(
         (n) =>
           Number((100 * (1 - (1 - p.rate) ** (204 * n))).toPrecision(3)) + "%",
       ),
     );
+    assert.equal(tBars().length, 5);
+    assert.ok(pt.rate > 0);
     get('.loot-chart [value="30"]').click();
     assert.equal(get("[name=stars]").value, "5");
-    assert.equal(get('[data-odd="3-3"]').textContent.trim(), bars()[3]);
-    const before = bars();
+    assert.equal(get('[data-odd="3-3"]').textContent.trim(), uBars()[3]);
+    assert.match(get(".loot-detail").textContent, /avg in 30/);
+    const before = uBars();
     get("[name=stars]").value = "8";
     get("[name=stars]").dispatchEvent(new win.Event("input"));
-    assert.notDeepEqual(bars(), before);
-    assert.equal(get('[data-odd="3-3"]').textContent.trim(), bars()[3]);
+    assert.notDeepEqual(uBars(), before);
+    assert.equal(get('[data-odd="3-3"]').textContent.trim(), uBars()[3]);
     assert.equal(get("[name=stars]").value, "8");
+    // Crafting materials show expected drops for both untargeted and targeted in 30 launches.
+    get('[data-choice=tier][value="3"]').click();
+    const geodeRow = data.artifacts.findIndex((a) => a.id === 18);
+    get(`[data-odd="${geodeRow}-0"]`).click();
+    const geodeText = get(".loot-detail").textContent;
+    assert.match(geodeText, /Untargeted.*avg in 30.*Targeted.*avg in 30/s);
+    assert.equal(
+      root.querySelectorAll(".loot-chart .loot-track.is-untargeted").length,
+      5,
+    );
+    assert.equal(
+      root.querySelectorAll(".loot-chart .loot-track.is-targeted").length,
+      5,
+    );
     get('[data-choice=tier][value="1"]').click();
     assert.equal(get(".loot-detail"), null);
     // T1 includes all 21 artifacts + 3 crafting materials + 10 stone fragments.
     assert.equal(root.querySelectorAll("tbody tr").length, 34);
+    // With targeting off on 8★ ExLiner T1, Gold Meteorite ("Below mission range") is still
+    // clickable so users can open the paired Untargeted vs Targeted comparison chart directly.
+    const goldRow = data.artifacts.findIndex((a) => a.id === 17);
+    const goldBtn = get(`[data-odd="${goldRow}-0"]`);
+    assert.ok(goldBtn, "Gold Meteorite reason cell opens paired chart");
+    assert.equal(goldBtn.textContent.trim(), "Below mission range");
+    goldBtn.click();
+    assert.match(get(".loot-detail").textContent, /T1 Gold Meteorite/);
+    assert.match(get(".loot-detail").textContent, /Below mission range/);
+    assert.match(get(".loot-detail").textContent, /avg in 30/);
+    assert.ok(get(".loot-chart.is-paired"));
     get("[name=target]").click();
     assert.ok(get('[data-odd="0-0"]'));
-    // Clicking Gold Meteorite on T1 shows material label without rarity letter.
-    const goldRow = data.artifacts.findIndex((a) => a.id === 17);
-    get(`[data-odd="${goldRow}-0"]`).click();
-    assert.match(get(".loot-detail").textContent, /T1 Gold Meteorite/);
     // Clicking a stone on T1 labels it as a Fragment without a rarity letter.
     get(`[data-odd="${lunarRow}-0"]`).click();
     assert.match(get(".loot-detail").textContent, /T1 Lunar Stone Fragment/);
+    // Craft-only rows (T4 Book of Basan) stay non-clickable.
+    get('[data-choice=tier][value="4"]').click();
+    const bookRow = data.artifacts.findIndex((a) => a.id === 10);
+    assert.equal(get(`[data-odd="${bookRow}-0"]`), null);
+    get('[data-choice=tier][value="1"]').click();
     const select = get("[name=ship]");
     select.value = "0";
     select.dispatchEvent(new win.Event("change", { bubbles: true }));
     assert.ok(get("[name=target]").disabled);
     assert.equal(get("[name=stars]").value, "0");
     assert.ok(get('[data-odd="3-0"]'));
+    // Non-targetable ships use single bars without a targeted row.
+    get('[data-odd="3-0"]').click();
+    assert.equal(get(".loot-chart.is-paired"), null);
+    assert.match(get(".loot-detail").textContent, /avg in 30/);
   } finally {
     win.close();
   }
 });
 
-test("table and launch bars show absolute odds across rarity columns", () => {
+test("table and paired launch bars show absolute odds across rarity columns", () => {
   const win = new Window();
   try {
     const root = win.document.body;
@@ -241,17 +282,24 @@ test("table and launch bars show absolute odds across rarity columns", () => {
     ship.dispatchEvent(new win.Event("change", { bubbles: true }));
     get('[data-choice=tier][value="3"]').click();
     get('[data-choice=launches][value="10"]').click();
-    const fill = (q) =>
-      Number(get(q + " .loot-track").style.getPropertyValue("--chance"));
+    const fill = (q) => Number(get(q).style.getPropertyValue("--chance"));
     const settings = { ship: 5, stars: 4, launches: 10 };
     for (const r of [0, 1, 2])
-      assert.equal(fill(`[data-odd="6-${r}"]`), odds(6, 3, r, settings).chance);
-    get('[data-odd="6-2"]').click();
-    for (const launches of [1, 3, 10, 30, 100])
       assert.equal(
-        fill(`.loot-chart [value="${launches}"]`),
-        odds(6, 3, 2, { ...settings, launches }).chance,
+        fill(`[data-odd="6-${r}"] .loot-track`),
+        odds(6, 3, r, settings).chance,
       );
+    get('[data-odd="6-2"]').click();
+    for (const launches of [1, 3, 10, 30, 100]) {
+      assert.equal(
+        fill(`.loot-chart [value="${launches}"] .loot-track.is-untargeted`),
+        odds(6, 3, 2, { ...settings, launches, target: false }).chance,
+      );
+      assert.equal(
+        fill(`.loot-chart [value="${launches}"] .loot-track.is-targeted`),
+        odds(6, 3, 2, { ...settings, launches, target: true }).chance,
+      );
+    }
   } finally {
     win.close();
   }

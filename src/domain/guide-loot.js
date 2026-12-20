@@ -200,6 +200,7 @@ export function lootOdds(mission, artifact, _row, tier, rarity) {
     rate,
     chance: -Math.expm1(launches * logMiss),
     single: -Math.expm1(logMiss),
+    expected: launches * capacity * rate,
     median: Math.max(1, Math.ceil(-Math.LN2 / logMiss)),
   };
 }
