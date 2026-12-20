@@ -76,7 +76,7 @@ button {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: var(--header-h);
+  height: 62px;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
@@ -2493,6 +2493,8 @@ img[src^="/assets/icon_piggy.png"] {
 #loot-explorer thead th, #loot-explorer [data-odd] { color: var(--tone,var(--ink)); }
 #loot-explorer [data-odd] { width: 100%; min-height: 42px; position: relative; font-weight: 650; border-radius: 7px; white-space: nowrap; }
 #loot-explorer [data-odd]:hover, #loot-explorer [aria-expanded=true] { background: color-mix(in srgb,var(--tone) 9%,white); }
+#loot-explorer .loot-reason-btn { min-height: 36px; font-weight: 400; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }
+#loot-explorer .loot-reason-btn:hover, #loot-explorer .loot-reason-btn[aria-expanded=true] { color: var(--ink); background: var(--soft); }
 .loot-track { display: block; overflow: hidden; background: #e1e4ee; }
 .loot-track::before { content: ""; display: block; height: 100%; background: currentColor; transform-origin: left bottom; transform: scaleX(var(--chance)); }
 #loot-explorer [data-odd] .loot-track { position: absolute; bottom: 4px; left: 8%; width: 84%; height: 5px; border-radius: 3px; }

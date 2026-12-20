@@ -235,17 +235,27 @@ test("explorer updates in place, shows paired bars and expected drops, and reset
     assert.equal(get(".loot-detail"), null);
     // T1 includes all 21 artifacts + 3 crafting materials + 10 stone fragments.
     assert.equal(root.querySelectorAll("tbody tr").length, 34);
-    get("[name=target]").click();
-    assert.ok(get('[data-odd="0-0"]'));
-    // Clicking Gold Meteorite on T1 shows material label, untargeted reason, and targeted expected drops.
+    // With targeting off on 8★ ExLiner T1, Gold Meteorite ("Below mission range") is still
+    // clickable so users can open the paired Untargeted vs Targeted comparison chart directly.
     const goldRow = data.artifacts.findIndex((a) => a.id === 17);
-    get(`[data-odd="${goldRow}-0"]`).click();
+    const goldBtn = get(`[data-odd="${goldRow}-0"]`);
+    assert.ok(goldBtn, "Gold Meteorite reason cell opens paired chart");
+    assert.equal(goldBtn.textContent.trim(), "Below mission range");
+    goldBtn.click();
     assert.match(get(".loot-detail").textContent, /T1 Gold Meteorite/);
     assert.match(get(".loot-detail").textContent, /Below mission range/);
     assert.match(get(".loot-detail").textContent, /avg in 30/);
+    assert.ok(get(".loot-chart.is-paired"));
+    get("[name=target]").click();
+    assert.ok(get('[data-odd="0-0"]'));
     // Clicking a stone on T1 labels it as a Fragment without a rarity letter.
     get(`[data-odd="${lunarRow}-0"]`).click();
     assert.match(get(".loot-detail").textContent, /T1 Lunar Stone Fragment/);
+    // Craft-only rows (T4 Book of Basan) stay non-clickable.
+    get('[data-choice=tier][value="4"]').click();
+    const bookRow = data.artifacts.findIndex((a) => a.id === 10);
+    assert.equal(get(`[data-odd="${bookRow}-0"]`), null);
+    get('[data-choice=tier][value="1"]').click();
     const select = get("[name=ship]");
     select.value = "0";
     select.dispatchEvent(new win.Event("change", { bubbles: true }));

@@ -147,6 +147,7 @@ function chart(data, state, row, r) {
 
 function table(data, state, selected) {
   const mission = missionAt(data, state);
+  const canTarget = data.ships[state.ship].canTarget;
   const columns = rarities.slice(0, [0, 1, 3, 4, 4][state.tier]);
   const rows = data.artifacts.map((a, i) =>
     a.tiers[state.tier - 1]
@@ -160,8 +161,16 @@ function table(data, state, selected) {
      const a = data.artifacts[i];
      const image = assetUrl("/assets/" + a.tiers[state.tier - 1].icon);
      const reason = row[0].reason;
+     const altAvailable =
+       Boolean(reason && canTarget) &&
+       !lootOdds({ ...mission, target: !mission.target }, a, i, state.tier, 0)
+         .reason;
      const cells = reason
-       ? `<td colspan="${columns.length}">${reason}</td>`
+       ? `<td colspan="${columns.length}">${
+           altAvailable
+             ? `<button class="loot-reason-btn" data-odd="${i}-0" aria-expanded="${selected === i + "-0"}" aria-label="${esc(a.name)}: ${esc(reason)}, compare with ${mission.target ? "untargeted" : "targeted"}">${esc(reason)}</button>`
+             : esc(reason)
+         }</td>`
        : row
            .map((p, r) => {
              if (p.reason === "No such rarity")

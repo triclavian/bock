@@ -501,6 +501,14 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
   const data = JSON.parse(
     readFileSync(new URL("../src/data/soul-comparison.json", import.meta.url)),
   );
+  assert.equal(
+    data.binCounts.reduce((sum, n) => sum + n, 0),
+    data.count,
+  );
+  assert.equal(
+    data.truth.binCounts.reduce((sum, n) => sum + n, 0),
+    data.truth.count,
+  );
   const {
     summaryAt,
     estimatedRank,
@@ -737,6 +745,7 @@ test("Soul comparison dataset satisfies 5-PE spline, monotonicity, and privacy i
     readFileSync(new URL("../src/data/soul-comparison.json", import.meta.url)),
   );
   assert.deepEqual(Object.keys(data).sort(), [
+    "binCounts",
     "collectedAt",
     "count",
     "density",
@@ -747,6 +756,7 @@ test("Soul comparison dataset satisfies 5-PE spline, monotonicity, and privacy i
     "truth",
   ]);
   assert.deepEqual(Object.keys(data.truth).sort(), [
+    "binCounts",
     "count",
     "percentiles",
     "points",
@@ -760,6 +770,10 @@ test("Soul comparison dataset satisfies 5-PE spline, monotonicity, and privacy i
   assert.ok(data.count >= 10000);
   assert.ok(data.truth.count >= 9000);
   assert.equal(data.logSE.length, expectedKnots);
+  assert.equal(data.binCounts.length, expectedKnots);
+  assert.equal(data.truth.binCounts.length, expectedKnots);
+  assert.ok(data.binCounts.every((n) => Number.isInteger(n) && n >= 0));
+  assert.ok(data.truth.binCounts.every((n) => Number.isInteger(n) && n >= 0));
   assert.equal(data.truth.zero.length, expectedKnots);
   assert.equal(data.truth.pos.length, expectedKnots);
 
