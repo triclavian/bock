@@ -284,7 +284,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "Offline sanity · Early R",
-            text: "Every run starts with 1 silo (at most 3 hours away). On any cycle, if you don’t leave the app open, add an early R stop (for example C → R → I → K…) for overnight silos. One extra shift per ascent adds only ~10 shifts across the whole climb to 400+ TE and barely touches your SE.",
+            text: "Every run starts with 1 silo (at most 3 hours away). On any cycle, if you don’t leave the app open, add an early R stop (for example C → R → I → K…) for overnight silos. One extra shift per ascent adds ~10 shifts across the climb to 400 TE—a small share of a large SE balance (check Shift Budget if you’re starting low).",
           },
         ],
       },
@@ -350,11 +350,11 @@ export const povGuides = [
                 "Max all delivery Common Research (~310–340 TE); ~250–290q/day solo.",
               ],
               [
-                "340 → 400+",
-                "1–2 (+60+ · 80–98/egg)",
+                "340 → 400",
+                "1 (+60 · 80/egg)",
                 "7–8 · Final push",
-                "4.5–5+ mo",
-                "Research maxed; pure delivery to 400 TE (22.8Q/egg) or 490 cap (36.55Q).",
+                "4.5–5 mo",
+                "Research maxed; pure delivery to 400 TE (22.8Q/egg).",
               ],
             ],
           },
@@ -363,7 +363,7 @@ export const povGuides = [
             items: [
               {
                 lead: "Total to 400 TE:",
-                text: "~10–11 ascents, ~75–85 shifts (~92–94% of starting SE left), and ~2.5–3 years of delivery time. Adding an early R on every run (~85–95 shifts) still leaves ~87–91% of your SE.",
+                text: "~11 ascents, ~75–85 shifts, and ~2.5–3 years of delivery time (reaching the 490 TE cap at 98/egg, 36.55Q takes roughly another 8–9 months at ~250–290q/day). Starting from 1s SE and zero shifts, expect ~91–94% left after 75–85 shifts, or ~86–91% after 85–95 with an early R every run. Check Shift Budget for your farm.",
               },
               {
                 lead: "Mid-run gear swap & free reset:",

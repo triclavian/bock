@@ -228,8 +228,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(doc.querySelectorAll("#milestones table tbody tr").length, 7);
     const milestonesText = doc.querySelector("#milestones").textContent;
     assert.match(milestonesText, /T4C Lunar Totem/);
-    assert.match(milestonesText, /340 → 400\+/);
+    assert.match(milestonesText, /340 → 400/);
     assert.match(milestonesText, /490/);
+    assert.match(milestonesText, /8–9 months/);
+    assert.match(milestonesText, /91–94%/);
 
     // Search for 400 TE roadmap finds PoV Quick Routes
     search.value = "400 te";
