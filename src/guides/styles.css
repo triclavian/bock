@@ -629,17 +629,10 @@ button.g-cat-card img {
 }
 
 /* ---------- Article Layout ---------- */
-.g-crumb-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.g-crumbs {
   margin-bottom: 14px;
   font-size: 13px;
   color: var(--muted);
-}
-
-.g-crumbs {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -652,23 +645,6 @@ button.g-cat-card img {
 
 .g-crumbs a:hover {
   color: var(--accent);
-}
-
-.g-copy-btn {
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--muted);
-  border-radius: 8px;
-  padding: 4px 10px;
-  font-size: 12.5px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.g-copy-btn:hover {
-  color: var(--accent);
-  border-color: #c7c3f0;
-  background: var(--accent-tint);
 }
 
 .g-article-head {

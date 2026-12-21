@@ -965,13 +965,10 @@ export function renderGuide(guide, uiState) {
   </nav>`;
 
   return `
-    <div class="g-crumb-bar">
-      <div class="g-crumbs">
-        <a href="/guides" data-guide-slug="">Guides</a>
-        <span aria-hidden="true">/</span>
-        <button type="button" class="g-topic-link" data-cat-filter="${esc(guide.category)}">${esc(cat.title)}</button>
-      </div>
-      <button type="button" class="g-copy-btn" id="copy-guide-link" aria-label="Copy link" title="Copy link"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H2V2H13V4"/></svg></button>
+    <div class="g-crumbs">
+      <a href="/guides" data-guide-slug="">Guides</a>
+      <span aria-hidden="true">/</span>
+      <button type="button" class="g-topic-link" data-cat-filter="${esc(guide.category)}">${esc(cat.title)}</button>
     </div>
     <div class="g-article-head">
       <div class="g-article-icon">${iconImg(guide.icon)}</div>
