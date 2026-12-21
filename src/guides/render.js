@@ -407,7 +407,7 @@ function renderFuelTankCalc(tankCap, parkDarkMatter, farm) {
     .join("");
 
   return `<div class="g-widget" id="fuel-tank-widget">
-    ${farmSource("fuel", farm?.tank != null, tankCap === farm?.tank / 1e12 && parkDarkMatter)}
+    ${farm && farm.tank == null ? '<div class="farm-source" role="status"><span>Tank size unavailable · Using manual settings</span></div>' : farmSource("fuel", farm, tankCap === farm?.tank / 1e12)}
     <div class="g-widget-head">
       <div><h3>ExLiner fuel planner</h3><p>Pick your Fuel Tank size to see exact fills and launches per refill.</p></div>
       <div class="g-segmented" role="group" aria-label="Fuel tank capacity">${sizeBtns}</div>
@@ -502,6 +502,14 @@ function field(key, label, value, max) {
 function picker(key, label, state, options, icon) {
   return `<label><span>${icon ? iconImg(icon) : ""}${label}</span><select data-plan="${key}">${options.map(([value, text]) => `<option value="${value}"${value === state[key] ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
 }
+function stoneTiers(stones) {
+  return [...new Set(stones)]
+    .map((tier) => {
+      const count = stones.filter((t) => t === tier).length;
+      return (count > 1 ? count + " × " : "") + esc(tier);
+    })
+    .join(" + ");
+}
 function socketPlan(state) {
   const gear = plannedGear(state);
   const names = {
@@ -517,19 +525,12 @@ function socketPlan(state) {
   const rows = [];
   let moves = 0,
     loose = 0;
-  const tiers = (stones) =>
-    [...new Set(stones)]
-      .map((tier) => {
-        const count = stones.filter((t) => t === tier).length;
-        return (count > 1 ? count + " × " : "") + esc(tier);
-      })
-      .join(" + ");
   for (const [key, item] of gear) {
     const sockets = [];
-    if (item.stones?.length) sockets.push(tiers(item.stones) + " Clarity");
+    if (item.stones?.length) sockets.push(stoneTiers(item.stones) + " Clarity");
     else if (!item.clarity) sockets.push("Inactive · no Clarity");
     if (includeLife && item.life?.length)
-      sockets.push(tiers(item.life) + " Life");
+      sockets.push(stoneTiers(item.life) + " Life");
     if (!sockets.length) continue;
     moves += (item.moved || 0) + (includeLife ? item.lifeMoved || 0 : 0);
     loose += (item.added || 0) + (includeLife ? item.lifeAdded || 0 : 0);
@@ -542,7 +543,7 @@ function socketPlan(state) {
     moves && `${moves} to move`,
     loose && `${loose} loose`,
   ].filter(Boolean);
-  return `<details class="end-notes socket-plan"><summary>Planned sockets${changes.length ? " · " + changes.join(" · ") : ""}</summary>${rows.join("")}</details>`;
+  return `<details class="end-notes socket-plan" ${state.socketsOpen ? "open" : ""}><summary>Planned sockets${changes.length ? " · " + changes.join(" · ") : ""}</summary>${rows.join("")}</details>`;
 }
 
 function advancedInputs(s, stones, awayOptions) {
@@ -645,7 +646,7 @@ export function endResults(state) {
  ${row("Platinum", "plat", "1B", run.platinum)}
  ${row("Diamond", "diamond", "10B", run.diamond)}
  </div><small class="end-assumptions">${mine != null ? "" : "Using the target EB. "}Assumes four open habs, full silos, 2× video and 70% off research. ${mine != null && ratio < 1 && !run.diamond.already ? "Allow extra time to afford Diamond housing." : ""}</small>
- <details class="end-notes"><summary>How this is estimated</summary>Gear percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
+ <details class="end-notes estimate-notes" ${state.estimateOpen ? "open" : ""}><summary>How this is estimated</summary>Gear percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
   );
 }
 
@@ -677,7 +678,7 @@ export function renderEndChecker(state) {
     slots === 2
       ? [
           ["T3", "2 × T3"],
-          ["mixed", "T3 + T4"],
+          ["mixed", "T4 + T3"],
           ["T4", "2 × T4"],
         ]
       : [
@@ -689,13 +690,10 @@ export function renderEndChecker(state) {
     state.savedChoices.clarity === "saved"
   ) {
     const gear = state.savedGear.endGusset;
-    const tiers = gear.stones;
-    const label = tiers?.length
-      ? tiers.every((t) => t === tiers[0])
-        ? tiers.length + " × " + tiers[0]
-        : tiers.join(" + ")
+    const label = gear.stones?.length
+      ? stoneTiers(gear.stones)
       : gear.clarity * 100 + "%";
-    stones.push(["saved", esc(label)]);
+    stones.push(["saved", label]);
   }
   const awayOptions = [
     ["none", "None"],

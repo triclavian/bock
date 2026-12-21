@@ -276,9 +276,7 @@ const restore = guideConnection((profile) => {
   Object.assign(uiState, farmPlan, {
     farmPlan,
     farm: profile,
-    fuelParkDM: true,
     permit: profile.permit,
-
     epicDone: new Set(profile.epicDone),
     fuelCap: profile.tank != null ? profile.tank / 1e12 : 100,
   });
@@ -382,14 +380,24 @@ document.addEventListener("click", (event) => {
   const scope = event.target.closest("[data-farm-reset]")?.dataset.farmReset;
   if (scope && uiState.farm) {
     const { farm, farmPlan } = uiState;
-    if (scope === "planner") Object.assign(uiState, farmPlan);
-    else if (scope === "fuel")
-      Object.assign(uiState, { fuelCap: farm.tank / 1e12, fuelParkDM: true });
+    if (scope === "planner") {
+      Object.assign(uiState, farmPlan);
+      refreshPlan(true);
+      document
+        .querySelector('[data-mode][aria-pressed="true"]')
+        .focus({ preventScroll: true });
+      return;
+    }
+    if (scope === "fuel") uiState.fuelCap = farm.tank / 1e12;
     else if (scope === "permit" || scope === "epic") {
       uiState.permit = farm.permit;
       if (scope === "epic") uiState.epicDone = new Set(farm.epicDone);
     } else return;
     render();
+    const field = scope === "fuel" ? "data-fuel-cap" : "data-permit-choice";
+    rootEl
+      .querySelector(`[${field}][aria-pressed="true"]`)
+      ?.focus({ preventScroll: true });
     return;
   }
   const filterChip = event.target.closest("button[data-cat-filter]");
@@ -490,8 +498,7 @@ document.addEventListener("click", (event) => {
   if (choice) {
     if (choice.dataset.mode) {
       uiState.advanced = choice.dataset.mode === "advanced";
-      choice.closest("#end-checker-widget").outerHTML =
-        renderEndChecker(uiState);
+      refreshPlan(true);
       document
         .querySelector('[data-mode][aria-pressed="true"]')
         .focus({ preventScroll: true });
@@ -509,7 +516,7 @@ document.addEventListener("click", (event) => {
           !["t2e", "t4e"].includes(uiState.endGusset)))
     )
       uiState.clarity = "T3";
-    choice.closest("#end-checker-widget").outerHTML = renderEndChecker(uiState);
+    refreshPlan(true);
     const attr = key === "endGusset" ? "end-gusset" : key;
     document
       .querySelector(`#end-checker-widget [data-${attr}][aria-pressed="true"]`)
@@ -540,7 +547,17 @@ document.addEventListener("click", (event) => {
   }
 });
 
-function refreshPlan() {
+function refreshPlan(full = false) {
+  const widget = document.getElementById("end-checker-widget");
+  // A temporarily invalid field or a mode change can hide either disclosure.
+  uiState.socketsOpen =
+    widget.querySelector(".socket-plan")?.open ?? uiState.socketsOpen;
+  uiState.estimateOpen =
+    widget.querySelector(".estimate-notes")?.open ?? uiState.estimateOpen;
+  if (full) {
+    widget.outerHTML = renderEndChecker(uiState);
+    return;
+  }
   document.getElementById("end-output").innerHTML = endResults(uiState);
   const source = document.querySelector("#end-checker-widget .farm-source");
   source.outerHTML = plannerSource(uiState);
@@ -554,8 +571,7 @@ document.addEventListener("change", (event) => {
     if (key === "endGusset") {
       if (uiState.clarity === "saved" || uiState.clarity === "mixed")
         uiState.clarity = "T3";
-      select.closest("#end-checker-widget").outerHTML =
-        renderEndChecker(uiState);
+      refreshPlan(true);
       document
         .querySelector('[data-plan="endGusset"]')
         .focus({ preventScroll: true });

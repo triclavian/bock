@@ -28,6 +28,7 @@ function guideGear(p) {
   const potential = (a) =>
     a.delta * clarity.slice(0, a.slots).reduce((n, s) => n + s.delta, 0);
   const plan = {};
+  const variants = new Map();
   for (const [key, id] of Object.entries({
     light: 5,
     endGusset: 8,
@@ -36,20 +37,30 @@ function guideGear(p) {
     necklace: 6,
     chalice: 9,
   })) {
-    const best = normal
+    const choices = normal
       .filter((a) => a.id === id && (id === 5 || a.slots))
       .sort(
         (a, b) =>
           (id === 8 ? potential(b) - potential(a) : 0) ||
           b.tier - a.tier ||
           b.rarity - a.rarity,
-      )[0];
-    if (best) plan[key] = { ...best, stones: [] };
+      );
+    if (choices.length) {
+      variants.set(id, choices);
+      plan[key] = { ...choices[0], stones: [] };
+    }
   }
 
   const { endGusset, light, totem, cube, necklace, chalice } = plan;
   if (endGusset)
     endGusset.stones = takeHousingStones(clarity, endGusset, p.collectibles[6]);
+
+  // A lower tier can win with an extra socket (e.g. T3E vs T4R Necklace).
+  // Compare only stones still available after higher-priority allocations.
+  function fit(host, stones) {
+    const item = variants.get(host.id).find((a) => a.slots >= stones.length);
+    return item && { ...item, stones };
+  }
 
   // Give each useful family a working socket before overclocking any of
   // them. With a Standard Permit the third earner stays on the bench.
@@ -62,37 +73,39 @@ function guideGear(p) {
     if (a === necklace && earners.length > p.slots) {
       // Only spend stones here if the Necklace can actually replace an earner.
       const weakest = Math.min(strength(light), strength(totem));
-      if (potential(a) <= weakest) continue;
-      do {
-        a.stones.push(clarity.shift());
-      } while (
-        strength(a) <= weakest &&
-        a.stones.length < a.slots &&
-        clarity.length
-      );
+      for (let n = 1; n <= clarity.length; n++) {
+        const option = fit(a, clarity.slice(0, n));
+        if (!option) break;
+        if (strength(option) > weakest) {
+          Object.assign(a, option);
+          clarity.splice(0, n);
+          break;
+        }
+      }
     } else a.stones.push(clarity.shift());
   }
   // Allocate spare Clarity to the biggest relative improvement. A Cube
   // discount improves buying power by the reciprocal of the cost factor.
-  function power(a, scale) {
+  function power(a) {
     const f = { egg: 1, away: 1, hatch: 1, cost: 1 };
-    applyEffect(f, a, scale);
+    applyEffect(f, a, artifactClarity(a));
     return (f.egg * f.away * f.hatch) / f.cost;
   }
   for (const stone of clarity) {
     let best,
       gain = 1;
     for (const host of hosts) {
-      if (!host.stones.length || host.stones.length >= host.slots) continue;
-      const scale = artifactClarity(host);
-      const ratio = power(host, scale + stone.delta) / power(host, scale);
+      if (!host.stones.length) continue;
+      const option = fit(host, [...host.stones, stone]);
+      if (!option) continue;
+      const ratio = power(option) / power(host);
       if (ratio > gain) {
-        best = host;
+        best = { host, option };
         gain = ratio;
       }
     }
     if (!best) break;
-    best.stones.push(stone);
+    Object.assign(best.host, best.option);
   }
   earners.sort(rank);
   const growth = (

@@ -495,6 +495,7 @@ export function mountComparison(root, farm) {
           }
           syncValInput();
           select(farm.pe);
+          input.focus({ preventScroll: true });
         };
     }
     if (isTruth) {

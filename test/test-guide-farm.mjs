@@ -323,3 +323,22 @@ test("loose and slotted stones on unrelated hosts are available exactly once, ev
   assert.equal(gear.light.lifeMoved, 2);
   assert.equal(lifePct, 8.16);
 });
+
+test("a second socket wins only when the available Clarity beats a higher-tier Necklace", () => {
+  const necklaces = [item(6, 3, 1), item(6, 2, 2)];
+  const select = (...inventory) =>
+    farmGear(1, ...necklaces, ...inventory).gear.necklace;
+  assert.equal(select(item(40, 1)).code, "T4R");
+  assert.equal(select(item(40, 2), item(40, 1)).code, "T4R");
+  const pair = { ...item(40, 1), quantity: 2 };
+  const better = select(pair);
+  assert.equal(better.code, "T3E");
+  assert.equal(better.clarity, 1);
+  assert.equal(select(pair, item(0, 3, 2)).code, "T4R");
+  const standard = farmGear(0, item(0, 3, 1), item(5, 0), ...necklaces, {
+    ...item(40, 1),
+    quantity: 3,
+  });
+  assert.equal(standard.gear.necklace.code, "T3E");
+  assert.equal(standard.gear.necklace.clarity, 1);
+});

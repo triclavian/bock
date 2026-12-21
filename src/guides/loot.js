@@ -187,17 +187,19 @@ function table(data, state, selected) {
 }
 
 export function renderLoot(root, data, farm) {
-  const state = {
+  const initial = {
     ship: farm ? (farm.ship ?? 0) : 10,
-    duration: 2,
     stars: farm ? (farm.stars[farm.ship] ?? 0) : 5,
     research: farm?.research ?? 10,
+  };
+  const state = {
+    ...initial,
+    duration: 2,
     tier: 4,
     launches: 3,
     target: false,
   };
   let selected = null;
-  const initial = { ...state };
   root.innerHTML = farmSource("loot", farm, true) + controls(data);
   const find = (q) => root.querySelector(q);
   find('[name="ship"]').value = String(state.ship);
@@ -285,10 +287,10 @@ export function renderLoot(root, data, farm) {
     if (b.hasAttribute("data-farm-connect")) return;
     if (b.dataset.farmReset) {
       Object.assign(state, initial);
-      for (const name of ["ship", "duration", "research"])
+      for (const name of ["ship", "research"])
         find('[name="' + name + '"]').value = String(state[name]);
-      selected = null;
       draw();
+      find('[name="ship"]').focus({ preventScroll: true });
       return;
     }
     const { choice, odd, star, close } = b.dataset;
