@@ -334,6 +334,7 @@ test("a guide lookup returns only calculator data and leaves tracking unchanged"
       0,
     );
   } finally {
+    sql.close();
     upstream.mock.restore();
   }
 });

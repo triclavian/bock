@@ -557,14 +557,12 @@ document.addEventListener("input", (event) => {
   if (input) {
     const key = input.dataset.plan;
     if (key === "baseEB") uiState.actualEB = null;
-    if (input.type === "number" && (!input.validity.valid || !input.value)) {
-      document.getElementById("end-output").textContent =
-        "Enter a value from 0 to " + input.max + ".";
-      return;
-    }
+    // Preserve incomplete edits across gear changes and calculator redraws.
     uiState[key] =
       input.type === "number"
-        ? Number(input.value)
+        ? input.value === ""
+          ? ""
+          : Number(input.value)
         : input.value.trim().replace(/%$/, "");
     document.getElementById("end-output").innerHTML = endResults(uiState);
     return;

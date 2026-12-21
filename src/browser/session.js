@@ -18,6 +18,7 @@ export function createSession({ setProfile, showMessage, toast }) {
     const id = key.slice(prefix.length);
     trackingChoices.delete(id);
     pendingChoices.delete(id);
+    if (activeTrackingId === id && newValue !== "true") activeTrackingId = null;
     if (id === normalizePlayerId($("eid").value)) {
       trackingPreferenceSeq++;
       $("track-progress").checked = newValue === "true";

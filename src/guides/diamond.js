@@ -109,14 +109,37 @@ export function guideSetup(profile) {
     const variant = variants[key].find((a) => gearCode(a) === item?.code);
     config[key] = variant ? gearChoice(key, variant, item.clarity) : "none";
   }
+  config.savedChoices = Object.fromEntries(
+    Object.keys(gear).map((key) => [key, config[key]]),
+  );
+  config.savedChoices.clarity = clarity;
   return config;
 }
 
+function planNumber(value) {
+  return /^(?:0+(?:\.0*)?|\.0+)$/.test(String(value).trim())
+    ? 0
+    : parseEggNumber(value);
+}
+export const planEB = (state) => state.actualEB ?? planNumber(state.baseEB);
+
+export function looseClarityCount(state) {
+  const { savedGear, savedChoices } = state;
+  if (!savedChoices) return 0;
+  const used = new Set([...earningKeys(state), "cube", "endGusset"]);
+  if (state.advanced) used.add("chalice");
+  let count = 0;
+  for (const key of used) {
+    if (key === "endGusset" && state.clarity !== savedChoices.clarity) continue;
+    if (state[key] === savedChoices[key]) count += savedGear[key]?.added ?? 0;
+  }
+  return count;
+}
+
 export function runEstimate(state, target) {
-  const eb = state.actualEB ?? parseEggNumber(state.baseEB);
-  const population =
-    state.population === "0" ? 0 : parseEggNumber(state.population);
-  if ((!eb && state.baseEB !== "") || population == null) return null;
+  const eb = planEB(state);
+  const population = state.population === "" ? 0 : planNumber(state.population);
+  if ((eb == null && state.baseEB !== "") || population == null) return null;
   const { income, cost } = runFactors(state);
   const { active } = state;
   const current = population === active?.population ? active : null;
@@ -137,23 +160,39 @@ export function runEstimate(state, target) {
 }
 export const awayMultiplier = (state) =>
   awayBonuses[state.away] ?? state.awayValue;
+function earningKeys(state) {
+  const keys = ["light", "totem", "necklace"];
+  if (!state.standard) return keys;
+  return keys
+    .sort((a, b) => gearFactor(b, state[b]) - gearFactor(a, state[a]))
+    .slice(0, 2);
+}
 function runFactors(state) {
   const buffs = state.buffs || {};
-  const light = gearFactor("light", state.light);
-  const necklace = gearFactor("necklace", state.necklace);
-  const totem = gearFactor("totem", state.totem);
+  const earners = earningKeys(state);
+  const factorFor = (key) =>
+    earners.includes(key) ? gearFactor(key, state[key]) : 1;
+  const light = factorFor("light"),
+    necklace = factorFor("necklace"),
+    totem = factorFor("totem");
+  // The Diamond benchmark uses the earnings set. During growth, a
+  // Standard Permit Chalice replaces the weaker of the two earners.
+  const growthIncome =
+    state.standard && state.chalice !== "none"
+      ? factorFor(earners[0])
+      : light * necklace * totem;
   const cube = gearFactor("cube", state.cube);
   const lab = 1 - 0.05 * state.lab;
   const other = (buffs[1] || 1) * (buffs[4] || 1) * (state.standard ? 0.5 : 1);
   return {
-    income: light * necklace * totem * awayMultiplier(state) * other,
+    income: growthIncome * awayMultiplier(state) * other,
     cost: 0.3 * lab * cube * (buffs[9] || 1),
     // Retain the published benchmarks where available. Scale other variants
     // relative to a T4 Light and T4E gear with T3 Clarity in each slot.
     factor:
       ((100 / light) *
-        (state.necklace === "T4R" ? 1.75 : 2.5 / necklace) *
-        (state.totem === "T4L" ? 0.5 : 150 / totem) *
+        (necklace > 1 && state.necklace === "T4R" ? 1.75 : 2.5 / necklace) *
+        (totem > 1 && state.totem === "T4L" ? 0.5 : 150 / totem) *
         (state.cube === "T4L" ? 0.6 : cube / gearFactor("cube", "T4E")) *
         (lab / 0.5) *
         (buffs[9] || 1)) /

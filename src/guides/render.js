@@ -2,13 +2,14 @@ import {
   gussets,
   diamondEstimate,
   runEstimate,
+  planEB,
+  looseClarityCount,
   maxColleggtibleIHR,
   peggBonuses,
   gearOptions,
   awayMultiplier,
   formatDiamondEB,
 } from "./diamond.js";
-import { parseEggNumber } from "./comparison.js";
 import { displayNumber } from "../ui/display.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
@@ -477,20 +478,31 @@ function renderPovBoard(eggs) {
     .join("")}</div>`;
 }
 
+function growthFields(s) {
+  return {
+    te: ["Truth Eggs", 1000],
+    epicHatch: ["Epic IHR / 20", 20],
+    calm: ["Calm / 20", 20],
+    lifePct: ["Life Stones (%)", 200],
+    hatchPct: ["Colleggtible IHR (%)", s.hatchMax ?? maxColleggtibleIHR],
+  };
+}
 function field(key, label, value, max) {
-  return `<label>${label}<input data-plan="${key}" ${max ? `type="number" min="0" max="${max}" step="${key.endsWith("Pct") ? "any" : "1"}"` : 'type="text" autocomplete="off"'} value="${esc(value)}" ${key === "baseEB" ? 'placeholder="Use target"' : ""}></label>`;
+  return `<label>${label}<input data-plan="${key}" ${max ? `type="number" required min="0" max="${max}" step="${key.endsWith("Pct") ? "any" : "1"}"` : 'type="text" autocomplete="off"'} value="${esc(value)}" ${key === "baseEB" ? 'placeholder="Use target"' : ""}></label>`;
 }
 function picker(key, label, state, options, icon) {
   return `<label><span>${icon ? iconImg(icon) : ""}${label}</span><select data-plan="${key}">${options.map(([value, text]) => `<option value="${value}"${value === state[key] ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
 }
 function advancedInputs(s, stones, awayOptions) {
+  const fields = growthFields(s);
+  const growth = (key) => field(key, fields[key][0], s[key], fields[key][1]);
   const gear = (k, label, icon) =>
     picker(k, label, s, gearOptions(k, s), "afx_" + icon + "_4.png");
   const slots = gussets[s.endGusset][2];
   return `<div class="end-inputs">
  ${field("baseEB", "Base EB (%)", s.baseEB)}
  ${field("population", "Chickens now", s.population)}
- ${field("te", "Truth Eggs", s.te, 1000)}
+ ${growth("te")}
  ${gear("light", "Light of Eggendil", "light_eggendil")}
  ${gear("necklace", "Necklace", "demeters_necklace")}
  ${gear("totem", "Lunar Totem", "lunar_totem")}
@@ -516,18 +528,18 @@ function advancedInputs(s, stones, awayOptions) {
  ${picker("away", "Away eggs", s, awayOptions, "egg_chocolate.png")}
  ${gear("chalice", "Chalice", "the_chalice")}
  </div><div class="end-inputs end-growth">
- ${field("epicHatch", "Epic IHR / 20", s.epicHatch, 20)}
- ${field("calm", "Calm / 20", s.calm, 20)}
- ${field("lifePct", "Life Stones (%)", s.lifePct, 200)}
- ${field("hatchPct", "Colleggtible IHR (%)", s.hatchPct, s.hatchMax ?? maxColleggtibleIHR)}
+ ${growth("epicHatch")}
+ ${growth("calm")}
+ ${growth("lifePct")}
+ ${growth("hatchPct")}
  </div>`;
 }
 export function endResults(state) {
   const { wd, eb } = diamondEstimate(state);
-  const mine = state.actualEB ?? parseEggNumber(state.baseEB);
+  const mine = planEB(state);
   const ratio = mine / (eb * 1e21);
   const compare =
-    mine > 0
+    mine != null
       ? `<div><span>Your base EB</span><strong>${displayNumber(mine).replace(/ /g, "")}%</strong></div>`
       : "";
   const status =
@@ -539,10 +551,7 @@ export function endResults(state) {
  ${compare}
  <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
  ${status}</div>`;
-  const added = Object.values(state.savedGear || {}).reduce(
-    (n, item) => n + item.added,
-    0,
-  );
+  const added = looseClarityCount(state);
   if (added)
     html += `<small class="end-assumptions">Farm setup assumes you socket ${added} loose Clarity Stone${added === 1 ? "" : "s"}.</small>`;
   if (!state.advanced)
@@ -550,6 +559,19 @@ export function endResults(state) {
       html +
       `<small class="end-assumptions">${state.light === "none" ? "No Light" : state.light + " Light"} · 70% research sale · EB without artifacts. ${wd ? "<b>1S = 1,000s.</b>" : "Includes four Chicken Universes."}</small>`
     );
+  for (const [key, [label, max]] of Object.entries(growthFields(state))) {
+    const value = state[key];
+    if (
+      !Number.isFinite(value) ||
+      value < 0 ||
+      value > max ||
+      (!key.endsWith("Pct") && !Number.isInteger(value))
+    )
+      return (
+        html +
+        `<small class="end-assumptions" role="status">${label} must be ${key.endsWith("Pct") ? "a number" : "a whole number"} from 0 to ${max}.</small>`
+      );
+  }
   const run = runEstimate(state, eb);
   if (!run)
     return (
@@ -572,8 +594,8 @@ export function endResults(state) {
  <div><span>Trophy</span><span>Neural Linking</span><span>Away IHR/min</span><span>Time left</span></div>
  ${row("Platinum", "plat", "1B", run.platinum)}
  ${row("Diamond", "diamond", "10B", run.diamond)}
- </div><small class="end-assumptions">${mine ? "" : "Using the target EB. "}Assumes four open habs, full silos, 2× video and 70% off research. ${mine && ratio < 1 && !run.diamond.already ? "Allow extra time to afford Diamond housing." : ""}</small>
- <details class="end-notes"><summary>How this is estimated</summary>Gear percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings." : ""}</details>`
+ </div><small class="end-assumptions">${mine != null ? "" : "Using the target EB. "}Assumes four open habs, full silos, 2× video and 70% off research. ${mine != null && ratio < 1 && !run.diamond.already ? "Allow extra time to afford Diamond housing." : ""}</small>
+ <details class="end-notes"><summary>How this is estimated</summary>Gear percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
   );
 }
 

@@ -19,15 +19,7 @@ function guideGear(p) {
     .sort((a, b) => b.delta - a.delta);
   const normal = p.items.filter((a) => a.domain === "normal");
   const gear = {};
-  const selected = [];
-  for (const [key, id] of [
-    ["light", 5],
-    ["endGusset", 8],
-    ["totem", 0],
-    ["chalice", 9],
-    ["necklace", 6],
-    ["cube", 23],
-  ]) {
+  function candidate(key, id) {
     let best = null,
       score = 0;
     for (const a of normal) {
@@ -51,35 +43,55 @@ function guideGear(p) {
           : (effects.egg * effects.away * effects.hab * effects.hatch) /
               effects.cost -
             1;
-      if (value > score) {
-        best = { item, clarity, added: item.stones.length - a.stones.length };
+      const added = item.stones.length - a.stones.length;
+      if (value > score || (best && value === score && added < best.added)) {
+        best = { key, item, clarity, added, value };
         score = value;
       }
     }
-    if (best) {
-      free.splice(0, best.added);
-      selected.push(best.item);
-      gear[key] = {
-        code: gearCode(best.item),
-        clarity: best.clarity,
-        added: best.added,
-      };
-    }
+    return best;
   }
-  // Light, Totem, Necklace and Chalice are the planned away set. For Standard
-  // use the two strongest earners and account for the smaller offline payout.
-  const earners = selected.filter((a) => [0, 5, 6, 9].includes(a.id));
+  function equip(choice) {
+    if (!choice) return;
+    const { key, item, clarity, added } = choice;
+    free.splice(0, added);
+    gear[key] = { code: gearCode(item), clarity, added };
+    return item;
+  }
+  equip(candidate("endGusset", 8));
+  let growth;
   if (p.slots === 2) {
-    earners.sort(
-      (a, b) => b.delta * artifactClarity(b) - a.delta * artifactClarity(a),
-    );
-    for (const a of earners.splice(2))
-      delete gear[
-        { 0: "totem", 5: "light", 6: "necklace", 9: "chalice" }[a.id]
-      ];
+    // Reserve stones only after choosing an earner. Re-evaluate the next
+    // slot against the remaining inventory. Cube and Chalice are swaps.
+    const families = [
+      ["light", 5],
+      ["totem", 0],
+      ["necklace", 6],
+    ];
+    const earners = [];
+    for (let slot = 0; slot < 2; slot++) {
+      const best = families
+        .filter(([key]) => !gear[key])
+        .map(([key, id]) => candidate(key, id))
+        .filter(Boolean)
+        .sort((a, b) => b.value - a.value || a.added - b.added)[0];
+      if (!best) break;
+      earners.push(equip(best));
+    }
+    equip(candidate("cube", 23));
+    const chalice = equip(candidate("chalice", 9));
+    growth = chalice ? [chalice, ...earners.slice(0, 1)] : earners;
+  } else {
+    growth = [
+      equip(candidate("light", 5)),
+      equip(candidate("totem", 0)),
+      equip(candidate("chalice", 9)),
+      equip(candidate("necklace", 6)),
+    ];
+    equip(candidate("cube", 23));
   }
   const life = farmFactors(
-    earners.map((a) => ({ ...a, delta: 0 })),
+    growth.filter(Boolean).map((a) => ({ ...a, delta: 0 })),
     true,
   ).hatch;
   return { gear, lifePct: Math.round((life - 1) * 10000) / 100 };

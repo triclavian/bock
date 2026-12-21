@@ -35,7 +35,12 @@ function boot(storage, handler, address = "https://example.test/") {
     return 0;
   };
   window.eval(code);
-  return { el: (id) => window.document.getElementById(id), calls, timers };
+  return {
+    window,
+    el: (id) => window.document.getElementById(id),
+    calls,
+    timers,
+  };
 }
 
 const key = "egg-forge-eid",
@@ -475,5 +480,37 @@ assert.match(
   unavailable.el("message").textContent,
   /Progress tracking is temporarily unavailable/,
 );
+
+// A cross-tab opt-out invalidates a previously confirmed tracking preference.
+const crossStorage = new Map(),
+  cross = boot(crossStorage, async (url) =>
+    url.startsWith("/api/tracking?")
+      ? {
+          ok: true,
+          json: async () => ({ enabled: true, known: true, available: true }),
+        }
+      : response("Connected"),
+  );
+cross.el("eid").value = id;
+cross.el("eid").oninput();
+await new Promise(setImmediate);
+const crossKey = "egg-forge-tracking:" + id;
+crossStorage.set(crossKey, "false");
+cross.window.dispatchEvent(
+  new cross.window.StorageEvent("storage", {
+    key: crossKey,
+    newValue: "false",
+  }),
+);
+assert.equal(cross.el("track-progress").checked, false);
+cross.el("track-progress").checked = true;
+await cross.el("track-progress").onchange();
+assert.equal(
+  cross.calls.length,
+  1,
+  "re-checking an unloaded ID waits for submit",
+);
+await cross.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(JSON.parse(cross.calls.at(-1).body).trackProgress, true);
 
 await Promise.all(windows.map((w) => w.happyDOM.close()));

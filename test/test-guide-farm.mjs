@@ -10,8 +10,13 @@ import {
   diamondEstimate,
   runEstimate,
   guideSetup,
+  looseClarityCount,
 } from "../src/guides/diamond.js";
 
+const item = (name, level, rarity = 0, stones = []) => ({
+  quantity: 1,
+  artifact: { spec: { name, level, rarity }, stones },
+});
 const setup = { ...diamondDefaults, baseEB: "23s" };
 const estimate = (s) => runEstimate(s, diamondEstimate(s).eb);
 
@@ -64,10 +69,6 @@ test("a fully researched active run has the exact four-hab away rate and time re
 });
 
 test("guide projection preserves base EB and actual socket strength, excludes Virtue, and never double-spends loose stones", () => {
-  const item = (name, level, rarity = 0, stones = []) => ({
-    quantity: 1,
-    artifact: { spec: { name, level, rarity }, stones },
-  });
   const p = normalize({
     game: {
       permitLevel: 1,
@@ -123,4 +124,68 @@ test("guide projection preserves base EB and actual socket strength, excludes Vi
     stars: { 9: 3, 10: 2 },
     research: 6,
   });
+});
+
+const t3 = { name: 40, level: 1 };
+const farmGear = (permitLevel, ...inventoryItems) =>
+  guideProfile(
+    normalize({ game: { permitLevel }, artifactsDb: { inventoryItems } }),
+  );
+test("Standard Permit reserves Clarity only for selected artifacts and swaps the Chalice for growth", () => {
+  const profile = farmGear(
+    0,
+    item(5, 3),
+    item(0, 3, 2, [t3, t3]),
+    item(6, 3, 2),
+    item(9, 3, 2),
+    item(23, 3, 2),
+    { ...item(40, 1), quantity: 2 },
+  );
+  assert.equal(profile.gear.cube.added, 2);
+  assert.equal(profile.gear.necklace, undefined);
+  assert.equal(profile.gear.chalice, undefined);
+  const gear = farmGear(
+    0,
+    item(5, 2, 1, [{ name: 38, level: 2 }]),
+    item(0, 3, 2, [t3, t3]),
+    item(9, 3, 2, [t3, t3]),
+  );
+  const state = { ...setup, ...guideSetup(gear), actualEB: 1e30 };
+  assert.equal(state.standard, true);
+  assert.equal(state.chalice, "T4E");
+  assert.equal(state.lifePct, 0);
+  const withoutLight = { ...state, light: "none" };
+  assert.deepEqual(estimate(state), estimate(withoutLight));
+  assert.ok(diamondEstimate(state).eb < diamondEstimate(withoutLight).eb);
+  assert.ok(
+    estimate(state).diamond.rate >
+      estimate({ ...state, chalice: "none" }).diamond.rate,
+  );
+});
+
+test("loose Clarity counts follow the mode and current gear", () => {
+  const profile = farmGear(1, item(8, 3, 2), item(9, 3, 2), {
+    ...item(40, 1),
+    quantity: 4,
+  });
+  const state = { ...setup, ...guideSetup(profile), advanced: false };
+  assert.equal(looseClarityCount(state), 2);
+  state.advanced = true;
+  assert.equal(looseClarityCount(state), 4);
+  state.clarity = "T4";
+  assert.equal(looseClarityCount(state), 2);
+  state.chalice = "none";
+  assert.equal(looseClarityCount(state), 0);
+});
+
+test("zero EB and an empty or decimal zero population start at zero", () => {
+  const run = estimate({
+    ...setup,
+    actualEB: 0,
+    baseEB: "0",
+    population: "0.0",
+  });
+  assert.ok(run);
+  assert.deepEqual(run, estimate({ ...setup, baseEB: "0", population: "" }));
+  assert.notDeepEqual(run, estimate({ ...setup, baseEB: "", population: "" }));
 });

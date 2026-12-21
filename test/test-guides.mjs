@@ -1253,3 +1253,40 @@ test("new guide IDs default to tracking on manual submit only, with a non-destru
     win.close();
   }
 });
+
+test("invalid growth fields keep the EB target and pause estimates through gear changes", async () => {
+  const win = await openGuidesDom("/guides/enlightenment-diamond#trophy-times");
+  try {
+    const find = (selector) => win.document.querySelector(selector);
+    const edit = (key, value) => {
+      const el = find('[data-plan="' + key + '"]');
+      el.value = value;
+      el.dispatchEvent(
+        new win.Event(el.tagName === "SELECT" ? "change" : "input", {
+          bubbles: true,
+        }),
+      );
+    };
+    const paused = () => {
+      assert.ok(find("#end-eb-val"));
+      assert.equal(find(".end-dates"), null);
+      assert.match(find("#end-output").textContent, /Calm .*whole number/);
+    };
+    edit("calm", "");
+    paused();
+    edit("light", "none");
+    paused();
+    edit("endGusset", "none");
+    paused();
+    assert.equal(find('[data-plan="calm"]').value, "");
+    edit("calm", "21");
+    paused();
+    edit("calm", "20");
+    edit("baseEB", "0");
+    edit("population", "0.0");
+    assert.ok(find(".end-dates"));
+    assert.doesNotMatch(find("#end-output").textContent, /Using the target EB/);
+  } finally {
+    win.close();
+  }
+});
