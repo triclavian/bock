@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
+import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
 import {
   diamondEstimate,
   diamondDefaults,
@@ -246,15 +247,39 @@ test("guides site renders overview, filters categories, navigates, searches, and
       doc.querySelector("#milestones tfoot td:nth-child(2)").textContent,
     );
     assert.equal(shiftSum, totalShifts);
-    assert.equal(totalShifts, 92);
+    assert.equal(totalShifts, 132);
+    const fuel = doc.querySelector("#henerprise-fuel").textContent;
+    assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
+    assert.match(fuel, /H → C → K → R → H/);
+    const refills = [1, 2, 3, 2, 2];
+    refills.forEach((count, i) => {
+      const cells = rows[i + 3].querySelectorAll("td");
+      const baseShifts = i < 2 ? 7 : 9;
+      assert.equal(Number(cells[1].textContent), baseShifts + 4 * count);
+      assert.ok(cells[3].textContent.includes(`${count} refill`));
+    });
     const milestonesText = doc.querySelector("#milestones").textContent;
-    assert.match(milestonesText, /280q\/day/);
+    assert.match(milestonesText, /10q\/hour/);
+    const thresholds = POV_FACTS.thresholds;
+    for (const [i, start, end] of [
+      [9, 66, 80],
+      [10, 80, 98],
+    ]) {
+      const cells = rows[i].querySelectorAll("td");
+      const eggs = 5 * (thresholds[end - 1] - thresholds[start - 1]);
+      const months = eggs / (10e15 * 24 * 30.44);
+      assert.ok(Math.abs(parseFloat(cells[2].textContent) - months) < 0.25);
+      const lifetime = thresholds[end - 1] / 1e18;
+      assert.ok(cells[3].textContent.includes(`${lifetime}Q`));
+    }
     assert.match(milestonesText, /C → R → I → K → C.*on H.*K → C → I → R/s);
     assert.match(milestonesText, /T4C Lunar Totem/);
     assert.match(milestonesText, /400 → 490/);
     assert.match(milestonesText, /Total · 490/);
-    assert.match(milestonesText, /3\.2 years/);
-    assert.match(milestonesText, /87\.9%/);
+    assert.match(milestonesText, /2\.9 years/);
+    const remaining = shiftBudget(1e21, 0).points[totalShifts - 1].after;
+    const percent = ((100 * remaining) / 1e21).toFixed(1);
+    assert.ok(milestonesText.includes(`${percent}%`));
 
     // Search for 400 TE roadmap finds PoV Quick Routes
     search.value = "400 te";
@@ -330,7 +355,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(gear.querySelectorAll(".g-loadout-row").length, 2);
     assert.equal(gear.querySelectorAll(".g-item-card img").length, 8);
     assert.match(gear.textContent, /Only Humility/);
-    assert.match(gear.textContent, /120 claimed TE/);
+    assert.match(gear.textContent, /100–125 claimed TE/);
     assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
 
     doc.querySelector('a[data-guide-slug="contract-delivery"]').click();
