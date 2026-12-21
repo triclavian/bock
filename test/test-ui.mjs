@@ -15,7 +15,7 @@ const { PRELOAD_REFERENCE, preloadEstimate } =
 const { displayNumber, bonusPercent, durationMinutes, eventTime } =
   await import("../src/ui/display.js");
 const { CATALOG, catalogMap } = await import("../src/domain/catalog.js");
-const { farmStats } = await import("../src/domain/farm.js");
+const { farmStats, FARM_FACTS } = await import("../src/domain/farm.js");
 const { chosenFarm, farmItems } = await import("../src/browser/selectors.js");
 const { normalize } = await import("../src/domain/profile.js");
 const { isPov } = await import("../src/domain/pov.js");
@@ -1233,7 +1233,13 @@ const tierRow = [
 ].find((row) => row.querySelector("h3").textContent === "Colleggtibles");
 assert.match(
   tierRow.querySelector(".completion-row-score").textContent,
-  /Tier progress\s*≥5%/, // Three Gatoregg tiers out of 60 total.
+  new RegExp(
+    "Tier progress\\s*≥" +
+      Number((75 / FARM_FACTS.customEggs.length).toFixed(2))
+        .toString()
+        .replace(".", "\\.") +
+      "%",
+  ),
 );
 assert.equal(
   tierRow.querySelector(".completion-row-score small").textContent,

@@ -1,0 +1,114 @@
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { decodeCustomEgg, wire, str } from "../src/server/protocol.js";
+import { updateContracts } from "./update-contract-facts.mjs";
+
+const read = (file) => JSON.parse(readFileSync(file, "utf8"));
+
+export function iconSource(bytes) {
+  const icon = wire(wire(bytes)[7][0]);
+  const url = str(icon, 4),
+    digest = str(icon, 5);
+  if (
+    !/^https:\/\/www\.auxbrain\.com\/dlc\/eggs\/[a-zA-Z0-9_-]+\.png$/.test(
+      url,
+    ) ||
+    !/^[a-f0-9]{64}$/.test(digest)
+  )
+    throw Error("Invalid Auxbrain icon source");
+  return { url, digest };
+}
+
+export function resizeIcon(data, digest) {
+  if (
+    createHash("sha256").update(data).digest("hex") !== digest ||
+    data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a"
+  )
+    throw Error("Invalid PNG or checksum");
+  return execFileSync(
+    "convert",
+    ["png:-", "-resize", "64x64", "-strip", "PNG32:-"],
+    { input: data, timeout: 15000 },
+  ).toString("base64");
+}
+
+async function downloadIcon({ url, digest }) {
+  const response = await fetch(url, {
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw Error("Icon download failed");
+  return resizeIcon(Buffer.from(await response.arrayBuffer()), digest);
+}
+
+export async function mergeEggs(
+  rows,
+  existing,
+  assets,
+  download = downloadIcon,
+) {
+  const eggs = new Map(existing.map((e) => [e.id, e]));
+  const icons = { ...assets };
+  const seen = new Set();
+  for (const row of rows) {
+    const bytes = Buffer.from(row, "base64");
+    const { identifier: id, name, buffs } = decodeCustomEgg(bytes);
+    if (
+      !/^[a-z0-9_-]+$/.test(id) ||
+      !name.trim() ||
+      seen.has(id) ||
+      buffs.length !== 4 ||
+      !buffs.every(
+        (b) =>
+          Number.isInteger(b.dimension) &&
+          b.dimension >= 1 &&
+          b.dimension <= 9 &&
+          Number.isFinite(b.value) &&
+          b.value > 0,
+      )
+    )
+      throw Error("Invalid or duplicate custom egg");
+    seen.add(id);
+    const key = "egg_" + id.replaceAll(/[-_]/g, "") + ".png";
+    if (!eggs.has(id) && icons[key]) throw Error("Duplicate icon name");
+    if (!icons[key]) icons[key] = await download(iconSource(bytes));
+    const label =
+      eggs.get(id)?.name ??
+      name.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+    eggs.set(id, { id, name: label, buffs });
+  }
+  if (!rows.length || existing.some((e) => !seen.has(e.id)))
+    throw Error("Incomplete custom egg archive");
+  return { eggs: [...eggs.values()], icons };
+}
+
+export async function syncArchive(
+  directory,
+  revision,
+  cutoff = Date.now() / 1000,
+) {
+  const farm = "src/data/farm-facts.json",
+    assets = "src/data/assets.json";
+  const facts = read(farm);
+  const { eggs, icons } = await mergeEggs(
+    read(directory + "/customeggs.json"),
+    facts.customEggs,
+    read(assets),
+  );
+  updateContracts(read(directory + "/contracts.json"), revision, cutoff);
+  facts.customEggs = eggs;
+  for (const [file, data] of [
+    [farm, facts],
+    [assets, icons],
+  ]) {
+    const original = readFileSync(file, "utf8");
+    if (JSON.stringify(data) !== original.trim())
+      writeFileSync(
+        file,
+        JSON.stringify(data) + (original.endsWith("\n") ? "\n" : ""),
+      );
+  }
+}
+
+if (import.meta.main) await syncArchive(...process.argv.slice(2, 4));

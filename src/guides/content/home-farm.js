@@ -221,7 +221,7 @@ export const homeFarmGuides = [
                 text: "Complete the challenge list to unlock population trophies. Join co-ops as soon as contracts open and look for Eggs of Prophecy to boost every future prestige.",
               },
               {
-                icon: "afx_ship_chicken_1.png",
+                icon: "afx_ship_henerprise.png",
                 slug: "ships",
                 title: "3. Launch ships while you climb",
                 text: "Return to Rocket Fuel with 10,000 Soul Eggs. Run short missions to unlock better ships and equip the artifacts they bring back. Save expensive crafting for later.",

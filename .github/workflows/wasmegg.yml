@@ -1,0 +1,83 @@
+name: Sync wasmegg data
+on:
+  workflow_dispatch:
+  schedule:
+    # UTC. During the first eleven minutes, poll inside the job too.
+    - cron: "2,32 0-15,19-23 * * *"
+    - cron: "1,6 16-18 * * *"
+    - cron: "11-56/5 16-18 * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: wasmegg-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'triclavian/bock' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check custom eggs and released contracts
+        id: data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULE: ${{ github.event.schedule }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          polls=1
+          if [[ "$SCHEDULE" == '1,6 16-18 * * *' ]]; then polls=5; fi
+          tmp=$(mktemp -d)
+          for ((i=0; i<polls; i++)); do
+            if ((i)); then sleep 60; fi
+            sha=$(gh api repos/wasmegg-carpet/egg/commits/main --jq .sha)
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            for file in contracts customeggs; do
+              curl -fsS --retry 3 --max-time 30 \
+                "https://raw.githubusercontent.com/wasmegg-carpet/egg/$sha/periodicals/data/$file.json" \
+                -o "$tmp/$file.json"
+            done
+            node scripts/sync-wasmegg.mjs "$tmp" "$sha"
+          done
+          files=(src/data/{assets,farm-facts,contract-facts}.json)
+          if git diff --quiet -- "${files[@]}"; then exit 0; fi
+          # An open PR may already have the same data from a prior poll.
+          if gh api "repos/$GITHUB_REPOSITORY/git/trees/automation/wasmegg?recursive=1" \
+              --jq '.tree[] | [.sha,.path] | @tsv' > "$tmp/tree" 2>"$tmp/error"; then
+            same=true
+            for file in "${files[@]}"; do
+              grep -Fqx "$(git hash-object "$file")"$'\t'"$file" "$tmp/tree" || same=false
+            done
+            if [[ "$same" == true ]]; then exit 0; fi
+          elif ! grep -q '404' "$tmp/error"; then
+            cat "$tmp/error" >&2
+            exit 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "revision=$sha" >> "$GITHUB_OUTPUT"
+      - if: steps.data.outputs.changed == 'true'
+        run: npm ci && npm run verify
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        if: steps.data.outputs.changed == 'true'
+        with:
+          branch: automation/wasmegg
+          title: Refresh custom eggs and released contracts
+          commit-message: Refresh bundled wasmegg data
+          body: |
+            Updated from [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg/tree/${{ steps.data.outputs.revision }}/periodicals/data).
+            Verification passed before opening this PR.
+          add-paths: |
+            src/data/assets.json
+            src/data/farm-facts.json
+            src/data/contract-facts.json
+            src/data/contract-facts-source.json
