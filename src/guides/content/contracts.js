@@ -56,7 +56,7 @@ export const contractGuides = [
               {
                 icon: "b_icon_soul_mirror_blue.png",
                 title: "3. Pop a Soul Mirror to finish research",
-                text: "Let your farm grow for at least 30 minutes first. More chickens lay more eggs, so you earn more during the 10 minutes you copy the highest EB in your co-op. Equip Necklace, Ankh, and Cube, then buy research, habs, and trains.",
+                text: "Grow for at least 30 minutes first. More chickens mean more cash during the 10 minutes you copy your co-op’s highest EB. Equip Necklace, Ankh, and Cube, then buy research, habs, and trains.",
               },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",

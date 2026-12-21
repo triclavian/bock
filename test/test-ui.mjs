@@ -15,7 +15,7 @@ const { PRELOAD_REFERENCE, preloadEstimate } =
 const { displayNumber, bonusPercent, durationMinutes, eventTime } =
   await import("../src/ui/display.js");
 const { CATALOG, catalogMap } = await import("../src/domain/catalog.js");
-const { farmStats } = await import("../src/domain/farm.js");
+const { farmStats, FARM_FACTS } = await import("../src/domain/farm.js");
 const { chosenFarm, farmItems } = await import("../src/browser/selectors.js");
 const { normalize } = await import("../src/domain/profile.js");
 const { isPov } = await import("../src/domain/pov.js");
@@ -1231,22 +1231,28 @@ renderCompletion();
 const tierRow = [
   ...el("completion-breakdown").querySelectorAll(".completion-row"),
 ].find((row) => row.querySelector("h3").textContent === "Colleggtibles");
-assert.match(
-  tierRow.querySelector(".completion-row-score").textContent,
-  /Tier progress\s*≥5%/, // Three Gatoregg tiers out of 60 total.
+const possibleTiers = FARM_FACTS.customEggs.length * 4;
+assert.equal(
+  tierRow.querySelector(".completion-row-score b").textContent,
+  "≥" + displayNumber((3 / possibleTiers) * 100) + "%",
 );
 assert.equal(
   tierRow.querySelector(".completion-row-score small").textContent,
   "Score weight · 5%",
 );
-assert.match(
-  tierRow.querySelector(".completion-tiers").textContent,
-  /Gatoregg3 \/ 4/,
+const displayedTiers = new Map(
+  Array.from(tierRow.querySelectorAll(".completion-tiers tbody tr"), (row) => [
+    row.querySelector("th").textContent,
+    row.querySelector("td").textContent,
+  ]),
 );
-assert.match(
-  tierRow.querySelector(".completion-tiers").textContent,
-  /BurritoUnconfirmed/,
-);
+for (const { id, name } of FARM_FACTS.customEggs) {
+  assert.equal(
+    displayedTiers.get(name),
+    id === "gatoregg" ? "3 / 4" : "Unconfirmed",
+    name,
+  );
+}
 state.profile.completion = savedCompletion;
 renderCompletion();
 let completionOpened = false,

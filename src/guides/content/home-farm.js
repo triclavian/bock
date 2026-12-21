@@ -221,7 +221,7 @@ export const homeFarmGuides = [
                 text: "Complete the challenge list to unlock population trophies. Join co-ops as soon as contracts open and look for Eggs of Prophecy to boost every future prestige.",
               },
               {
-                icon: "afx_ship_chicken_1.png",
+                icon: "afx_ship_henerprise.png",
                 slug: "ships",
                 title: "3. Launch ships while you climb",
                 text: "Return to Rocket Fuel with 10,000 Soul Eggs. Run short missions to unlock better ships and equip the artifacts they bring back. Save expensive crafting for later.",
@@ -254,7 +254,7 @@ export const homeFarmGuides = [
                 icon: "afx_ship_atreggies.png",
                 slug: "ship-loot",
                 title: "8. Keep building after Diamond",
-                text: "Send Extended Henliners for better gear, craft legendaries and return to Virtue for more Truth Eggs. For a new challenge, try filling every hab on Enlightenment.",
+                text: "Send Extended Henliners for better gear, craft legendaries and return to Virtue for more Truth Eggs. On Enlightenment, max out habs (NAH) or finish all common research (ACRE).",
               },
             ],
           },
