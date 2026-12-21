@@ -189,3 +189,41 @@ test("zero EB and an empty or decimal zero population start at zero", () => {
   assert.deepEqual(run, estimate({ ...setup, baseEB: "0", population: "" }));
   assert.notDeepEqual(run, estimate({ ...setup, baseEB: "", population: "" }));
 });
+
+test("a T4L with occupied sockets can use Clarity from an unused T2E, without double spending", () => {
+  const life = { name: 38, level: 2 };
+  const farm = farmGear(
+    1,
+    item(8, 1, 2, [t3, t3]),
+    item(8, 3, 3, [life, life, life]),
+    item(0, 3, 2),
+  );
+  const state = { ...setup, ...guideSetup(farm) };
+  assert.equal(state.endGusset, "t4l");
+  assert.deepEqual(farm.gear.endGusset, {
+    code: "T4L",
+    stones: ["T3", "T3"],
+    clarity: 1,
+    added: 0,
+    moved: 2,
+    replaced: 2,
+  });
+  assert.equal(state.clarity, "saved");
+  assert.equal(diamondEstimate(state).capacity, 7.56 * 1.25);
+  assert.equal(state.totem, "none");
+  assert.equal(looseClarityCount(state), 0);
+  const empty = farmGear(1, item(8, 3, 3), item(9, 3, 2, [t3, t3]));
+  const inactive = { ...setup, ...guideSetup(empty) };
+  assert.equal(inactive.endGusset, "t4l");
+  assert.equal(diamondEstimate(inactive).capacity, 7.56);
+  const loose = farmGear(
+    1,
+    item(8, 3, 3, [t3]),
+    item(8, 1, 2, [t3, t3]),
+    { ...item(40, 1), quantity: 2 },
+    item(0, 3, 2),
+  );
+  assert.equal(loose.gear.endGusset.added, 2);
+  assert.equal(loose.gear.endGusset.moved, 0);
+  assert.equal(loose.gear.totem, undefined);
+});

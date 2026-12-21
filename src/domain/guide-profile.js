@@ -6,8 +6,50 @@ import { earningsBonus, ENLIGHTENMENT_EGG } from "./shared.js";
 
 import { gearCode, catalogMap } from "./catalog.js";
 
-// Prefer ready-to-use gear. Fill empty sockets with loose Clarity only, never
-// borrowing stones from another item or from the separate Virtue inventory.
+// For housing, plan around the strongest owned socketable Gusset. Other
+// Gussets cannot be equipped alongside it, so show any required transfers.
+function planGusset(normal, free) {
+  const owned = normal.filter((a) => a.id === 8 && a.slots);
+  const best = owned.sort(
+    (a, b) =>
+      b.delta * b.slots - a.delta * a.slots ||
+      artifactClarity(b) - artifactClarity(a) ||
+      a.stones.length - b.stones.length,
+  )[0];
+  if (!best) return;
+  // Prefer already fitted, then loose stones on ties. No other artifact
+  // family contributes, and the winning loose stones come off the pool.
+  const options = [];
+  for (const a of owned) {
+    for (const stone of a.stones)
+      if (stone.id === 40)
+        options.push({ stone, source: a === best ? "fitted" : "moved" });
+  }
+  for (const stone of free.slice(0, best.slots))
+    options.push({ stone, source: "loose" });
+  const priority = { fitted: 0, loose: 1, moved: 2 };
+  const selected = options
+    .sort(
+      (a, b) =>
+        b.stone.delta - a.stone.delta ||
+        priority[a.source] - priority[b.source],
+    )
+    .slice(0, best.slots);
+  const count = (source) => selected.filter((s) => s.source === source).length;
+  const added = count("loose"),
+    moved = count("moved");
+  free.splice(0, added);
+  return {
+    code: gearCode(best),
+    clarity: selected.reduce((sum, s) => sum + s.stone.delta, 0),
+    stones: selected.map((s) => gearCode(s.stone)),
+    added,
+    moved,
+    replaced: Math.max(0, best.stones.length + added + moved - best.slots),
+  };
+}
+
+// For the other artifacts, use only their own stones and unallocated loose Clarity.
 function guideGear(p) {
   const free = p.stoneInventory
     .flatMap(({ key, domain, free: count }) => {
@@ -58,7 +100,8 @@ function guideGear(p) {
     gear[key] = { code: gearCode(item), clarity, added };
     return item;
   }
-  equip(candidate("endGusset", 8));
+  const gusset = planGusset(normal, free);
+  if (gusset) gear.endGusset = gusset;
   let growth;
   if (p.slots === 2) {
     // Reserve stones only after choosing an earner. Re-evaluate the next

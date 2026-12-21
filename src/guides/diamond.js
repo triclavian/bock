@@ -70,8 +70,10 @@ export function guideSetup(profile) {
   const endGusset = gear.endGusset?.code.toLowerCase() ?? "none";
   const slots = gussets[endGusset][2];
   const strength = gear.endGusset?.clarity;
+  const stones = gear.endGusset?.stones;
   const clarity =
-    !slots || strength === slots * 0.5
+    !slots ||
+    (strength === slots * 0.5 && (!stones || stones.every((t) => t === "T3")))
       ? "T3"
       : strength === slots
         ? "T4"

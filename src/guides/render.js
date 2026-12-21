@@ -1,3 +1,4 @@
+import { farmSource } from "./farm-source.js";
 import {
   gussets,
   diamondEstimate,
@@ -179,7 +180,12 @@ export function renderSearchResults(query, matches) {
   return header + `<div class="g-result-list">${items}</div>`;
 }
 
-function renderEpicChecklist(doneSet, permit, connected) {
+function renderEpicChecklist(doneSet, permit, farm) {
+  const matches =
+    farm &&
+    permit === farm.permit &&
+    doneSet.size === farm.epicDone.length &&
+    farm.epicDone.every((id) => doneSet.has(id));
   const checklist = epicChecklist(permit);
   const total = checklist.reduce((sum, t) => sum + t.items.length, 0);
   const doneCount = checklist.reduce(
@@ -203,8 +209,9 @@ function renderEpicChecklist(doneSet, permit, connected) {
     .join("");
 
   return `<div class="g-widget" id="epic-checklist-widget">
+    ${farmSource("epic", farm, matches)}
     <div class="g-widget-head">
-      <div><h3>Check off each maxed upgrade</h3><p>${connected ? "Filled from your farm. Edits last until reload." : "Progress is saved on this device."}</p></div>
+      <div><h3>Check off each maxed upgrade</h3><p>${farm ? "Edits last until reload." : "Progress is saved on this device."}</p></div>
       <div class="g-check-progress">
         <span id="epic-progress-text">${doneCount} / ${total} done</span>
         <span class="g-progress-track" aria-hidden="true"><span id="epic-progress-bar" style="width:${pct}%"></span></span>
@@ -236,11 +243,12 @@ function renderLoadouts(rows) {
     .join("")}</div>`;
 }
 
-function renderBoostCombos(group, permit) {
+function renderBoostCombos(group, permit, farm) {
   const data = BOOST_COMBOS[group];
   if (!data) return "";
   const activePermit = permit === "standard" ? "standard" : "pro";
   return `<div class="g-widget" data-boost-group="${esc(group)}">
+    ${farmSource("permit", farm, permit === farm?.permit)}
     <div class="g-widget-head">
       <div><h3>Boost Combos</h3><p>Matching boosts add. Different types multiply. Boost Beacons amplify other boosts except Soul Mirrors.</p></div>
       <div class="g-segmented" role="group" aria-label="Permit type">
@@ -377,7 +385,7 @@ function renderShipRoadmap(block) {
   </div>`;
 }
 
-function renderFuelTankCalc(tankCap, parkDarkMatter) {
+function renderFuelTankCalc(tankCap, parkDarkMatter, farm) {
   const plan = fuelTankPlan(tankCap, parkDarkMatter);
   const sizeBtns = FUEL_TANK_SIZES.filter((s) => s >= 10 || s === plan.cap)
     .map(
@@ -399,6 +407,7 @@ function renderFuelTankCalc(tankCap, parkDarkMatter) {
     .join("");
 
   return `<div class="g-widget" id="fuel-tank-widget">
+    ${farmSource("fuel", farm?.tank != null, tankCap === farm?.tank / 1e12 && parkDarkMatter)}
     <div class="g-widget-head">
       <div><h3>ExLiner fuel planner</h3><p>Pick your Fuel Tank size to see exact fills and launches per refill.</p></div>
       <div class="g-segmented" role="group" aria-label="Fuel tank capacity">${sizeBtns}</div>
@@ -493,6 +502,44 @@ function field(key, label, value, max) {
 function picker(key, label, state, options, icon) {
   return `<label><span>${icon ? iconImg(icon) : ""}${label}</span><select data-plan="${key}">${options.map(([value, text]) => `<option value="${value}"${value === state[key] ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
 }
+function gussetNote(state) {
+  const saved = state.savedGear?.endGusset;
+  if (
+    !saved ||
+    state.endGusset !== state.savedChoices?.endGusset ||
+    state.clarity !== state.savedChoices.clarity
+  )
+    return "";
+  const notes = [];
+  if (!saved.clarity)
+    notes.push(
+      "No Clarity Stones available for this Gusset. It adds no capacity.",
+    );
+  if (saved.replaced)
+    notes.push(
+      "Replace " +
+        saved.replaced +
+        " socketed Stone" +
+        (saved.replaced === 1 ? "" : "s") +
+        " in your " +
+        esc(saved.code) +
+        " Gusset.",
+    );
+  if (saved.moved)
+    notes.push(
+      "Move " +
+        saved.moved +
+        " Clarity Stone" +
+        (saved.moved === 1 ? "" : "s") +
+        " from other Gussets.",
+    );
+  return notes.length
+    ? '<small class="end-assumptions gusset-note">' +
+        notes.join(" ") +
+        "</small>"
+    : "";
+}
+
 function advancedInputs(s, stones, awayOptions) {
   const fields = growthFields(s);
   const growth = (key) => field(key, fields[key][0], s[key], fields[key][1]);
@@ -551,6 +598,7 @@ export function endResults(state) {
  ${compare}
  <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
  ${status}</div>`;
+  html += gussetNote(state);
   const added = looseClarityCount(state);
   if (added)
     html += `<small class="end-assumptions">Farm setup assumes you socket ${added} loose Clarity Stone${added === 1 ? "" : "s"}.</small>`;
@@ -599,6 +647,16 @@ export function endResults(state) {
   );
 }
 
+export function plannerSource(state) {
+  const { farmPlan } = state;
+  return farmSource(
+    "planner",
+    farmPlan,
+    farmPlan &&
+      Object.keys(farmPlan).every((key) => state[key] === farmPlan[key]),
+  );
+}
+
 export function renderEndChecker(state) {
   const { endGusset } = state;
   const [, , slots] = gussets[endGusset];
@@ -625,12 +683,18 @@ export function renderEndChecker(state) {
           ["T4", slots + " × T4"],
         ];
   if (
-    state.savedGear?.endGusset?.code.toLowerCase() === endGusset &&
-    state.savedGear.endGusset.clarity !== slots * 0.5 &&
-    state.savedGear.endGusset.clarity !== slots &&
-    !(slots === 2 && state.savedGear.endGusset.clarity === 1.5)
-  )
-    stones.push(["saved", state.savedGear.endGusset.clarity * 100 + "%"]);
+    state.savedChoices?.endGusset === endGusset &&
+    state.savedChoices.clarity === "saved"
+  ) {
+    const gear = state.savedGear.endGusset;
+    const tiers = gear.stones;
+    const label = tiers?.length
+      ? tiers.every((t) => t === tiers[0])
+        ? tiers.length + " × " + tiers[0]
+        : tiers.join(" + ")
+      : gear.clarity * 100 + "%";
+    stones.push(["saved", esc(label)]);
+  }
   const awayOptions = [
     ["none", "None"],
     ["wood", "Wood"],
@@ -640,18 +704,20 @@ export function renderEndChecker(state) {
   if (state.awayValue && ![1, 2, 3, 6].includes(state.awayValue))
     awayOptions.push(["saved", Number(state.awayValue.toFixed(3)) + "×"]);
   const gear = (key, label, file, tiers) => {
-    const extra = gearOptions(key, state).find(
-      ([id]) => id === state[key] && !tiers.includes(id),
+    const extra = gearOptions(key, state).filter(
+      ([id]) =>
+        !tiers.includes(id) &&
+        (id === state[key] || id === state.savedChoices?.[key]),
     );
     return group(
       key,
       label,
-      [...tiers.map((t) => [t, t]), ...(extra ? [extra] : [])],
+      [...tiers.map((t) => [t, t]), ...extra],
       "afx_" + file + "_4.png",
       "end-item",
     );
   };
-  const toggle = `<div class="end-mode"><b>${state.advanced ? "Farm setup" : "Diamond setup"}</b><div class="g-segmented"><button type="button" data-mode="basic" aria-pressed="${!state.advanced}">Basic</button><button type="button" data-mode="advanced" aria-pressed="${state.advanced}">Advanced</button></div></div>`;
+  const toggle = `<div class="end-mode">${plannerSource(state)}<div class="g-segmented"><button type="button" data-mode="basic" aria-pressed="${!state.advanced}">Basic</button><button type="button" data-mode="advanced" aria-pressed="${state.advanced}">Advanced</button></div></div>`;
   if (state.advanced)
     return `<div class="g-widget" id="end-checker-widget">${toggle}${advancedInputs(state, stones, awayOptions)}<div id="end-output">${endResults(state)}</div></div>`;
   return `<div class="g-widget" id="end-checker-widget">${toggle}
@@ -823,10 +889,10 @@ function renderBlock(block, uiState) {
       return renderEpicChecklist(
         uiState.epicDone,
         uiState.permit,
-        uiState.connected,
+        uiState.farm,
       );
     case "boost-combos":
-      return renderBoostCombos(block.group, uiState.permit);
+      return renderBoostCombos(block.group, uiState.permit, uiState.farm);
     case "shift-explorer":
       return renderShiftExplorer(uiState.shiftCount);
     case "bottleneck-pipeline":
@@ -838,7 +904,11 @@ function renderBlock(block, uiState) {
     case "ship-roadmap":
       return renderShipRoadmap(block);
     case "fuel-tank-calc":
-      return renderFuelTankCalc(uiState.fuelCap, uiState.fuelParkDM);
+      return renderFuelTankCalc(
+        uiState.fuelCap,
+        uiState.fuelParkDM,
+        uiState.farm,
+      );
     case "delivery-balance":
       return renderDeliveryBalance();
     case "pov-board":
