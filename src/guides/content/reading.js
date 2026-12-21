@@ -47,6 +47,7 @@ const teamwork = article(
 );
 
 export const reading = {
+  "progression-roadmap": [beginners, prestige, wiki("Trophies", "Trophies")],
   "home-farm": [
     beginners,
     help(

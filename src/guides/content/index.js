@@ -498,7 +498,6 @@ export const GUIDE_ALIASES = new Map(
     "pov-artifacts": "pov-routes#best-pov-gear",
     "pov-faq": "pov-basics#how-te-work",
     "drones-gifts": "golden-eggs#drone-farming",
-    "progression-roadmap": "home-farm#game-stages",
     "ship-targeting": "ships#when-to-target",
     "demoting-consuming": "crafting#never-consume",
     "best-legendaries": "artifacts#legendary-tiers",

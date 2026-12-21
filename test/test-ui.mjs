@@ -1233,7 +1233,7 @@ const tierRow = [
 ].find((row) => row.querySelector("h3").textContent === "Colleggtibles");
 assert.match(
   tierRow.querySelector(".completion-row-score").textContent,
-  /Tier progress\s*≥5\.36%/,
+  /Tier progress\s*≥5%/, // Three Gatoregg tiers out of 60 total.
 );
 assert.equal(
   tierRow.querySelector(".completion-row-score small").textContent,
@@ -1245,7 +1245,7 @@ assert.match(
 );
 assert.match(
   tierRow.querySelector(".completion-tiers").textContent,
-  /FireworkUnconfirmed/,
+  /BurritoUnconfirmed/,
 );
 state.profile.completion = savedCompletion;
 renderCompletion();

@@ -638,7 +638,7 @@ function renderBlock(block, uiState) {
       return `<ol class="g-steps">${block.items
         .map(
           (s, idx) =>
-            `<li class="g-step">${s.icon ? iconImg(s.icon, "g-step-icon") : `<span class="g-step-num">${idx + 1}</span>`}<div class="g-step-body"><strong>${esc(s.title)}</strong><p>${esc(s.text)}</p></div></li>`,
+            `<li class="g-step">${s.icon ? iconImg(s.icon, "g-step-icon") : `<span class="g-step-num">${idx + 1}</span>`}<div class="g-step-body"><strong>${s.slug ? guideLink(s.slug, s.title) : esc(s.title)}</strong><p>${esc(s.text)}</p></div></li>`,
         )
         .join("")}</ol>`;
     case "callout":

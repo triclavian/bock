@@ -287,7 +287,7 @@ export const endgameRefGuides = [
               [
                 "NAH",
                 "Nobel Prize in Animal Husbandry",
-                "19.845B chickens on Enlightenment (T4L Gusset + 3× T4 Clarity + maxed WD).",
+                "Fill Enlightenment habs with max Wormhole Dampening and a T4L Gusset with 3 T4 Clarity Stones. The cap is 19.845B without PEGG or 20.83725B with max PEGG.",
               ],
               [
                 "ACRE",
@@ -302,7 +302,7 @@ export const endgameRefGuides = [
               [
                 "FED",
                 "Full Egg Dedication",
-                "Reach maximum population with a T4L Gusset on every egg from Edible through Enlightenment, including NAH.",
+                "Fill every egg from Edible through Universe with a T4L Gusset (14.175B each without PEGG or 14.88375B with max PEGG), then complete NAH.",
               ],
             ],
           },
