@@ -364,6 +364,20 @@ function farmFactors(items, enlightenment = false) {
   }
   return f;
 }
+// Research only. The optimizer and planners add Terra from the evaluated set.
+export function researchRCB(farm, epic = []) {
+  const common = read(farm, "commonResearch", "common_research", []);
+  const level = (id, rows = common) =>
+    numeric(rows.find((r) => r.id === id)?.level);
+  return (
+    (50 +
+      2 * level("coordinated_clucking") +
+      5 * level("motivational_clucking") +
+      20 * level("enlightened_chickens") +
+      20 * level("epic_multiplier", epic)) /
+    10
+  );
+}
 function farmStats(farm, p, override) {
   if (!farm || farm.snapshotOnly) return null;
   const isVirtue = isVirtueEgg(farm.eggId);
@@ -529,6 +543,11 @@ function habitatGussets(farm, p, available = p.items) {
   );
 }
 function demoFarms() {
+  const running = [
+    { id: "coordinated_clucking", level: 50 },
+    { id: "motivational_clucking", level: 50 },
+    { id: "enlightened_chickens", level: 150 },
+  ];
   const research = FARM_FACTS.laying
     .filter((r) => r.id !== "epic_egg_laying")
     .map((r) => ({ id: r.id, level: r.maxLevel }));
@@ -555,7 +574,7 @@ function demoFarms() {
       habs: [18, 18, 18, 18],
       vehicles: [11, 11, 11, 11, 11, 11, 11, 11, 11, 11],
       trainLength: Array(10).fill(10),
-      commonResearch: [...research, ...shipping, ...hab, ...hatch],
+      commonResearch: [...running, ...research, ...shipping, ...hab, ...hatch],
       equippedIds: ["demo0", "demo1", "demo2", "demo3"],
       equipmentKnown: true,
       teamKnown: true,
@@ -576,7 +595,7 @@ function demoFarms() {
       habs: [18, 18, 18, 18],
       vehicles: [11, 11, 11, 11],
       trainLength: [6, 6, 6, 6],
-      commonResearch: [...research, ...shipping, ...hab, ...hatch],
+      commonResearch: [...running, ...research, ...shipping, ...hab, ...hatch],
       equippedIds: ["demo7", "demo8", "demo11", "demo12"],
       equipmentKnown: true,
       teamKnown: true,
@@ -596,7 +615,7 @@ function demoFarms() {
       numChickens: 6e7,
       habs: [17, 17, 17, 17],
       vehicles: [10, 10, 10, 10],
-      commonResearch: [...research, ...shipping, ...hab, ...hatch],
+      commonResearch: [...running, ...research, ...shipping, ...hab, ...hatch],
       equippedIds: ["demo9"],
       equipmentKnown: true,
       teamKnown: true,

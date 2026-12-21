@@ -1,7 +1,7 @@
 import { optimizeEnlightenment } from "./enlightenment.js";
 import { applyEffect, effectFamilies, artifactClarity } from "./effects.js";
 import { droneStats, optimizeDrones } from "./drones.js";
-import { demoFarms } from "./farm.js";
+import { demoFarms, researchRCB } from "./farm.js";
 import { catalogMap } from "./catalog.js";
 import { completionProgress } from "./completion.js";
 import { simplifyPlan } from "./plan-effort.js";
@@ -430,6 +430,7 @@ function demoProfile() {
       virtue: null,
     },
     epic: [
+      { id: "epic_multiplier", level: 100 },
       { id: "epic_egg_laying", level: 20 },
       { id: "epic_internal_incubators", level: 20 },
       { id: "int_hatch_calm", level: 20 },
@@ -456,7 +457,7 @@ function demoProfile() {
     slots: 4,
     soulBase: 1.5,
     prophecyBase: 0.1,
-    rcb: 540,
+
     synced: 0,
     demo: true,
     items: picks
@@ -477,6 +478,7 @@ function demoProfile() {
       }))
       .filter((a) => a.key),
   };
+  p.rcb = researchRCB(p.farms[0], p.epic);
   const sample = {
     game: {
       eggMedalLevel: Array(18).fill(4).concat(0),

@@ -1,5 +1,5 @@
 import { ENUMS, STONE_FAMILIES, catalogMap } from "./catalog.js";
-import { numeric, read, farmContext } from "./farm.js";
+import { numeric, read, farmContext, researchRCB } from "./farm.js";
 import {
   craftingExperienceLevel,
   savedArtifactCrafting,
@@ -110,8 +110,12 @@ function normalize(raw) {
     (n, x) => n + Math.max(0, numeric(x)),
     0,
   );
+  const context = farmContext(b, items);
+  const current =
+    context.farms.find((f) => f.index === context.currentFarm) ??
+    context.farms[0];
   return {
-    ...farmContext(b, items),
+    ...context,
     stonePool,
     stoneInventory,
     fuelTanks: savedFuelTanks(b),
@@ -151,7 +155,7 @@ function normalize(raw) {
     boostSlots: proPermit ? 5 : 2,
     soulBase: 0.1 + 0.01 * level("soul_eggs"),
     prophecyBase: 0.05 + 0.01 * level("prophecy_bonus"),
-    rcb: 340 + 2 * level("epic_multiplier"),
+    rcb: researchRCB(current, er),
     synced: Number(b.approxTime ?? b.approx_time ?? 0),
   };
 }
