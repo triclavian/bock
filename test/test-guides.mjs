@@ -235,7 +235,11 @@ test("guides site renders overview, filters categories, navigates, searches, and
       loop,
       /Curiosity for Friday.*hab sale.*Integrity.*vehicle sale.*Kindness/s,
     );
-    assert.match(loop, /early R/i);
+    const passes = [...doc.querySelectorAll(".g-pass-path")];
+    assert.deepEqual(
+      passes.map((pass) => pass.textContent),
+      ["CRIK", "CIK", "RH"],
+    );
     assert.equal(doc.querySelector(".g-tldr"), null);
     const rows = [...doc.querySelectorAll("#milestones table tbody tr")];
     assert.equal(rows.length, 11);
@@ -250,14 +254,20 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(totalShifts, 132);
     const fuel = doc.querySelector("#henerprise-fuel").textContent;
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
-    assert.match(fuel, /H → C → K → R → H/);
-    const refills = [1, 2, 3, 2, 2];
-    refills.forEach((count, i) => {
-      const cells = rows[i + 3].querySelectorAll("td");
-      const baseShifts = i < 2 ? 7 : 9;
-      assert.equal(Number(cells[1].textContent), baseShifts + 4 * count);
-      assert.ok(cells[3].textContent.includes(`${count} refill`));
-    });
+    assert.match(fuel, /CKRH.*Four shifts per refill/);
+    let path = "";
+    for (const row of rows) {
+      const cells = row.querySelectorAll("td");
+      const advice = cells[3].textContent;
+      const route = advice.match(/^([CRIKH ()×\d]+)\./);
+      if (route) {
+        path = route[1]
+          .replace(/\(CKRH ×(\d)\)/, (_, n) => "CKRH".repeat(Number(n)))
+          .replaceAll(" ", "");
+      }
+      assert.equal(path.length - 1, Number(cells[1].textContent), advice);
+      assert.doesNotMatch(advice, /→|Advanced Flow Control|\d+ TE\b/);
+    }
     const milestonesText = doc.querySelector("#milestones").textContent;
     assert.match(milestonesText, /10q\/hour/);
     const thresholds = POV_FACTS.thresholds;
@@ -269,10 +279,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
       const eggs = 5 * (thresholds[end - 1] - thresholds[start - 1]);
       const months = eggs / (10e15 * 24 * 30.44);
       assert.ok(Math.abs(parseFloat(cells[2].textContent) - months) < 0.25);
-      const lifetime = thresholds[end - 1] / 1e18;
-      assert.ok(cells[3].textContent.includes(`${lifetime}Q`));
+      const delivery = i === 9 ? eggs : eggs / 5;
+      assert.ok(cells[3].textContent.includes(`${delivery / 1e18}Q`));
     }
-    assert.match(milestonesText, /C → R → I → K → C.*on H.*K → C → I → R/s);
+    assert.match(milestonesText, /CRIKCIKRH/);
+    assert.match(milestonesText, /targeting Metronomes/i);
+    assert.match(milestonesText, /Bock marks LIMITING/);
+    assert.match(milestonesText, /Tachyon Stones for Laying/);
+    assert.match(milestonesText, /Quantum Stones for Shipping/);
     assert.match(milestonesText, /T4C Lunar Totem/);
     assert.match(milestonesText, /400 → 490/);
     assert.match(milestonesText, /Total · 490/);

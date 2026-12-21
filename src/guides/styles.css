@@ -2252,7 +2252,8 @@ img[src^="/assets/icon_piggy.png"] {
 .g-passes li { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
 .g-pass-head { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
 .g-pass-path, .g-pass-path span { display: flex; align-items: center; gap: 6px; }
-.g-pass-path { color: var(--muted); }
+.g-pass-path { flex-wrap: wrap; }
+.g-pass-path span { gap: 3px; }
 .g-pass-path span[title] { color: var(--accent-hover); font-weight: 650; }
 .g-pass-path img { width: 24px; height: 24px; }
 .g-passes p { font-size: 14px; line-height: 1.55; }
