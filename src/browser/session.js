@@ -9,8 +9,22 @@ import { refreshJoke } from "../ui/tooltip-humor.js";
 export function createSession({ setProfile, showMessage, toast }) {
   const trackingChoices = new Map();
   // A remembered "on" is not a new opt-in: the database record may be deleted.
-  // Only a checkbox action for an unloaded account may send true on its next load.
-  const pendingOptIns = new Set();
+  // Only a manual first load or an explicit selection may start tracking.
+  const pendingChoices = new Map();
+  // A guide or another dashboard tab can change consent while this tab is open.
+  globalThis.addEventListener?.("storage", ({ key, newValue }) => {
+    const prefix = "egg-forge-tracking:";
+    if (!key?.startsWith(prefix)) return;
+    const id = key.slice(prefix.length);
+    trackingChoices.delete(id);
+    pendingChoices.delete(id);
+    if (activeTrackingId === id && newValue !== "true") activeTrackingId = null;
+    if (id === normalizePlayerId($("eid").value)) {
+      trackingPreferenceSeq++;
+      $("track-progress").checked = newValue === "true";
+    }
+    if (id === state.profile.sourceEid) ProgressView.invalidate();
+  });
   function trackingChoice(id) {
     if (trackingChoices.has(id)) return trackingChoices.get(id);
     try {
@@ -26,12 +40,21 @@ export function createSession({ setProfile, showMessage, toast }) {
     } catch {}
   }
   let trackingPreferenceSeq = 0;
-  $("track-progress").checked = false;
+  let newFarmChoice = true;
+  let activeTrackingId = null;
+  $("track-progress").checked = true;
   async function readTrackingChoice() {
     const id = normalizePlayerId($("eid").value),
       seq = ++trackingPreferenceSeq;
-    $("track-progress").checked = trackingChoice(id) ?? false;
-    if (!validPlayerId(id) || trackingChoice(id) !== undefined) return;
+    activeTrackingId = null;
+    $("track-progress").checked =
+      pendingChoices.get(id) ?? trackingChoice(id) ?? newFarmChoice;
+    if (
+      !validPlayerId(id) ||
+      trackingChoice(id) !== undefined ||
+      pendingChoices.has(id)
+    )
+      return;
     try {
       const res = await fetch("/api/tracking?eid=" + encodeURIComponent(id));
       if (!res.ok) return;
@@ -41,8 +64,10 @@ export function createSession({ setProfile, showMessage, toast }) {
         trackingChoice(id) === undefined &&
         data.known &&
         typeof data.enabled === "boolean"
-      )
+      ) {
+        activeTrackingId = data.enabled ? id : null;
         $("track-progress").checked = data.enabled;
+      }
     } catch {}
   }
   function confirmHistoryDeletion(id) {
@@ -60,8 +85,20 @@ export function createSession({ setProfile, showMessage, toast }) {
   $("track-progress").onchange = async () => {
     const id = normalizePlayerId($("eid").value),
       enabled = $("track-progress").checked;
-    if (!validPlayerId(id)) return;
+    if (!validPlayerId(id)) {
+      newFarmChoice = enabled;
+      return;
+    }
     trackingPreferenceSeq++;
+    // Unchecking a first load only declines enrollment. No deletion request.
+    if (
+      activeTrackingId !== id &&
+      trackingChoice(id) !== true &&
+      (state.profile.sourceEid !== id || trackingChoice(id) === undefined)
+    ) {
+      pendingChoices.set(id, enabled);
+      return;
+    }
     if (!enabled) {
       $("track-progress").checked = true;
       if (
@@ -72,12 +109,7 @@ export function createSession({ setProfile, showMessage, toast }) {
       $("track-progress").checked = false;
     }
     rememberTrackingChoice(id, enabled);
-    // An opt-out deletes history even before this farm is loaded.
-    if (enabled && state.profile.sourceEid !== id) {
-      pendingOptIns.add(id);
-      return;
-    }
-    pendingOptIns.delete(id);
+    pendingChoices.delete(id);
     $("track-progress").disabled = true;
     try {
       const res = await fetch("/api/tracking", {
@@ -150,16 +182,23 @@ export function createSession({ setProfile, showMessage, toast }) {
     }
     return null;
   }
-  async function loadProfile(id, { auto = false } = {}) {
+  async function loadProfile(id, { auto = false, manual = false } = {}) {
     id = normalizePlayerId(id);
     if (!validPlayerId(id))
       return showMessage("Enter EI followed by 16 digits.");
+    const startTracking =
+      manual &&
+      $("track-progress").checked &&
+      activeTrackingId !== id &&
+      (pendingChoices.get(id) === true || trackingChoice(id) === undefined);
+    trackingPreferenceSeq++;
     $("eid").value = id;
-    $("track-progress").checked = trackingChoice(id) ?? false;
+    $("track-progress").checked =
+      startTracking || (trackingChoice(id) ?? activeTrackingId === id);
     try {
       localStorage.setItem("egg-forge-eid", id);
     } catch {}
-    const explicitOptIn = pendingOptIns.delete(id);
+    pendingChoices.delete(id);
     const seq = ++requestSeq;
     loadController?.abort();
     loadController = new AbortController();
@@ -175,7 +214,7 @@ export function createSession({ setProfile, showMessage, toast }) {
         body: JSON.stringify({
           eid: id,
           communityContracts: usesCommunity(id),
-          trackProgress: explicitOptIn
+          trackProgress: startTracking
             ? true
             : trackingChoice(id) === false
               ? false
@@ -194,7 +233,7 @@ export function createSession({ setProfile, showMessage, toast }) {
         data.tracking?.available &&
         typeof data.tracking.enabled === "boolean"
       ) {
-        pendingOptIns.delete(id);
+        pendingChoices.delete(id);
         rememberTrackingChoice(id, data.tracking.enabled);
         if (normalizePlayerId($("eid").value) === id)
           $("track-progress").checked = data.tracking.enabled;
@@ -229,7 +268,7 @@ export function createSession({ setProfile, showMessage, toast }) {
   };
   $("connect-form").onsubmit = (e) => {
     e.preventDefault();
-    return loadProfile($("eid").value);
+    return loadProfile($("eid").value, { manual: true });
   };
 
   $("eid").oninput = () => {

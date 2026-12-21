@@ -1,4 +1,5 @@
-import { diamondDefaults } from "./diamond.js";
+import { guideConnection } from "./connect.js";
+import { guideSetup, diamondDefaults } from "./diamond.js";
 import { mountLoot } from "./loot.js";
 import { mountComparison, readComparison } from "./comparison.js";
 import {
@@ -13,6 +14,7 @@ import {
   renderOverview,
   renderGuide,
   renderEndChecker,
+  endResults,
   renderSearchResults,
   shiftMetrics,
   shiftPosition,
@@ -268,7 +270,23 @@ const diagrams = window.IntersectionObserver
     )
   : null;
 
+let farm = null;
+const restore = guideConnection((profile) => {
+  farm = profile;
+  Object.assign(uiState, guideSetup(profile), {
+    permit: profile.permit,
+    connected: true,
+    epicDone: new Set(profile.epicDone),
+    fuelCap: profile.tank != null ? profile.tank / 1e12 : 100,
+  });
+  render();
+}, showToast);
+
 function render(scrollTo = null) {
+  if (scrollTo === "trophy-times" && uiState.slug === "enlightenment-diamond") {
+    uiState.advanced = true;
+    scrollTo = "gusset-eb-table";
+  }
   diagrams?.disconnect();
   disconnectComparison?.();
   if (!sidebarEl || !rootEl) return;
@@ -279,9 +297,18 @@ function render(scrollTo = null) {
   } else if (uiState.slug && GUIDE_MAP.has(uiState.slug)) {
     rootEl.innerHTML = renderGuide(GUIDE_MAP.get(uiState.slug), uiState);
     const loot = rootEl.querySelector("#loot-explorer");
-    if (loot) mountLoot(loot);
+    if (loot) mountLoot(loot, farm?.loot);
     const panel = rootEl.querySelector("#soul-comparison");
-    if (panel) disconnectComparison = mountComparison(panel, comparison);
+    if (panel)
+      disconnectComparison = mountComparison(panel, farm ?? comparison);
+    if (
+      !farm &&
+      !(comparison && panel) &&
+      rootEl.querySelector(
+        "#end-checker-widget,#loot-explorer,#soul-comparison,[data-permit-choice],[data-fuel-cap]",
+      )
+    )
+      restore();
     rootEl
       .querySelectorAll(".g-timing svg, .g-truck")
       .forEach((svg) => diagrams?.observe(svg));
@@ -420,7 +447,7 @@ document.addEventListener("click", (event) => {
       permitBtn.getAttribute("data-permit-choice") === "standard"
         ? "standard"
         : "pro";
-    savePermit(uiState.permit);
+    if (!farm) savePermit(uiState.permit);
     render();
     document
       .querySelector('[data-permit-choice][aria-pressed="true"]')
@@ -440,14 +467,24 @@ document.addEventListener("click", (event) => {
 
   const choice = event.target.closest("#end-checker-widget button");
   if (choice) {
+    if (choice.dataset.mode) {
+      uiState.advanced = choice.dataset.mode === "advanced";
+      choice.closest("#end-checker-widget").outerHTML =
+        renderEndChecker(uiState);
+      document
+        .querySelector('[data-mode][aria-pressed="true"]')
+        .focus({ preventScroll: true });
+      return;
+    }
     const key = Object.keys(diamondDefaults).find((k) => k in choice.dataset);
     if (!key) return;
     uiState[key] =
       key === "pegg" ? Number(choice.dataset[key]) : choice.dataset[key];
     if (
       key === "endGusset" &&
-      uiState.clarity === "mixed" &&
-      !["t2e", "t4e"].includes(uiState.endGusset)
+      (uiState.clarity === "saved" ||
+        (uiState.clarity === "mixed" &&
+          !["t2e", "t4e"].includes(uiState.endGusset)))
     )
       uiState.clarity = "T3";
     choice.closest("#end-checker-widget").outerHTML = renderEndChecker(uiState);
@@ -461,7 +498,7 @@ document.addEventListener("click", (event) => {
   const resetBtn = event.target.closest("#epic-reset-btn");
   if (resetBtn) {
     uiState.epicDone.clear();
-    saveEpicDone(uiState.epicDone);
+    if (!farm) saveEpicDone(uiState.epicDone);
     render();
     showToast("Checklist reset");
     return;
@@ -482,12 +519,28 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("change", (event) => {
+  const select = event.target.closest("select[data-plan]");
+  if (select) {
+    const key = select.dataset.plan;
+    uiState[key] = key === "pegg" ? Number(select.value) : select.value;
+    if (key === "endGusset") {
+      if (uiState.clarity === "saved" || uiState.clarity === "mixed")
+        uiState.clarity = "T3";
+      select.closest("#end-checker-widget").outerHTML =
+        renderEndChecker(uiState);
+      document
+        .querySelector('[data-plan="endGusset"]')
+        .focus({ preventScroll: true });
+    } else
+      document.getElementById("end-output").innerHTML = endResults(uiState);
+    return;
+  }
   const checkbox = event.target.closest("input[data-epic-id]");
   if (checkbox) {
     const id = checkbox.getAttribute("data-epic-id");
     if (checkbox.checked) uiState.epicDone.add(id);
     else uiState.epicDone.delete(id);
-    saveEpicDone(uiState.epicDone);
+    if (!farm) saveEpicDone(uiState.epicDone);
     render();
     return;
   }
@@ -500,6 +553,20 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("input", (event) => {
+  const input = event.target.closest("input[data-plan]");
+  if (input) {
+    const key = input.dataset.plan;
+    if (key === "baseEB") uiState.actualEB = null;
+    // Preserve incomplete edits across gear changes and calculator redraws.
+    uiState[key] =
+      input.type === "number"
+        ? input.value === ""
+          ? ""
+          : Number(input.value)
+        : input.value.trim().replace(/%$/, "");
+    document.getElementById("end-output").innerHTML = endResults(uiState);
+    return;
+  }
   if (event.target.id === "guide-search") {
     uiState.query = event.target.value;
     render("top");

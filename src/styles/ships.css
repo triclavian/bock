@@ -171,3 +171,4 @@
     column-gap: 0.65rem;
   }
 }
+.ship-loot-link { color: var(--accent); font-size: .8125rem; font-weight: 600; white-space: nowrap; }

@@ -1,10 +1,16 @@
 import {
   gussets,
   diamondEstimate,
+  runEstimate,
+  planEB,
+  looseClarityCount,
+  maxColleggtibleIHR,
   peggBonuses,
-  awayBonuses,
+  gearOptions,
+  awayMultiplier,
   formatDiamondEB,
 } from "./diamond.js";
+import { displayNumber } from "../ui/display.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
@@ -55,7 +61,7 @@ export function shiftMetrics(count) {
   return { count: n, stepPct, remainPct, verdict };
 }
 
-const FUEL_TANK_SIZES = [10, 100, 200, 300, 400, 500];
+const FUEL_TANK_SIZES = [0.002, 0.2, 10, 100, 200, 300, 400, 500];
 
 export function fuelTankPlan(capacityT, parkDarkMatter) {
   const cap = FUEL_TANK_SIZES.includes(Number(capacityT))
@@ -173,7 +179,7 @@ export function renderSearchResults(query, matches) {
   return header + `<div class="g-result-list">${items}</div>`;
 }
 
-function renderEpicChecklist(doneSet, permit) {
+function renderEpicChecklist(doneSet, permit, connected) {
   const checklist = epicChecklist(permit);
   const total = checklist.reduce((sum, t) => sum + t.items.length, 0);
   const doneCount = checklist.reduce(
@@ -198,7 +204,7 @@ function renderEpicChecklist(doneSet, permit) {
 
   return `<div class="g-widget" id="epic-checklist-widget">
     <div class="g-widget-head">
-      <div><h3>Check off each maxed upgrade</h3><p>Progress is saved on this device.</p></div>
+      <div><h3>Check off each maxed upgrade</h3><p>${connected ? "Filled from your farm. Edits last until reload." : "Progress is saved on this device."}</p></div>
       <div class="g-check-progress">
         <span id="epic-progress-text">${doneCount} / ${total} done</span>
         <span class="g-progress-track" aria-hidden="true"><span id="epic-progress-bar" style="width:${pct}%"></span></span>
@@ -373,10 +379,12 @@ function renderShipRoadmap(block) {
 
 function renderFuelTankCalc(tankCap, parkDarkMatter) {
   const plan = fuelTankPlan(tankCap, parkDarkMatter);
-  const sizeBtns = FUEL_TANK_SIZES.map(
-    (s) =>
-      `<button type="button" data-fuel-cap="${s}" aria-pressed="${plan.cap === s}">${s}T</button>`,
-  ).join("");
+  const sizeBtns = FUEL_TANK_SIZES.filter((s) => s >= 10 || s === plan.cap)
+    .map(
+      (s) =>
+        `<button type="button" data-fuel-cap="${s}" aria-pressed="${plan.cap === s}">${s < 1 ? s * 1000 + "B" : s + "T"}</button>`,
+    )
+    .join("");
   const barSegs = plan.slices
     .map(
       (sl) =>
@@ -470,10 +478,131 @@ function renderPovBoard(eggs) {
     .join("")}</div>`;
 }
 
-export function renderEndChecker(state) {
-  const { endGusset, away } = state;
-  const [, , slots] = gussets[endGusset];
+function growthFields(s) {
+  return {
+    te: ["Truth Eggs", 1000],
+    epicHatch: ["Epic IHR / 20", 20],
+    calm: ["Calm / 20", 20],
+    lifePct: ["Life Stones (%)", 200],
+    hatchPct: ["Colleggtible IHR (%)", s.hatchMax ?? maxColleggtibleIHR],
+  };
+}
+function field(key, label, value, max) {
+  return `<label>${label}<input data-plan="${key}" ${max ? `type="number" required min="0" max="${max}" step="${key.endsWith("Pct") ? "any" : "1"}"` : 'type="text" autocomplete="off"'} value="${esc(value)}" ${key === "baseEB" ? 'placeholder="Use target"' : ""}></label>`;
+}
+function picker(key, label, state, options, icon) {
+  return `<label><span>${icon ? iconImg(icon) : ""}${label}</span><select data-plan="${key}">${options.map(([value, text]) => `<option value="${value}"${value === state[key] ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
+}
+function advancedInputs(s, stones, awayOptions) {
+  const fields = growthFields(s);
+  const growth = (key) => field(key, fields[key][0], s[key], fields[key][1]);
+  const gear = (k, label, icon) =>
+    picker(k, label, s, gearOptions(k, s), "afx_" + icon + "_4.png");
+  const slots = gussets[s.endGusset][2];
+  return `<div class="end-inputs">
+ ${field("baseEB", "Base EB (%)", s.baseEB)}
+ ${field("population", "Chickens now", s.population)}
+ ${growth("te")}
+ ${gear("light", "Light of Eggendil", "light_eggendil")}
+ ${gear("necklace", "Necklace", "demeters_necklace")}
+ ${gear("totem", "Lunar Totem", "lunar_totem")}
+ ${gear("cube", "Puzzle Cube", "puzzle_cube")}
+ ${picker(
+   "endGusset",
+   "Gusset",
+   s,
+   Object.entries(gussets).map(([v, [label]]) => [v, label]),
+   "afx_ornate_gusset_4.png",
+ )}
+ ${slots ? picker("clarity", "Gusset Clarity", s, stones, "afx_clarity_stone_3.png") : "<label>Gusset Clarity<select disabled><option>None</option></select></label>"}
+ ${picker(
+   "pegg",
+   "P.E.G.G.",
+   s,
+   peggBonuses.map((m, i) => [
+     i,
+     i ? "+" + Math.round((m - 1) * 100) + "%" : "None",
+   ]),
+   "egg_pegg.png",
+ )}
+ ${picker("away", "Away eggs", s, awayOptions, "egg_chocolate.png")}
+ ${gear("chalice", "Chalice", "the_chalice")}
+ </div><div class="end-inputs end-growth">
+ ${growth("epicHatch")}
+ ${growth("calm")}
+ ${growth("lifePct")}
+ ${growth("hatchPct")}
+ </div>`;
+}
+export function endResults(state) {
   const { wd, eb } = diamondEstimate(state);
+  const mine = planEB(state);
+  const ratio = mine / (eb * 1e21);
+  const compare =
+    mine != null
+      ? `<div><span>Your base EB</span><strong>${displayNumber(mine).replace(/ /g, "")}%</strong></div>`
+      : "";
+  const status =
+    mine > 0
+      ? `<span class="end-status ${ratio >= 1 ? "enough" : "short"}">${ratio >= 1 ? displayNumber(ratio) + "× target" : "Need " + displayNumber(1 / ratio) + "× EB"}</span>`
+      : "";
+  let html = `<div class="end-target" role="status" aria-atomic="true">
+ <div><span>Diamond EB target</span><strong id="end-eb-val">${formatDiamondEB(eb)}</strong></div>
+ ${compare}
+ <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
+ ${status}</div>`;
+  const added = looseClarityCount(state);
+  if (added)
+    html += `<small class="end-assumptions">Farm setup assumes you socket ${added} loose Clarity Stone${added === 1 ? "" : "s"}.</small>`;
+  if (!state.advanced)
+    return (
+      html +
+      `<small class="end-assumptions">${state.light === "none" ? "No Light" : state.light + " Light"} · 70% research sale · EB without artifacts. ${wd ? "<b>1S = 1,000s.</b>" : "Includes four Chicken Universes."}</small>`
+    );
+  for (const [key, [label, max]] of Object.entries(growthFields(state))) {
+    const value = state[key];
+    if (
+      !Number.isFinite(value) ||
+      value < 0 ||
+      value > max ||
+      (!key.endsWith("Pct") && !Number.isInteger(value))
+    )
+      return (
+        html +
+        `<small class="end-assumptions" role="status">${label} must be ${key.endsWith("Pct") ? "a number" : "a whole number"} from 0 to ${max}.</small>`
+      );
+  }
+  const run = runEstimate(state, eb);
+  if (!run)
+    return (
+      html +
+      '<small class="end-assumptions">Enter a valid EB and population, e.g. 23s and 500M.</small>'
+    );
+  const row = (title, icon, goal, result) => {
+    const { neural, minutes, rate, already } = result;
+    const days = minutes / 1440;
+    const time = already
+      ? "Reached"
+      : days >= 1
+        ? Number(days.toFixed(1)) + " d"
+        : Math.max(1, Math.round(minutes / 60)) + " h";
+    return `<div><b>${iconImg("icon_trophy_" + icon + ".png")}<span>${title}<small> ${goal}</small></span></b><span>${already ? "—" : neural + " / 30"}</span><span>${already ? "—" : displayNumber(rate)}</span><strong>${time}</strong></div>`;
+  };
+  return (
+    html +
+    `<div class="end-dates" role="status">
+ <div><span>Trophy</span><span>Neural Linking</span><span>Away IHR/min</span><span>Time left</span></div>
+ ${row("Platinum", "plat", "1B", run.platinum)}
+ ${row("Diamond", "diamond", "10B", run.diamond)}
+ </div><small class="end-assumptions">${mine != null ? "" : "Using the target EB. "}Assumes four open habs, full silos, 2× video and 70% off research. ${mine != null && ratio < 1 && !run.diamond.already ? "Allow extra time to afford Diamond housing." : ""}</small>
+ <details class="end-notes"><summary>How this is estimated</summary>Gear percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
+  );
+}
+
+export function renderEndChecker(state) {
+  const { endGusset } = state;
+  const [, , slots] = gussets[endGusset];
+
   function group(key, label, options, image, cls = "g-widget-head") {
     const attr = key === "endGusset" ? "end-gusset" : key;
     return `<div class="${cls}"><h3>${image ? iconImg(image) : ""}${label}</h3>
@@ -495,15 +624,37 @@ export function renderEndChecker(state) {
           ["T3", slots + " × T3"],
           ["T4", slots + " × T4"],
         ];
-  const gear = (key, label, file, tiers) =>
-    group(
+  if (
+    state.savedGear?.endGusset?.code.toLowerCase() === endGusset &&
+    state.savedGear.endGusset.clarity !== slots * 0.5 &&
+    state.savedGear.endGusset.clarity !== slots &&
+    !(slots === 2 && state.savedGear.endGusset.clarity === 1.5)
+  )
+    stones.push(["saved", state.savedGear.endGusset.clarity * 100 + "%"]);
+  const awayOptions = [
+    ["none", "None"],
+    ["wood", "Wood"],
+    ["chocolate", "Chocolate"],
+    ["both", "Both"],
+  ];
+  if (state.awayValue && ![1, 2, 3, 6].includes(state.awayValue))
+    awayOptions.push(["saved", Number(state.awayValue.toFixed(3)) + "×"]);
+  const gear = (key, label, file, tiers) => {
+    const extra = gearOptions(key, state).find(
+      ([id]) => id === state[key] && !tiers.includes(id),
+    );
+    return group(
       key,
       label,
-      tiers.map((t) => [t, t]),
+      [...tiers.map((t) => [t, t]), ...(extra ? [extra] : [])],
       "afx_" + file + "_4.png",
       "end-item",
     );
-  return `<div class="g-widget" id="end-checker-widget">
+  };
+  const toggle = `<div class="end-mode"><b>${state.advanced ? "Farm setup" : "Diamond setup"}</b><div class="g-segmented"><button type="button" data-mode="basic" aria-pressed="${!state.advanced}">Basic</button><button type="button" data-mode="advanced" aria-pressed="${state.advanced}">Advanced</button></div></div>`;
+  if (state.advanced)
+    return `<div class="g-widget" id="end-checker-widget">${toggle}${advancedInputs(state, stones, awayOptions)}<div id="end-output">${endResults(state)}</div></div>`;
+  return `<div class="g-widget" id="end-checker-widget">${toggle}
     ${group(
       "endGusset",
       "Gusset",
@@ -522,13 +673,8 @@ export function renderEndChecker(state) {
     )}
     ${group(
       "away",
-      "Maxed away eggs · " + awayBonuses[away] + "×",
-      [
-        ["none", "None"],
-        ["wood", "Wood"],
-        ["chocolate", "Chocolate"],
-        ["both", "Both"],
-      ],
+      "Away eggs · " + Number(awayMultiplier(state).toFixed(3)) + "×",
+      awayOptions,
       "egg_chocolate.png",
     )}
     <div class="end-gear">
@@ -536,17 +682,12 @@ export function renderEndChecker(state) {
       ${gear("totem", "Lunar Totem", "lunar_totem", ["T4E", "T4L"])}
       ${gear("cube", "Puzzle Cube", "puzzle_cube", ["T4E", "T4L"])}
     </div>
-    <div class="end-target" role="status" aria-atomic="true">
-      <div><span>Recommended starting EB</span><strong id="end-eb-val">${formatDiamondEB(eb)}</strong></div>
-      <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
-    </div>
-    <small class="end-assumptions">Use your EB without artifacts. ${wd ? "<b>1S = 1,000s.</b>" : "The estimate covers four Chicken Universes and earlier habitat upgrades."}</small>
-    <small class="end-assumptions">Assumes a T4 Light, T3 Clarity in every Necklace, Totem and Cube slot, and Friday’s 70% research sale.</small>
+    ${endResults(state)}
   </div>`;
 }
 
-function guideLink(slug, label) {
-  return `<a href="/guides/${esc(slug)}" data-guide-slug="${esc(slug)}">${esc(label.replace(/ →$/, "\u00A0→"))}</a>`;
+function guideLink(slug, label, sectionId = "") {
+  return `<a href="/guides/${esc(slug)}${sectionId ? "#" + esc(sectionId) : ""}" data-guide-slug="${esc(slug)}" ${sectionId ? 'data-section-id="' + esc(sectionId) + '"' : ""}>${esc(label.replace(/ →$/, "\u00A0→"))}</a>`;
 }
 
 function timeline(multi) {
@@ -620,7 +761,7 @@ function renderBlock(block, uiState) {
     case "diagram":
       return `<div class="g-diagram ${esc(block.name)}">${diagrams[block.name].join("")}</div>`;
     case "guide-link":
-      return `<p>${guideLink(block.slug, block.text)}</p>`;
+      return `<p>${guideLink(block.slug, block.text, block.sectionId)}</p>`;
     case "ship-loot":
       return '<div id="loot-explorer">Loading ship drops…</div>';
     case "soul-comparison":
@@ -679,7 +820,11 @@ function renderBlock(block, uiState) {
           "",
         )}</tr></thead><tbody>${block.rows.map(renderTableRow).join("")}</tbody>${block.footer ? `<tfoot>${renderTableRow(block.footer)}</tfoot>` : ""}</table></div>`;
     case "epic-checklist":
-      return renderEpicChecklist(uiState.epicDone, uiState.permit);
+      return renderEpicChecklist(
+        uiState.epicDone,
+        uiState.permit,
+        uiState.connected,
+      );
     case "boost-combos":
       return renderBoostCombos(block.group, uiState.permit);
     case "shift-explorer":

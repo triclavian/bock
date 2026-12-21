@@ -133,3 +133,5 @@ export {
   STONE_FAMILIES,
   materialNames,
 };
+
+export const gearCode = (a) => "T" + a.tier + ["", "R", "E", "L"][a.rarity];

@@ -184,7 +184,8 @@ export const endgameRefGuides = [
           {
             type: "guide-link",
             slug: "enlightenment-diamond",
-            text: "Check your Diamond setup →",
+            sectionId: "trophy-times",
+            text: "Estimate Platinum and Diamond times →",
           },
         ],
       },
@@ -210,6 +211,10 @@ export const endgameRefGuides = [
       "t4e",
       "t4l",
       "enlightenment planner",
+      "neural linking",
+      "platinum time",
+      "light of eggendil",
+      "ihr",
       "colleggtibles",
       "pegg",
       "P.E.G.G.",
@@ -236,7 +241,7 @@ export const endgameRefGuides = [
     sections: [
       {
         id: "gusset-eb-table",
-        title: "What EB should I aim for?",
+        title: "Enlightenment calculator",
         icon: "afx_ornate_gusset_4.png",
         blocks: [
           { type: "end-checker" },

@@ -1079,3 +1079,214 @@ test("every guide ends with external reading links before the pager", async () =
     win.close();
   }
 });
+
+test("an Egg ID fills shared guide controls, keeps edits local and requires confirmation before deleting history", async () => {
+  const win = await openGuidesDom("/guides/enlightenment-diamond");
+  try {
+    const doc = win.document,
+      get = (q) => doc.querySelector(q);
+    const eid = "EI" + "0".repeat(16);
+    const calls = [];
+    const guide = {
+      pe: 120,
+      se: 1.5e17,
+      te: 15,
+      eb: 6e21,
+      gear: { light: { code: "T3", clarity: 1, added: 0 } },
+      buffs: { 2: 1, 3: 1, 6: 1 },
+      epicHatch: 20,
+      calm: 20,
+      lifePct: 0,
+      lab: 10,
+      layingLevel: 20,
+      permit: "standard",
+      tank: 200e12,
+      epicDone: ["int_hatch_calm"],
+      loot: { ship: 9, stars: { 9: 4, 8: 2 }, research: 6 },
+    };
+    win.fetch = async (url, options) => {
+      if (url.includes("ship-loot"))
+        return {
+          ok: true,
+          json: () =>
+            JSON.parse(readFileSync("src/data/guide-loot.json", "utf8")),
+        };
+      const body = JSON.parse(options.body);
+      assert.ok(!url.includes(eid));
+      if (url === "/api/tracking")
+        return { ok: true, json: () => ({ enabled: true, available: true }) };
+      calls.push(body);
+      return {
+        ok: true,
+        json: () => ({
+          guide,
+          tracking: { available: true, enabled: body.trackProgress ?? true },
+        }),
+      };
+    };
+    const tick = () => new Promise(setImmediate);
+    const open = async () => {
+      get("#guide-connect").click();
+      const input = get("#guide-eid");
+      input.value = eid;
+      input.dispatchEvent(new win.Event("input", { bubbles: true }));
+      await tick();
+    };
+    await open();
+    assert.equal(get("#guide-track").checked, true);
+    get("#guide-load").click();
+    await tick();
+    assert.equal(win.localStorage.getItem("egg-forge-eid"), eid);
+    assert.deepEqual(calls[0], {
+      eid,
+      guidesOnly: true,
+      communityContracts: false,
+    });
+    assert.ok(!win.location.href.includes(eid));
+    assert.ok(get(".end-status.short"));
+    get("[data-mode=advanced]").click();
+    assert.equal(get("[data-plan=light] option[selected]").value, "T3");
+    assert.equal(get("[data-plan=te]").value, "15");
+    assert.equal(get("[data-plan=baseEB]").value, "6s");
+    assert.match(get(".end-dates").textContent, /Platinum.*1B/s);
+    const initial = get(".end-dates").textContent;
+    const calm = get("[data-plan=calm]");
+    calm.value = "0";
+    calm.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.notEqual(get(".end-dates").textContent, initial);
+    const nav = (slug) =>
+      get('a.g-nav-link[data-guide-slug="' + slug + '"]').click();
+    nav("ship-loot");
+    await tick();
+    assert.equal(get('[name="ship"]').value, "9");
+    assert.equal(get('[name="stars"]').value, "4");
+    assert.equal(get('[name="research"]').value, "6");
+    const ship = get('[name="ship"]');
+    ship.value = "8";
+    ship.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.equal(get('[name="stars"]').value, "2");
+    nav("soul-eggs");
+    assert.equal(get('[aria-label="Prophecy Eggs"]').value, "120");
+    get(".sc-tabs button:last-child").click();
+    assert.equal(get(".sc-val").value, "15");
+    nav("fuel-tank");
+    assert.equal(
+      get('[data-fuel-cap][aria-pressed="true"]').dataset.fuelCap,
+      "200",
+    );
+    nav("epic-research");
+    assert.equal(get('[data-epic-id="int_hatch_calm"]').checked, true);
+    assert.equal(
+      get('[data-permit-choice="standard"]').getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(calls.length, 1);
+    await open();
+    get("#guide-track").click();
+    assert.equal(get("#guide-confirm").hidden, false);
+    get("#guide-load").click();
+    await tick();
+    assert.equal(calls.length, 1);
+    get("#guide-delete").click();
+    get("#guide-load").click();
+    await tick();
+    assert.equal(calls[1].trackProgress, false);
+  } finally {
+    win.close();
+  }
+});
+
+test("the Platinum guide links directly to estimated trophy times without an account", async () => {
+  const win = await openGuidesDom("/guides/enlightenment-basics");
+  try {
+    win.document
+      .querySelector('#two-runs [data-guide-slug="enlightenment-diamond"]')
+      .click();
+    assert.ok(win.document.querySelector(".end-dates"));
+    assert.match(
+      win.document.querySelector("#end-output").textContent,
+      /Using the target EB/,
+    );
+  } finally {
+    win.close();
+  }
+});
+
+test("new guide IDs default to tracking on manual submit only, with a non-destructive opt-out", async () => {
+  const win = await openGuidesDom("/guides/enlightenment-diamond#trophy-times");
+  try {
+    const get = (id) => win.document.getElementById(id);
+    const iid = win.document.querySelector('[data-plan="hatchPct"]');
+    assert.match(iid.parentElement.textContent, /Colleggtible IHR/);
+    assert.equal(iid.max, "10.25");
+    const id = "EI" + "1".repeat(16),
+      calls = [];
+    win.fetch = async (url, opts) => {
+      if (url === "/api/tracking")
+        return {
+          ok: true,
+          json: async () => ({ enabled: false, known: false, available: true }),
+        };
+      calls.push(JSON.parse(opts.body));
+      return { ok: false, json: async () => ({ error: "Test" }) };
+    };
+    get("guide-connect").click();
+    assert.equal(get("guide-track").checked, true);
+    const type = () => {
+      get("guide-eid").value = id;
+      get("guide-eid").dispatchEvent(new win.Event("input", { bubbles: true }));
+    };
+    type();
+    get("guide-load").click();
+    await new Promise(setImmediate);
+    assert.equal(calls[0].trackProgress, true);
+    get("guide-track").click();
+    assert.equal(get("guide-confirm").hidden, true);
+    get("guide-load").click();
+    await new Promise(setImmediate);
+    assert.equal(calls[1].trackProgress, undefined);
+    win.localStorage.setItem("egg-forge-tracking:" + id, "false");
+    type();
+    await new Promise(setImmediate);
+    assert.equal(get("guide-track").checked, false);
+  } finally {
+    win.close();
+  }
+});
+
+test("invalid growth fields keep the EB target and pause estimates through gear changes", async () => {
+  const win = await openGuidesDom("/guides/enlightenment-diamond#trophy-times");
+  try {
+    const find = (selector) => win.document.querySelector(selector);
+    const edit = (key, value) => {
+      const el = find('[data-plan="' + key + '"]');
+      el.value = value;
+      el.dispatchEvent(
+        new win.Event(el.tagName === "SELECT" ? "change" : "input", {
+          bubbles: true,
+        }),
+      );
+    };
+    const paused = () => {
+      assert.ok(find("#end-eb-val"));
+      assert.equal(find(".end-dates"), null);
+      assert.match(find("#end-output").textContent, /Calm .*whole number/);
+    };
+    edit("calm", "");
+    paused();
+    edit("light", "none");
+    paused();
+    edit("endGusset", "none");
+    paused();
+    assert.equal(find('[data-plan="calm"]').value, "");
+    edit("calm", "21");
+    paused();
+    edit("calm", "20");
+    edit("baseEB", "0");
+    edit("population", "0.0");
+    assert.ok(find(".end-dates"));
+    assert.doesNotMatch(find("#end-output").textContent, /Using the target EB/);
+  } finally {
+    win.close();
+  }
+});

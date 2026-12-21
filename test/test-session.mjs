@@ -35,7 +35,12 @@ function boot(storage, handler, address = "https://example.test/") {
     return 0;
   };
   window.eval(code);
-  return { el: (id) => window.document.getElementById(id), calls, timers };
+  return {
+    window,
+    el: (id) => window.document.getElementById(id),
+    calls,
+    timers,
+  };
 }
 
 const key = "egg-forge-eid",
@@ -47,6 +52,7 @@ await new Promise(setImmediate);
 assert.equal(automatic.calls.length, 1);
 assert.equal(JSON.parse(automatic.calls[0].body).eid, id);
 assert.equal(automatic.el("eid").value, id);
+assert.equal(JSON.parse(automatic.calls[0].body).trackProgress, undefined);
 assert.equal(automatic.el("profile-name").textContent, "Remembered farm");
 assert.match(automatic.el("farm-snapshot").textContent, /Saved 2 min ago/);
 assert.match(
@@ -55,9 +61,19 @@ assert.match(
 );
 const manual = boot(new Map(), async () => response("Manual farm"));
 assert.equal(manual.calls.length, 0);
+assert.equal(manual.el("track-progress").checked, true);
 manual.el("eid").value = id.toLowerCase();
 await manual.el("connect-form").onsubmit({ preventDefault() {} });
 assert.equal(manual.el("profile-name").textContent, "Manual farm");
+assert.equal(JSON.parse(manual.calls[0].body).trackProgress, true);
+const declined = boot(new Map(), async () => response("Private farm"));
+declined.el("eid").value = id;
+declined.el("track-progress").checked = false;
+await declined.el("track-progress").onchange();
+assert.equal(declined.el("delete-history-dialog").open, false);
+assert.equal(declined.calls.length, 0);
+await declined.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(JSON.parse(declined.calls[0].body).trackProgress, undefined);
 const failedStorage = new Map([[key, id]]),
   failed = boot(failedStorage, async () => {
     throw Error("Network unavailable");
@@ -284,7 +300,7 @@ console.log(
   "All-artifact default migration preserves subsequent explicit slot filters.",
 );
 
-// Tracking requires opt-in initially, follows the saved account preference, and can
+// Tracking defaults on for new manual loads, follows the saved preference and can
 // be changed without another game-backup lookup.
 const trackedStorage = new Map();
 const tracked = boot(trackedStorage, async (url, options) => {
@@ -304,7 +320,7 @@ const tracked = boot(trackedStorage, async (url, options) => {
     }),
   };
 });
-assert.equal(tracked.el("track-progress").checked, false);
+assert.equal(tracked.el("track-progress").checked, true);
 tracked.el("eid").value = id;
 await tracked.el("connect-form").onsubmit({ preventDefault() {} });
 assert.equal(tracked.el("track-progress").checked, false);
@@ -312,7 +328,7 @@ tracked.el("track-progress").checked = true;
 await tracked.el("track-progress").onchange();
 assert.equal(tracked.calls.filter((c) => c.url === "/api/profile").length, 1);
 assert.equal(JSON.parse(tracked.calls.at(-1).body).enabled, true);
-const optOutStorage = new Map();
+const optOutStorage = new Map([["egg-forge-tracking:" + id, "true"]]);
 const optedOut = boot(optOutStorage, async (url, options) =>
   url === "/api/tracking"
     ? {
@@ -338,14 +354,14 @@ assert.equal(
 );
 assert.equal(
   optOutStorage.get("egg-forge-tracking:" + id),
-  undefined,
+  "true",
   "pending confirmation does not persist an opt-out",
 );
 optedOut.el("delete-history-dialog").close("cancel");
 await deletion;
 assert.equal(optedOut.calls.length, 0, "Cancel leaves history untouched");
 assert.equal(optedOut.el("track-progress").checked, true);
-assert.equal(optOutStorage.get("egg-forge-tracking:" + id), undefined);
+assert.equal(optOutStorage.get("egg-forge-tracking:" + id), "true");
 optedOut.el("track-progress").checked = false;
 deletion = optedOut.el("track-progress").onchange();
 optedOut.el("delete-history-dialog").close("delete");
@@ -393,13 +409,15 @@ assert.equal(
   beforeEscape,
   "switching IDs cannot apply a stale confirmation",
 );
-const failedDeletion = boot(new Map(), async (url, options) =>
-  options?.method === "POST"
-    ? { ok: false, json: async () => ({ error: "Deletion failed" }) }
-    : {
-        ok: true,
-        json: async () => ({ enabled: true, known: true, available: true }),
-      },
+const failedDeletion = boot(
+  new Map([["egg-forge-tracking:" + id, "true"]]),
+  async (url, options) =>
+    options?.method === "POST"
+      ? { ok: false, json: async () => ({ error: "Deletion failed" }) }
+      : {
+          ok: true,
+          json: async () => ({ enabled: true, known: true, available: true }),
+        },
 );
 failedDeletion.el("eid").value = id;
 failedDeletion.el("track-progress").checked = false;
@@ -411,7 +429,7 @@ assert.equal(failedDeletion.el("track-progress").disabled, false);
 assert.match(failedDeletion.el("message").textContent, /Deletion failed/);
 assert.match(html, /value="cancel" autofocus/);
 console.log(
-  "Tracking UI passes unchecked default, local opt-out, preference-only updates, deletion confirmation, Cancel/Escape without writes, ID isolation and failed-deletion recovery.",
+  "Tracking UI passes checked default, local opt-out, preference-only updates, deletion confirmation, Cancel/Escape without writes, ID isolation and failed-deletion recovery.",
 );
 
 // A stale on preference from another browser must not re-enable a remote opt-out.
@@ -462,5 +480,37 @@ assert.match(
   unavailable.el("message").textContent,
   /Progress tracking is temporarily unavailable/,
 );
+
+// A cross-tab opt-out invalidates a previously confirmed tracking preference.
+const crossStorage = new Map(),
+  cross = boot(crossStorage, async (url) =>
+    url.startsWith("/api/tracking?")
+      ? {
+          ok: true,
+          json: async () => ({ enabled: true, known: true, available: true }),
+        }
+      : response("Connected"),
+  );
+cross.el("eid").value = id;
+cross.el("eid").oninput();
+await new Promise(setImmediate);
+const crossKey = "egg-forge-tracking:" + id;
+crossStorage.set(crossKey, "false");
+cross.window.dispatchEvent(
+  new cross.window.StorageEvent("storage", {
+    key: crossKey,
+    newValue: "false",
+  }),
+);
+assert.equal(cross.el("track-progress").checked, false);
+cross.el("track-progress").checked = true;
+await cross.el("track-progress").onchange();
+assert.equal(
+  cross.calls.length,
+  1,
+  "re-checking an unloaded ID waits for submit",
+);
+await cross.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(JSON.parse(cross.calls.at(-1).body).trackProgress, true);
 
 await Promise.all(windows.map((w) => w.happyDOM.close()));

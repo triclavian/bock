@@ -105,13 +105,32 @@
           <kbd class="g-search-kbd" aria-hidden="true">/</kbd>
         </div>
         <div class="g-header-right">
+          <button id="guide-connect" class="g-bock-btn" aria-haspopup="dialog">Enter Egg ID</button>
           <a href="/" class="g-bock-btn" id="open-bock-link">
-            <span aria-hidden="true">←</span> Open Bock
+            Dashboard <span aria-hidden="true">↗</span>
           </a>
         </div>
       </div>
     </header>
 
+    <dialog id="farm-dialog" aria-labelledby="guide-connect-title">
+      <form id="guide-farm-form">
+        <h2 id="guide-connect-title">Use your farm</h2>
+        <p>Fill in guide calculators and the dashboard from your Egg, Inc. backup.</p>
+        <label for="guide-eid">Egg ID</label>
+        <input id="guide-eid" autocomplete="off" spellcheck="false" placeholder="EI followed by 16 digits" required aria-describedby="find-id">
+        <small id="find-id">Egg, Inc. → Settings → Privacy &amp; Data</small>
+        <label><input type="checkbox" id="guide-track" checked> Track my progress</label>
+        <small>Save daily snapshots for the Progress tab.</small>
+        <div id="guide-confirm" hidden><label><input type="checkbox" id="guide-delete"> Permanently delete this farm’s saved history</label></div>
+        <div id="guide-error" role="alert"></div>
+        <div class="farm-actions">
+          <button type="button" id="guide-cancel" class="g-bock-btn">Cancel</button>
+          <button id="guide-load" type="submit" class="g-bock-btn">Load farm</button>
+        </div>
+        <small>Read-only access. Bock remembers your Egg ID in this browser.</small>
+      </form>
+    </dialog>
     <div class="g-shell">
       <div class="g-backdrop" id="nav-backdrop" hidden></div>
       <aside
