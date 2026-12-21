@@ -187,13 +187,12 @@ function table(data, state, selected) {
 }
 
 export function renderLoot(root, data, farm) {
-  const initial = {
-    ship: farm ? (farm.ship ?? 0) : 10,
-    stars: farm ? (farm.stars[farm.ship] ?? 0) : 5,
-    research: farm?.research ?? 10,
-  };
+  const savedStars = (ship) => (farm ? (farm.stars[ship] ?? 0) : 5);
+  const initialShip = farm ? (farm.ship ?? 0) : 10;
   const state = {
-    ...initial,
+    ship: initialShip,
+    stars: savedStars(initialShip),
+    research: farm?.research ?? 10,
     duration: 2,
     tier: 4,
     launches: 3,
@@ -212,7 +211,8 @@ export function renderLoot(root, data, farm) {
     find(".farm-source").outerHTML = farmSource(
       "loot",
       farm,
-      Object.keys(initial).every((key) => initial[key] === state[key]),
+      state.stars === savedStars(state.ship) &&
+        state.research === farm?.research,
     );
     const mission = missionAt(data, state);
     slider.max = max;
@@ -275,8 +275,7 @@ export function renderLoot(root, data, farm) {
   });
   root.addEventListener("change", ({ target }) => {
     if (target === slider) return;
-    if (target.name === "ship" && farm)
-      state.stars = farm.stars[target.value] ?? 0;
+    if (target.name === "ship" && farm) state.stars = savedStars(target.value);
     state[target.name] =
       target.type === "checkbox" ? target.checked : Number(target.value);
     draw();
@@ -286,9 +285,9 @@ export function renderLoot(root, data, farm) {
     if (!b) return;
     if (b.hasAttribute("data-farm-connect")) return;
     if (b.dataset.farmReset) {
-      Object.assign(state, initial);
-      for (const name of ["ship", "research"])
-        find('[name="' + name + '"]').value = String(state[name]);
+      state.stars = savedStars(state.ship);
+      state.research = farm.research;
+      find('[name="research"]').value = String(state.research);
       draw();
       find('[name="ship"]').focus({ preventScroll: true });
       return;
