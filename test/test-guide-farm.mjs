@@ -10,13 +10,15 @@ import {
   diamondEstimate,
   runEstimate,
   guideSetup,
-  looseClarityCount,
+  plannedGear,
 } from "../src/guides/diamond.js";
 
 const item = (name, level, rarity = 0, stones = []) => ({
   quantity: 1,
   artifact: { spec: { name, level, rarity }, stones },
 });
+const looseClarityCount = (state) =>
+  plannedGear(state).reduce((n, [, gear]) => n + gear.added, 0);
 const setup = { ...diamondDefaults, baseEB: "23s" };
 const estimate = (s) => runEstimate(s, diamondEstimate(s).eb);
 
@@ -68,7 +70,7 @@ test("a fully researched active run has the exact four-hab away rate and time re
   assert.ok(Math.abs(diamond.minutes - 5e9 / diamond.rate) < 1e-5);
 });
 
-test("guide projection preserves base EB and actual socket strength, excludes Virtue, and never double-spends loose stones", () => {
+test("guide projection preserves base EB, reallocates Clarity and excludes Virtue", () => {
   const p = normalize({
     game: {
       permitLevel: 1,
@@ -107,13 +109,13 @@ test("guide projection preserves base EB and actual socket strength, excludes Vi
   const guide = guideProfile(p),
     s = { ...diamondDefaults, ...guideSetup(guide) };
   assert.equal(s.light, "T3R");
-  assert.equal(s.chalice, "T4E@0.25");
-  assert.equal(s.totem, "none");
+  assert.equal(s.chalice, "T4E@0");
+  assert.equal(s.totem, "T4E@0");
   assert.equal(s.lifePct, 4);
   assert.equal(s.te, 21);
   assert.equal(s.actualEB, earningsBonus(p));
   assert.equal(s.clarity, "saved");
-  assert.equal(diamondEstimate(s).wd, 10);
+  assert.equal(diamondEstimate(s).wd, 7);
   assert.equal(s.population, "1300000000");
   assert.equal(estimate(s).platinum.already, true);
   assert.ok(estimate(s).diamond.neural >= 26);
@@ -141,9 +143,9 @@ test("Standard Permit reserves Clarity only for selected artifacts and swaps the
     item(23, 3, 2),
     { ...item(40, 1), quantity: 2 },
   );
-  assert.equal(profile.gear.cube.added, 2);
-  assert.equal(profile.gear.necklace, undefined);
-  assert.equal(profile.gear.chalice, undefined);
+  assert.equal(profile.gear.cube.added, 1);
+  assert.equal(profile.gear.necklace.clarity, 0);
+  assert.equal(profile.gear.chalice.added, 1);
   const gear = farmGear(
     0,
     item(5, 2, 1, [{ name: 38, level: 2 }]),
@@ -200,19 +202,14 @@ test("a T4L with occupied sockets can use Clarity from an unused T2E, without do
   );
   const state = { ...setup, ...guideSetup(farm) };
   assert.equal(state.endGusset, "t4l");
-  assert.deepEqual(farm.gear.endGusset, {
-    code: "T4L",
-    stones: ["T3", "T3"],
-    clarity: 1,
-    added: 0,
-    moved: 2,
-    replaced: 2,
-  });
+  assert.deepEqual(farm.gear.endGusset.stones, ["T3", "T3"]);
+  assert.equal(farm.gear.endGusset.moved, 2);
+  assert.equal(farm.gear.endGusset.clarity, 1);
   assert.equal(state.clarity, "saved");
   assert.equal(diamondEstimate(state).capacity, 7.56 * 1.25);
-  assert.equal(state.totem, "none");
+  assert.equal(state.totem, "T4E@0");
   assert.equal(looseClarityCount(state), 0);
-  const empty = farmGear(1, item(8, 3, 3), item(9, 3, 2, [t3, t3]));
+  const empty = farmGear(1, item(8, 3, 3), item(9, 3, 2, [life, life]));
   const inactive = { ...setup, ...guideSetup(empty) };
   assert.equal(inactive.endGusset, "t4l");
   assert.equal(diamondEstimate(inactive).capacity, 7.56);
@@ -225,5 +222,104 @@ test("a T4L with occupied sockets can use Clarity from an unused T2E, without do
   );
   assert.equal(loose.gear.endGusset.added, 2);
   assert.equal(loose.gear.endGusset.moved, 0);
-  assert.equal(loose.gear.totem, undefined);
+  assert.equal(loose.gear.totem.clarity, 1);
+});
+
+test("a rearranged inventory yields the same run, even with full sockets on every legendary", () => {
+  const life = { name: 38, level: 2 },
+    other = { name: 39, level: 1 };
+  const ids = [0, 5, 6, 8, 9, 23];
+  const fitted = farmGear(
+    1,
+    ...ids.map((id) => item(id, 3, 3, [other, other, other])),
+    ...ids.filter((id) => id !== 5).map((id) => item(id, 3, 2, [t3, t3])),
+    item(5, 2, 1, [t3]),
+    item(9, 1, 2, [t3, t3]),
+    item(8, 1, 2, [t3, t3]),
+    item(6, 3, 3, [life, life, life]),
+  );
+  const loose = farmGear(
+    1,
+    ...ids.map((id) => item(id, 3, 3)),
+    { ...item(40, 1), quantity: 15 },
+    { ...item(38, 2), quantity: 3 },
+  );
+  const a = { ...setup, ...guideSetup(fitted) },
+    b = { ...setup, ...guideSetup(loose) };
+  assert.deepEqual(a.savedChoices, b.savedChoices);
+  assert.equal(a.lifePct, 12.49);
+  assert.equal(a.lifePct, b.lifePct);
+  assert.deepEqual(estimate(a), estimate(b));
+  assert.deepEqual(diamondEstimate(a), diamondEstimate(b));
+  for (const [key, host] of Object.entries(fitted.gear)) {
+    assert.equal(host.code, "T4L");
+    assert.equal(host.stones.length + host.life.length, 3);
+    assert.deepEqual(host.stones, loose.gear[key].stones);
+    assert.deepEqual(host.life, loose.gear[key].life);
+  }
+  assert.equal(fitted.gear.light.lifeMoved, 3);
+  assert.equal(loose.gear.light.lifeAdded, 3);
+  assert.equal(fitted.gear.cube.moved, 3);
+  assert.equal(loose.gear.cube.added, 3);
+});
+test("inventory budget includes other families, stack quantities and carried Life scaled by Clarity", () => {
+  const life = { name: 38, level: 2 };
+  const farm = farmGear(1, item(0, 3, 3), item(9, 3, 3), {
+    ...item(6, 3, 2, [t3, life]),
+    quantity: 3,
+  });
+  const hosts = Object.values(farm.gear);
+  assert.equal(hosts.flatMap((a) => a.stones).length, 3);
+  assert.equal(hosts.flatMap((a) => a.life).length, 3);
+  assert.equal(farm.lifePct, 6.12);
+  assert.equal(farm.gear.necklace.moved, 0);
+  assert.equal(farm.gear.necklace.lifeMoved, 0);
+  assert.equal(farm.gear.totem.clarity, 0.5);
+  assert.equal(farm.gear.chalice.clarity, 0.5);
+});
+test("inactive Chalice never displaces the second earner on Standard", () => {
+  const farm = farmGear(0, item(5, 3), item(0, 3, 3, [t3]), item(9, 3, 3));
+  const s = { ...setup, ...guideSetup(farm) };
+  assert.equal(s.chalice, "T4L@0");
+  assert.deepEqual(estimate(s), estimate({ ...s, chalice: "none" }));
+});
+test("the Gusset leaves high-tier Clarity for earnings once four habs fit Diamond", () => {
+  const farm = farmGear(
+    1,
+    item(8, 3, 3),
+    item(0, 3, 3),
+    { ...item(40, 1), quantity: 3 },
+    item(40, 2),
+  );
+  assert.deepEqual(farm.gear.endGusset.stones, ["T3", "T3", "T3"]);
+  assert.deepEqual(farm.gear.totem.stones, ["T4"]);
+  assert.equal(diamondEstimate({ ...setup, ...guideSetup(farm) }).wd, 0);
+});
+
+test("loose and slotted stones on unrelated hosts are available exactly once, even with duplicate gear", () => {
+  const life = { name: 38, level: 2 };
+  const p = normalize({
+    game: { permitLevel: 1 },
+    artifactsDb: {
+      inventoryItems: [
+        item(21, 3, 3, [t3, life, life]),
+        item(0, 3, 3),
+        item(0, 3, 3, [t3]),
+        item(5, 3, 3),
+        item(40, 1),
+      ],
+      virtueAfxDb: {
+        inventoryItems: [item(21, 3, 3, [t3, t3, t3]), item(38, 2)],
+      },
+    },
+  });
+  const before = structuredClone(p.items);
+  const { gear, lifePct } = guideProfile(p);
+  assert.deepEqual(p.items, before);
+  assert.deepEqual(gear.totem.stones, ["T3", "T3", "T3"]);
+  assert.equal(gear.totem.added, 1);
+  assert.equal(gear.totem.moved, 1);
+  assert.deepEqual(gear.light.life, ["T4", "T4"]);
+  assert.equal(gear.light.lifeMoved, 2);
+  assert.equal(lifePct, 8.16);
 });

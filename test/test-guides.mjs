@@ -1102,9 +1102,15 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
           clarity: 1,
           added: 0,
           moved: 2,
-          replaced: 2,
         },
-        necklace: { code: "T4E", clarity: 0.5, added: 0 },
+        necklace: {
+          code: "T4E",
+          clarity: 0.5,
+          stones: ["T3"],
+          added: 0,
+          life: ["T4"],
+          lifeMoved: 1,
+        },
       },
       buffs: { 2: 1, 3: 1, 6: 1 },
       epicHatch: 20,
@@ -1165,18 +1171,22 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     assert.ok(usingFarm());
     assert.ok(get('[data-end-gusset="t4l"][aria-pressed=true]'));
     assert.equal(get("[data-clarity=saved]").textContent, "2 × T3");
-    assert.match(get(".gusset-note").textContent, /Move 2 Clarity/);
+    assert.match(get(".socket-plan summary").textContent, /2 to move/);
+    assert.doesNotMatch(get(".socket-plan").textContent, /Life/);
+    assert.match(get(".socket-plan").textContent, /T4L Gusset.*2 × T3 Clarity/);
     get("[data-necklace=T4R]").click();
     assert.equal(usingFarm(), false);
     get('[data-necklace="T4E@0.5"]').click();
     assert.ok(usingFarm());
     get('[data-end-gusset="t2e"]').click();
-    assert.equal(get(".gusset-note"), null);
+    assert.doesNotMatch(get(".socket-plan")?.textContent ?? "", /T4L Gusset/);
     get("[data-farm-reset=planner]").click();
     assert.ok(usingFarm());
     get("[data-mode=advanced]").click();
     assert.equal(get("[data-plan=light] option[selected]").value, "T3");
     assert.equal(get("[data-plan=te]").value, "15");
+    assert.match(get(".socket-plan summary").textContent, /3 to move/);
+    assert.match(get(".socket-plan").textContent, /T3 Clarity · T4 Life/);
     assert.equal(get("[data-plan=baseEB]").value, "6s");
     assert.match(get(".end-dates").textContent, /Platinum.*1B/s);
     const initial = get(".end-dates").textContent;

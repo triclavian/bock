@@ -4,7 +4,7 @@ import {
   diamondEstimate,
   runEstimate,
   planEB,
-  looseClarityCount,
+  plannedGear,
   maxColleggtibleIHR,
   peggBonuses,
   gearOptions,
@@ -502,42 +502,47 @@ function field(key, label, value, max) {
 function picker(key, label, state, options, icon) {
   return `<label><span>${icon ? iconImg(icon) : ""}${label}</span><select data-plan="${key}">${options.map(([value, text]) => `<option value="${value}"${value === state[key] ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
 }
-function gussetNote(state) {
-  const saved = state.savedGear?.endGusset;
-  if (
-    !saved ||
-    state.endGusset !== state.savedChoices?.endGusset ||
-    state.clarity !== state.savedChoices.clarity
-  )
-    return "";
-  const notes = [];
-  if (!saved.clarity)
-    notes.push(
-      "No Clarity Stones available for this Gusset. It adds no capacity.",
+function socketPlan(state) {
+  const gear = plannedGear(state);
+  const names = {
+    endGusset: "Gusset",
+    light: "Light",
+    totem: "Lunar Totem",
+    cube: "Puzzle Cube",
+    necklace: "Necklace",
+    chalice: "Chalice",
+  };
+  const includeLife =
+    state.advanced && state.lifePct === state.farmPlan?.lifePct;
+  const rows = [];
+  let moves = 0,
+    loose = 0;
+  const tiers = (stones) =>
+    [...new Set(stones)]
+      .map((tier) => {
+        const count = stones.filter((t) => t === tier).length;
+        return (count > 1 ? count + " × " : "") + esc(tier);
+      })
+      .join(" + ");
+  for (const [key, item] of gear) {
+    const sockets = [];
+    if (item.stones?.length) sockets.push(tiers(item.stones) + " Clarity");
+    else if (!item.clarity) sockets.push("Inactive · no Clarity");
+    if (includeLife && item.life?.length)
+      sockets.push(tiers(item.life) + " Life");
+    if (!sockets.length) continue;
+    moves += (item.moved || 0) + (includeLife ? item.lifeMoved || 0 : 0);
+    loose += (item.added || 0) + (includeLife ? item.lifeAdded || 0 : 0);
+    rows.push(
+      `<div><b>${esc(item.code)} ${names[key]}</b> <span>${sockets.join(" · ")}</span></div>`,
     );
-  if (saved.replaced)
-    notes.push(
-      "Replace " +
-        saved.replaced +
-        " socketed Stone" +
-        (saved.replaced === 1 ? "" : "s") +
-        " in your " +
-        esc(saved.code) +
-        " Gusset.",
-    );
-  if (saved.moved)
-    notes.push(
-      "Move " +
-        saved.moved +
-        " Clarity Stone" +
-        (saved.moved === 1 ? "" : "s") +
-        " from other Gussets.",
-    );
-  return notes.length
-    ? '<small class="end-assumptions gusset-note">' +
-        notes.join(" ") +
-        "</small>"
-    : "";
+  }
+  if (!rows.length) return "";
+  const changes = [
+    moves && `${moves} to move`,
+    loose && `${loose} loose`,
+  ].filter(Boolean);
+  return `<details class="end-notes socket-plan"><summary>Planned sockets${changes.length ? " · " + changes.join(" · ") : ""}</summary>${rows.join("")}</details>`;
 }
 
 function advancedInputs(s, stones, awayOptions) {
@@ -598,10 +603,7 @@ export function endResults(state) {
  ${compare}
  <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
  ${status}</div>`;
-  html += gussetNote(state);
-  const added = looseClarityCount(state);
-  if (added)
-    html += `<small class="end-assumptions">Farm setup assumes you socket ${added} loose Clarity Stone${added === 1 ? "" : "s"}.</small>`;
+  html += socketPlan(state);
   if (!state.advanced)
     return (
       html +

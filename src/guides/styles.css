@@ -2697,3 +2697,6 @@ img[src^="/assets/icon_piggy.png"] {
   .end-gear:has(.g-segmented button:nth-child(3)) .end-item { flex-direction: column; align-items: stretch; }
   .end-gear:has(.g-segmented button:nth-child(3)) { gap: 12px; }
 }
+.socket-plan > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1px 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.socket-plan b { color: var(--ink); font-weight: 600; }
+.socket-plan span { margin-left: auto; }

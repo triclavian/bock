@@ -3,141 +3,184 @@ import { farmStats, farmFactors, read } from "./farm.js";
 import { artifactClarity, applyEffect } from "./effects.js";
 import { zeroGLevel } from "./mission-capacity.js";
 import { earningsBonus, ENLIGHTENMENT_EGG } from "./shared.js";
-
 import { gearCode, catalogMap } from "./catalog.js";
+import { newStones } from "./stone-setting.js";
 
-// For housing, plan around the strongest owned socketable Gusset. Other
-// Gussets cannot be equipped alongside it, so show any required transfers.
-function planGusset(normal, free) {
-  const owned = normal.filter((a) => a.id === 8 && a.slots);
-  const best = owned.sort(
-    (a, b) =>
-      b.delta * b.slots - a.delta * a.slots ||
-      artifactClarity(b) - artifactClarity(a) ||
-      a.stones.length - b.stones.length,
-  )[0];
-  if (!best) return;
-  // Prefer already fitted, then loose stones on ties. No other artifact
-  // family contributes, and the winning loose stones come off the pool.
-  const options = [];
-  for (const a of owned) {
-    for (const stone of a.stones)
-      if (stone.id === 40)
-        options.push({ stone, source: a === best ? "fitted" : "moved" });
+// Plan one socket layout for the whole run, including the Cube and Gusset
+// swaps. Scoring depends on what the farm owns, never on where stones sit.
+function guideGear(p) {
+  const normal = p.items.filter((a) => a.domain === "normal");
+  const stock = p.stoneInventory.filter((row) => row.domain === "normal");
+  function pool(id, limit) {
+    return stock
+      .flatMap(({ key, free, slotted }) => {
+        const stone = catalogMap.get(key);
+        return stone?.id === id
+          ? Array(Math.min(limit, Math.floor(free + slotted))).fill(stone)
+          : [];
+      })
+      .sort((a, b) => b.delta - a.delta);
   }
-  for (const stone of free.slice(0, best.slots))
-    options.push({ stone, source: "loose" });
-  const priority = { fitted: 0, loose: 1, moved: 2 };
-  const selected = options
-    .sort(
-      (a, b) =>
-        b.stone.delta - a.stone.delta ||
-        priority[a.source] - priority[b.source],
-    )
-    .slice(0, best.slots);
-  const count = (source) => selected.filter((s) => s.source === source).length;
-  const added = count("loose"),
-    moved = count("moved");
-  free.splice(0, added);
+  // Five Clarity hosts and up to four growth artifacts, three sockets each.
+  const clarity = pool(40, 15),
+    life = pool(38, 12);
+  // A T2E Gusset can beat a T3R with two stones, but loses with only one.
+  const potential = (a) =>
+    a.delta * clarity.slice(0, a.slots).reduce((n, s) => n + s.delta, 0);
+  const plan = {};
+  for (const [key, id] of Object.entries({
+    light: 5,
+    endGusset: 8,
+    totem: 0,
+    cube: 23,
+    necklace: 6,
+    chalice: 9,
+  })) {
+    const best = normal
+      .filter((a) => a.id === id && (id === 5 || a.slots))
+      .sort(
+        (a, b) =>
+          (id === 8 ? potential(b) - potential(a) : 0) ||
+          b.tier - a.tier ||
+          b.rarity - a.rarity,
+      )[0];
+    if (best) plan[key] = { ...best, stones: [] };
+  }
+
+  const { endGusset, light, totem, cube, necklace, chalice } = plan;
+  if (endGusset)
+    endGusset.stones = takeHousingStones(clarity, endGusset, p.collectibles[6]);
+
+  // Give each useful family a working socket before overclocking any of
+  // them. With a Standard Permit the third earner stays on the bench.
+  const strength = (a) => a.delta * artifactClarity(a);
+  const rank = (a, b) => strength(b) - strength(a);
+  const earners = [light, totem, necklace].filter(Boolean);
+  const hosts = [totem, cube, necklace, chalice].filter(Boolean);
+  for (const a of hosts) {
+    if (!clarity.length) break;
+    if (a === necklace && earners.length > p.slots) {
+      // Only spend stones here if the Necklace can actually replace an earner.
+      const weakest = Math.min(strength(light), strength(totem));
+      if (potential(a) <= weakest) continue;
+      do {
+        a.stones.push(clarity.shift());
+      } while (
+        strength(a) <= weakest &&
+        a.stones.length < a.slots &&
+        clarity.length
+      );
+    } else a.stones.push(clarity.shift());
+  }
+  // Allocate spare Clarity to the biggest relative improvement. A Cube
+  // discount improves buying power by the reciprocal of the cost factor.
+  function power(a, scale) {
+    const f = { egg: 1, away: 1, hatch: 1, cost: 1 };
+    applyEffect(f, a, scale);
+    return (f.egg * f.away * f.hatch) / f.cost;
+  }
+  for (const stone of clarity) {
+    let best,
+      gain = 1;
+    for (const host of hosts) {
+      if (!host.stones.length || host.stones.length >= host.slots) continue;
+      const scale = artifactClarity(host);
+      const ratio = power(host, scale + stone.delta) / power(host, scale);
+      if (ratio > gain) {
+        best = host;
+        gain = ratio;
+      }
+    }
+    if (!best) break;
+    best.stones.push(stone);
+  }
+  earners.sort(rank);
+  const growth = (
+    chalice?.stones.length ? [chalice, ...earners] : earners
+  ).slice(0, p.slots);
+  for (const host of growth.sort(
+    (a, b) => artifactClarity(b) - artifactClarity(a),
+  )) {
+    if (artifactClarity(host))
+      host.stones.push(...life.splice(0, host.slots - host.stones.length));
+  }
+  const hatch = farmFactors(
+    growth.map((a) => ({ ...a, delta: 0 })),
+    true,
+  ).hatch;
+
   return {
-    code: gearCode(best),
-    clarity: selected.reduce((sum, s) => sum + s.stone.delta, 0),
-    stones: selected.map((s) => gearCode(s.stone)),
-    added,
-    moved,
-    replaced: Math.max(0, best.stones.length + added + moved - best.slots),
+    gear: describeSockets(plan, normal, stock),
+    lifePct: Math.round((hatch - 1) * 10000) / 100,
   };
 }
 
-// For the other artifacts, use only their own stones and unallocated loose Clarity.
-function guideGear(p) {
-  const free = p.stoneInventory
-    .flatMap(({ key, domain, free: count }) => {
-      const stone = catalogMap.get(key);
-      return domain === "normal" && stone?.id === 40
-        ? Array(Math.min(12, Math.floor(count))).fill(stone)
-        : [];
-    })
-    .sort((a, b) => b.delta - a.delta);
-  const normal = p.items.filter((a) => a.domain === "normal");
+// Prefer a matching duplicate, then loose stones, then transfers.
+// Only projected tiers and counts go to the guides.
+function describeSockets(plan, normal, stock) {
+  const loose = new Map(stock.map((row) => [row.key, Math.floor(row.free)]));
   const gear = {};
-  function candidate(key, id) {
-    let best = null,
-      score = 0;
-    for (const a of normal) {
-      if (a.id !== id) continue;
-      const item =
-        id === 5
-          ? a
-          : {
-              ...a,
-              stones: [
-                ...a.stones,
-                ...free.slice(0, Math.max(0, a.slots - a.stones.length)),
-              ],
-            };
-      const clarity = artifactClarity(item);
-      const effects = { egg: 1, away: 1, hab: 1, hatch: 1, cost: 1 };
-      applyEffect(effects, item, clarity);
-      const value =
-        id === 5
-          ? a.delta
-          : (effects.egg * effects.away * effects.hab * effects.hatch) /
-              effects.cost -
-            1;
-      const added = item.stones.length - a.stones.length;
-      if (value > score || (best && value === score && added < best.added)) {
-        best = { key, item, clarity, added, value };
-        score = value;
+  for (const [key, host] of Object.entries(plan)) {
+    let missing;
+    for (const original of normal) {
+      if (original.key !== host.key) continue;
+      const changes = newStones(original.stones, host.stones);
+      if (!missing || changes.length < missing.length) missing = changes;
+      if (!missing.length) break;
+    }
+    let added = 0,
+      moved = 0,
+      lifeAdded = 0,
+      lifeMoved = 0;
+    for (const stone of missing) {
+      const left = loose.get(stone.key);
+      if (left) loose.set(stone.key, left - 1);
+      if (stone.id === 38) {
+        if (left) lifeAdded++;
+        else lifeMoved++;
+      } else if (left) added++;
+      else moved++;
+    }
+    gear[key] = {
+      code: gearCode(host),
+      clarity: artifactClarity(host),
+      stones: host.stones.filter((s) => s.id === 40).map(gearCode),
+      life: host.stones.filter((s) => s.id === 38).map(gearCode),
+      added,
+      moved,
+      lifeAdded,
+      lifeMoved,
+    };
+  }
+  return gear;
+}
+
+// Keep rare stones available for earnings and growth when a weaker mix
+// already fits 10B. At most three sockets and three tiers need comparing.
+function takeHousingStones(pool, host, pegg) {
+  const fits = (total) => 7.56 * (1 + host.delta * total) * pegg >= 10;
+  let best = pool.slice(0, host.slots);
+  const total = (stones) => stones.reduce((sum, s) => sum + s.delta, 0);
+  if (fits(total(best))) {
+    function search(start, chosen) {
+      if (fits(total(chosen))) {
+        if (
+          total(chosen) < total(best) ||
+          (total(chosen) === total(best) && chosen.length > best.length)
+        )
+          best = chosen;
+        return;
+      }
+      if (chosen.length === host.slots) return;
+      for (let i = start; i < pool.length; i++) {
+        if (i > start && pool[i] === pool[i - 1]) continue;
+        search(i + 1, [...chosen, pool[i]]);
       }
     }
-    return best;
+    search(0, []);
   }
-  function equip(choice) {
-    if (!choice) return;
-    const { key, item, clarity, added } = choice;
-    free.splice(0, added);
-    gear[key] = { code: gearCode(item), clarity, added };
-    return item;
-  }
-  const gusset = planGusset(normal, free);
-  if (gusset) gear.endGusset = gusset;
-  let growth;
-  if (p.slots === 2) {
-    // Reserve stones only after choosing an earner. Re-evaluate the next
-    // slot against the remaining inventory. Cube and Chalice are swaps.
-    const families = [
-      ["light", 5],
-      ["totem", 0],
-      ["necklace", 6],
-    ];
-    const earners = [];
-    for (let slot = 0; slot < 2; slot++) {
-      const best = families
-        .filter(([key]) => !gear[key])
-        .map(([key, id]) => candidate(key, id))
-        .filter(Boolean)
-        .sort((a, b) => b.value - a.value || a.added - b.added)[0];
-      if (!best) break;
-      earners.push(equip(best));
-    }
-    equip(candidate("cube", 23));
-    const chalice = equip(candidate("chalice", 9));
-    growth = chalice ? [chalice, ...earners.slice(0, 1)] : earners;
-  } else {
-    growth = [
-      equip(candidate("light", 5)),
-      equip(candidate("totem", 0)),
-      equip(candidate("chalice", 9)),
-      equip(candidate("necklace", 6)),
-    ];
-    equip(candidate("cube", 23));
-  }
-  const life = farmFactors(
-    growth.filter(Boolean).map((a) => ({ ...a, delta: 0 })),
-    true,
-  ).hatch;
-  return { gear, lifePct: Math.round((life - 1) * 10000) / 100 };
+  for (const stone of best) pool.splice(pool.indexOf(stone), 1);
+  return best;
 }
 
 // Only the inputs used by interactive guides cross the wire.
