@@ -26,7 +26,7 @@ export const contractGuides = [
     tldr: [
       [
         "Build",
-        "Start 10× Prisms for zero tokens. Mirror a higher EB for research.",
+        "Grow with 10× Prisms for at least 30 minutes before using a Soul Mirror.",
       ],
       [
         "Fill",
@@ -56,7 +56,7 @@ export const contractGuides = [
               {
                 icon: "b_icon_soul_mirror_blue.png",
                 title: "3. Pop a Soul Mirror to finish research",
-                text: "Wear Necklace, Ankh, and Cube. A 10-minute Soul Mirror copies the highest EB in your co-op (note: Boost Beacons don't multiply Soul Mirrors) so you can max research, habs, and trains.",
+                text: "Let your farm grow for at least 30 minutes first. More chickens lay more eggs, so you earn more during the 10 minutes you copy the highest EB in your co-op. Equip Necklace, Ankh, and Cube, then buy research, habs, and trains.",
               },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
@@ -72,7 +72,7 @@ export const contractGuides = [
           },
           {
             type: "p",
-            text: "Check the Soul Mirror multiplier before you spend a token. At 1× you already match the highest EB in the co-op. If a stronger player joins later, check again. For a big multiplier, build some population first so ten minutes of higher egg value buys more research.",
+            text: "Check the Soul Mirror multiplier before you spend a token. At 1× you already match the highest EB in the co-op. If a stronger player joins later, check again. Boost Beacons don’t multiply Soul Mirrors.",
           },
         ],
       },
