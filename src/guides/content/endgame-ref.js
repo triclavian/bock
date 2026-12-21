@@ -287,7 +287,7 @@ export const endgameRefGuides = [
               [
                 "NAH",
                 "Nobel Prize in Animal Husbandry",
-                "Fill Enlightenment habs with max Wormhole Dampening and a T4L Gusset with 3 T4 Clarity Stones. The cap is 19.845B without PEGG or 20.83725B with max PEGG.",
+                "Max Enlightenment habs with a T4L Gusset, 3× T4 Clarity and max WD (19.845B without PEGG, 20.83725B with max PEGG).",
               ],
               [
                 "ACRE",
@@ -302,7 +302,7 @@ export const endgameRefGuides = [
               [
                 "FED",
                 "Full Egg Dedication",
-                "Fill every egg from Edible through Universe with a T4L Gusset (14.175B each without PEGG or 14.88375B with max PEGG), then complete NAH.",
+                "Max habs on Edible through Universe with a T4L Gusset (14.175B each without PEGG, 14.88375B with max PEGG), plus NAH.",
               ],
             ],
           },

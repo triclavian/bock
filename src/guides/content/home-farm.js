@@ -254,7 +254,7 @@ export const homeFarmGuides = [
                 icon: "afx_ship_atreggies.png",
                 slug: "ship-loot",
                 title: "8. Keep building after Diamond",
-                text: "Send Extended Henliners for better gear, craft legendaries and return to Virtue for more Truth Eggs. For a new challenge, try filling every hab on Enlightenment.",
+                text: "Send Extended Henliners for better gear, craft legendaries and return to Virtue for more Truth Eggs. On Enlightenment, max out habs (NAH) or finish all common research (ACRE).",
               },
             ],
           },

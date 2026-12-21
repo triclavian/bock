@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { field, varint } from "../src/server/protocol.js";
-import { mergeEggs, resizeIcon } from "../scripts/sync-wasmegg.mjs";
+import { iconSource, mergeEggs, resizeIcon } from "../scripts/sync-wasmegg.mjs";
 import { releasedContracts } from "../scripts/update-contract-facts.mjs";
+
+test("missing icon metadata reports an invalid source", () => {
+  assert.throws(
+    () => iconSource(Buffer.from(field(1, "demo"))),
+    /Invalid Auxbrain icon source/,
+  );
+});
 
 function double(n, value) {
   const b = Buffer.alloc(8);

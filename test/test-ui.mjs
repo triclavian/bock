@@ -1240,14 +1240,19 @@ assert.equal(
   tierRow.querySelector(".completion-row-score small").textContent,
   "Score weight · 5%",
 );
-assert.match(
-  tierRow.querySelector(".completion-tiers").textContent,
-  /Gatoregg3 \/ 4/,
+const displayedTiers = new Map(
+  Array.from(tierRow.querySelectorAll(".completion-tiers tbody tr"), (row) => [
+    row.querySelector("th").textContent,
+    row.querySelector("td").textContent,
+  ]),
 );
-assert.match(
-  tierRow.querySelector(".completion-tiers").textContent,
-  /BurritoUnconfirmed/,
-);
+for (const { id, name } of FARM_FACTS.customEggs) {
+  assert.equal(
+    displayedTiers.get(name),
+    id === "gatoregg" ? "3 / 4" : "Unconfirmed",
+    name,
+  );
+}
 state.profile.completion = savedCompletion;
 renderCompletion();
 let completionOpened = false,

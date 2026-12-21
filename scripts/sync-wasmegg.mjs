@@ -8,7 +8,10 @@ import { updateContracts } from "./update-contract-facts.mjs";
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 
 export function iconSource(bytes) {
-  const icon = wire(wire(bytes)[7][0]);
+  const source = wire(bytes)[7]?.[0];
+  if (!(source instanceof Uint8Array))
+    throw Error("Invalid Auxbrain icon source");
+  const icon = wire(source);
   const url = str(icon, 4),
     digest = str(icon, 5);
   if (
