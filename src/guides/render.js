@@ -659,7 +659,7 @@ function renderBlock(block, uiState) {
         .map(
           (pass) => `<li>
         <div class="g-pass-head"><strong>${esc(pass.title)}</strong>
-        <div class="g-pass-path">${pass.nodes.map((n) => `<span title="${esc(n.sub)}">${iconImg(n.icon)}${esc(n.label)}</span>`).join(' <span aria-hidden="true">→</span> ')}</div></div>
+        <div class="g-pass-path">${pass.nodes.map((n) => `<span title="${esc(n.sub)}">${iconImg(n.icon)}${esc(n.label)}</span>`).join("")}</div></div>
         <p>${esc(pass.text)}</p></li>`,
         )
         .join("")}</ol>`;
