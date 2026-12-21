@@ -306,3 +306,34 @@ test("snapshot failures report tracking unavailable without breaking the farm", 
     sql.close();
   }
 });
+
+test("a guide lookup returns only calculator data and leaves tracking unchanged", async () => {
+  const { db, sql } = testDatabase();
+  const eid = "EI" + "0".repeat(16);
+  const upstream = mock.method(globalThis, "fetch", async () =>
+    backupResponse(eid),
+  );
+  try {
+    const pref = await worker.fetch(
+      request("/api/tracking", { eid, readOnly: true }),
+      { DB: db },
+    );
+    assert.equal((await pref.json()).enabled, false);
+    assert.equal(upstream.mock.callCount(), 0);
+    const res = await worker.fetch(
+      request("/api/profile", { eid, guidesOnly: true }),
+      { DB: db },
+    );
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.deepEqual(Object.keys(data).sort(), ["guide", "tracking"]);
+    assert.equal(data.guide.te, 0);
+    assert.ok(!JSON.stringify(data).includes(eid));
+    assert.equal(
+      sql.prepare("SELECT COUNT(*) AS n FROM player_accounts").get().n,
+      0,
+    );
+  } finally {
+    upstream.mock.restore();
+  }
+});

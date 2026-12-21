@@ -185,12 +185,12 @@ function table(data, state, selected) {
    .join("")}</tbody>`;
 }
 
-export function renderLoot(root, data) {
+export function renderLoot(root, data, farm) {
   const state = {
-    ship: 10,
+    ship: farm ? (farm.ship ?? 0) : 10,
     duration: 2,
-    stars: 5,
-    research: 10,
+    stars: farm ? (farm.stars[farm.ship] ?? 0) : 5,
+    research: farm?.research ?? 10,
     tier: 4,
     launches: 3,
     target: false,
@@ -198,6 +198,8 @@ export function renderLoot(root, data) {
   let selected = null;
   root.innerHTML = controls(data);
   const find = (q) => root.querySelector(q);
+  find('[name="ship"]').value = String(state.ship);
+  find('[name="research"]').value = String(state.research);
   const slider = find('[name="stars"]');
   function draw() {
     const ship = data.ships[state.ship];
@@ -264,6 +266,8 @@ export function renderLoot(root, data) {
   });
   root.addEventListener("change", ({ target }) => {
     if (target === slider) return;
+    if (target.name === "ship" && farm)
+      state.stars = farm.stars[target.value] ?? 0;
     state[target.name] =
       target.type === "checkbox" ? target.checked : Number(target.value);
     draw();
@@ -289,17 +293,17 @@ export function renderLoot(root, data) {
 }
 
 let request;
-export async function mountLoot(root) {
+export async function mountLoot(root, farm) {
   try {
     request ??= fetch("/guide-data/ship-loot.json").then((response) => {
       if (!response.ok) throw Error("Loot unavailable");
       return response.json();
     });
     const data = await request;
-    if (root.isConnected) renderLoot(root, data);
+    if (root.isConnected) renderLoot(root, data, farm);
   } catch {
     request = null;
     root.innerHTML = "Could not load ship drops. <button>Try again</button>";
-    root.querySelector("button").onclick = () => mountLoot(root);
+    root.querySelector("button").onclick = () => mountLoot(root, farm);
   }
 }

@@ -1,5 +1,166 @@
 import farmFacts from "../data/farm-facts.json" with { type: "json" };
 
+import { CATALOG, gearCode } from "../domain/catalog.js";
+import { applyEffect } from "../domain/effects.js";
+import { enlightenmentRun } from "../domain/enlightenment-run.js";
+import { displayNumber } from "../ui/display.js";
+import { parseEggNumber } from "./comparison.js";
+
+const pct = (factor) => Number(((factor - 1) * 100).toFixed(3));
+export const maxColleggtibleIHR = pct(
+  farmFacts.customEggs.reduce((product, egg) => {
+    const best = egg.buffs.at(-1);
+    return best?.dimension === 3 ? product * best.value : product;
+  }, 1),
+);
+
+const gearFamilies = {
+  light: 5,
+  necklace: 6,
+  totem: 0,
+  cube: 23,
+  chalice: 9,
+};
+const variants = Object.fromEntries(
+  Object.entries(gearFamilies).map(([key, id]) => [
+    key,
+    CATALOG.filter((a) => a.id === id && (id === 5 || a.slots)),
+  ]),
+);
+const gearChoice = (key, item, clarity) => {
+  const tier = gearCode(item);
+  return clarity === (key === "light" ? 1 : item.slots * 0.5)
+    ? tier
+    : tier + "@" + clarity;
+};
+export function gearOptions(key, state) {
+  const list = [["none", "None"]];
+  for (const item of variants[key]) {
+    const tier = gearCode(item);
+    const base = key === "light" ? 1 : item.slots * 0.5;
+    const saved = state.savedGear?.[key];
+    const choices =
+      key === "chalice"
+        ? Array.from({ length: item.slots * 2 }, (_, i) => (i + 1) * 0.5)
+        : [base];
+    if (saved?.code === tier && !choices.includes(saved.clarity))
+      choices.push(saved.clarity);
+    for (const clarity of choices) {
+      const code = gearChoice(key, item, clarity);
+      const label =
+        key === "light"
+          ? tier + " · " + (1 + item.delta) + "×"
+          : tier + " · " + clarity * 100 + "%";
+      list.push([code, label]);
+    }
+  }
+  return list;
+}
+function gearFactor(key, code) {
+  const [tier, scale] = code.split("@");
+  const item = variants[key].find((a) => gearCode(a) === tier);
+  if (!item) return 1;
+  if (key === "light") return 1 + item.delta;
+  const factors = { cost: 1, egg: 1, away: 1, hatch: 1 };
+  applyEffect(factors, item, Number(scale ?? item.slots * 0.5));
+  return Object.values(factors).reduce((a, b) => a * b, 1);
+}
+export function guideSetup(profile) {
+  const { gear, buffs, active } = profile;
+  const endGusset = gear.endGusset?.code.toLowerCase() ?? "none";
+  const slots = gussets[endGusset][2];
+  const strength = gear.endGusset?.clarity;
+  const clarity =
+    !slots || strength === slots * 0.5
+      ? "T3"
+      : strength === slots
+        ? "T4"
+        : strength === 1.5 && slots === 2
+          ? "mixed"
+          : "saved";
+  const away =
+    Object.keys(awayBonuses).find((k) => awayBonuses[k] === buffs[2]) ??
+    "saved";
+  const config = {
+    endGusset,
+    clarity,
+    away,
+    pegg: Math.max(0, peggBonuses.indexOf(buffs[6])),
+    savedGear: gear,
+    awayValue: buffs[2],
+    hatchPct: pct(buffs[3]),
+    // Backups may include new eggs before the next catalog refresh.
+    hatchMax: Math.max(maxColleggtibleIHR, pct(buffs[3])),
+    buffs,
+    baseEB: displayNumber(profile.eb).replace(/ /g, ""),
+    actualEB: profile.eb,
+    te: profile.te,
+    epicHatch: profile.epicHatch,
+    calm: profile.calm,
+    lifePct: profile.lifePct,
+    lab: profile.lab,
+    layingLevel: profile.layingLevel,
+    population: active ? String(active.population) : "0",
+    active,
+    standard: profile.permit === "standard",
+  };
+  for (const key of Object.keys(gearFamilies)) {
+    const item = gear[key];
+    const variant = variants[key].find((a) => gearCode(a) === item?.code);
+    config[key] = variant ? gearChoice(key, variant, item.clarity) : "none";
+  }
+  return config;
+}
+
+export function runEstimate(state, target) {
+  const eb = state.actualEB ?? parseEggNumber(state.baseEB);
+  const population =
+    state.population === "0" ? 0 : parseEggNumber(state.population);
+  if ((!eb && state.baseEB !== "") || population == null) return null;
+  const { income, cost } = runFactors(state);
+  const { active } = state;
+  const current = population === active?.population ? active : null;
+  return enlightenmentRun({
+    eb: eb ?? target * 1e21,
+    earningGear: income,
+    researchCost: cost,
+    te: state.te,
+    epicHatch: state.epicHatch,
+    calm: state.calm,
+    hatchGear: gearFactor("chalice", state.chalice) * (1 + state.lifePct / 100),
+    hatchEggs: 1 + state.hatchPct / 100,
+    layingLevel: state.layingLevel,
+    population,
+    levels: current?.levels,
+    cash: current?.cash,
+  });
+}
+export const awayMultiplier = (state) =>
+  awayBonuses[state.away] ?? state.awayValue;
+function runFactors(state) {
+  const buffs = state.buffs || {};
+  const light = gearFactor("light", state.light);
+  const necklace = gearFactor("necklace", state.necklace);
+  const totem = gearFactor("totem", state.totem);
+  const cube = gearFactor("cube", state.cube);
+  const lab = 1 - 0.05 * state.lab;
+  const other = (buffs[1] || 1) * (buffs[4] || 1) * (state.standard ? 0.5 : 1);
+  return {
+    income: light * necklace * totem * awayMultiplier(state) * other,
+    cost: 0.3 * lab * cube * (buffs[9] || 1),
+    // Retain the published benchmarks where available. Scale other variants
+    // relative to a T4 Light and T4E gear with T3 Clarity in each slot.
+    factor:
+      ((100 / light) *
+        (state.necklace === "T4R" ? 1.75 : 2.5 / necklace) *
+        (state.totem === "T4L" ? 0.5 : 150 / totem) *
+        (state.cube === "T4L" ? 0.6 : cube / gearFactor("cube", "T4E")) *
+        (lab / 0.5) *
+        (buffs[9] || 1)) /
+      other,
+  };
+}
+
 export const gussets = {
   t4l: ["T4L", 0.25, 3],
   t4e: ["T4E", 0.22, 2],
@@ -15,6 +176,19 @@ const wood = egg("wood").at(-1).value;
 export const awayBonuses = { none: 1, wood, chocolate, both: chocolate * wood };
 
 export const diamondDefaults = {
+  advanced: false,
+  light: "T4",
+  chalice: "T4E",
+  baseEB: "",
+  actualEB: null,
+  te: 0,
+  lifePct: 0,
+  hatchPct: 0,
+  epicHatch: 20,
+  calm: 20,
+  lab: 10,
+  layingLevel: 20,
+  population: "0",
   endGusset: "t4e",
   clarity: "T3",
   pegg: 0,
@@ -54,33 +228,31 @@ function targetAt(level, away) {
   return value(a) * (value(b) / value(a)) ** ((level - a[0]) / (b[0] - a[0]));
 }
 
-export function diamondEstimate({
-  endGusset,
-  clarity,
-  pegg,
-  away,
-  necklace,
-  totem,
-  cube,
-}) {
+export function diamondEstimate(state) {
+  const { endGusset, clarity, pegg, away } = state;
   const [, bonus, slots] = gussets[endGusset];
   const effect =
-    clarity === "mixed" && slots === 2
-      ? 1.5
-      : slots * (clarity === "T4" ? 1 : 0.5);
+    clarity === "saved"
+      ? state.savedGear.endGusset.clarity
+      : clarity === "mixed" && slots === 2
+        ? 1.5
+        : slots * (clarity === "T4" ? 1 : 0.5);
   const capacity = 7.56 * (1 + effect * bonus) * peggBonuses[pegg];
   const wd = Math.max(0, Math.ceil((10 / capacity - 1) / 0.02));
   // Without WD, use 500Q% as a planning baseline for earlier upgrades.
-  const baseEB = wd ? targetAt(wd, away) : 0.5 / awayBonuses[away];
-  const factor =
-    (necklace === "T4R" ? 1.75 : 1) *
-    (totem === "T4L" ? 0.5 : 1) *
-    (cube === "T4L" ? 0.6 : 1);
+  const baseEB = wd
+    ? away === "saved"
+      ? targetAt(wd, "none") / state.awayValue
+      : targetAt(wd, away)
+    : 0.5 / awayMultiplier(state);
+  const { factor } = runFactors(state);
   return { wd, capacity, eb: baseEB * factor };
 }
 
 // Keep the displayed estimate to two significant digits before selecting a suffix.
 export function formatDiamondEB(eb) {
+  if (eb >= 1e9 || eb < 0.001)
+    return displayNumber(eb * 1e21).replace(/ /g, "") + "%";
   const units = ["Q", "s", "S", "o"];
   let value = Number((eb * 1000).toPrecision(2));
   let i = 0;

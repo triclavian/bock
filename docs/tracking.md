@@ -1,8 +1,8 @@
 # Privacy
 
 - **Read-only:** The site uses your Egg ID only to read your Egg, Inc. cloud backup. It never modifies your game save.
-- **Tracking is optional:** Nothing is stored on the server unless you check **Track my progress**.
+- **Tracking is optional:** **Track my progress** starts checked for a new Egg ID. Uncheck it before loading to skip tracking. Automatic loads do not start tracking.
 - **Opting in:** Saves periodic progress snapshots and checks your farm once a day.
-- **Deleting data:** Unchecking **Track my progress** permanently deletes your Egg ID and all saved history.
+- **Deleting data:** For a tracked farm, turning off **Track my progress** and confirming deletion permanently removes your Egg ID and saved history.
 - **Egg ID access:** Anyone who knows your Egg ID can view or delete its saved history. Keep your ID private.
 - **Browser storage:** Your last Egg ID and display preferences are stored locally in your browser.

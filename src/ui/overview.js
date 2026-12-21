@@ -21,6 +21,8 @@ function ebTips() {
   };
 }
 function statLabel(key, label) {
+  if (key === "earnings")
+    return '<a class="compare-soul" href="/guides/enlightenment-diamond#gusset-eb-table" target="_blank" rel="noopener" aria-label="Compare base EB with your Diamond target">Base EB ↗</a>';
   if (key === "soul") {
     const { pe, se, te } = state.profile;
     const fragment = new URLSearchParams({ pe, se });

@@ -34,6 +34,7 @@ import {
   markTrackingCollected,
 } from "./tracking.js";
 import { projectChart } from "./chart.js";
+import { guideProfile } from "../domain/guide-profile.js";
 import { normalize } from "../domain/profile.js";
 import { fetchProfileBackup } from "./upstream.js";
 import { readJsonBody, json, isSameOrigin } from "./http.js";
@@ -49,8 +50,11 @@ async function handleTracking(req, env, url) {
     const {
       eid,
       enabled,
+      readOnly,
       communityContracts = false,
     } = await readJsonBody(req);
+    if (readOnly === true && validPlayerId(eid))
+      return json(await trackingSettings(env?.DB, eid));
     if (!validPlayerId(eid) || typeof enabled !== "boolean")
       return json({ error: "Invalid tracking preference." }, 400);
     if (!env?.DB) throw Error("Progress database unavailable.");
@@ -140,6 +144,7 @@ async function handleProfile(req, env) {
       eid,
       communityContracts = false,
       trackProgress,
+      guidesOnly,
     } = await readJsonBody(req);
     if (!validPlayerId(eid))
       return json(
@@ -195,6 +200,7 @@ async function handleProfile(req, env) {
       throw error;
     }
     let progressHistory = { status: "disabled" };
+    let normalized;
     let ascensionShifts = null;
     if (tracking.available) {
       try {
@@ -205,7 +211,7 @@ async function handleProfile(req, env) {
             : { enabled: false, known: false, available: true };
         }
         if (tracking.enabled) {
-          const normalized = normalize(enriched);
+          normalized = normalize(enriched);
           progressHistory = await saveProgress(
             env.DB,
             enriched,
@@ -242,6 +248,11 @@ async function handleProfile(req, env) {
       }
     }
     if (progressHistory.status === "unavailable") tracking.available = false;
+    if (guidesOnly === true)
+      return json({
+        guide: guideProfile(normalized ?? normalize(enriched)),
+        tracking,
+      });
     return json({
       ...enriched,
       progressHistory,
