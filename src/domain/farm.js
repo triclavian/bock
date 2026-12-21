@@ -1,5 +1,6 @@
 import { applyEffect, artifactClarity } from "./effects.js";
 import { isVirtueEgg, ENLIGHTENMENT_EGG } from "./shared.js";
+import shop from "../data/pov-shop-facts.json" with { type: "json" };
 import FARM_FACTS from "../data/farm-facts.json" with { type: "json" };
 
 const read = (o, a, b, d = 0) => o?.[a] ?? o?.[b] ?? d;
@@ -543,11 +544,15 @@ function habitatGussets(farm, p, available = p.items) {
   );
 }
 function demoFarms() {
-  const running = [
-    { id: "coordinated_clucking", level: 50 },
-    { id: "motivational_clucking", level: 50 },
-    { id: "enlightened_chickens", level: 150 },
-  ];
+  const running = shop.research
+    .filter(({ id }) =>
+      [
+        "coordinated_clucking",
+        "motivational_clucking",
+        "enlightened_chickens",
+      ].includes(id),
+    )
+    .map(({ id, prices }) => ({ id, level: prices.length }));
   const research = FARM_FACTS.laying
     .filter((r) => r.id !== "epic_egg_laying")
     .map((r) => ({ id: r.id, level: r.maxLevel }));
