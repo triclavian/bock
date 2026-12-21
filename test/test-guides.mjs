@@ -153,7 +153,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       7,
       "standalone boosts category should be removed",
     );
-    assert.equal(GUIDES.length, 29);
+    assert.equal(GUIDES.length, 30);
     assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
     assert.equal(doc.querySelectorAll(".g-nav-link").length, GUIDES.length);
     assert.ok(
