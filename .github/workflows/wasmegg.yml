@@ -35,6 +35,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if ! command -v convert >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y imagemagick
+          fi
           polls=1
           if [[ "$SCHEDULE" == '1,6 16-18 * * *' ]]; then polls=5; fi
           tmp=$(mktemp -d)
@@ -52,16 +56,15 @@ jobs:
           files=(src/data/{assets,farm-facts,contract-facts}.json)
           if git diff --quiet -- "${files[@]}"; then exit 0; fi
           # An open PR may already have the same data from a prior poll.
-          if gh api "repos/$GITHUB_REPOSITORY/git/trees/automation/wasmegg?recursive=1" \
-              --jq '.tree[] | [.sha,.path] | @tsv' > "$tmp/tree" 2>"$tmp/error"; then
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=triclavian:automation/wasmegg" --jq '.[0].head.sha // empty')
+          if [[ -n "$head" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/trees/$head?recursive=1" \
+              --jq '.tree[] | [.sha,.path] | @tsv' > "$tmp/tree"
             same=true
             for file in "${files[@]}"; do
               grep -Fqx "$(git hash-object "$file")"$'\t'"$file" "$tmp/tree" || same=false
             done
             if [[ "$same" == true ]]; then exit 0; fi
-          elif ! grep -q '404' "$tmp/error"; then
-            cat "$tmp/error" >&2
-            exit 1
           fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "revision=$sha" >> "$GITHUB_OUTPUT"

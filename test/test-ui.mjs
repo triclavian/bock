@@ -1231,15 +1231,10 @@ renderCompletion();
 const tierRow = [
   ...el("completion-breakdown").querySelectorAll(".completion-row"),
 ].find((row) => row.querySelector("h3").textContent === "Colleggtibles");
-assert.match(
-  tierRow.querySelector(".completion-row-score").textContent,
-  new RegExp(
-    "Tier progress\\s*≥" +
-      Number((75 / FARM_FACTS.customEggs.length).toFixed(2))
-        .toString()
-        .replace(".", "\\.") +
-      "%",
-  ),
+const possibleTiers = FARM_FACTS.customEggs.length * 4;
+assert.equal(
+  tierRow.querySelector(".completion-row-score b").textContent,
+  "≥" + displayNumber((3 / possibleTiers) * 100) + "%",
 );
 assert.equal(
   tierRow.querySelector(".completion-row-score small").textContent,

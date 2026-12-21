@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { decodeCustomEgg, wire, str } from "../src/server/protocol.js";
@@ -111,4 +112,5 @@ export async function syncArchive(
   }
 }
 
-if (import.meta.main) await syncArchive(...process.argv.slice(2, 4));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await syncArchive(...process.argv.slice(2, 4));

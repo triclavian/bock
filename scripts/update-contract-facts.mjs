@@ -1,5 +1,6 @@
 // Usage: node scripts/update-contract-facts.mjs /path/to/egg YYYY-MM-DD
 import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { decodeContract } from "../src/server/protocol.js";
@@ -49,7 +50,10 @@ export function updateContracts(rows, revision, cutoff) {
   console.log(`Contracts: ${before.length} → ${contracts.length}`);
 }
 
-if (import.meta.main) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   const [sourceRoot, verifiedAt] = process.argv.slice(2);
   if (!sourceRoot || !/^\d{4}-\d{2}-\d{2}$/.test(verifiedAt || ""))
     throw Error(

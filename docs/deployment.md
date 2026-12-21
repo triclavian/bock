@@ -34,3 +34,11 @@ WHERE tracking_enabled=1 AND (last_collected_day IS NULL OR last_collected_day <
 ```
 
 Plan storage expansion before the [500 MB Free database limit](https://developers.cloudflare.com/d1/platform/limits/). A local SQLite simulation with 90,000 snapshots, ten ships and 20 legendary items used 65 MB, about 230 days at 3,000 new snapshots per day starting empty. Larger inventories and more frequent saves shorten that estimate. History is never aged out automatically.
+
+## Custom eggs and contracts
+
+The **Sync wasmegg data** GitHub Actions workflow uses no Cloudflare trigger or player ID. It reads both public archives at one pinned wasmegg revision per poll. Between 16:00 and 18:59 UTC it checks at minutes 01–11, then every five minutes through 56. The first two jobs each poll five times a minute apart. At other hours it checks at 02 and 32. GitHub can delay scheduled jobs.
+
+Enable **Allow GitHub Actions to create and approve pull requests** under Settings → Actions → General. The workflow uses the built-in token to maintain one review PR on `automation/wasmegg`. It never approves or merges. Run it manually on main for a single check. An unchanged snapshot or one already awaiting review does nothing.
+
+New icons must match the Auxbrain URL and SHA-256 in the egg record. The importer retains repeated contract runs, skips future starts and rejects missing history. Review data changes after `npm run verify` passes. Merging uses the normal deployment workflow.
