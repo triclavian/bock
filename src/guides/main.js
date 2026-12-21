@@ -532,19 +532,6 @@ document.addEventListener("click", (event) => {
     showToast("Checklist reset");
     return;
   }
-
-  const copyBtn = event.target.closest("#copy-guide-link");
-  if (copyBtn) {
-    const href = location.href;
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(href).then(
-        () => showToast("Guide link copied"),
-        () => showToast("Copy failed"),
-      );
-    } else {
-      showToast("Link ready in address bar");
-    }
-  }
 });
 
 function refreshPlan(full = false) {
