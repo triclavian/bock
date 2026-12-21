@@ -269,7 +269,8 @@ test("guides site renders overview, filters categories, navigates, searches, and
       const eggs = 5 * (thresholds[end - 1] - thresholds[start - 1]);
       const months = eggs / (10e15 * 24 * 30.44);
       assert.ok(Math.abs(parseFloat(cells[2].textContent) - months) < 0.25);
-      assert.ok(cells[3].textContent.includes(`${thresholds[end - 1] / 1e18}Q`));
+      const lifetime = thresholds[end - 1] / 1e18;
+      assert.ok(cells[3].textContent.includes(`${lifetime}Q`));
     }
     assert.match(milestonesText, /C → R → I → K → C.*on H.*K → C → I → R/s);
     assert.match(milestonesText, /T4C Lunar Totem/);
