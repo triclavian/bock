@@ -1,5 +1,5 @@
 import { factors } from "./engine.js";
-import { farmStats, read } from "./farm.js";
+import { researchRCB, farmStats, read } from "./farm.js";
 import { povCurve, curveArea } from "./pov.js";
 import { droneStats, HOME_DRONE_RULES } from "./drones.js";
 import shop from "../data/pov-shop-facts.json" with { type: "json" };
@@ -31,12 +31,7 @@ export function povIncome(farm, profile, runningSettings = {}) {
   const unit = bareEgg * bonus * gear.egg * (modifiers[1] || 1);
   const awayUnit =
     unit * gear.away * (modifiers[2] || 1) * (profile.slots === 2 ? 0.5 : 1);
-  const bareRCB =
-    5 +
-    0.2 * level("coordinated_clucking") +
-    0.5 * level("motivational_clucking") +
-    2 * level("enlightened_chickens") +
-    2 * level("epic_multiplier");
+  const bareRCB = researchRCB(farm, profile.epic);
   const maxRCB = bareRCB + gear.terra;
   const rcb = Math.min(maxRCB, Math.max(1, runningSettings.rcb ?? maxRCB));
   const siloMinutes =

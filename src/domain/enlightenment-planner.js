@@ -3,7 +3,7 @@ import { FLEET_RESEARCH } from "./advice.js";
 import { catalogMap } from "./catalog.js";
 import { droneStats, HOME_DRONE_RULES } from "./drones.js";
 import { artifactClarity } from "./effects.js";
-import { farmStats, FARM_FACTS, read } from "./farm.js";
+import { researchRCB, farmStats, FARM_FACTS, read } from "./farm.js";
 import { FUEL_SHIPS } from "./fuel-planner.js";
 import {
   curveArea,
@@ -351,12 +351,7 @@ export function enlightenmentForecast(
   const awayMultiplier = awayMultiplierFor(artifactEffects);
   const bocksPerEgg =
     eggIncome(artifactEffects) * (away ? awayMultiplier : 1) * (video ? 2 : 1);
-  const bareMaxRunning =
-    5 +
-    0.2 * level("coordinated_clucking") +
-    0.5 * level("motivational_clucking") +
-    2 * level("enlightened_chickens") +
-    2 * level("epic_multiplier");
+  const bareMaxRunning = researchRCB(farm, profile.epic);
   const maxRunning = Number(
     (bareMaxRunning + artifactEffects.terra).toFixed(3),
   );

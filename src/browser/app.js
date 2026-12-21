@@ -40,7 +40,7 @@ import { bonusPercent, $, displayNumber, esc } from "../ui/display.js";
 import { state, setState } from "./state.js";
 import { isPov } from "../domain/pov.js";
 import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
-import { farmStats, habitatGussets } from "../domain/farm.js";
+import { farmStats, habitatGussets, researchRCB } from "../domain/farm.js";
 import { renderPoV, setForecastAway } from "../ui/pov.js";
 
 import { GOALS } from "../domain/catalog.js";
@@ -60,8 +60,9 @@ const enlightenmentPlanner = mountEnlightenmentPlanner(
   $("enlightenment-trophy-dialog"),
 );
 
-function applyFarm() {
+function applyFarm(resetRCB = true) {
   const f = chosenFarm();
+  if (resetRCB) $("rcb").value = researchRCB(f, state.profile.epic);
   if (!goalAvailable(state.goal, f)) state.goal = "current";
   const stats = farmStats(f, state.profile);
   if (stats) {
@@ -160,7 +161,6 @@ function setProfile(p) {
     $("prestige-calibration").removeAttribute("aria-invalid");
     $("resocket").checked = false;
     $("pe").value = p.pe;
-    $("rcb").value = p.rcb;
     $("slots").value = String(p.slots);
     $("tier-filter").value = "all";
     $("slot-filter").value = "all";
@@ -213,7 +213,7 @@ function render() {
         : 0
       : +$("boost-context").value;
   const num = (id, fallback) =>
-    $(id).checkValidity() && Number.isFinite(+$(id).value)
+    $(id).checkValidity() && Number.isFinite($(id).valueAsNumber)
       ? +$(id).value
       : fallback;
   const available = farmItems(selected),
@@ -241,7 +241,7 @@ function render() {
         : undefined,
     stonePool: farmStones(selected),
     pe: num("pe", state.profile.pe),
-    rcb: num("rcb", state.profile.rcb),
+    rcb: num("rcb", researchRCB(selected, state.profile.epic)),
     slots: +$("slots").value,
     lay: num("lay", 100),
     ship: num("ship", 100),
@@ -659,12 +659,12 @@ $("team-bonus").onchange = () => {
   if (raw === "") state.teamOverrides.delete(f.index);
   else state.teamOverrides.set(f.index, +raw);
   state.adviceCache.clear();
-  applyFarm();
+  applyFarm(false);
 };
 $("team-auto").onclick = () => {
   state.teamOverrides.delete(state.selectedFarmIndex);
   state.adviceCache.clear();
-  applyFarm();
+  applyFarm(false);
 };
 $("drone-summary").onchange = (e) => {
   if (e.target.matches("[data-drone-base]"))

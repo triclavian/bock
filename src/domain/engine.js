@@ -1,9 +1,9 @@
 import { optimizeEnlightenment } from "./enlightenment.js";
 import { applyEffect, effectFamilies, artifactClarity } from "./effects.js";
 import { droneStats, optimizeDrones } from "./drones.js";
-import { demoFarms } from "./farm.js";
+import { demoFarms, researchRCB } from "./farm.js";
 import { catalogMap } from "./catalog.js";
-import { completionProgress } from "./completion.js";
+import { COMPLETION_FACTS, completionProgress } from "./completion.js";
 import { simplifyPlan } from "./plan-effort.js";
 function factors(items, enlightenment = false) {
   const f = {
@@ -429,11 +429,16 @@ function demoProfile() {
       },
       virtue: null,
     },
-    epic: [
-      { id: "epic_egg_laying", level: 20 },
-      { id: "epic_internal_incubators", level: 20 },
-      { id: "int_hatch_calm", level: 20 },
-    ],
+    epic: COMPLETION_FACTS.epic
+      .filter(({ id }) =>
+        [
+          "epic_multiplier",
+          "epic_egg_laying",
+          "epic_internal_incubators",
+          "int_hatch_calm",
+        ].includes(id),
+      )
+      .map(({ id, max }) => ({ id, level: max })),
     collectibles: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
     gold: 3245000,
     prestiges: 1842,
@@ -456,7 +461,6 @@ function demoProfile() {
     slots: 4,
     soulBase: 1.5,
     prophecyBase: 0.1,
-    rcb: 540,
     synced: 0,
     demo: true,
     items: picks
@@ -477,6 +481,7 @@ function demoProfile() {
       }))
       .filter((a) => a.key),
   };
+  p.rcb = researchRCB(p.farms[0], p.epic);
   const sample = {
     game: {
       eggMedalLevel: Array(18).fill(4).concat(0),
