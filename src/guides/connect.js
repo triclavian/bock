@@ -139,7 +139,7 @@ export function guideConnection(onFarm, toast) {
       if (!auto) busy(false);
     }
   }
-  if (validPlayerId(id)) showStatus(true);
+  if (validPlayerId(id)) button.textContent = "Load farm";
   button.onclick = () => {
     newFarmChoice = true;
     input.value = validPlayerId(id) ? id : "";

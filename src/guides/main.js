@@ -15,6 +15,7 @@ import {
   renderGuide,
   renderEndChecker,
   endResults,
+  plannerSource,
   renderSearchResults,
   shiftMetrics,
   shiftPosition,
@@ -270,12 +271,12 @@ const diagrams = window.IntersectionObserver
     )
   : null;
 
-let farm = null;
 const restore = guideConnection((profile) => {
-  farm = profile;
-  Object.assign(uiState, guideSetup(profile), {
+  const farmPlan = guideSetup(profile);
+  Object.assign(uiState, farmPlan, {
+    farmPlan,
+    farm: profile,
     permit: profile.permit,
-    connected: true,
     epicDone: new Set(profile.epicDone),
     fuelCap: profile.tank != null ? profile.tank / 1e12 : 100,
   });
@@ -283,6 +284,7 @@ const restore = guideConnection((profile) => {
 }, showToast);
 
 function render(scrollTo = null) {
+  const { farm } = uiState;
   if (scrollTo === "trophy-times" && uiState.slug === "enlightenment-diamond") {
     uiState.advanced = true;
     scrollTo = "gusset-eb-table";
@@ -371,6 +373,33 @@ function updateShiftDisplay(value) {
 }
 
 document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-farm-connect]")) {
+    document.getElementById("guide-connect").click();
+    return;
+  }
+  const scope = event.target.closest("[data-farm-reset]")?.dataset.farmReset;
+  if (scope && uiState.farm) {
+    const { farm, farmPlan } = uiState;
+    if (scope === "planner") {
+      Object.assign(uiState, farmPlan);
+      refreshPlan(true);
+      document
+        .querySelector('[data-mode][aria-pressed="true"]')
+        .focus({ preventScroll: true });
+      return;
+    }
+    if (scope === "fuel") uiState.fuelCap = farm.tank / 1e12;
+    else if (scope === "permit" || scope === "epic") {
+      uiState.permit = farm.permit;
+      if (scope === "epic") uiState.epicDone = new Set(farm.epicDone);
+    } else return;
+    render();
+    const field = scope === "fuel" ? "data-fuel-cap" : "data-permit-choice";
+    rootEl
+      .querySelector(`[${field}][aria-pressed="true"]`)
+      ?.focus({ preventScroll: true });
+    return;
+  }
   const filterChip = event.target.closest("button[data-cat-filter]");
   if (filterChip) {
     const previous = uiState.activeCategory;
@@ -447,7 +476,7 @@ document.addEventListener("click", (event) => {
       permitBtn.getAttribute("data-permit-choice") === "standard"
         ? "standard"
         : "pro";
-    if (!farm) savePermit(uiState.permit);
+    if (!uiState.farm) savePermit(uiState.permit);
     render();
     document
       .querySelector('[data-permit-choice][aria-pressed="true"]')
@@ -469,8 +498,7 @@ document.addEventListener("click", (event) => {
   if (choice) {
     if (choice.dataset.mode) {
       uiState.advanced = choice.dataset.mode === "advanced";
-      choice.closest("#end-checker-widget").outerHTML =
-        renderEndChecker(uiState);
+      refreshPlan(true);
       document
         .querySelector('[data-mode][aria-pressed="true"]')
         .focus({ preventScroll: true });
@@ -478,6 +506,7 @@ document.addEventListener("click", (event) => {
     }
     const key = Object.keys(diamondDefaults).find((k) => k in choice.dataset);
     if (!key) return;
+    if (choice.getAttribute("aria-pressed") === "true") return;
     uiState[key] =
       key === "pegg" ? Number(choice.dataset[key]) : choice.dataset[key];
     if (
@@ -487,7 +516,7 @@ document.addEventListener("click", (event) => {
           !["t2e", "t4e"].includes(uiState.endGusset)))
     )
       uiState.clarity = "T3";
-    choice.closest("#end-checker-widget").outerHTML = renderEndChecker(uiState);
+    refreshPlan(true);
     const attr = key === "endGusset" ? "end-gusset" : key;
     document
       .querySelector(`#end-checker-widget [data-${attr}][aria-pressed="true"]`)
@@ -498,7 +527,7 @@ document.addEventListener("click", (event) => {
   const resetBtn = event.target.closest("#epic-reset-btn");
   if (resetBtn) {
     uiState.epicDone.clear();
-    if (!farm) saveEpicDone(uiState.epicDone);
+    if (!uiState.farm) saveEpicDone(uiState.epicDone);
     render();
     showToast("Checklist reset");
     return;
@@ -518,6 +547,22 @@ document.addEventListener("click", (event) => {
   }
 });
 
+function refreshPlan(full = false) {
+  const widget = document.getElementById("end-checker-widget");
+  // A temporarily invalid field or a mode change can hide either disclosure.
+  uiState.socketsOpen =
+    widget.querySelector(".socket-plan")?.open ?? uiState.socketsOpen;
+  uiState.estimateOpen =
+    widget.querySelector(".estimate-notes")?.open ?? uiState.estimateOpen;
+  if (full) {
+    widget.outerHTML = renderEndChecker(uiState);
+    return;
+  }
+  document.getElementById("end-output").innerHTML = endResults(uiState);
+  const source = document.querySelector("#end-checker-widget .farm-source");
+  source.outerHTML = plannerSource(uiState);
+}
+
 document.addEventListener("change", (event) => {
   const select = event.target.closest("select[data-plan]");
   if (select) {
@@ -526,13 +571,11 @@ document.addEventListener("change", (event) => {
     if (key === "endGusset") {
       if (uiState.clarity === "saved" || uiState.clarity === "mixed")
         uiState.clarity = "T3";
-      select.closest("#end-checker-widget").outerHTML =
-        renderEndChecker(uiState);
+      refreshPlan(true);
       document
         .querySelector('[data-plan="endGusset"]')
         .focus({ preventScroll: true });
-    } else
-      document.getElementById("end-output").innerHTML = endResults(uiState);
+    } else refreshPlan();
     return;
   }
   const checkbox = event.target.closest("input[data-epic-id]");
@@ -540,7 +583,7 @@ document.addEventListener("change", (event) => {
     const id = checkbox.getAttribute("data-epic-id");
     if (checkbox.checked) uiState.epicDone.add(id);
     else uiState.epicDone.delete(id);
-    if (!farm) saveEpicDone(uiState.epicDone);
+    if (!uiState.farm) saveEpicDone(uiState.epicDone);
     render();
     return;
   }
@@ -564,7 +607,7 @@ document.addEventListener("input", (event) => {
           ? ""
           : Number(input.value)
         : input.value.trim().replace(/%$/, "");
-    document.getElementById("end-output").innerHTML = endResults(uiState);
+    refreshPlan();
     return;
   }
   if (event.target.id === "guide-search") {

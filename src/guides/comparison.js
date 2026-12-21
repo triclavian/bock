@@ -1,3 +1,4 @@
+import { farmSource } from "./farm-source.js";
 import sample from "../data/soul-comparison.json" with { type: "json" };
 import { displayNumber, EGG_SUFFIXES } from "../ui/display.js";
 
@@ -351,7 +352,9 @@ export function mountComparison(root, farm) {
     editedSe = false,
     editedTe = false,
     graph;
-  root.innerHTML = `<div class="sc-row"><input aria-label="Prophecy Eggs" type="number" min="0" max="${max}" step="1" value="${pe}"><input aria-label="Select Prophecy Eggs" type="range" min="0" max="${max}" value="${pe}"></div>
+  root.innerHTML =
+    farmSource("comparison", farm, true) +
+    `<div class="sc-row"><input aria-label="Prophecy Eggs" type="number" min="0" max="${max}" step="1" value="${pe}"><input aria-label="Select Prophecy Eggs" type="range" min="0" max="${max}" value="${pe}"></div>
  <div class="sc-tabs"><button type="button">Soul Eggs</button><button type="button">Truth Eggs</button></div>
  <div class="sc-you"><label><span class="sc-you-label"></span><input class="sc-val"></label><span class="sc-rank" aria-live="polite"></span></div>
  <div class="sc-values" aria-live="polite"></div>
@@ -466,27 +469,34 @@ export function mountComparison(root, farm) {
     root.querySelector(".sc-key").textContent = isTruth
       ? "The solid line marks the median TE at each PE count. The dashed lines mark the 20th and 80th percentiles."
       : "The dashed lines enclose the middle 60% at each PE count. If your farm falls below the lower line, try a few prestige runs.";
-    const hasFarmBtn = Boolean(farm && (!isTruth || farm.te !== null));
-    if (hasFarmBtn) {
-      const back = document.createElement("button");
-      back.type = "button";
+    const available = farm && (!isTruth || farm.te !== null);
+    const matches =
+      available &&
+      input.value !== "" &&
+      Number(input.value) === farm.pe &&
+      (isTruth ? !editedTe : !editedSe);
+    root.querySelector(".farm-source").outerHTML = farmSource(
+      "comparison",
+      available,
+      matches,
+    );
+    if (available) {
       const amount = isTruth ? farm.te + " TE" : displayNumber(farm.se) + " SE";
-      const atFarm = pe === farm.pe && (isTruth ? !editedTe : !editedSe);
-      back.textContent =
-        (atFarm ? "◆ Your farm · " : "Reset to your farm · ") +
-        amount +
-        " at " +
-        farm.pe +
-        " PE";
-      back.onclick = () => {
-        editedSe = false;
-        editedTe = false;
-        seText = farm.se > 0 ? displayNumber(farm.se) : "";
-        teText = farm.te !== null ? String(farm.te) : "";
-        syncValInput();
-        select(farm.pe);
-      };
-      note.replaceChildren(back);
+      note.textContent = "Your farm · " + amount + " at " + farm.pe + " PE";
+      const back = root.querySelector("[data-farm-reset]");
+      if (back)
+        back.onclick = () => {
+          if (isTruth) {
+            editedTe = false;
+            teText = String(farm.te);
+          } else {
+            editedSe = false;
+            seText = farm.se > 0 ? displayNumber(farm.se) : "";
+          }
+          syncValInput();
+          select(farm.pe);
+          input.focus({ preventScroll: true });
+        };
     }
     if (isTruth) {
       const zeroShare = document.createElement("div");
@@ -494,7 +504,7 @@ export function mountComparison(root, farm) {
         ? `${Math.round(truthZeroAt(pe) * 100)}% have 0 TE near ${pe} PE · ${nearbyText}`
         : `${Math.round(truthZeroAt(pe) * 100)}% have 0 TE near ${pe} PE`;
       note.append(zeroShare);
-    } else if (hasFarmBtn && nearbyText) {
+    } else if (available && nearbyText) {
       const nearbyEl = document.createElement("div");
       nearbyEl.textContent = nearbyText;
       note.append(nearbyEl);
@@ -529,6 +539,7 @@ export function mountComparison(root, farm) {
   range.oninput = () => select(+range.value);
   input.oninput = () => {
     if (input.value !== "") select(+input.value, true);
+    else update();
   };
   input.onchange = () => select(input.value === "" ? pe : +input.value);
   valInput.oninput = () => {

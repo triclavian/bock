@@ -1,3 +1,4 @@
+import { farmSource } from "./farm-source.js";
 import { missionAt, lootOdds } from "../domain/guide-loot.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { esc } from "./render.js";
@@ -186,17 +187,20 @@ function table(data, state, selected) {
 }
 
 export function renderLoot(root, data, farm) {
-  const state = {
+  const initial = {
     ship: farm ? (farm.ship ?? 0) : 10,
-    duration: 2,
     stars: farm ? (farm.stars[farm.ship] ?? 0) : 5,
     research: farm?.research ?? 10,
+  };
+  const state = {
+    ...initial,
+    duration: 2,
     tier: 4,
     launches: 3,
     target: false,
   };
   let selected = null;
-  root.innerHTML = controls(data);
+  root.innerHTML = farmSource("loot", farm, true) + controls(data);
   const find = (q) => root.querySelector(q);
   find('[name="ship"]').value = String(state.ship);
   find('[name="research"]').value = String(state.research);
@@ -205,6 +209,11 @@ export function renderLoot(root, data, farm) {
     const ship = data.ships[state.ship];
     const max = ship.voyages[state.duration].maxStars;
     state.stars = Math.min(max, state.stars);
+    find(".farm-source").outerHTML = farmSource(
+      "loot",
+      farm,
+      Object.keys(initial).every((key) => initial[key] === state[key]),
+    );
     const mission = missionAt(data, state);
     slider.max = max;
     slider.value = state.stars;
@@ -275,6 +284,15 @@ export function renderLoot(root, data, farm) {
   root.addEventListener("click", (event) => {
     const b = event.target.closest("button");
     if (!b) return;
+    if (b.hasAttribute("data-farm-connect")) return;
+    if (b.dataset.farmReset) {
+      Object.assign(state, initial);
+      for (const name of ["ship", "research"])
+        find('[name="' + name + '"]').value = String(state[name]);
+      draw();
+      find('[name="ship"]').focus({ preventScroll: true });
+      return;
+    }
     const { choice, odd, star, close } = b.dataset;
     if (choice) {
       state[choice] = Number(b.value);

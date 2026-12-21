@@ -70,8 +70,10 @@ export function guideSetup(profile) {
   const endGusset = gear.endGusset?.code.toLowerCase() ?? "none";
   const slots = gussets[endGusset][2];
   const strength = gear.endGusset?.clarity;
+  const stones = gear.endGusset?.stones;
   const clarity =
-    !slots || strength === slots * 0.5
+    !slots ||
+    (strength === slots * 0.5 && (!stones || stones.every((t) => t === "T3")))
       ? "T3"
       : strength === slots
         ? "T4"
@@ -123,17 +125,19 @@ function planNumber(value) {
 }
 export const planEB = (state) => state.actualEB ?? planNumber(state.baseEB);
 
-export function looseClarityCount(state) {
+export function plannedGear(state) {
   const { savedGear, savedChoices } = state;
-  if (!savedChoices) return 0;
-  const used = new Set([...earningKeys(state), "cube", "endGusset"]);
-  if (state.advanced) used.add("chalice");
-  let count = 0;
-  for (const key of used) {
-    if (key === "endGusset" && state.clarity !== savedChoices.clarity) continue;
-    if (state[key] === savedChoices[key]) count += savedGear[key]?.added ?? 0;
-  }
-  return count;
+  if (!savedChoices) return [];
+  const used = ["endGusset", ...earningKeys(state), "cube"];
+  if (state.advanced) used.push("chalice");
+  return used
+    .filter(
+      (key) =>
+        savedGear[key] &&
+        state[key] === savedChoices[key] &&
+        (key !== "endGusset" || state.clarity === savedChoices.clarity),
+    )
+    .map((key) => [key, savedGear[key]]);
 }
 
 export function runEstimate(state, target) {
@@ -178,7 +182,7 @@ function runFactors(state) {
   // The Diamond benchmark uses the earnings set. During growth, a
   // Standard Permit Chalice replaces the weaker of the two earners.
   const growthIncome =
-    state.standard && state.chalice !== "none"
+    state.standard && gearFactor("chalice", state.chalice) > 1
       ? factorFor(earners[0])
       : light * necklace * totem;
   const cube = gearFactor("cube", state.cube);

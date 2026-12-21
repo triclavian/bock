@@ -571,7 +571,8 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       get(".sc-rank").textContent,
       `Estimated ${estimatedRank(1e20, 150)} percentile at 150 PE`,
     );
-    assert.match(get(".sc-note button").textContent, /^◆ Your farm · /);
+    assert.ok(get(".farm-source .is-farm"));
+    assert.match(get(".sc-note").textContent, /^Your farm · /);
     const near150 = nearbyPlayers(150, false);
     assert.ok(near150.count > 0 && near150.lo === 145 && near150.hi === 155);
     assert.ok(
@@ -601,14 +602,15 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       get("svg g path[transform]").getAttribute("transform"),
       markerAt150,
     );
-    assert.match(get(".sc-note button").textContent, /^Reset to your farm · /);
-    get(".sc-note button").click();
+    assert.match(get(".farm-source").textContent, /Not using farm data/);
+    get("[data-farm-reset=comparison]").click();
     assert.equal(range.value, "150");
     assert.equal(
       get("svg g path[transform]").getAttribute("transform"),
       markerAt150,
     );
-    assert.match(get(".sc-note button").textContent, /^◆ Your farm · /);
+    assert.ok(get(".farm-source .is-farm"));
+    assert.match(get(".sc-note").textContent, /^Your farm · /);
 
     get(".sc-tabs button:last-child").click();
     const values = () =>
@@ -643,8 +645,8 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       get(".sc-note").textContent,
       /% have 0 TE near 0 PE · ~[\d,]+ players in 0–5 PE/,
     );
-    assert.match(get(".sc-note button").textContent, /^Reset to your farm · /);
-    get(".sc-note button").click();
+    assert.match(get(".farm-source").textContent, /Not using farm data/);
+    get("[data-farm-reset=comparison]").click();
     assert.equal(range.value, "150");
     get(".sc-tabs button:first-child").click();
     assert.equal(
@@ -1092,7 +1094,24 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
       se: 1.5e17,
       te: 15,
       eb: 6e21,
-      gear: { light: { code: "T3", clarity: 1, added: 0 } },
+      gear: {
+        light: { code: "T3", clarity: 1, added: 0 },
+        endGusset: {
+          code: "T4L",
+          stones: ["T4", "T3", "T3"],
+          clarity: 2,
+          added: 0,
+          moved: 2,
+        },
+        necklace: {
+          code: "T4E",
+          clarity: 0.5,
+          stones: ["T3"],
+          added: 0,
+          life: ["T4"],
+          lifeMoved: 1,
+        },
+      },
       buffs: { 2: 1, 3: 1, 6: 1 },
       epicHatch: 20,
       calm: 20,
@@ -1132,6 +1151,11 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
       input.dispatchEvent(new win.Event("input", { bubbles: true }));
       await tick();
     };
+    const usingFarm = () => Boolean(get(".farm-source .is-farm"));
+    assert.equal(usingFarm(), false);
+    get("[data-farm-connect]").click();
+    assert.equal(get("#farm-dialog").open, true);
+    get("#guide-cancel").click();
     await open();
     assert.equal(get("#guide-track").checked, true);
     get("#guide-load").click();
@@ -1144,16 +1168,48 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     });
     assert.ok(!win.location.href.includes(eid));
     assert.ok(get(".end-status.short"));
+    assert.ok(usingFarm());
+    assert.ok(get('[data-end-gusset="t4l"][aria-pressed=true]'));
+    assert.equal(get("[data-clarity=saved]").textContent, "T4 + 2 × T3");
+    assert.match(get(".socket-plan summary").textContent, /2 to move/);
+    assert.doesNotMatch(get(".socket-plan").textContent, /Life/);
+    assert.match(
+      get(".socket-plan").textContent,
+      /T4L Gusset.*T4 \+ 2 × T3 Clarity/,
+    );
+    get("[data-necklace=T4R]").click();
+    assert.equal(usingFarm(), false);
+    get('[data-necklace="T4E@0.5"]').click();
+    assert.ok(usingFarm());
+    get('[data-end-gusset="t2e"]').click();
+    assert.doesNotMatch(get(".socket-plan")?.textContent ?? "", /T4L Gusset/);
+    get("[data-farm-reset=planner]").click();
+    assert.ok(usingFarm());
     get("[data-mode=advanced]").click();
     assert.equal(get("[data-plan=light] option[selected]").value, "T3");
     assert.equal(get("[data-plan=te]").value, "15");
+    assert.match(get(".socket-plan summary").textContent, /3 to move/);
+    assert.match(get(".socket-plan").textContent, /T3 Clarity · T4 Life/);
     assert.equal(get("[data-plan=baseEB]").value, "6s");
     assert.match(get(".end-dates").textContent, /Platinum.*1B/s);
     const initial = get(".end-dates").textContent;
+    get(".socket-plan").open = true;
+    get(".estimate-notes").open = true;
     const calm = get("[data-plan=calm]");
     calm.value = "0";
     calm.dispatchEvent(new win.Event("input", { bubbles: true }));
     assert.notEqual(get(".end-dates").textContent, initial);
+    assert.ok(get(".estimate-notes").open && get(".socket-plan").open);
+    assert.equal(usingFarm(), false);
+    get("[data-mode=basic]").click();
+    assert.ok(get(".socket-plan").open);
+    assert.equal(usingFarm(), false);
+    get("[data-farm-reset=planner]").click();
+    assert.equal(doc.activeElement, get("[data-mode=basic]"));
+    get("[data-mode=advanced]").click();
+    assert.ok(get(".estimate-notes").open && get(".socket-plan").open);
+    assert.ok(usingFarm());
+    assert.equal(get(".end-dates").textContent, initial);
     const nav = (slug) =>
       get('a.g-nav-link[data-guide-slug="' + slug + '"]').click();
     nav("ship-loot");
@@ -1161,11 +1217,38 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     assert.equal(get('[name="ship"]').value, "9");
     assert.equal(get('[name="stars"]').value, "4");
     assert.equal(get('[name="research"]').value, "6");
+    const duration = get("[name=duration]");
+    duration.value = "0";
+    duration.dispatchEvent(new win.Event("change", { bubbles: true }));
+    get('[data-choice=tier][value="3"]').click();
+    get('[data-choice=launches][value="1"]').click();
+    const target = get("[name=target]");
+    const untargeted = get("#loot-explorer table").textContent;
+    target.click();
+    const targeted = get("#loot-explorer table").textContent;
+    assert.notEqual(targeted, untargeted);
+    assert.ok(target.checked && usingFarm());
     const ship = get('[name="ship"]');
     ship.value = "8";
     ship.dispatchEvent(new win.Event("change", { bubbles: true }));
     assert.equal(get('[name="stars"]').value, "2");
+    assert.equal(usingFarm(), false);
+    get("[data-farm-reset=loot]").click();
+    assert.ok(usingFarm());
+    assert.equal(ship.value, "9");
+    assert.equal(doc.activeElement, ship);
+    assert.equal(duration.value, "0");
+    assert.ok(target.checked);
+    assert.equal(get("#loot-explorer table").textContent, targeted);
+    target.click();
+    assert.equal(get("#loot-explorer table").textContent, untargeted);
+    get('[data-star="3"]').click();
+    assert.equal(usingFarm(), false);
+    get("[data-farm-reset=loot]").click();
+    assert.equal(target.checked, false);
+    assert.equal(get('[name="stars"]').value, "4");
     nav("soul-eggs");
+    assert.ok(usingFarm());
     assert.equal(get('[aria-label="Prophecy Eggs"]').value, "120");
     get(".sc-tabs button:last-child").click();
     assert.equal(get(".sc-val").value, "15");
@@ -1174,7 +1257,21 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
       get('[data-fuel-cap][aria-pressed="true"]').dataset.fuelCap,
       "200",
     );
+    assert.ok(usingFarm());
+    get("#fuel-park-dm").click();
+    assert.ok(usingFarm());
+    get('[data-fuel-cap="10"]').click();
+    assert.equal(usingFarm(), false);
+    get("[data-farm-reset=fuel]").click();
+    assert.equal(get("#fuel-park-dm").checked, false);
+    assert.equal(doc.activeElement, get('[data-fuel-cap="200"]'));
+    assert.ok(usingFarm());
     nav("epic-research");
+    assert.ok(usingFarm());
+    get('[data-epic-id="int_hatch_calm"]').click();
+    assert.equal(usingFarm(), false);
+    get("[data-farm-reset=epic]").click();
+    assert.ok(usingFarm());
     assert.equal(get('[data-epic-id="int_hatch_calm"]').checked, true);
     assert.equal(
       get('[data-permit-choice="standard"]').getAttribute("aria-pressed"),
@@ -1191,6 +1288,13 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     get("#guide-load").click();
     await tick();
     assert.equal(calls[1].trackProgress, false);
+    guide.tank = null;
+    nav("fuel-tank");
+    assert.match(
+      get("#fuel-tank-widget .farm-source").textContent,
+      /Tank size unavailable/,
+    );
+    assert.equal(get("#fuel-tank-widget .farm-source button"), null);
   } finally {
     win.close();
   }

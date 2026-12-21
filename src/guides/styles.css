@@ -2312,7 +2312,7 @@ img[src^="/assets/icon_piggy.png"] {
 .sc-row input[type=number] { width: 80px; padding: 7px 9px; color: var(--ink); font: inherit; font-weight: 700; border: 1px solid var(--line-strong); border-radius: 8px; }
 .sc-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--series); cursor: pointer; }
 .sc-tabs { margin: 16px 0 10px; gap: 3px; padding: 3px; background: var(--soft); border-radius: 10px; }
-.sc-tabs button, .sc-note button { border: 0; font: inherit; font-weight: 600; color: var(--muted); background: transparent; padding: 6px; cursor: pointer; }
+.sc-tabs button { border: 0; font: inherit; font-weight: 600; color: var(--muted); background: transparent; padding: 6px; cursor: pointer; }
 .sc-tabs button { flex: 1; font-size: 14px; border-radius: 8px; }
 .sc-tabs button[aria-pressed=true] { background: var(--panel); color: var(--series); box-shadow: var(--shadow-xs); }
 .sc-you { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
@@ -2326,7 +2326,6 @@ img[src^="/assets/icon_piggy.png"] {
 .sc-values strong { display: block; font-size: clamp(17px,4cqi,24px); }
 #soul-comparison svg { width: 100%; display: block; margin-top: 12px; font-size: 11px; fill: var(--muted); cursor: crosshair; }
 .sc-source, .sc-note { text-align: center; font-size: 13px; color: var(--muted); }
-.sc-note button { color: var(--ink); text-decoration: underline; }
 .sc-source { margin-top: 12px; font-size: 12px; }
 @container (max-width: 400px) {
   .sc-values { gap: 5px; }
@@ -2573,14 +2572,15 @@ img[src^="/assets/icon_piggy.png"] {
 #end-checker-widget h3 { display: flex; align-items: center; gap: 7px; margin: 0; }
 #end-checker-widget h3 img { width: 25px; height: 26px; object-fit: contain; }
 .end-gear { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.end-item { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.end-item { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; }
 .end-item h3 { font-size: 14px; }
-.end-item button { flex: 1; }
+.end-item button { flex: 1 0 auto; white-space: nowrap; }
+.end-gear .g-segmented button { padding-inline: 6px; }
 .end-assumptions b { white-space: nowrap; }
 @container (max-width: 535px) {
   .end-gear { flex-direction: column; gap: 6px; }
   .end-item { flex-direction: row; justify-content: space-between; }
-  .end-item .g-segmented button { min-width: 43px; }
+  #end-checker-widget .end-item .g-segmented button { min-width: 43px; flex: 1 0 auto; padding-inline: 5px; }
 }
 .end-target { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
 .end-target span { display: block; font-size: 13px; color: var(--muted); font-weight: 550; }
@@ -2634,7 +2634,13 @@ img[src^="/assets/icon_piggy.png"] {
 
 /* Enlightenment planner */
 .end-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; }
-.end-mode b { font-size: 16px; letter-spacing: -.25px; }
+.farm-source { display: flex; gap: 4px 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; color: var(--muted); font-weight: 600; font-size: 13px; min-height: 30px; margin-bottom: 10px; }
+.farm-source span { display: inline-flex; align-items: center; gap: 7px; }
+.farm-source span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box; }
+.farm-source .is-farm { color: var(--green); }
+.farm-source .is-farm::before { background: currentColor; }
+.farm-source button { font: inherit; color: var(--accent); border: 0; background: transparent; padding: 6px 0; cursor: pointer; }
+.end-mode .farm-source { margin: 0; }
 .end-inputs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px 14px; }
 .end-inputs label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; color: var(--ink-soft); justify-content: end; }
 .end-inputs label span { display: flex; align-items: center; gap: 5px; }
@@ -2660,7 +2666,7 @@ img[src^="/assets/icon_piggy.png"] {
 .end-notes summary { color: var(--accent); cursor: pointer; font-weight: 600; }
 @container (max-width: 600px) {
   #end-checker-widget { padding: 12px; }
-  .end-mode b { display: none; }
+  .end-mode { flex-direction: column; align-items: stretch; }
   #gusset-eb-table { padding: 14px 10px; }
   #gusset-eb-table .g-section-head { margin-bottom: 8px; }
   #end-checker-widget { margin: 8px 0; }
@@ -2684,4 +2690,13 @@ img[src^="/assets/icon_piggy.png"] {
   .end-dates strong { font-size: 14px; }
   #end-checker-widget .g-segmented { flex-wrap: wrap; }
   .end-item { flex-wrap: wrap; }
+  .end-item .g-segmented { max-width: 100%; }
 }
+
+@container (max-width: 380px) {
+  .end-gear:has(.g-segmented button:nth-child(3)) .end-item { flex-direction: column; align-items: stretch; }
+  .end-gear:has(.g-segmented button:nth-child(3)) { gap: 12px; }
+}
+.socket-plan > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1px 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.socket-plan b { color: var(--ink); font-weight: 600; }
+.socket-plan span { margin-left: auto; }
