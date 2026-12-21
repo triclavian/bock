@@ -219,7 +219,11 @@ export const povGuides = [
       "pov artifacts",
       "pov ships",
       "friday sale",
+      "100 te",
       "120 te",
+      "fuel tank",
+      "exhen",
+      "henerprise",
     ],
     tldr: [],
     sections: [
@@ -235,7 +239,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "When to prestige",
-            text: "If all five eggs have stalled and you have pending TE, prestige to claim their bonuses. Later, once upgrades are finished, stay for your delivery targets even when they take several days.",
+            text: "If all five eggs have stalled and you have pending TE, prestige to claim their bonuses. Once the farm builds quickly, ignore the 1-day rule. Stay for your delivery targets even when they take weeks.",
           },
         ],
       },
@@ -281,18 +285,43 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Aim to be on Curiosity for Friday’s 70% Common Research sale. If a hab sale lines up with Integrity or a vehicle sale with Kindness, buy in bulk. Check the event timer before spending an extra shift to chase a discount.",
+            text: "Aim to be on Curiosity for Friday’s 70% Common Research sale. Look for an 80% hab sale on Integrity and a 75% vehicle sale on Kindness. Check the event timer before spending an extra shift to chase a discount.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Early R for overnight play.",
-                text: "You start with one silo, good for at most three hours. Insert Resilience after the first Curiosity stop to buy more silos. The sample below counts that extra shift.",
+                text: "Stop on Resilience after the first C and buy two more silos for overnight earnings. Come back later to deliver R eggs with a bigger flock.",
               },
               {
                 lead: "Store fuel along the way.",
-                text: "The first three ships run on Humility eggs alone. For the BCR, bank Integrity eggs before leaving. Check Bock’s Fuel Tank planner for later recipes.",
+                text: "The first three ships run on Humility eggs alone. Bank Integrity eggs for BCRs and Cornish-Hen Corvettes. Add Curiosity eggs for Galeggticas. You can only fuel the ship itself on Humility.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "henerprise-fuel",
+        title: "Fuel for better artifacts",
+        icon: "afx_ship_henerprise.png",
+        blocks: [
+          {
+            type: "callout",
+            tag: "Before the 80 → 100 TE run",
+            text: "Buy the extra Fuel Tanks up to 500T (Pro Permit, 14M Golden Eggs from 100T). That lets you launch seven Extended Henerprises (ExHens) per visit to Humility. A 100T tank only fuels one, so you get far fewer chances at good artifacts.",
+          },
+          {
+            type: "bullets",
+            items: [
+              {
+                lead: "Fill on the way to H.",
+                text: "For seven ExHens, store just over 175T Curiosity, 175T Kindness and 140T Resilience. Supply Humility eggs directly. For smaller tanks, budget 25T C, 25T K and 20T R per ship.",
+              },
+              {
+                lead: "Refill for four shifts.",
+                text: "After a batch, follow H → C → K → R → H. Restock each fuel along the way and launch again on H. Aim for Double Capacity when it’s close.",
               },
             ],
           },
@@ -338,7 +367,7 @@ export const povGuides = [
               },
               {
                 name: "Delivery set · When upgrades are affordable",
-                note: "Around 120 claimed TE, deliveries often take longer than saving for upgrades. If trucks are full, favor Compass and Quantum Stones. If trucks have room, favor Metronome and Tachyon Stones.",
+                note: "Around 100–125 claimed TE, start building this set. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",
@@ -366,7 +395,11 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "If habs are full on Humility, swap the Chalice for extra delivery stone slots. Between runs, ascend straight to Humility, equip earnings gear, and prestige immediately—resetting your gear for the next run costs 0 shifts.",
+            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. At full habs, swap the Chalice on H for more delivery stone slots.",
+          },
+          {
+            type: "p",
+            text: "To start the next run with your Totem, claim your TE, ascend straight to H, equip earnings gear and prestige again. This costs zero shifts.",
           },
           {
             type: "guide-link",
@@ -382,7 +415,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Each row shows one run, from your starting TE to the total you claim at prestige. Each arrow costs one shift. Times are estimates for a Pro Permit farm, with the last two runs assuming 280q/day.",
+            text: "Divide each TE goal by five for your target per egg, then prestige when all five get there. The 132 shifts include 10 refills for up to 70 extra ExHens. Times assume a Pro Permit and, from 330 TE, average deliveries of 10q/hour.",
           },
           {
             type: "table",
@@ -392,74 +425,74 @@ export const povGuides = [
                 "0 → 20",
                 "8",
                 "2 days",
-                "Follow C → R → I → K → C → I → K → R → H. Aim for four TE per egg. Claiming 20 gives you 6.7× earnings and hatchery growth on the next run.",
+                "Follow C → R → I → K → C → I → K → R → H. Aim for four TE per egg. Craft and equip a T3 Lunar Totem on H if you can. Claiming 20 TE gives you 6.7× earnings and hatchery growth next run.",
               ],
               [
                 "20 → 50",
                 "8",
                 "2 weeks",
-                "Collect early ship returns on Humility. Work toward crafting a T4C Lunar Totem so you can save up for research overnight.",
+                "Repeat the loop. Send short Cornish-Hen Corvettes or short Galeggticas for crafting materials. Work toward a T4C Lunar Totem. A T2E Puzzle Cube can hold two Lunar Stones for extra overnight earnings.",
               ],
               [
                 "50 → 80",
                 "8",
                 "3 weeks",
-                "Time your second Curiosity visit for Friday. Send Extended Defihents for a chance at a T4 Necklace to improve earnings on every egg.",
+                "Catch Friday’s sale on your second C. Send short Defihents for Necklace and Ankh materials or extended ones for stones. Skip Voyeggers. Push past 75 to 80 TE for 1.6× the starting income next run.",
               ],
               [
                 "80 → 100",
-                "7",
-                "6 weeks",
-                "Once you can buy four Chicken Universes and 17 Hyperloop trains on the first pass, skip the second Kindness stop. Save for Henerprise launches.",
+                "11",
+                "5 weeks",
+                "Follow C → R → I → K → C → I → R → H. Buy all 17 trains on K. Save 310d gems per ExHen. Launch your first batch, then make 1 refill.",
               ],
               [
                 "100 → 125",
-                "7",
-                "3 months",
-                "Start collecting pieces for the delivery set. For each Extended Henerprise, store 25T Curiosity, 25T Kindness and 20T Resilience eggs. Supply Humility eggs directly.",
+                "15",
+                "2 months",
+                "Repeat the build with 2 refills. Target Metronomes, Geodes and then Compasses. When deliveries take longer than saving for research, switch to delivery gear on H.",
               ],
               [
                 "125 → 160",
-                "9",
-                "4 months",
-                "Build in earnings gear on C → R → I → K → C, switch to delivery gear on H, then finish K → C → I → R.",
+                "21",
+                "2.5 months",
+                "Build in earnings gear on C → R → I → K → C. Switch to delivery gear on H, make 3 refills, then finish K → C → I → R. Reach 32 TE on H before leaving it for the last time.",
               ],
               [
                 "160 → 200",
-                "9",
-                "5 months",
-                "Repeat that route. Send Henerprises or Henliners for better delivery gear. An Extended Henliner needs 165T stored if you supply Humility eggs directly.",
+                "17",
+                "3 months",
+                "Repeat the route with 2 refills. Stick with ExHens for delivery gear. Extended Henliners need 165T stored apiece, so a full tank only gets you three launches.",
               ],
               [
                 "200 → 250",
-                "9",
-                "5 months",
-                "Check which limit you hit first. Buy more laying research if trucks have room, or expand shipping if the fleet is full.",
+                "17",
+                "4 months",
+                "Make 2 refills. Open Fuel Tank → Advanced Flow Control on any egg to compare laying and shipping. On H, add Quantum Stones if trucks are full or Tachyon Stones if they have room at full habs.",
               ],
               [
                 "250 → 330",
                 "9",
-                "6 months",
-                "Finish the laying and shipping upgrades in the last research tiers. Check your delivery rate with the new gear before estimating the next run.",
+                "5.5 months",
+                "Use the same route without refills from here on. Finish laying and shipping research, then balance stones at full habs. Raising deliveries from 9q to 10q/hour at 250 TE saves about 68 days by the end.",
               ],
               [
                 "330 → 400",
                 "9",
-                "5 months",
-                "Aim for 80 TE per egg, about 22.8Q lifetime deliveries each. Check lifetime totals before shifting so you don’t leave an egg just short.",
+                "6 months",
+                "Building the farm is quick now. Almost all your time goes into laying and shipping another 42.35Q eggs. On your last visit to each egg, stay until it reaches 80 TE (22.78Q lifetime).",
               ],
               [
                 "400 → 490",
                 "9",
-                "8 months",
-                "Finish each egg at 98 TE (36.55Q lifetime deliveries). Once all five reach that mark, prestige to claim the final TE.",
+                "9.5 months",
+                "With your delivery set ready, skip ships and turn off fuel storage. Each egg needs another 13.77Q, about 57 days at 10q/hour. Check in before silos empty. Prestige once all five reach 98 TE (36.55Q lifetime each).",
               ],
             ],
             footer: [
               "Total · 490",
-              "92",
-              "3.2 years",
-              "Across 11 runs, you keep 87.9% of 1s Soul Eggs if you start at zero shifts. Check Shift Budget for your farm.",
+              "132",
+              "2.9 years",
+              "Starting with 1s Soul Eggs and zero prior shifts, you keep 58.6%. Check Shift Budget for your balance.",
             ],
           },
         ],
