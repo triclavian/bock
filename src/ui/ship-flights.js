@@ -62,7 +62,7 @@ function shipStars({ name, launchStars }) {
   return `<span class="ship-stars" role="img" aria-label="${launchStars} ${launchStars === 1 ? "star" : "stars"} at launch">${"★".repeat(filled)}<span>${"☆".repeat(max - filled)}</span></span>`;
 }
 
-function shipRow(flight, index) {
+export function shipRow(flight, index) {
   const icon = shipIcons.get(flight.name);
   const seconds = flight.durationSeconds;
   const { name, voyage, target, returnsAt, returned } = flight;
@@ -86,10 +86,8 @@ function shipRow(flight, index) {
         ${shipStars(flight)}
         ${shipFlightTip(flight, id)}
       </span>
-      <div class="ship-flight-meta">
-        ${voyage ? `<span class="flight-voyage">${esc(voyage)}</span>` : ""}
-        ${target ? `<span>Target <b>${esc(target)}</b></span>` : ""}
-      </div>
+      ${voyage ? `<span class="flight-voyage">${esc(voyage)}</span>` : ""}
+      ${target ? `<div class="ship-flight-meta">Target <b>${esc(target)}</b></div>` : ""}
     </div>
     ${timing}
     <strong class="ship-flight-ready"${returned ? "" : " hidden"}>Ready to collect</strong>

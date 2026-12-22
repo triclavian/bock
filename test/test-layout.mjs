@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { progressHtml } from "../src/ui/enlightenment-progress.js";
+import { shipRow } from "../src/ui/ship-flights.js";
 import { PAGE } from "../build/page.js";
 
 test("dashboard aligns labels and values at responsive widths", (t) => {
@@ -25,11 +26,22 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       {
         eb: 0.5,
         actualEB: 2e18,
-        gear: "T4L Gusset + 3× T3 Clarity",
+        gear: "T4L Gusset + T3/T3/T2 Clarity",
+        gusset: { code: "T4L", stones: ["T3", "T3", "T2"] },
         wd: 0,
         ready: true,
       },
       Date.UTC(2026, 11, 22),
+    );
+    const ship = shipRow(
+      {
+        name: "Atreggies Henliner",
+        voyage: "Extended",
+        launchStars: 8,
+        durationSeconds: 3600,
+        returnsAt: 1800000000,
+      },
+      0,
     );
     const script = `<script>
       const report = [];
@@ -43,6 +55,10 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       const strip = get("#enlightenment-progress");
       strip.hidden = false;
       strip.innerHTML = ${JSON.stringify(trophies)};
+      get("#ship-flights").hidden=false;
+      get("#ship-flights-list").innerHTML='<div class="ship-flight-group"><ul>'+ ${JSON.stringify(ship)} +'</ul></div>';
+      const card=get(".ship-flight-info");
+      const chip=get(".flight-voyage");
       get("#profile-name").textContent = "A longer farm name";
       get("#refresh-btn").classList.remove("hidden");
       get("#connect-toggle").textContent = "Switch ID";
@@ -53,6 +69,8 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
         frame.width = width;
         const rows = new Map();
         const errors = [];
+        if (!card.clientWidth || card.scrollWidth > card.clientWidth+1 || Math.abs(box(chip).right - box(card).right)>1 || Math.abs(box(chip).top-box(card).top)>1 || box(get(".ship-stars")).right > box(chip).left)
+          errors.push("voyage chip placement");
         const medals = [...strip.querySelectorAll("li")];
         if (medals.length !== 5 || new Set(medals.map(el => box(el).top)).size !== 1)
           errors.push("trophies wrapped");

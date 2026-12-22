@@ -22,7 +22,22 @@ export function progressPlan(profile, model) {
   const gear = gusset?.clarity
     ? gusset.code + " Gusset + " + clarity + " Clarity"
     : "No Gusset";
-  return { eb, wd, gear, actualEB: saved.eb, ready: saved.eb >= eb * 1e21 };
+  return {
+    eb,
+    wd,
+    gear,
+    gusset: gusset?.clarity ? gusset : null,
+    actualEB: saved.eb,
+    ready: saved.eb >= eb * 1e21,
+  };
+}
+
+function gearBadge(gusset) {
+  if (!gusset)
+    return `<img alt="" width="40" height="40" src="${assetUrl("/assets/icon_trophy_diamond.png")}">`;
+  const icon = (name, size) =>
+    `<img alt="" width="${size}" height="${size}" src="${assetUrl("/assets/afx_" + name + ".png")}">`;
+  return `<div class="goal-gear" aria-hidden="true">${icon("ornate_gusset_" + gusset.code[1], 40)}<div>${gusset.stones.map((code) => icon("clarity_stone_" + code[1], 16)).join("")}</div></div>`;
 }
 
 function eta(minutes, now) {
@@ -36,8 +51,9 @@ function eta(minutes, now) {
     year:
       end.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric",
   });
-  const time = end.toLocaleTimeString("en-GB", {
-    hour: "2-digit",
+  const time = end.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    hour12: true,
     minute: "2-digit",
   });
   return `<time datetime="${end.toISOString()}">${day} <span>${time}</span></time>`;
@@ -67,9 +83,9 @@ export function progressHtml(model, plan, now) {
         : model.growthRate > 0
           ? (target - pop) / model.growthRate
           : Infinity;
-    detail = `<div class="enlightenment-check"><strong>✓ Diamond · ${rows.reduce((sum, row) => sum + row.pe, 0)} PE</strong>
+    detail = `<div class="enlightenment-check">${gearBadge({ code: "T4L", stones: ["T4", "T4", "T4"] })}<div class="goal-summary"><strong>✓ Diamond · ${rows.reduce((sum, row) => sum + row.pe, 0)} PE</strong>
  <span>${eta(minutes, now)}</span>
- <span>${plan.missing.length ? "Need " + esc(plan.missing.join(" + ")) : "T4L Gusset + 3 T4 Clarity · Max hab research"}</span></div>`;
+ <span>${plan.missing.length ? "Need " + esc(plan.missing.join(" + ")) : "T4L Gusset + 3 T4 Clarity · Max hab research"}</span></div></div>`;
   } else {
     const status =
       pop >= target
@@ -80,9 +96,9 @@ export function progressHtml(model, plan, now) {
             ? "Diamond looks achievable"
             : "Below Guide target";
     detail = `<ol>${rows.map((row) => milestone(row, now)).join("")}</ol>
- <div class="enlightenment-check"><b>${status}</b>
+ <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary"><b>${status}</b>
  <span>${esc(plan.gear)} · <abbr title="Wormhole Dampening">WD</abbr> ${plan.wd}</span>
- <a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${displayNumber(plan.actualEB).replace(" ", "")}% · Guide ${formatDiamondEB(plan.eb)}</a></div>`;
+ <span>EB ${displayNumber(plan.actualEB).replace(" ", "")}% · <a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">Guide target ${formatDiamondEB(plan.eb)} ↗</a></span></div></div>`;
   }
   return `<div class="enlightenment-goal"><b>${goal} · ${displayNumber(pop)} / ${nah ? (target / 1e9).toFixed(2) + "B" : "10B"}</b>
  <progress aria-label="${goal} population" max="100" value="${percent}"></progress>

@@ -763,6 +763,9 @@ test("Enlightenment strip separates claimed trophies from projections and uses o
   const html = progressHtml(model, plan, 0);
   assert.equal(html.match(/✓ Earned/g).length, 3);
   assert.equal(html.match(/<time /g).length, 2);
+  assert.equal(html.match(/\d+:\d{2} (AM|PM)<\/span>/g).length, 2);
+  assert.match(html, /afx_ornate_gusset_4/);
+  assert.equal(html.match(/afx_clarity_stone_3/g).length, 3);
   const stalled = progressHtml(
     { ...model, claimedTrophy: 0, growthRate: 0 },
     plan,
@@ -798,4 +801,5 @@ test("Claimed Diamond switches to max housing using PEGG and normal Clarity stoc
   assert.match(html, /NAH/);
   assert.doesNotMatch(html, /<ol>/);
   assert.match(html, /21 PE/);
+  assert.equal(html.match(/afx_clarity_stone_4/g).length, 3);
 });
