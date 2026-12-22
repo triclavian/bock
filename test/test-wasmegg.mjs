@@ -1,3 +1,4 @@
+import { describeSync } from "../scripts/describe-sync.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { field, varint } from "../src/server/protocol.js";
@@ -84,5 +85,52 @@ test("contracts retain repeated IDs, defer future starts and reject incomplete h
   assert.throws(
     () => releasedContracts([{ ...row(0), id: "wrong" }], [], 3),
     /Invalid contract/,
+  );
+});
+
+test("sync describes new releases separately from already known eggs", () => {
+  const demoEgg = { id: "demo", name: "Demo", buffs: [] };
+  const before = { eggs: [demoEgg], assets: {}, contracts: [] };
+  const release = {
+    identifier: "demo-release",
+    name: "Breakfast",
+    customEggId: "demo",
+    startTime: 86400,
+    gradeSpecs: [{}, {}],
+  };
+  const after = { ...before, contracts: [release] };
+  assert.deepEqual(describeSync(before, after), {
+    title: "Add Breakfast contract (Demo)",
+    body: "- Add Breakfast contract (Demo) — 1970-01-02, 2 grades",
+  });
+  const rerun = { ...release, startTime: 172800 };
+  const result = describeSync(after, {
+    ...after,
+    contracts: [release, rerun],
+    eggs: [{ ...demoEgg, buffs: [{ value: 1.05 }] }],
+  });
+  assert.match(result.body, /Update Demo buffs/);
+  assert.match(result.body, /Add Breakfast contract .*1970-01-03/);
+  assert.doesNotMatch(result.body, /1970-01-02/);
+});
+
+test("sync handles duplicate legacy records and untrusted labels", () => {
+  const c = { identifier: "demo", name: "Old", startTime: 0, gradeSpecs: [] };
+  const before = {
+    eggs: [],
+    assets: {},
+    contracts: [c, { ...c, name: "Other" }],
+  };
+  const after = {
+    ...before,
+    contracts: [{ ...c, name: "New\n@team <link>" }, c],
+  };
+  const result = describeSync(before, after);
+  assert.equal(result.title, "Update New team link contract");
+  assert.equal(result.body.split("\n").length, 1);
+  assert.equal(
+    describeSync(before, { ...before, eggs: [{ id: "toast", name: "Toast" }] })
+      .title,
+    "Add Toast egg",
   );
 });
