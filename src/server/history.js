@@ -4,7 +4,7 @@ import { read } from "../domain/farm.js";
 import { completionShipProgress } from "../domain/completion.js";
 // Only successful, server-fetched backups enter durable progress history.
 // UI calculations never write records; only projected chart fields leave the API.
-const HISTORY_VERSION = 4;
+const HISTORY_VERSION = 5;
 const PROGRESS_INTERVAL = 3600;
 
 export async function trackedAscensionShifts(db, eid, profile) {
@@ -24,12 +24,12 @@ export async function trackedAscensionShifts(db, eid, profile) {
     .prepare(
       `SELECT pov_shifts FROM progress_snapshots p
     WHERE p.eid=? AND p.saved_at<? AND p.prestiges=? AND p.pov_shifts BETWEEN 0 AND ?
-      AND COALESCE(json_extract(p.data,'$.virtue.resets'),0)=?
+      AND COALESCE(json_extract(p.data,'$.virtue[1]'),json_extract(p.data,'$.virtue.resets'),0)=?
       AND EXISTS (SELECT 1 FROM player_accounts a WHERE a.eid=p.eid AND a.tracking_enabled=1)
       AND EXISTS (SELECT 1 FROM json_each(p.data,'$.farms') f
-        WHERE json_extract(f.value,'$.type')=2 AND json_extract(f.value,'$.eggId') BETWEEN 1 AND 19)
+        WHERE COALESCE(json_extract(f.value,'$[0]'),json_extract(f.value,'$.type'))=2 AND COALESCE(json_extract(f.value,'$[1]'),json_extract(f.value,'$.eggId')) BETWEEN 1 AND 19)
       AND NOT EXISTS (SELECT 1 FROM json_each(p.data,'$.farms') f
-        WHERE json_extract(f.value,'$.eggId') BETWEEN 50 AND 54)
+        WHERE COALESCE(json_extract(f.value,'$[1]'),json_extract(f.value,'$.eggId')) BETWEEN 50 AND 54)
     ORDER BY p.saved_at DESC LIMIT 1`,
     )
     .bind(eid, profile.synced, profile.prestiges, total, resets)
@@ -97,24 +97,70 @@ function progressSnapshot(
     farms,
   };
 }
-// v4 stores scalar values once, in their existing SQL columns. Keep enough
-// source data to project the chart on read.
+// Missions award 1, 1.4 or 1.8 points. Preserve off-grid values from
+// upstream summaries if scoring changes.
+function storedPoints(points) {
+  const rounded = Math.round(points * 10) / 10;
+  return Number.isFinite(points) && Math.abs(points - rounded) < 1e-8
+    ? rounded
+    : points;
+}
+
+// An absent virtue means unknown. An empty tuple means known initial state.
+function packVirtue(virtue) {
+  if (!virtue) return undefined;
+  const { shiftCount, resets, lockedByEgg } = virtue;
+  if (
+    shiftCount === 0 &&
+    resets === 0 &&
+    lockedByEgg?.length === 5 &&
+    lockedByEgg.every((n) => n === 0)
+  )
+    return [];
+  return [shiftCount, resets, lockedByEgg];
+}
+
 function snapshotPayload(s) {
+  const { total, rarities, uniqueT4Legendary } = s.inventory.normal;
   return {
-    geEarned: s.geEarned,
-    geSpent: s.geSpent,
-    ships:
-      s.ships?.map(({ ship, level, points }) => [ship, level, points]) ?? null,
+    geEarned: s.geEarned ?? undefined,
+    geSpent: s.geSpent ?? undefined,
+    ships: s.ships?.map(({ ship, level, points }) => [
+      ship,
+      level,
+      storedPoints(points),
+    ]),
     score: s.completion.score,
-    virtue: s.virtue,
-    inventory: s.inventory,
-    legendaryMap: s.legendaryMap,
-    farms: s.farms,
+    virtue: packVirtue(s.virtue),
+    inventory: [total, rarities, uniqueT4Legendary],
+    legendaryMap: Object.keys(s.legendaryMap).length
+      ? s.legendaryMap
+      : undefined,
+    farms: s.farms.length
+      ? s.farms.map(({ type, eggId }) => [type, eggId])
+      : undefined,
   };
 }
+
+function unpackPayload(data) {
+  const [total, rarities, uniqueT4Legendary] = data.inventory;
+  const [shiftCount = 0, resets = 0, lockedByEgg = [0, 0, 0, 0, 0]] =
+    data.virtue ?? [];
+  return {
+    ...data,
+    geEarned: data.geEarned ?? null,
+    geSpent: data.geSpent ?? null,
+    virtue: data.virtue ? { shiftCount, resets, lockedByEgg } : null,
+    inventory: { normal: { total, rarities, uniqueT4Legendary } },
+    legendaryMap: data.legendaryMap ?? {},
+    farms: (data.farms ?? []).map(([type, eggId]) => ({ type, eggId })),
+  };
+}
+
 export function restoreSnapshot(row) {
   const data = JSON.parse(row.data);
-  if (row.snapshot_version !== 4) return data;
+  const version = row.snapshot_version;
+  if (version !== 4 && version !== 5) return data;
   const {
     score,
     ships,
@@ -124,7 +170,7 @@ export function restoreSnapshot(row) {
     inventory,
     legendaryMap,
     farms,
-  } = data;
+  } = version === 5 ? unpackPayload(data) : data;
   return {
     geEarned,
     geSpent,
@@ -132,7 +178,7 @@ export function restoreSnapshot(row) {
     inventory,
     legendaryMap,
     farms,
-    version: 4,
+    version,
     savedAt: row.saved_at,
     baseEb: Number(row.base_eb),
     se: Number(row.soul_eggs),

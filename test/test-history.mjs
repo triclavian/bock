@@ -48,7 +48,52 @@ assert.equal(row.pov_shifts, 120);
 const data = restoreSnapshot(row);
 assert.deepEqual(data, progressSnapshot(backup, eid));
 assert.ok(row.data.length < JSON.stringify(data).length);
-assert.equal(data.version, 4);
+assert.equal(data.version, 5);
+function v4Payload(snapshot) {
+  return JSON.stringify({
+    geEarned: snapshot.geEarned,
+    geSpent: snapshot.geSpent,
+    ships:
+      snapshot.ships?.map(({ ship, level, points }) => [ship, level, points]) ??
+      null,
+    score: snapshot.completion.score,
+    virtue: snapshot.virtue,
+    inventory: snapshot.inventory,
+    legendaryMap: snapshot.legendaryMap,
+    farms: snapshot.farms,
+  });
+}
+const v4 = v4Payload(data);
+assert.ok(row.data.length < v4.length);
+assert.deepEqual(restoreSnapshot({ ...row, snapshot_version: 4, data: v4 }), {
+  ...data,
+  version: 4,
+});
+assert.equal(JSON.parse(row.data).legendaryMap, undefined);
+
+sql.exec("SAVEPOINT compact");
+const initial = { shiftCount: 0, resets: 0, eovEarned: [0, 0, 0, 0, 0] };
+for (const virtue of [initial, null]) {
+  const sample = structuredClone(backup);
+  sample.approxTime += 3600;
+  sample.virtue = virtue;
+  sample.artifactsDb = {
+    missionProgress: [
+      { ship: 1, level: 1, points: 10.799999999999999 },
+      { ship: 2, level: 1, points: 12.345 },
+    ],
+  };
+  assert.equal((await saveProgress(db, sample, eid)).status, "saved");
+  const stored = sql
+    .prepare("SELECT * FROM progress_snapshots ORDER BY saved_at DESC LIMIT 1")
+    .get();
+  assert.deepEqual(JSON.parse(stored.data).virtue, virtue ? [] : undefined);
+  const expected = progressSnapshot(sample, eid);
+  expected.ships[0].points = 10.8;
+  assert.deepEqual(restoreSnapshot(stored), expected);
+  sql.exec("ROLLBACK TO compact");
+}
+sql.exec("RELEASE compact");
 assert.equal(data.virtue.shiftCount, 120);
 assert.equal(data.virtue.lockedByEgg.length, 5);
 assert.ok(!("deliveredByEgg" in data.virtue));
@@ -201,6 +246,31 @@ assert.equal(
   null,
 );
 assert.equal(await trackedAscensionShifts(db, eid, normalize(active)), null);
+// A zero reset count could pass via the SQL fallback even with a broken JSON path.
+home.approxTime += 7200;
+home.virtue.resets = 2;
+active.approxTime = home.approxTime + 100;
+active.virtue.resets = 2;
+assert.equal((await saveProgress(db, home, ascensionId)).status, "saved");
+assert.equal(
+  await trackedAscensionShifts(db, ascensionId, normalize(active)),
+  8,
+  "v5 tuple baseline after resets",
+);
+const legacy = v4Payload(progressSnapshot(home, ascensionId));
+assert.equal(
+  sql
+    .prepare(
+      "UPDATE progress_snapshots SET snapshot_version=4, data=? WHERE eid=? AND saved_at=?",
+    )
+    .run(legacy, ascensionId, home.approxTime).changes,
+  1,
+);
+assert.equal(
+  await trackedAscensionShifts(db, ascensionId, normalize(active)),
+  8,
+  "v4 object baseline after resets",
+);
 sql.close();
 console.log(
   "Progress history passes real SQLite migration/inserts, per-ID save deduplication, PoV shifts, exact base EB, inventory domains and database failure isolation.",

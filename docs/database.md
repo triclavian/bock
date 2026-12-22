@@ -21,6 +21,7 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 
 - `POST /api/progress` projects up to 250 rows per page, newest first. The browser follows the exclusive `before` cursor until it reaches the end and uses `after` to refresh only newer saves.
 - Version 4 stores scalar values in existing columns and ship triples (ID, level, points) plus remaining fields in JSON. `restoreSnapshot` supports both the older full JSON and compact layouts.
+- Version 5 packs farms as [type, egg ID], inventory as [total, rarity counts, unique T4 legendaries], and Virtue as [shifts, resets, locked counts]. Empty Virtue tuples mean five known zero counts with no shifts or resets. Missing Virtue means unknown. Ship points within 1e-8 of a tenth lose floating-point noise. Existing rows remain unchanged.
 - Migration 0009 clears derived chart JSON while keeping every source snapshot. New writes leave the nullable `chart` column empty. Charts are computed on read, so chart changes need no backfill.
 - Normal profile loads combine daily collection and community preference updates. Within an hour, an unchanged preference and a completed collection need no account write. Snapshot sampling runs independently.
 - The collector claims one row atomically from indexed ranges for never-collected accounts, previous collection days, due retries and finally expired leases. `test/test-collection-scale.mjs` checks the actual query plan and exercises 6,000 accounts.
