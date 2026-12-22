@@ -48,7 +48,48 @@ assert.equal(row.pov_shifts, 120);
 const data = restoreSnapshot(row);
 assert.deepEqual(data, progressSnapshot(backup, eid));
 assert.ok(row.data.length < JSON.stringify(data).length);
-assert.equal(data.version, 4);
+assert.equal(data.version, 5);
+const v4 = JSON.stringify({
+  geEarned: data.geEarned,
+  geSpent: data.geSpent,
+  ships:
+    data.ships?.map(({ ship, level, points }) => [ship, level, points]) ?? null,
+  score: data.completion.score,
+  virtue: data.virtue,
+  inventory: data.inventory,
+  legendaryMap: data.legendaryMap,
+  farms: data.farms,
+});
+assert.ok(row.data.length < v4.length);
+assert.deepEqual(restoreSnapshot({ ...row, snapshot_version: 4, data: v4 }), {
+  ...data,
+  version: 4,
+});
+assert.equal(JSON.parse(row.data).legendaryMap, undefined);
+
+sql.exec("SAVEPOINT compact");
+const initial = { shiftCount: 0, resets: 0, eovEarned: [0, 0, 0, 0, 0] };
+for (const virtue of [initial, null]) {
+  const sample = structuredClone(backup);
+  sample.approxTime += 3600;
+  sample.virtue = virtue;
+  sample.artifactsDb = {
+    missionProgress: [
+      { ship: 1, level: 1, points: 10.799999999999999 },
+      { ship: 2, level: 1, points: 12.345 },
+    ],
+  };
+  assert.equal((await saveProgress(db, sample, eid)).status, "saved");
+  const stored = sql
+    .prepare("SELECT * FROM progress_snapshots ORDER BY saved_at DESC LIMIT 1")
+    .get();
+  assert.deepEqual(JSON.parse(stored.data).virtue, virtue ? [] : undefined);
+  const expected = progressSnapshot(sample, eid);
+  expected.ships[0].points = 10.8;
+  assert.deepEqual(restoreSnapshot(stored), expected);
+  sql.exec("ROLLBACK TO compact");
+}
+sql.exec("RELEASE compact");
 assert.equal(data.virtue.shiftCount, 120);
 assert.equal(data.virtue.lockedByEgg.length, 5);
 assert.ok(!("deliveredByEgg" in data.virtue));
