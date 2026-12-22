@@ -59,7 +59,7 @@ function shipStars({ name, launchStars }) {
     ?.requirements.length;
   if (!max || launchStars > max) return "";
   const filled = launchStars;
-  return `<span class="ship-stars" aria-label="${launchStars} stars at launch">${"★".repeat(filled)}<span>${"☆".repeat(max - filled)}</span></span>`;
+  return `<span class="ship-stars" role="img" aria-label="${launchStars} ${launchStars === 1 ? "star" : "stars"} at launch">${"★".repeat(filled)}<span>${"☆".repeat(max - filled)}</span></span>`;
 }
 
 function shipRow(flight, index) {

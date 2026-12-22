@@ -2276,7 +2276,13 @@ setProfile({
         maximum: { level: 8, flights: 400, flightSeconds: 400 * 86400 },
       },
     },
-    { name: "Voyegger", voyage: "Standard", virtue: true, returnsAt: null },
+    {
+      name: "Voyegger",
+      voyage: "Standard",
+      virtue: true,
+      launchStars: 1,
+      returnsAt: null,
+    },
     {
       name: "Cornish-Hen Corvette",
       voyage: "Short",
@@ -2341,6 +2347,10 @@ assert.equal(flights.querySelector(".flight-percent").textContent, "25%");
 assert.equal(flights.querySelector("progress").value, 2700);
 assert.equal(flights.querySelector(".ship-stars").textContent, "★★☆☆☆☆☆☆");
 assert.equal(flights.querySelectorAll("progress").length, 1);
+assert.equal(
+  virtueFlights.querySelector(".ship-stars").getAttribute("aria-label"),
+  "1 star at launch",
+);
 // Voyage lengths share the active accent. Green is reserved for collection.
 const flightStyles = window.document.createElement("style");
 flightStyles.textContent =

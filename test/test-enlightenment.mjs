@@ -763,13 +763,28 @@ test("Enlightenment strip separates claimed trophies from projections and uses o
   const html = progressHtml(model, plan, 0);
   assert.equal(html.match(/✓ Earned/g).length, 3);
   assert.equal(html.match(/<time /g).length, 2);
-  assert.match(progressHtml({ ...model, growthRate: 0 }, plan, 0), /No growth/);
+  const stalled = progressHtml(
+    { ...model, claimedTrophy: 0, growthRate: 0 },
+    plan,
+    0,
+  );
+  assert.equal(stalled.match(/class="milestone-status">Reached/g).length, 3);
+  assert.equal(stalled.match(/class="milestone-status">No growth/g).length, 2);
+  const december = new Date(2026, 11, 31, 23, 59).getTime();
+  assert.match(
+    progressHtml(model, plan, december),
+    />[A-Z][a-z]+ [0-9]+, 2027 <span>/,
+  );
 });
 
 test("Claimed Diamond switches to max housing using PEGG and normal Clarity stock", () => {
   const { profile, farm } = forecastFixture();
   const model = { ...enlightenmentForecast(farm, profile), claimedTrophy: 5 };
   assert.equal(progressPlan(profile, model).target, 19845000000);
+  assert.deepEqual(progressPlan(profile, model).missing, [
+    "T4L Gusset",
+    "3 T4 Clarity stones",
+  ]);
   profile.collectibles[6] = 1.05;
   profile.items.push(art("8:3:3"));
   profile.stoneInventory = [

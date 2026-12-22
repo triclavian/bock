@@ -33,6 +33,8 @@ function eta(minutes, now) {
   const day = end.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    year:
+      end.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric",
   });
   const time = end.toLocaleTimeString("en-GB", {
     hour: "2-digit",
@@ -44,7 +46,7 @@ function eta(minutes, now) {
 function milestone(row, now) {
   const icon = row.name === "Platinum" ? "plat" : row.name.toLowerCase();
   return `<li><img width="22" height="22" alt="${row.name}" title="${row.name}" src="${assetUrl("/assets/icon_trophy_" + icon + ".png")}"><b>${displayNumber(row.target).replace(" ", "")}</b>
- <span>${row.pe} PE</span>${row.claimed ? "<strong>✓ Earned</strong>" : eta(row.minutes, now)}</li>`;
+ <span>${row.pe} PE</span><div class="milestone-status">${row.claimed ? "<strong>✓ Earned</strong>" : eta(row.minutes, now)}</div></li>`;
 }
 
 export function progressHtml(model, plan, now) {

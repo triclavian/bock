@@ -479,6 +479,7 @@ export function mountEnlightenmentPlanner(panel, dialog) {
       if (
         (Math.min(age, model.siloMinutes) <= model.offlineMinutes &&
           !(age > model.siloMinutes && model.age <= model.siloMinutes)) ||
+        progress.contains(panel.ownerDocument.activeElement) ||
         overview.contains(panel.ownerDocument.activeElement) ||
         shops.contains(panel.ownerDocument.activeElement)
       )

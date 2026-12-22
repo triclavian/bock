@@ -464,7 +464,7 @@
   font-size: .8125rem;
 }
 #enlightenment-progress li + li { border-left: 1px solid var(--line); }
-#enlightenment-progress li :is(strong,time) { width: 100%; text-align: center; }
+#enlightenment-progress li .milestone-status { width: 100%; text-align: center; }
 #enlightenment-progress strong { color: var(--truth-deep); }
 .enlightenment-goal small, .enlightenment-check, #enlightenment-progress li > span {
   color: var(--muted);

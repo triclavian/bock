@@ -257,10 +257,14 @@ export function nahPlan(profile) {
   const stock = profile.stoneInventory?.find(
     (s) => s.domain === "normal" && s.key === clarity.key,
   );
-  const need = gusset.slots - (stock ? stock.free + stock.slotted : 0);
+  const owned = stock ? stock.free + stock.slotted : 0;
+  const need = gusset.slots - owned;
   if (need > 0)
     missing.push(
-      need + " more T4 Clarity " + (need === 1 ? "stone" : "stones"),
+      need +
+        (owned ? " more" : "") +
+        " T4 Clarity " +
+        (need === 1 ? "stone" : "stones"),
     );
   return { target, missing };
 }
