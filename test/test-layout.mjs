@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { progressHtml } from "../src/ui/enlightenment-progress.js";
 import { PAGE } from "../build/page.js";
 
 test("dashboard aligns labels and values at responsive widths", (t) => {
@@ -13,6 +14,23 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "bock-layout-"));
   try {
     const file = join(dir, "layout.html");
+    const trophies = progressHtml(
+      {
+        stats: { population: 800e6 },
+        claimedTrophy: 3,
+        growthRate: 120000,
+        growthCapacity: 8e9,
+        away: true,
+      },
+      {
+        eb: 0.5,
+        actualEB: 2e18,
+        gear: "T4L Gusset + 3× T3 Clarity",
+        wd: 0,
+        ready: true,
+      },
+      Date.UTC(2026, 11, 22),
+    );
     const script = `<script>
       const report = [];
       const box = el => el.getBoundingClientRect();
@@ -22,6 +40,9 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       doc.open();
       doc.write("<!doctype html>" + document.getElementById("dashboard").innerHTML);
       doc.close();
+      const strip = get("#enlightenment-progress");
+      strip.hidden = false;
+      strip.innerHTML = ${JSON.stringify(trophies)};
       get("#profile-name").textContent = "A longer farm name";
       get("#refresh-btn").classList.remove("hidden");
       get("#connect-toggle").textContent = "Switch ID";
@@ -32,6 +53,11 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
         frame.width = width;
         const rows = new Map();
         const errors = [];
+        const medals = [...strip.querySelectorAll("li")];
+        if (medals.length !== 5 || new Set(medals.map(el => box(el).top)).size !== 1)
+          errors.push("trophies wrapped");
+        if (!strip.clientWidth || [strip, ...medals].some(el => el.scrollWidth > el.clientWidth + 1))
+          errors.push("trophy overflow");
         for (const cell of doc.querySelectorAll(".overall .stat")) {
           const row = box(cell).top;
           const value = cell.querySelector(".stat-value");

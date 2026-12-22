@@ -473,6 +473,7 @@ assert.ok(
 assert.equal(el("shift-budget-dialog").hasAttribute("open"), false);
 assert.match(el("pov-content").innerHTML, /77.2%/);
 assert.match(el("pov-planner").textContent, /Earnings & upgrades/);
+assert.equal(el("rcb").closest("label").hidden, true);
 const playPanel = el("pov-planner");
 const playMode = playPanel.querySelector("[data-play]");
 for (const [mode, note] of [
@@ -2264,6 +2265,7 @@ setProfile({
       voyage: "Extended",
       returnsAt,
       launchStars: 2,
+      durationSeconds: 10800,
       artifacts: 100,
       zeroG: 10,
       normalCapacity: 159,
@@ -2274,7 +2276,13 @@ setProfile({
         maximum: { level: 8, flights: 400, flightSeconds: 400 * 86400 },
       },
     },
-    { name: "Voyegger", voyage: "Short", virtue: true, returnsAt: null },
+    {
+      name: "Voyegger",
+      voyage: "Standard",
+      virtue: true,
+      launchStars: 1,
+      returnsAt: null,
+    },
     {
       name: "Cornish-Hen Corvette",
       voyage: "Short",
@@ -2335,6 +2343,35 @@ assert.match(shipTip.textContent, /Max stars \(8★\)400 flights · 1 year/);
 const countdown = flights.querySelector("[data-ship-return]");
 updateShipCountdowns(returnsAt - 2700);
 assert.equal(countdown.textContent, "45 min left");
+assert.equal(flights.querySelector(".flight-percent").textContent, "25%");
+assert.equal(flights.querySelector("progress").value, 2700);
+assert.equal(flights.querySelector(".ship-stars").textContent, "★★☆☆☆☆☆☆");
+assert.equal(flights.querySelectorAll("progress").length, 1);
+assert.equal(
+  virtueFlights.querySelector(".ship-stars").getAttribute("aria-label"),
+  "1 star at launch",
+);
+// Voyage lengths share the active accent. Green is reserved for collection.
+const flightStyles = window.document.createElement("style");
+flightStyles.textContent =
+  (await readFile("src/styles/theme.css", "utf8")) +
+  "\n" +
+  (await readFile("src/styles/ships.css", "utf8"));
+window.document.head.append(flightStyles);
+const chips = [...flights.querySelectorAll(".flight-voyage")];
+assert.deepEqual(
+  chips.map((chip) => chip.textContent),
+  ["Extended", "Standard", "Short"],
+);
+const flightColor = (node) => window.getComputedStyle(node).color;
+const accent = flightColor(flights.querySelector(".section-glyph"));
+assert.ok(accent);
+for (const chip of chips) assert.equal(flightColor(chip), accent);
+assert.notEqual(
+  flightColor(flights.querySelector(".ship-flight-ready:not([hidden])")),
+  accent,
+);
+flightStyles.remove();
 assert.equal(
   flights.querySelector("time").textContent,
   eventTime(returnsAt, returnsAt - 2700),

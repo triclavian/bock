@@ -1,3 +1,5 @@
+import { COMPLETION_FACTS } from "../domain/completion.js";
+import { assetUrl } from "./asset-url.js";
 import { $, durationMinutes, esc, eventTime, statIcon } from "./display.js";
 
 const count = (n) => n.toLocaleString();
@@ -41,7 +43,28 @@ function shipFlightTip(
   return `<span class="ship-flight-tip" role="tooltip" id="${id}">${rows.join("")}</span>`;
 }
 
+const shipIcons = new Map([
+  ["Chicken One", "chicken_1"],
+  ["Chicken Heavy", "chicken_heavy"],
+  ["BCR", "bcr"],
+  ["Galeggtica", "galeggtica"],
+  ["Voyegger", "voyegger"],
+  ["Henerprise", "henerprise"],
+  ["Atreggies Henliner", "atreggies"],
+]);
+
+function shipStars({ name, launchStars }) {
+  if (launchStars == null) return "";
+  const max = COMPLETION_FACTS.ships.find((ship) => ship.name === name)
+    ?.requirements.length;
+  if (!max || launchStars > max) return "";
+  const filled = launchStars;
+  return `<span class="ship-stars" role="img" aria-label="${launchStars} ${launchStars === 1 ? "star" : "stars"} at launch">${"★".repeat(filled)}<span>${"☆".repeat(max - filled)}</span></span>`;
+}
+
 function shipRow(flight, index) {
+  const icon = shipIcons.get(flight.name);
+  const seconds = flight.durationSeconds;
   const { name, voyage, target, returnsAt, returned } = flight;
   const id = "ship-flight-tip-" + index;
   const arrival = Number.isFinite(returnsAt)
@@ -51,17 +74,20 @@ function shipRow(flight, index) {
     arrival && !returned
       ? `<span class="ship-flight-timing">
           <strong data-ship-return="${returnsAt}"></strong>
+          ${seconds > 0 ? `<progress aria-label="Flight time remaining" max="${seconds}"></progress><b class="flight-percent"></b>` : ""}
           <time datetime="${arrival.toISOString()}"></time>
         </span>`
       : "";
   return `<li>
     <div class="ship-flight-info">
+      ${icon ? `<img width="42" height="42" alt="" src="${assetUrl("/assets/afx_ship_" + icon + ".png")}">` : `<span class="section-glyph" aria-hidden="true">${statIcon("rocket")}</span>`}
       <span class="ship-flight-details" tabindex="0" aria-describedby="${id}">
         <strong>${esc(name)}</strong>
+        ${shipStars(flight)}
         ${shipFlightTip(flight, id)}
       </span>
       <div class="ship-flight-meta">
-        ${voyage ? `<span>${esc(voyage)}</span>` : ""}
+        ${voyage ? `<span class="flight-voyage">${esc(voyage)}</span>` : ""}
         ${target ? `<span>Target <b>${esc(target)}</b></span>` : ""}
       </div>
     </div>
@@ -117,6 +143,13 @@ export function updateShipCountdowns(now = Date.now() / 1000) {
       const remainingText = durationMinutes(remaining / 60) + " left";
       if (countdown.textContent !== remainingText)
         countdown.textContent = remainingText;
+      const bar = timing.querySelector("progress");
+      if (bar) {
+        bar.value = Math.min(bar.max, remaining);
+        const percent = timing.querySelector(".flight-percent");
+        const label = Math.ceil((100 * bar.value) / bar.max) + "%";
+        if (percent.textContent !== label) percent.textContent = label;
+      }
       const arrival = timing.querySelector("time");
       const label = eventTime(returnsAt, now);
       if (arrival.textContent !== label) arrival.textContent = label;

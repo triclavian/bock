@@ -11,6 +11,10 @@ import {
 import { enlightenmentCapacity } from "../src/domain/enlightenment-capacity.js";
 import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
 import { readFileSync } from "node:fs";
+import {
+  progressHtml,
+  progressPlan,
+} from "../src/ui/enlightenment-progress.js";
 import { setupDom } from "./helpers/dom.mjs";
 const art = (key, uid = key, stones = []) => ({
   ...CATALOG.find((a) => a.key === key),
@@ -646,6 +650,13 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     setProfile(saved);
     const $ = (id) => window.document.getElementById(id);
     assert.equal($("enlightenment-planner").hidden, false);
+    const strip = $("enlightenment-progress");
+    assert.equal(strip.hidden, false);
+    assert.equal(strip.querySelectorAll("li").length, 5);
+    assert.equal(strip.querySelectorAll("li time").length, 2);
+    assert.equal(strip.querySelector("progress").value, 4);
+    assert.match(strip.textContent, /Away estimate/);
+    assert.equal($("rcb").closest("label").hidden, true);
     const shipSection = () =>
       $("enlightenment-shops").querySelector(
         '[data-enlightenment-shop="ships"]',
@@ -689,6 +700,11 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     );
     assert.match($("enlightenment-overview").textContent, /Puzzle cube/);
     assert.equal(rcb.disabled, false);
+    assert.match(strip.textContent, /Active estimate/);
+    assert.doesNotMatch(
+      $("enlightenment-income-assumptions").textContent,
+      /running bonus/,
+    );
     assert.equal(shipSection().open, true);
     assert.notEqual(diamond.textContent, awayTime);
     assert.equal($("enlightenment-capacity-plans").textContent, awayCost);
@@ -721,7 +737,65 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     $("farm-select").value = "1";
     $("farm-select").onchange();
     assert.equal($("enlightenment-planner").hidden, true);
+    assert.equal(strip.hidden, true);
+    assert.equal($("rcb").closest("label").hidden, false);
   } finally {
     await window.happyDOM.close();
   }
+});
+
+test("Enlightenment strip separates claimed trophies from projections and uses owned gear", () => {
+  const { profile, farm } = forecastFixture();
+  profile.items.push(art("8:3:3"));
+  profile.stoneInventory = [
+    { domain: "normal", key: c50.key, free: 1, slotted: 2 },
+  ];
+  const model = { ...enlightenmentForecast(farm, profile), claimedTrophy: 3 };
+  const plan = progressPlan(profile, model);
+  assert.equal(plan.wd, 0);
+  assert.match(plan.gear, /T4L Gusset/);
+  assert.equal(plan.ready, true);
+  assert.equal(progressPlan({ ...profile, se: 1 }, model).ready, false);
+  assert.deepEqual(
+    enlightenmentTrophies(model).map((r) => r.pe),
+    [1, 2, 3, 5, 10],
+  );
+  const html = progressHtml(model, plan, 0);
+  assert.equal(html.match(/✓ Earned/g).length, 3);
+  assert.equal(html.match(/<time /g).length, 2);
+  const stalled = progressHtml(
+    { ...model, claimedTrophy: 0, growthRate: 0 },
+    plan,
+    0,
+  );
+  assert.equal(stalled.match(/class="milestone-status">Reached/g).length, 3);
+  assert.equal(stalled.match(/class="milestone-status">No growth/g).length, 2);
+  const december = new Date(2026, 11, 31, 23, 59).getTime();
+  assert.match(
+    progressHtml(model, plan, december),
+    />[A-Z][a-z]+ [0-9]+, 2027 <span>/,
+  );
+});
+
+test("Claimed Diamond switches to max housing using PEGG and normal Clarity stock", () => {
+  const { profile, farm } = forecastFixture();
+  const model = { ...enlightenmentForecast(farm, profile), claimedTrophy: 5 };
+  assert.equal(progressPlan(profile, model).target, 19845000000);
+  assert.deepEqual(progressPlan(profile, model).missing, [
+    "T4L Gusset",
+    "3 T4 Clarity stones",
+  ]);
+  profile.collectibles[6] = 1.05;
+  profile.items.push(art("8:3:3"));
+  profile.stoneInventory = [
+    { domain: "normal", key: c100.key, free: 1, slotted: 1 },
+    { domain: "virtue", key: c100.key, free: 3, slotted: 0 },
+  ];
+  const plan = progressPlan(profile, model);
+  assert.equal(plan.target, 20837250000);
+  assert.deepEqual(plan.missing, ["1 more T4 Clarity stone"]);
+  const html = progressHtml(model, plan, 0);
+  assert.match(html, /NAH/);
+  assert.doesNotMatch(html, /<ol>/);
+  assert.match(html, /21 PE/);
 });

@@ -607,20 +607,21 @@ export function enlightenmentForecast(
 }
 
 const trophies = [
-  ["Bronze", 1e7],
-  ["Silver", 5e7],
-  ["Gold", 2.5e8],
-  ["Platinum", 1e9],
-  ["Diamond", 1e10],
+  ["Bronze", 1e7, 1],
+  ["Silver", 5e7, 2],
+  ["Gold", 2.5e8, 3],
+  ["Platinum", 1e9, 5],
+  ["Diamond", 1e10, 10],
 ];
 
 export function enlightenmentTrophies(model) {
   const { stats, growthRate, claimedTrophy } = model;
-  return trophies.map(([name, target], index) => {
+  return trophies.map(([name, target, pe], index) => {
     const remaining = Math.max(0, target - stats.population);
     return {
       name,
       target,
+      pe,
       claimed: claimedTrophy > index,
       minutes: !remaining
         ? 0
