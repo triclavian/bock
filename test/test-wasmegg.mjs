@@ -89,8 +89,8 @@ test("contracts retain repeated IDs, defer future starts and reject incomplete h
 });
 
 test("sync describes new releases separately from already known eggs", () => {
-  const egg = { id: "demo", name: "Demo", buffs: [] };
-  const before = { eggs: [egg], assets: {}, contracts: [] };
+  const demoEgg = { id: "demo", name: "Demo", buffs: [] };
+  const before = { eggs: [demoEgg], assets: {}, contracts: [] };
   const release = {
     identifier: "demo-release",
     name: "Breakfast",
@@ -107,7 +107,7 @@ test("sync describes new releases separately from already known eggs", () => {
   const result = describeSync(after, {
     ...after,
     contracts: [release, rerun],
-    eggs: [{ ...egg, buffs: [{ value: 1.05 }] }],
+    eggs: [{ ...demoEgg, buffs: [{ value: 1.05 }] }],
   });
   assert.match(result.body, /Update Demo buffs/);
   assert.match(result.body, /Add Breakfast contract .*1970-01-03/);
