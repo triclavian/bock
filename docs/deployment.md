@@ -37,7 +37,9 @@ Plan storage expansion before the [500 MB Free database limit](https://developer
 
 ## Custom eggs and contracts
 
-The **Sync wasmegg data** GitHub Actions workflow uses no Cloudflare trigger or player ID. It reads both public archives at one pinned wasmegg revision per poll. Between 16:00 and 18:59 UTC it checks at minutes 01–11, then every five minutes through 56. The first two jobs each poll five times a minute apart. At other hours it checks at 02 and 32. GitHub can delay scheduled jobs.
+The **Sync wasmegg data** GitHub Actions workflow uses no Cloudflare trigger or player ID. It reads both public archives at one pinned wasmegg revision per poll. Between 16:00 and 18:59 UTC it checks at minutes 01–11, then every five minutes through 56. The first two jobs each poll five times a minute apart. At other hours it checks at 02 and 32. On Mondays a job also starts at 10:55 a.m. Central and waits until 11:02 for the release. Two UTC slots cover daylight saving time. Early jobs outside the seven-minute window exit and late jobs check immediately. GitHub can delay scheduled jobs by hours.
+
+The PR title and summary compare the final snapshot against the checked-out main branch, including every change still pending review. The public archive supplies history without putting a player ID in CI. Live farms can fetch missing details directly from Auxbrain before this snapshot ships.
 
 Enable **Allow GitHub Actions to create and approve pull requests** under Settings → Actions → General. The workflow uses the built-in token to maintain one review PR on `automation/wasmegg`. It never approves or merges. Run it manually on main for a single check. An unchanged snapshot or one already awaiting review does nothing.
 

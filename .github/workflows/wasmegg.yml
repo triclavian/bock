@@ -2,6 +2,8 @@ name: Sync wasmegg data
 on:
   workflow_dispatch:
   schedule:
+    # Start ahead of Monday's 11 a.m. Central release (CDT or CST).
+    - cron: "55 15,16 * * 1"
     # UTC. During the first eleven minutes, poll inside the job too.
     - cron: "2,32 0-15,19-23 * * *"
     - cron: "1,6 16-18 * * *"
@@ -35,6 +37,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$SCHEDULE" == '55 15,16 * * 1' ]]; then
+            # Wait for the first upstream publication. Late runners check immediately.
+            now=$(date +%s)
+            target=$(TZ=America/Chicago date -d 'today 11:02' +%s)
+            delay=$((target - now))
+            if ((delay > 420)); then exit 0; fi
+            if ((delay > 0)); then sleep "$delay"; fi
+          fi
           if ! command -v convert >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y imagemagick
@@ -66,6 +76,7 @@ jobs:
             done
             if [[ "$same" == true ]]; then exit 0; fi
           fi
+          node scripts/describe-sync.mjs
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "revision=$sha" >> "$GITHUB_OUTPUT"
       - if: steps.data.outputs.changed == 'true'
@@ -74,9 +85,11 @@ jobs:
         if: steps.data.outputs.changed == 'true'
         with:
           branch: automation/wasmegg
-          title: Refresh custom eggs and released contracts
+          title: ${{ steps.data.outputs.title }}
           commit-message: Refresh bundled wasmegg data
           body: |
+            ${{ steps.data.outputs.body }}
+
             Updated from [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg/tree/${{ steps.data.outputs.revision }}/periodicals/data).
             Verification passed before opening this PR.
           add-paths: |
