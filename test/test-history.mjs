@@ -49,17 +49,21 @@ const data = restoreSnapshot(row);
 assert.deepEqual(data, progressSnapshot(backup, eid));
 assert.ok(row.data.length < JSON.stringify(data).length);
 assert.equal(data.version, 5);
-const v4 = JSON.stringify({
-  geEarned: data.geEarned,
-  geSpent: data.geSpent,
-  ships:
-    data.ships?.map(({ ship, level, points }) => [ship, level, points]) ?? null,
-  score: data.completion.score,
-  virtue: data.virtue,
-  inventory: data.inventory,
-  legendaryMap: data.legendaryMap,
-  farms: data.farms,
-});
+function v4Payload(data) {
+  return JSON.stringify({
+    geEarned: data.geEarned,
+    geSpent: data.geSpent,
+    ships:
+      data.ships?.map(({ ship, level, points }) => [ship, level, points]) ??
+      null,
+    score: data.completion.score,
+    virtue: data.virtue,
+    inventory: data.inventory,
+    legendaryMap: data.legendaryMap,
+    farms: data.farms,
+  });
+}
+const v4 = v4Payload(data);
 assert.ok(row.data.length < v4.length);
 assert.deepEqual(restoreSnapshot({ ...row, snapshot_version: 4, data: v4 }), {
   ...data,
@@ -242,6 +246,31 @@ assert.equal(
   null,
 );
 assert.equal(await trackedAscensionShifts(db, eid, normalize(active)), null);
+// A zero reset count could pass via the SQL fallback even with a broken JSON path.
+home.approxTime += 7200;
+home.virtue.resets = 2;
+active.approxTime = home.approxTime + 100;
+active.virtue.resets = 2;
+assert.equal((await saveProgress(db, home, ascensionId)).status, "saved");
+assert.equal(
+  await trackedAscensionShifts(db, ascensionId, normalize(active)),
+  8,
+  "v5 tuple baseline after resets",
+);
+const legacy = v4Payload(progressSnapshot(home, ascensionId));
+assert.equal(
+  sql
+    .prepare(
+      "UPDATE progress_snapshots SET snapshot_version=4, data=? WHERE eid=? AND saved_at=?",
+    )
+    .run(legacy, ascensionId, home.approxTime).changes,
+  1,
+);
+assert.equal(
+  await trackedAscensionShifts(db, ascensionId, normalize(active)),
+  8,
+  "v4 object baseline after resets",
+);
 sql.close();
 console.log(
   "Progress history passes real SQLite migration/inserts, per-ID save deduplication, PoV shifts, exact base EB, inventory domains and database failure isolation.",
