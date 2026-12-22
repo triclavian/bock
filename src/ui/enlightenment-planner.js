@@ -172,7 +172,8 @@ function growthEta(minutes, now) {
   if (!(minutes > 0)) return duration;
   const finish = new Date(now + minutes * 60000);
   if (!Number.isFinite(finish.getTime())) return duration;
-  const date = finish.toLocaleString(undefined, {
+  const date = finish.toLocaleString("en-US", {
+    hour12: true,
     month: "short",
     day: "numeric",
     year: "numeric",

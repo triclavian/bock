@@ -1214,3 +1214,16 @@ footer {
     display: grid;
   }
 }
+
+:is(.enlightenment-goal, .ship-flight-timing) progress {
+  appearance: none;
+  border: 0;
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--line);
+  color: var(--accent);
+}
+:is(.enlightenment-goal, .ship-flight-timing) progress::-webkit-progress-bar { background: var(--line); }
+:is(.enlightenment-goal, .ship-flight-timing) progress::-webkit-progress-value { background: var(--accent); border-radius: 6px; }
+:is(.enlightenment-goal, .ship-flight-timing) progress::-moz-progress-bar { background: var(--accent); border-radius: 6px; }

@@ -436,17 +436,15 @@
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
 }
-.enlightenment-goal, .enlightenment-check {
+.enlightenment-goal, .goal-summary {
   display: flex;
   align-items: center;
   gap: 4px 12px;
   flex-wrap: wrap;
 }
 .enlightenment-goal progress {
-  accent-color: var(--accent);
   flex: 1 1 50px;
   min-width: 0;
-  height: 8px;
 }
 #enlightenment-progress ol {
   display: grid;
@@ -470,12 +468,41 @@
   color: var(--muted);
   font-size: .8125rem;
 }
-.enlightenment-check { margin-top: 9px; }
+.enlightenment-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.goal-summary { flex: 1; }
+.goal-gear {
+  flex: none;
+  width: 48px;
+  text-align: center;
+  line-height: 0;
+}
+.goal-gear > div {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  margin-top: -6px;
+}
+.goal-summary > span:last-child { margin-left: auto; }
 .enlightenment-check b { color: var(--ink); }
-.enlightenment-check a { color: var(--accent); margin-left: auto; }
+.enlightenment-check a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.enlightenment-check a:hover { text-decoration: underline; }
 @media (max-width: 650px) {
   #enlightenment-progress li { flex-direction: column; justify-content: start; font-size: .75rem; }
   #enlightenment-progress li time span { display: block; }
   .enlightenment-goal small { width: 100%; }
-  .enlightenment-check a { margin-left: 0; }
+  .enlightenment-check { gap: 8px; padding: 8px; }
+  .goal-summary { display: grid; gap: 2px; }
+  .goal-summary > span:last-child { margin-left: 0; }
+  .milestone-status time span { white-space: nowrap; }
+}
+@media (max-width: 365px) {
+  .milestone-status time span { font-size: .68rem; }
 }
