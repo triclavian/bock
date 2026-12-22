@@ -204,6 +204,9 @@ function render() {
   const selected = chosenFarm();
   const selectedPov = isPov(selected);
   const enlightenment = selected?.eggId === ENLIGHTENMENT_EGG;
+  const plannerRCB = selectedPov || enlightenment;
+  $("rcb").closest("label").hidden = plannerRCB;
+  const baseRCB = researchRCB(selected, state.profile.epic);
   const g = GOALS[state.goal];
   renderGoals($("goals"), state.goal, selected);
   const boost =
@@ -241,7 +244,7 @@ function render() {
         : undefined,
     stonePool: farmStones(selected),
     pe: num("pe", state.profile.pe),
-    rcb: num("rcb", researchRCB(selected, state.profile.epic)),
+    rcb: plannerRCB ? baseRCB : num("rcb", baseRCB),
     slots: +$("slots").value,
     lay: num("lay", 100),
     ship: num("ship", 100),

@@ -11,11 +11,11 @@ import { normalMissionCapacity, zeroGLevel } from "./mission-capacity.js";
 
 const durationNames = {
   0: "Short",
-  1: "Long",
+  1: "Standard",
   2: "Extended",
   3: "Tutorial",
   SHORT: "Short",
-  LONG: "Long",
+  LONG: "Standard",
   EPIC: "Extended",
   TUTORIAL: "Tutorial",
 };
@@ -39,7 +39,7 @@ function starMilestones(ship, saved, voyage, duration) {
   if (!ship || !saved) return null;
   const { stars, max } = shipStarProgress(ship, saved);
   if (stars === max) return { stars, max };
-  if (!["Short", "Long", "Extended"].includes(durationNames[voyage]))
+  if (!["Short", "Standard", "Extended"].includes(durationNames[voyage]))
     return { stars, max };
   const threshold = (level) =>
     ship.requirements
@@ -113,6 +113,8 @@ export function savedShipFlights(db, savedAt, game) {
         returned: mission.status === 15 || mission.status === "RETURNED",
         virtue: mission.type === 1 || mission.type === "VIRTUE",
         returnsAt: validTime(end) && end <= 8.64e12 ? end : null,
+        durationSeconds:
+          Number.isFinite(duration) && duration > 0 ? duration : null,
         launchStars,
         zeroG,
         normalCapacity: normalMissionCapacity(

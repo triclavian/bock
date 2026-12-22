@@ -10,7 +10,9 @@ import { newStones } from "./stone-setting.js";
 // swaps. Scoring depends on what the farm owns, never on where stones sit.
 function guideGear(p) {
   const normal = p.items.filter((a) => a.domain === "normal");
-  const stock = p.stoneInventory.filter((row) => row.domain === "normal");
+  const stock = (p.stoneInventory ?? []).filter(
+    (row) => row.domain === "normal",
+  );
   function pool(id, limit) {
     return stock
       .flatMap(({ key, free, slotted }) => {

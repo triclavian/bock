@@ -4,7 +4,7 @@ import { CATALOG, gearCode } from "../domain/catalog.js";
 import { applyEffect } from "../domain/effects.js";
 import { enlightenmentRun } from "../domain/enlightenment-run.js";
 import { displayNumber } from "../ui/display.js";
-import { parseEggNumber } from "./comparison.js";
+import { parseEggNumber } from "../ui/parse-egg-number.js";
 
 const pct = (factor) => Number(((factor - 1) * 100).toFixed(3));
 export const maxColleggtibleIHR = pct(

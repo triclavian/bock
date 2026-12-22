@@ -4,6 +4,7 @@ import {
 } from "../domain/enlightenment-planner.js";
 import { enlightenmentCapacity } from "../domain/enlightenment-capacity.js";
 import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
+import { progressHtml, progressPlan } from "./enlightenment-progress.js";
 import { RARITIES } from "../domain/catalog.js";
 import { stoneSettingCost } from "../domain/stone-setting.js";
 import {
@@ -236,6 +237,8 @@ function capacityHtml(plans) {
 }
 
 export function mountEnlightenmentPlanner(panel, dialog) {
+  const progress = panel.ownerDocument.getElementById("enlightenment-progress");
+  let plan;
   const overview = panel.querySelector("#enlightenment-overview");
   const shops = panel.querySelector("#enlightenment-shops");
   const input = (name) =>
@@ -384,6 +387,8 @@ export function mountEnlightenmentPlanner(panel, dialog) {
     };
     model = enlightenmentForecast(farm, profile, options);
     if (!model) return;
+    plan ??= progressPlan(profile, model);
+    progress.innerHTML = progressHtml(model, plan, options.now * 1000);
     rcb.max = model.maxRunning;
     rcb.value = model.runningBonus;
     rcb.title = "Saved maximum " + model.maxRunning + "×. Use 1× for idle.";
@@ -406,7 +411,9 @@ export function mountEnlightenmentPlanner(panel, dialog) {
       d.querySelector(".enlightenment-shop-list").scrollTop =
         scroll.get(d.dataset.enlightenmentShop) || 0;
     const multiplier = !away
-      ? displayNumber(model.currentRCB) + "× running bonus"
+      ? model.currentRCB !== model.runningBonus
+        ? displayNumber(model.currentRCB) + "× effective running bonus"
+        : ""
       : model.awayMultiplier === model.lunarMultiplier
         ? displayNumber(model.awayMultiplier) + "× away earnings"
         : `${displayNumber(model.awayMultiplier)}× away earnings (${displayNumber(model.lunarMultiplier)}× lunar gear · ${displayNumber(model.awayCollectible)}× collectibles${profile.slots === 2 ? " · 0.5× Standard Permit" : ""})`;
@@ -424,7 +431,9 @@ export function mountEnlightenmentPlanner(panel, dialog) {
       multiplier,
       displayNumber(model.incomeGrowth * 60) + " chickens/hr",
       ...limits,
-    ].join(" · ");
+    ]
+      .filter(Boolean)
+      .join(" · ");
     if (dialog.open) renderTrophies();
   }
   for (const control of mode)
@@ -454,9 +463,11 @@ export function mountEnlightenmentPlanner(panel, dialog) {
   gussetSelection.onchange = renderCapacity;
   return {
     render(nextFarm, nextProfile) {
-      panel.hidden = nextFarm?.eggId !== ENLIGHTENMENT_EGG;
+      progress.hidden = panel.hidden = nextFarm?.eggId !== ENLIGHTENMENT_EGG;
       if (panel.hidden || (nextFarm === farm && nextProfile === profile))
         return;
+      plan = undefined;
+      runningBonus = undefined;
       farm = nextFarm;
       profile = nextProfile;
       capacityKey = undefined;

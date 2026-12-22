@@ -235,3 +235,32 @@ export function enlightenmentCapacity(
     plans,
   };
 }
+
+// NAH requires the maximum possible capacity with this farm's PEGG bonus.
+export function nahPlan(profile) {
+  const gusset = catalogMap.get("8:3:3");
+  const clarity = catalogMap.get("40:2:0");
+  const maxResearch = FARM_FACTS.habResearch.reduce(
+    (factor, r) => factor * (1 + r.maxLevel * r.perLevel),
+    1,
+  );
+  const target = Math.round(
+    HABS_PER_FARM *
+      FARM_FACTS.habs[largestHab] *
+      maxResearch *
+      (profile.collectibles[6] || 1) *
+      habBonus({ ...gusset, stones: Array(gusset.slots).fill(clarity) }),
+  );
+  const missing = [];
+  if (!profile.items.some((a) => a.domain === "normal" && a.key === gusset.key))
+    missing.push("T4L Gusset");
+  const stock = profile.stoneInventory?.find(
+    (s) => s.domain === "normal" && s.key === clarity.key,
+  );
+  const need = gusset.slots - (stock ? stock.free + stock.slotted : 0);
+  if (need > 0)
+    missing.push(
+      need + " more T4 Clarity " + (need === 1 ? "stone" : "stones"),
+    );
+  return { target, missing };
+}

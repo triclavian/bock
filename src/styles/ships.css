@@ -70,20 +70,36 @@
   margin: 0 0 .3rem;
 }
 .ship-flight-group ul {
-  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 8px;
+  padding: 0 0 8px;
   margin: 0;
   list-style: none;
 }
 .ship-flight-group li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .4rem 1rem;
-  padding: .4rem 0;
-  border-top: 1px solid var(--line);
+  display: grid;
+  align-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   font-size: .875rem;
+  min-width: 0;
 }
+.ship-flight-info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 5px 10px;
+}
+.ship-flight-info img { object-fit: contain; }
+.ship-stars {
+  display: block;
+  letter-spacing: .08em;
+  color: var(--accent);
+}
+.ship-stars span { color: var(--muted); }
 .ship-flight-details {
   position: relative;
   cursor: help;
@@ -98,7 +114,16 @@
   gap: .15rem .5rem;
   font-size: .8125rem;
   color: var(--muted);
-  margin-left: .35rem;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+}
+.flight-voyage {
+  background: var(--primary-tint);
+  color: var(--accent);
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-weight: 600;
 }
 .ship-flight-meta b {
   color: var(--ink);
@@ -108,13 +133,22 @@
   width: 270px;
 }
 .ship-flight-timing {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .2rem .45rem;
-  margin-left: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px 8px;
   font-variant-numeric: tabular-nums;
 }
+.ship-flight-timing progress {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  accent-color: var(--accent);
+  width: 100%;
+  min-width: 0;
+  height: 8px;
+}
+.ship-flight-timing time { grid-column: 1 / -1; }
+.flight-percent { color: var(--accent); }
 .ship-flight-timing[hidden] {
   display: none;
 }
@@ -126,7 +160,6 @@
 .ship-flight-ready {
   color: var(--truth-deep);
   font-weight: 650;
-  margin-left: auto;
 }
 .fuel-tank {
   margin-top: 16px;
@@ -166,9 +199,6 @@
 @media (max-width: 480px) {
   .ship-flights {
     padding-inline: 10px;
-  }
-  .ship-flight-group li {
-    column-gap: 0.65rem;
   }
 }
 .ship-loot-link { color: var(--accent); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
