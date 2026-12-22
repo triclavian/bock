@@ -49,18 +49,18 @@ const data = restoreSnapshot(row);
 assert.deepEqual(data, progressSnapshot(backup, eid));
 assert.ok(row.data.length < JSON.stringify(data).length);
 assert.equal(data.version, 5);
-function v4Payload(data) {
+function v4Payload(snapshot) {
   return JSON.stringify({
-    geEarned: data.geEarned,
-    geSpent: data.geSpent,
+    geEarned: snapshot.geEarned,
+    geSpent: snapshot.geSpent,
     ships:
-      data.ships?.map(({ ship, level, points }) => [ship, level, points]) ??
+      snapshot.ships?.map(({ ship, level, points }) => [ship, level, points]) ??
       null,
-    score: data.completion.score,
-    virtue: data.virtue,
-    inventory: data.inventory,
-    legendaryMap: data.legendaryMap,
-    farms: data.farms,
+    score: snapshot.completion.score,
+    virtue: snapshot.virtue,
+    inventory: snapshot.inventory,
+    legendaryMap: snapshot.legendaryMap,
+    farms: snapshot.farms,
   });
 }
 const v4 = v4Payload(data);
