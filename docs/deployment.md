@@ -17,7 +17,7 @@ Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). T
 
 ## Recovery
 
-- **Code regression:** After v4 writes begin, retain the v4 snapshot reader when rolling back code. Earlier Workers cannot read compact snapshots without a cached chart.
+- **Code regression:** After v5 writes begin, retain support for both v4 and v5 in the snapshot reader and ascension lookup when rolling back either Worker.
 - **Schema fix:** Never modify applied migrations in `drizzle/`; create a new forward migration instead. Verify a D1 backup before any destructive database operation.
 
 ## Nightly capacity and checks
