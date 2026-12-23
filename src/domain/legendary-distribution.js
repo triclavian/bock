@@ -29,3 +29,31 @@ export function distribution(mean, owned) {
     },
   };
 }
+
+// Under the same Poisson model, P(at least one copy) = 1 - exp(-mean).
+// Each tier contributes either zero or one, with its own probability.
+// Convolve the Bernoulli outcomes to get the Poisson-binomial distribution.
+export function distinctDistribution(means, owned) {
+  if (!means.some((mean) => mean > 0)) return null;
+  const weights = [1];
+  let expected = 0;
+  for (const mean of means) {
+    if (!(mean > 0)) continue;
+    const p = -Math.expm1(-mean);
+    expected += p;
+    weights.push(0);
+    for (let i = weights.length - 1; i > 0; i--)
+      weights[i] = weights[i] * (1 - p) + weights[i - 1] * p;
+    weights[0] *= 1 - p;
+  }
+  const mass = (from, to) =>
+    weights
+      .slice(Math.max(0, from), Math.max(0, to))
+      .reduce((s, p) => s + p, 0);
+  return {
+    expected,
+    max: weights.length - 1,
+    rank: 100 * (mass(0, owned) + (weights[owned] ?? 0) / 2),
+    mass,
+  };
+}

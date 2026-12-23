@@ -10,7 +10,10 @@ import assert from "node:assert/strict";
 import { normalize } from "../src/domain/profile.js";
 import { guideProfile } from "../src/domain/guide-profile.js";
 import { legendaryLuck } from "../src/domain/legendary-luck.js";
-import { distribution } from "../src/domain/legendary-distribution.js";
+import {
+  distribution,
+  distinctDistribution,
+} from "../src/domain/legendary-distribution.js";
 import { CRAFTING_FACTS, craftingRarityOdds } from "../src/domain/crafting.js";
 import { Window } from "happy-dom";
 import { comparisonBars, tickStride } from "../src/guides/luck-chart.js";
@@ -106,7 +109,7 @@ test("Guide requires a farm and filters only the table", () => {
   mountLuck(root, { luck });
   assert.equal(root.querySelectorAll("tbody tr").length, 22);
   const hero = root.querySelector(".luck-hero").textContent;
-  root.querySelectorAll(".g-segmented button")[1].click();
+  root.querySelectorAll(".luck-table .g-segmented button")[1].click();
   assert.equal(root.querySelectorAll("tbody tr").length, 2);
   assert.equal(root.querySelector(".luck-hero").textContent, hero);
   window.close();
@@ -222,8 +225,9 @@ test("PNG gallery preserves every variant and count across collection sizes", ()
   }
 });
 test("Export and guide share expected values and collection-wide markers", () => {
-  const summary = luckSummary(luck);
-  assert.equal(summary.owned, 5);
+  const summary = luckSummary(luck, new Set(), true);
+  assert.equal(summary.owned, 2);
+  assert.equal(summary.copies, 5);
   assert.equal(summary.bins.filter((b) => b.here).length, 1);
   assert.equal(summary.bins.filter((b) => b.expected).length, 1);
   const empty = luckSummary({ rows: [], missions: 0, level: null });
@@ -278,6 +282,7 @@ test("The signed difference follows the shorter bar and disappears at a tie", ()
   const show = (owned, ships) => {
     const rows = [{ ...t3, owned, ships, craft: 0.4 }];
     mountLuck(root, { luck: { ...luck, rows } });
+    root.querySelector('[data-mode="copies"]').click();
     return [...root.querySelectorAll(".luck-bar")].map(
       (bar) => bar.textContent,
     );
@@ -412,6 +417,7 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
     variant("Necklace", 5, 9),
   ]);
   mountLuck(root, { luck: { ...luck, rows } });
+  root.querySelector('[data-mode="copies"]').click();
   const row = (i) => root.querySelector(`tr[data-index="${i}"]`);
   const owned = () => root.querySelector(".luck-numbers b").textContent;
   const notice = root.querySelector(".luck-notice");
@@ -435,7 +441,7 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
   const select = root.querySelector("select");
   select.value = "Luckiest first";
   select.dispatchEvent(new window.Event("change"));
-  root.querySelectorAll(".g-segmented button")[2].click();
+  root.querySelectorAll(".luck-table .g-segmented button")[2].click();
   assert.equal(root.querySelectorAll("tbody tr").length, 1);
   assert.ok(
     status.firstChild === announcement,
@@ -448,7 +454,7 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
     root.querySelector(".luck-average").textContent,
     "Expected 111.8",
   );
-  root.querySelectorAll(".g-segmented button")[0].click();
+  root.querySelectorAll(".luck-table .g-segmented button")[0].click();
   assert.equal(root.querySelectorAll(".is-excluded").length, 3);
   assert.ok(row(3).classList.contains("is-excluded"));
   notice.querySelector("button").click();
@@ -478,6 +484,7 @@ test("A fresh load excludes shortfalls on common artifacts and keeps both Ankh t
     ships: mean / 2,
   }));
   mountLuck(root, { luck: { ...luck, rows } });
+  root.querySelector('[data-mode="copies"]').click();
   const notice = root.querySelector(".luck-notice");
   assert.equal(
     notice.previousElementSibling,
@@ -526,6 +533,7 @@ test("Auto-exclusion uses the raw percentile and requires a shortfall of at leas
     ships,
   }));
   mountLuck(root, { luck: { ...luck, rows } });
+  root.querySelector('[data-mode="copies"]').click();
   assert.deepEqual(
     [...root.querySelectorAll(".is-excluded")]
       .map((row) => Number(row.dataset.index))
@@ -557,6 +565,7 @@ test("PNG export dialog prefills player name, supports fun presets, clearing and
     calls.push({ owned: summary.owned, name });
   };
   mountLuck(root, { name: "FarmerJane", luck }, save);
+  root.querySelector('[data-mode="copies"]').click();
   const dialog = root.querySelector(".luck-export-dialog");
   const input = dialog.querySelector("#luck-export-name");
   const clear = dialog.querySelector(".luck-export-clear");
@@ -600,5 +609,72 @@ test("PNG export dialog prefills player name, supports fun presets, clearing and
   await submit();
   assert.equal(dialog.open, true);
   assert.match(dialog.querySelector('[role="alert"]').textContent, /Couldn’t/);
+  window.close();
+});
+
+test("Distinct tier distribution combines independent first-copy probabilities and splits ties", () => {
+  const means = [Math.log(2), Math.log(4), 0];
+  const d = distinctDistribution(means, 1);
+  assert.equal(d.expected, 1.25);
+  assert.equal(d.max, 2);
+  assert.equal(d.mass(0, 1), 0.125);
+  assert.equal(d.mass(1, 2), 0.5);
+  assert.equal(d.mass(2, 3), 0.375);
+  assert.equal(d.mass(0, 23), 1);
+  assert.equal(d.rank, 37.5);
+  assert.equal(distinctDistribution([0], 0), null);
+  assert.equal(distinctDistribution([2000], 1).rank, 50);
+});
+test("Distinct scoring keeps variants, ignores duplicates and uses its own exclusions", () => {
+  const rows = [
+    { ...t3, owned: 6, craft: 0, ships: 24 },
+    { ...t3, owned: 2, tier: 4, craft: Math.log(2), ships: 0 },
+  ];
+  const l = { ...luck, rows };
+  const distinct = luckSummary(l, new Set(), true);
+  assert.equal(distinct.owned, 2);
+  assert.equal(distinct.copies, 8);
+  assert.equal(distinct.highlights.length, 1);
+  assert.equal(distinct.highlights[0].name, "T4L Ankh");
+  assert.equal(distinct.highlights[0].gap, "50.0%");
+  const missing = luckSummary(
+    { ...l, rows: [rows[0], { ...rows[1], owned: 0 }] },
+    new Set(),
+    true,
+  );
+  assert.equal(missing.highlights[1].name, "T4L Ankh");
+  assert.equal(missing.highlights[1].title, "Biggest miss");
+  assert.equal(distinct.bins.at(-1).i, 2);
+  assert.equal(
+    distinct.rank,
+    luckSummary(
+      { ...l, rows: rows.map((r) => ({ ...r, owned: 1 })) },
+      new Set(),
+      true,
+    ).rank,
+  );
+  assert.equal(distinct.ranked[0].owned, 6);
+  assert.equal(luckSummary(l, new Set([0, 1]), true).percentile, null);
+  const window = new Window(),
+    root = window.document.createElement("div");
+  mountLuck(root, { luck: l });
+  const owned = () => root.querySelector(".luck-numbers b").textContent;
+  assert.equal(owned(), "2");
+  assert.equal(root.querySelector(".is-excluded"), null);
+  root.querySelector('tr[data-index="1"]').click();
+  assert.equal(owned(), "1");
+  root.querySelector('[data-mode="copies"]').click();
+  assert.equal(owned(), "2");
+  assert.match(
+    root.querySelector(".luck-notice").textContent,
+    /Auto-excluded 1/,
+  );
+  root.querySelector(".luck-notice button").click();
+  assert.equal(owned(), "8");
+  root.querySelector('[data-mode="distinct"]').click();
+  assert.equal(owned(), "1");
+  assert.equal(root.querySelector(".luck-sources"), null);
+  root.querySelector(".luck-notice button").click();
+  assert.equal(owned(), "2");
   window.close();
 });

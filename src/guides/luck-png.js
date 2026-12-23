@@ -100,7 +100,16 @@ export async function downloadLuck(summary, playerName = "") {
     box(pillX, 27, pillW, 34, 17, "#ffffff16");
     label(name, pillX + pillW / 2, 51, 20, muted, 700, "center", 264);
   }
-  label(summary.meta, titleX, 79, 17, muted, 500, "left", width - pad - titleX);
+  label(
+    (summary.distinct ? "Distinct tiers" : "All copies") + " · " + summary.meta,
+    titleX,
+    79,
+    17,
+    muted,
+    500,
+    "left",
+    width - pad - titleX,
+  );
   box(pad, 100, inner, 1, 0, "#ffffff30");
   const accent =
     summary.tone === "good"
@@ -154,28 +163,41 @@ export async function downloadLuck(summary, playerName = "") {
         );
       }
     }
-    box(barX, 332, 14, 14, 2, "#7770eb");
-    label(
-      "Crafting " + summary.craftLabel,
-      barX + 21,
-      345,
-      18,
-      muted,
-      600,
-      "left",
-      236,
-    );
-    box(width - pad - 14, 332, 14, 14, 2, "#bdb8fa");
-    label(
-      "Ships " + summary.shipLabel,
-      width - pad - 21,
-      345,
-      18,
-      muted,
-      600,
-      "right",
-      236,
-    );
+    if (summary.distinct) {
+      label(
+        `Each tier counts once · ${summary.copies} ${summary.copies === 1 ? "copy" : "copies"}`,
+        barX,
+        345,
+        18,
+        muted,
+        600,
+        "left",
+        barW,
+      );
+    } else {
+      box(barX, 332, 14, 14, 2, "#7770eb");
+      label(
+        "Crafting " + summary.craftLabel,
+        barX + 21,
+        345,
+        18,
+        muted,
+        600,
+        "left",
+        236,
+      );
+      box(width - pad - 14, 332, 14, 14, 2, "#bdb8fa");
+      label(
+        "Ships " + summary.shipLabel,
+        width - pad - 21,
+        345,
+        18,
+        muted,
+        600,
+        "right",
+        236,
+      );
+    }
     const plotX = pad + 14,
       plotW = inner - 28;
     const tickEvery = tickStride(summary.bins, plotW, 16);
@@ -302,7 +324,8 @@ export async function downloadLuck(summary, playerName = "") {
     box(pad + 14, hy + 14, 60, 60, 30, "#fff4db");
     ctx.drawImage(images[icons.indexOf(h.icon)], pad + 19, hy + 19, 50, 50);
     label(
-      h.title.toUpperCase() + "  ·  " + h.percentile + " percentile",
+      h.title.toUpperCase() +
+        (h.percentile ? "  ·  " + h.percentile + " percentile" : ""),
       pad + 88,
       hy + 25,
       14,
