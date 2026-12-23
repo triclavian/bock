@@ -1,3 +1,4 @@
+import { comparisonBars, tickStride } from "./luck-chart.js";
 import { assetUrl } from "../ui/asset-url.js";
 
 const gold = "#ffda80",
@@ -42,7 +43,9 @@ export async function downloadLuck(summary, playerName = "") {
   const width = 720,
     pad = 32,
     inner = width - pad * 2;
-  const afterStats = summary.percentile ? 496 : 256;
+  const chartY = 368,
+    chartH = 192;
+  const afterStats = summary.percentile ? chartY + chartH : 256;
   const highlightH = 88,
     highlightGap = 10;
   const headerH =
@@ -95,7 +98,7 @@ export async function downloadLuck(summary, playerName = "") {
     const pillW = nameW + 26,
       pillX = width - pad - pillW;
     box(pillX, 27, pillW, 34, 17, "#ffffff16");
-    label(name, pillX + pillW / 2, 51, 20, gold, 700, "center", 264);
+    label(name, pillX + pillW / 2, 51, 20, muted, 700, "center", 264);
   }
   label(summary.meta, titleX, 79, 17, muted, 500, "left", width - pad - titleX);
   box(pad, 100, inner, 1, 0, "#ffffff30");
@@ -105,44 +108,77 @@ export async function downloadLuck(summary, playerName = "") {
       : summary.tone === "bad"
         ? "#ffa5ae"
         : white;
-  for (const [x, align, title, value, color] of [
-    [pad, "left", "Owned", summary.owned, gold],
-    [width / 2, "center", "Expected", summary.expected, white],
-    [width - pad, "right", "Difference", summary.difference, accent],
-  ]) {
-    label(title, x, 134, 20, muted, 600, align);
-    label(value, x, 192, 52, color, 750, align, 200);
-  }
   if (summary.percentile) {
-    label(summary.verdict, pad, 236, 24, accent, 700, "left", 380);
-    label(summary.percentile, width - pad, 236, 22, white, 550, "right", 240);
-    box(pad, 254, inner, 9, 4.5, "#bdb8fa");
-    if (summary.craft > 0)
-      box(pad, 254, (inner * summary.craft) / summary.mean, 9, 4.5, "#7770eb");
+    label(summary.verdict, pad, 144, 30, accent, 750, "left", 380);
+    label(summary.percentile, width - pad, 144, 23, white, 600, "right", 250);
+    const { ownedWidth, expectedWidth, craftShare } = comparisonBars(summary);
+    const barX = pad + 128,
+      barW = width - pad - barX,
+      barH = 62;
+    const metricSize = Math.min(
+      44,
+      184 / Math.max(summary.expected.length, String(summary.owned).length),
+    );
+    for (const [y, title, value, fraction, color] of [
+      [168, "Owned", summary.owned, ownedWidth, gold],
+      [252, "Expected", summary.expected, expectedWidth, white],
+    ]) {
+      label(title, pad, y + 17, 20, muted);
+      label(value, pad, y + barH, metricSize, color, 750, "left", 118);
+      const filled = barW * fraction;
+      if (title === "Owned") {
+        box(barX, y, filled, barH, 0, gold);
+      } else {
+        box(barX, y, filled, barH, 0, "#bdb8fa");
+        box(barX, y, filled * craftShare, barH, 0, "#7770eb");
+      }
+      const gap = barW - filled;
+      if (gap < 6 || summary.difference === "0.0") continue;
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(barX + filled + 1, y + 1, gap - 2, barH - 2);
+      ctx.restore();
+      ctx.font = `750 ${metricSize}px system-ui, sans-serif`;
+      if (gap >= ctx.measureText(summary.difference).width + 20) {
+        const center = barX + filled + gap / 2;
+        label(
+          summary.difference,
+          center,
+          y + (barH + metricSize * 0.72) / 2,
+          metricSize,
+          accent,
+          750,
+          "center",
+        );
+      }
+    }
+    box(barX, 332, 14, 14, 2, "#7770eb");
     label(
       "Crafting " + summary.craftLabel,
-      pad,
-      285,
-      17,
+      barX + 21,
+      345,
+      18,
       muted,
       600,
       "left",
-      310,
+      236,
     );
+    box(width - pad - 14, 332, 14, 14, 2, "#bdb8fa");
     label(
       "Ships " + summary.shipLabel,
-      width - pad,
-      285,
-      17,
+      width - pad - 21,
+      345,
+      18,
       muted,
       600,
       "right",
-      310,
+      236,
     );
-    const chartY = 304,
-      chartH = 192,
-      plotX = pad + 14,
+    const plotX = pad + 14,
       plotW = inner - 28;
+    const tickEvery = tickStride(summary.bins, plotW, 16);
     const w = plotW / summary.bins.length;
     box(pad, chartY, inner, chartH, 16, "#11112b65");
     const marker = summary.bins.findIndex((b) => b.here);
@@ -235,7 +271,8 @@ export async function downloadLuck(summary, playerName = "") {
         2,
         b.here ? gold : "#8984ef",
       );
-      if (b.tick) label(b.i, x + w / 2, chartY + 174, 16, muted, 500, "center");
+      if (i % tickEvery === 0)
+        label(b.i, x + w / 2, chartY + 174, 16, muted, 500, "center");
     }
     box(
       expPoint - 2,
@@ -249,6 +286,14 @@ export async function downloadLuck(summary, playerName = "") {
       box(expPoint - 1, y, 2, Math.min(5, barBottom - y), 1, "#e1dbff");
     }
   } else {
+    for (const [x, align, title, value, color] of [
+      [pad, "left", "Owned", summary.owned, gold],
+      [width / 2, "center", "Expected", summary.expected, white],
+      [width - pad, "right", "Difference", summary.difference, accent],
+    ]) {
+      label(title, x, 134, 20, muted, 600, align);
+      label(value, x, 192, 52, color, 750, align, 200);
+    }
     label(summary.emptyMessage, pad, 238, 20, muted, 500, "left", inner);
   }
   highlights.forEach((h, i) => {
@@ -281,7 +326,7 @@ export async function downloadLuck(summary, playerName = "") {
   });
   label("My collection", pad, headerH + 52, 28, ink, 750);
   label(
-    `${items.length} of ${rows.length} artifacts`,
+    `${items.length} of ${rows.length} legendaries`,
     width - pad,
     headerH + 50,
     19,

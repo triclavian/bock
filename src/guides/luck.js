@@ -1,3 +1,4 @@
+import { comparisonBars, tickStride } from "./luck-chart.js";
 import { downloadLuck } from "./luck-png.js";
 import { distribution } from "../domain/legendary-distribution.js";
 import { assetUrl } from "../ui/asset-url.js";
@@ -27,14 +28,13 @@ function histogramBins(mean, count, dist) {
     bins.push({ i, p });
   }
   const max = Math.max(...bins.map((b) => b.p));
-  return bins.map(({ i, p }, j) => ({
+  return bins.map(({ i, p }) => ({
     i,
     p,
     step,
     relative: p / max,
     here: count >= i && count < i + step,
     expected: Math.round(mean) >= i && Math.round(mean) < i + step,
-    tick: j % Math.ceil(bins.length / 6) === 0,
   }));
 }
 
@@ -49,6 +49,9 @@ export const FUN_NAMES = [
 
 function histogram({ mean, owned: count, bins }) {
   const width = 324 / bins.length;
+  const stride = tickStride(bins, 324, 11);
+  const markerHalf = 19 + 4 * String(count).length;
+  const clampX = (x, half) => Math.max(half, Math.min(340 - half, x));
   const step = bins[0].step,
     low = bins[0].i;
   const expX = Math.max(
@@ -56,12 +59,12 @@ function histogram({ mean, owned: count, bins }) {
     Math.min(331, 8 + ((mean - low + 0.5) / step) * width),
   );
   const bars = bins
-    .map(({ i, p, step: s, relative, here, tick }, j) => {
+    .map(({ i, p, step: s, relative, here }, j) => {
       const height = Math.max(1, relative * 84),
         x = 8 + j * width;
       return `<rect x="${x + 1}" y="${108 - height}" width="${Math.max(1, width - 2)}" height="${height}" rx="1.6" fill="${here ? "#ffda80" : "#8580ed"}"><title>${i}${s > 1 ? "–" + (i + s - 1) : ""} legendaries · ${(100 * p).toFixed(2)}%</title></rect>
- ${here ? `<path d="M${x + width / 2} 17 V${108 - height}" stroke="#ffda80" stroke-dasharray="2 2"/><text x="${Math.max(25, Math.min(315, x + width / 2))}" y="13" fill="#ffda80" font-weight="700">You · ${count}</text>` : ""}
- ${tick ? `<text x="${x + width / 2}" y="125">${i}</text>` : ""}`;
+ ${here ? `<path d="M${x + width / 2} 17 V${108 - height}" stroke="#ffda80" stroke-dasharray="2 2"/><text x="${clampX(x + width / 2, markerHalf)}" y="13" fill="#ffda80" font-weight="700">You · ${count}</text>` : ""}
+ ${j % stride === 0 ? `<text x="${clampX(x + width / 2, 4 * String(i).length)}" y="125">${i}</text>` : ""}`;
     })
     .join("");
   return `<svg viewBox="0 0 340 130" role="img" aria-label="Estimated distribution of legendary counts, expected ${fmt(mean)}, you own ${count}" text-anchor="middle" font-size="11" fill="#c9c7eb"><path d="M8 108H332 M8 66H332 M8 24H332" stroke="#ffffff22" stroke-dasharray="3 3"/>${bars}<path d="M${expX.toFixed(1)} 19 V108" stroke="#15142c" stroke-opacity="0.45" stroke-width="3.5"/><path class="luck-expected-line" d="M${expX.toFixed(1)} 19 V108" stroke="#e1dbff" stroke-width="1.6" stroke-dasharray="3 2.5"/></svg>`;
@@ -85,7 +88,7 @@ function highlights(rows) {
         percentile: r.percentile,
         icon: r.icon,
         name: `T${r.tier}L ${r.name}`,
-        title: ahead ? "Luckiest" : "Least lucky",
+        title: ahead ? "Biggest win" : "Biggest miss",
         ahead,
         comparison: `${r.owned} owned · ${fmt(r.mean)} expected`,
         gap: `${Math.abs(r.owned - r.mean).toFixed(1)} ${ahead ? "ahead" : "behind"}`,
@@ -177,19 +180,37 @@ export function luckSummary({ rows, missions, level }, excluded = new Set()) {
     bins: dist ? histogramBins(mean, owned, dist) : [],
   };
 }
+function comparison(summary) {
+  const { owned, expected, difference, percentile } = summary;
+  if (!percentile)
+    return `<div class="luck-numbers luck-empty"><div>Owned<b>${owned}</b></div><div>Expected<b>${expected}</b></div><div>Difference<b>${difference}</b></div></div>`;
+
+  const { ownedWidth, expectedWidth, craftShare } = comparisonBars(summary);
+  const size =
+    difference.length <= 4
+      ? "short"
+      : difference.length <= 6
+        ? "medium"
+        : "long";
+  const gap = (width) =>
+    width === 1 || difference === "0.0"
+      ? ""
+      : `<div class="luck-gap ${summary.tone}" role="img" aria-label="Difference ${difference}"><b class="${size}">${difference}</b></div>`;
+  return `<div class="luck-verdict"><strong class="${summary.tone}">${summary.verdict}</strong><span>${percentile}</span></div>
+ <div class="luck-numbers">
+ <div>Owned<b>${owned}</b></div>
+ <div class="luck-bar"><i style="width:${100 * ownedWidth}%"></i>${gap(ownedWidth)}</div>
+ <div>Expected<b>${expected}</b></div>
+ <div class="luck-bar"><i class="luck-split" style="width:${100 * expectedWidth}%"><i style="width:${100 * craftShare}%"></i></i>${gap(expectedWidth)}</div>
+ <div class="luck-sources"><span>Crafting <b>${summary.craftLabel}</b></span><span>Ships <b>${summary.shipLabel}</b></span></div>
+ </div>`;
+}
+
 function overview(summary) {
-  const { owned, mean, rank, verdict, craft, percentile } = summary;
+  const { percentile } = summary;
   return `<div class="luck-hero">
  <div class="luck-meta"><strong>Overall luck</strong><span>${summary.meta}</span></div>
- <div class="luck-grid"><div>
- <div class="luck-numbers"><div>Owned<b>${owned}</b></div><div>Expected<b>${summary.expected}</b></div><div class="luck-diff ${tone(rank)}">Difference<b>${summary.difference}</b></div></div>
- ${
-   percentile
-     ? `<div class="luck-verdict"><strong class="${tone(rank)}">${verdict}</strong> · ${percentile}</div>
- <div class="luck-split"><i style="width:${(100 * craft) / mean}%"></i></div>
- <div class="luck-sources"><span>Crafting <b>${summary.craftLabel}</b></span><span>Ships <b>${summary.shipLabel}</b></span></div>`
-     : ""
- }
+ <div class="luck-grid"><div class="luck-comparison">${comparison(summary)}
  </div><div class="luck-chart">${percentile ? `<strong>Luck distribution</strong><span class="luck-average">Expected ${summary.expected}</span>${histogram(summary)}` : summary.emptyMessage}</div></div>${highlightCards(summary.highlights)}</div>`;
 }
 
@@ -233,7 +254,7 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
  <details><summary>How the odds work</summary>
  <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We weight each crafting level’s multiplier by XP earned there and apply the repeat bonus for each recipe. Mission estimates use saved capacity when available and account for targeted loot.</p>
  <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. We automatically exclude common artifacts below the 5th percentile when you own at least 3 fewer than expected. They stay in your collection.</p>
- <p>Luckiest and least lucky use artifact percentiles. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details><div role="status"></div></div>
+ <p>Biggest win and biggest miss use artifact percentiles. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details><div role="status"></div></div>
  <dialog class="luck-export-dialog" aria-labelledby="luck-export-title">
  <form class="luck-export-form">
  <h2 id="luck-export-title">Download PNG</h2>

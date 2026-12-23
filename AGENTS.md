@@ -26,7 +26,7 @@ Run `npm run format` and `npm run verify` before considering changes done.
 
 - **Optimize for simplicity.** Choose the simplest design and implementation that works; avoid extra chrome, redundant controls, and speculative abstractions.
 - **Minimize UI text and duplication.** Avoid explanatory paragraphs, filler subtitles, and repeating the same point across headings, labels, notes, and tooltips. Let clear layout, labels, and numbers speak for themselves.
-- **Use color with semantic purpose.** Keep surfaces neutral, use one primary accent (`--accent`) for active/highlighted elements, and reserve other colors strictly for consistent meaning (e.g., pass/warn/fail, artifact rarity, or specific egg types). Do not scatter multiple arbitrary colors across a page to highlight or decorate unrelated items.
+- **Use color with semantic purpose.** Keep surfaces neutral, use one primary accent (`--accent`) for active/highlighted elements, and reserve other colors strictly for consistent meaning (e.g., pass/warn/fail, artifact rarity, or specific egg types). Reuse the existing palette across HTML, SVG, and PNG exports. Use existing CSS variables where available and match their values in canvas drawings. Do not introduce new colors, including near-duplicate shades, without explicit approval. Use spacing, weight, or outlines for additional emphasis.
 - **Keep guides (`src/guides/`) clear and concise.** Write tight, scannable reference material—short bullets, compact tables, and concrete numbers—never verbose prose or repeated caveats.
 
 ## Codebase Rules
