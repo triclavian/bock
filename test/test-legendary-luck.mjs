@@ -786,25 +786,44 @@ test("PNG options use the whole selection, independent of the visible table", as
   const root = window.document.createElement("div");
   window.document.body.append(root);
   const calls = [];
-  const attempts = legendaryLuck(
-    { ...profile, items: [], craftCounts: { "12:2:0": 10, "12:3:0": 1 } },
-    backup,
+  const counts = [1, 10, 24, 25, 49, 50, 74, 75, 99, 100];
+  const rows = counts.map((crafts, i) => ({
+    ...luck.rows[i],
+    owned: 0,
+    crafts,
+    craft: 0.1,
+    craftChance: 0.1,
+    ships: 0,
+  }));
+  mountLuck(root, { luck: { ...luck, rows } }, (summary, name, min) =>
+    calls.push([min, craftMisses(summary.ranked, min).length]),
   );
-  mountLuck(root, { luck: attempts }, (summary, name, min) => calls.push(min));
   root.querySelectorAll(".luck-table .g-segmented button")[1].click();
   const open = () => root.querySelector(".luck-download").click();
   const options = root.querySelector("#luck-misses");
-  for (const value of ["10", "1", "0"]) {
+  const expected = [
+    [10, 9],
+    [25, 7],
+    [50, 5],
+    [75, 3],
+    [100, 1],
+    [1, 10],
+    [0, 0],
+  ];
+  for (const [minimum, count] of expected) {
     open();
     assert.equal(options.parentElement.hidden, false);
-    assert.equal(options.options[0].textContent, "10+ crafts (1)");
-    assert.equal(options.options[1].textContent, "Any crafts (2)");
-    if (value === "10") assert.equal(options.value, "10");
-    options.value = value;
+    if (minimum === 10) assert.equal(options.value, "10");
+    options.value = String(minimum);
+    const label = minimum === 1 ? "Any crafts" : `${minimum}+ crafts`;
+    assert.equal(
+      options.selectedOptions[0].textContent,
+      minimum ? `${label} (${count})` : "Hide",
+    );
     root.querySelector(".luck-export-submit").click();
     await Promise.resolve();
   }
-  assert.deepEqual(calls, [10, 1, 0]);
+  assert.deepEqual(calls, expected);
   root.querySelectorAll(".luck-table .g-segmented button")[0].click();
   root.querySelectorAll(".luck-table .g-segmented button")[3].click();
   for (const row of root.querySelectorAll("tbody tr")) row.click();
