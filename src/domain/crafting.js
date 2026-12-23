@@ -39,6 +39,14 @@ function craftingExperienceLevel(xp) {
   return { level, mult };
 }
 
+export function craftingRarityChance(rate, mult, previous) {
+  return Math.min(
+    0.1,
+    (1 / Math.max(10, rate / mult)) **
+      (1 - 0.3 * Math.min(1, Math.max(0, previous) / 400)),
+  );
+}
+
 function craftingRarityOdds(tier, xp, previous) {
   const experience = craftingExperienceLevel(xp);
   if (!experience) return null;
@@ -47,11 +55,7 @@ function craftingRarityOdds(tier, xp, previous) {
     [0, 1],
     ...tier.odds.map(([rarity, rate]) => [
       rarity,
-      Math.min(
-        0.1,
-        (1 / Math.max(10, rate / mult)) **
-          (1 - 0.3 * Math.min(1, Math.max(0, previous) / 400)),
-      ),
+      craftingRarityChance(rate, mult, previous),
     ]),
   ].sort((a, b) => a[0] - b[0]);
   return {

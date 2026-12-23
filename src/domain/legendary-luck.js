@@ -1,5 +1,5 @@
 import model from "../data/guide-loot.json" with { type: "json" };
-import { CRAFTING_FACTS, craftingRarityOdds } from "./crafting.js";
+import { CRAFTING_FACTS, craftingRarityChance } from "./crafting.js";
 import {
   tierDropRate,
   targetedItemRate,
@@ -8,31 +8,31 @@ import {
 } from "./guide-loot.js";
 import { normalMissionCapacity, zeroGLevel } from "./mission-capacity.js";
 
-// Spread attempts across lifetime XP. After 400 crafts the count bonus
-// saturates, so batch the rest by level instead of looping over a save value.
-function craftEV(recipe, n, xp) {
-  let sum = 0;
-  for (let i = 0; i < n;) {
-    const at = xp * ((i + 0.5) / n);
-    let end = i + 1;
-    if (i >= 400) {
-      let threshold = 0;
-      for (const level of CRAFTING_FACTS.levels) {
-        threshold += level.xpRequired;
-        if (threshold > at) break;
-      }
-      end =
-        threshold <= at
-          ? n
-          : Math.min(n, Math.max(end, Math.ceil((threshold / xp) * n - 0.5)));
-    }
-    sum +=
-      ((end - i) *
-        craftingRarityOdds(recipe, at, i).outcomes.find((o) => o.rarity === 3)
-          .percent) /
-      100;
-    i = end;
+// The save has lifetime XP but no recipe timeline. Weight each multiplier
+// by XP actually earned at that level, including all XP past the level cap.
+function lifetimeMultiplier(xp) {
+  const { levels } = CRAFTING_FACTS;
+  if (xp <= 0) return levels[0].rarityMult;
+  let remaining = xp,
+    weighted = 0;
+  for (const level of levels) {
+    const earned = Math.min(remaining, level.xpRequired);
+    weighted += earned * level.rarityMult;
+    remaining -= earned;
+    if (remaining <= 0) break;
   }
+  return (weighted + remaining * levels.at(-1).rarityMult) / xp;
+}
+
+function craftEV(recipe, n, mult) {
+  if (!n) return 0;
+  // Legendary is the highest threshold, so its chance is already exact.
+  const [, rate] = recipe.odds.find(([rarity]) => rarity === 3);
+  let sum = 0;
+  for (let i = 0; i < Math.min(n, 400); i++)
+    sum += craftingRarityChance(rate, mult, i);
+  // The per-recipe bonus stops increasing after 400 crafts.
+  if (n > 400) sum += (n - 400) * craftingRarityChance(rate, mult, 400);
   return sum;
 }
 
@@ -66,6 +66,7 @@ export function legendaryLuck(profile, backup) {
     (!groups.length || Object.values(profile.craftCounts).some((n) => n > 0))
   )
     return null;
+  const mult = Number.isFinite(xp) ? lifetimeMultiplier(xp) : null;
   const research = zeroGLevel(backup.game);
   const missions = [];
   for (const g of groups) {
@@ -113,7 +114,7 @@ export function legendaryLuck(profile, backup) {
         icon: artifact.tiers[level].icon,
         crafts,
         owned,
-        craft: craftEV(recipe, crafts, xp),
+        craft: craftEV(recipe, crafts, mult),
         ships,
       };
     });

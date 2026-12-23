@@ -43,15 +43,34 @@ test("Legendary luck keeps both Ankhs, duplicates, Virtue and cumulative craft o
     1,
   );
   assert.equal(t3.crafts, 650);
-  const recipe = CRAFTING_FACTS.tiers.find((t) => t.key === "12:2:0");
+  // At 250M XP the first 18 levels are complete, with 4.057M XP at Lv. 19.
+  const mult = (455730125 + 4057000 * 2.25) / xp;
   let total = 0;
   for (let i = 0; i < 650; i++)
-    total +=
-      craftingRarityOdds(recipe, (xp * (i + 0.5)) / 650, i).outcomes.find(
-        (o) => o.rarity === 3,
-      ).percent / 100;
+    total += (mult / 1000) ** (1 - 0.3 * Math.min(i / 400, 1));
   assert.ok(Math.abs(total - t3.craft) < 1e-10);
   assert.equal(legendaryLuck(profile, {}), null);
+});
+test("Lifetime odds weight partial levels and XP earned after reaching Lv. 30", () => {
+  const recipe = CRAFTING_FACTS.tiers.find((t) => t.key === "12:2:0");
+  const oneCraft = (craftingXp) =>
+    legendaryLuck(
+      { ...profile, craftCounts: { [recipe.key]: 1 } },
+      { ...backup, artifacts: { craftingXp } },
+    ).rows.find((r) => r.tier === 3).craft;
+  assert.equal(oneCraft(0), 1 / 1000);
+  assert.equal(oneCraft(500), 1 / 1000);
+  assert.equal(oneCraft(1000), 1.025 / 1000);
+  const cap = CRAFTING_FACTS.levels
+    .slice(0, -1)
+    .reduce((n, l) => n + l.xpRequired, 0);
+  const current =
+    craftingRarityOdds(recipe, cap, 0).outcomes.find((o) => o.rarity === 3)
+      .percent / 100;
+  assert.ok(oneCraft(cap) < current);
+  assert.ok(
+    Math.abs(oneCraft(cap * 2) - (oneCraft(cap) + current) / 2) < 1e-12,
+  );
 });
 test("Ship expectation scales with capacity and uses the matching target", () => {
   const expected = (changes) =>
@@ -198,4 +217,101 @@ test("Highlights rank by percentile, include missing drops and skip unknown odds
   assert.deepEqual(cards(worst), [b]);
   assert.deepEqual(cards(best), [a]);
   assert.deepEqual(cards(row("Even", 1, 1)), []);
+});
+
+test("Exclusions rebuild all luck stats and keep the full gallery for export", () => {
+  const rows = [
+    { ...t3, owned: 17, name: "Bottle", tier: 4, craft: 52.8, ships: 0 },
+    { ...t3, owned: 7, name: "Rainstick", tier: 4, craft: 1, ships: 2.3 },
+    { ...t3, owned: 2, crafts: 5, craft: 1, ships: 2 },
+  ];
+  const selected = luckSummary({ ...luck, rows }, new Set([0, 1]));
+  const onlyAnkh = luckSummary({ ...luck, rows: rows.slice(2) });
+  for (const key of [
+    "owned",
+    "mean",
+    "craft",
+    "ships",
+    "difference",
+    "rank",
+    "percentile",
+    "bins",
+    "verdict",
+    "highlights",
+    "meta",
+  ])
+    assert.deepEqual(selected[key], onlyAnkh[key], key);
+  assert.equal(selected.excludedCount, 2);
+  assert.deepEqual(
+    collectionRows(selected.ranked)
+      .flat()
+      .map((r) => [r.owned, r.excluded]),
+    [
+      [17, true],
+      [7, true],
+      [2, false],
+    ],
+  );
+  const none = luckSummary({ ...luck, rows }, new Set([0, 1, 2]));
+  assert.equal(none.owned, 0);
+  assert.equal(none.percentile, null);
+  assert.deepEqual(none.bins, []);
+  assert.deepEqual(none.highlights, []);
+  assert.equal(none.emptyMessage, "All variants excluded.");
+});
+
+test("Possible demotions are reversible across filters, sorts and Ankh tiers", () => {
+  const window = new Window();
+  const root = window.document.createElement("div");
+  window.document.body.append(root);
+  const variant = (name, owned, ships, tier = 4) =>
+    Object.freeze({ ...t3, name, owned, tier, ships, craft: 0 });
+  const rows = Object.freeze([
+    variant("Bottle", 17, 52.8),
+    variant("Beak of Midas", 2, 10.1),
+    variant("Deflector", 0, 45),
+    variant("Ankh", 1, 9, 3),
+    variant("Ankh", 6, 10),
+    variant("Medallion", 30, 50),
+    variant("Necklace", 5, 10),
+  ]);
+  mountLuck(root, { luck: { ...luck, rows } });
+  const row = (i) => root.querySelector(`tr[data-index="${i}"]`);
+  const owned = () => root.querySelector(".luck-numbers b").textContent;
+  const notice = root.querySelector(".luck-notice");
+  assert.equal(root.querySelectorAll(".is-excluded").length, 2);
+  assert.match(notice.textContent, /2 likely demoted/);
+  assert.equal(owned(), "42");
+  row(0).querySelector("td").click();
+  assert.equal(owned(), "59");
+  const button = row(3).querySelector("button");
+  button.focus();
+  button.click();
+  assert.equal(window.document.activeElement, button);
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+  assert.equal(
+    row(4).querySelector("button").getAttribute("aria-pressed"),
+    "false",
+  );
+  assert.equal(owned(), "58");
+  const select = root.querySelector("select");
+  select.value = "Luckiest first";
+  select.dispatchEvent(new window.Event("change"));
+  root.querySelectorAll(".g-segmented button")[2].click();
+  assert.equal(root.querySelectorAll("tbody tr").length, 1);
+  row(2).click();
+  assert.equal(owned(), "58");
+  assert.equal(
+    root.querySelector(".luck-average").textContent,
+    "Expected 122.8",
+  );
+  root.querySelectorAll(".g-segmented button")[0].click();
+  assert.equal(root.querySelectorAll(".is-excluded").length, 3);
+  assert.ok(row(3).classList.contains("is-excluded"));
+  notice.querySelector("button").click();
+  assert.equal(root.querySelectorAll(".is-excluded").length, 0);
+  assert.equal(owned(), "61");
+  assert.equal(select.value, "Luckiest first");
+  assert.equal(notice.querySelector("button").hidden, true);
+  window.close();
 });

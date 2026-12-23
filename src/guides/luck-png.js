@@ -151,7 +151,7 @@ export async function downloadLuck(summary) {
       if (b.tick) label(b.i, x + w / 2, 302, 16, muted, 500, "center");
     }
   } else {
-    label("No legendary opportunities recorded yet", 44, 293, 21, muted);
+    label(summary.emptyMessage, 44, 293, 21, muted);
   }
   highlights.forEach((h, i) => {
     const x = 44 + i * 504,
@@ -183,7 +183,8 @@ export async function downloadLuck(summary) {
   ctx.translate(0, extra);
   label("My collection", 44, 400, 31, ink, 750);
   label(
-    `${items.length} of ${rows.length} variants`,
+    `${items.length} of ${rows.length} variants` +
+      (summary.excludedCount ? ` · ${summary.excludedCount} excluded` : ""),
     1036,
     398,
     22,
@@ -199,6 +200,7 @@ export async function downloadLuck(summary) {
       const center = 540 + (i - (line.length - 1) / 2) * width;
       box(center - width / 2 + 5, y, width - 10, stride - 14, 18, "#e5e5f0");
       box(center - width / 2 + 6, y + 1, width - 12, stride - 17, 17, white);
+      ctx.globalAlpha = item.excluded ? 0.5 : 1;
       box(center - 44, y + 10, 88, 88, 44, "#fff4db");
       ctx.drawImage(
         images[icons.indexOf(item.icon)],
@@ -221,6 +223,21 @@ export async function downloadLuck(summary) {
       );
       label(item.name, center, y + 121, 19, ink, 700, "center", width - 22);
       const tier = "T" + item.tier + "L";
+      ctx.globalAlpha = 1;
+      if (item.excluded) {
+        box(center - 64, y + 130, 128, 28, 14, "#efedff");
+        label(
+          tier + " · Excluded",
+          center,
+          y + 150,
+          16,
+          "#514fc0",
+          700,
+          "center",
+          118,
+        );
+        return;
+      }
       if (item.percentile == null) {
         label(tier, center, y + 148, 16, "#906009", 700, "center");
         return;

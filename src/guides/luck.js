@@ -84,19 +84,43 @@ function highlightCards(items) {
   return `<div class="luck-highlights">${items.map((h) => `<div><img alt="" src="${assetUrl("/assets/" + esc(h.icon))}"><div><small>${h.title} · ${h.percentile}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
 }
 
-export function luckSummary({ rows, missions, level }) {
-  const ranked = rows.map((r) => {
+// A low percentile alone can just be bad luck. Only suggest demotions for
+// common duplicates with both a large absolute and relative shortfall.
+const duplicates = new Set([
+  "Ankh",
+  "Beak of Midas",
+  "Bottle",
+  "Brooch",
+  "Medallion",
+  "Necklace",
+]);
+function likelyDemoted(r) {
+  const mean = r.craft + r.ships;
+  return (
+    duplicates.has(r.name) &&
+    mean >= 10 &&
+    r.owned <= mean / 2 &&
+    distribution(mean, r.owned).rank <= 1
+  );
+}
+
+export function luckSummary({ rows, missions, level }, excluded = new Set()) {
+  // Indices refer to the immutable farm snapshot, independent of table order.
+  const ranked = rows.map((r, index) => {
     const mean = r.craft + r.ships;
     const rank = distribution(mean, r.owned)?.rank;
     return {
       ...r,
+      index,
+      excluded: excluded.has(index),
       mean,
       rank,
       percentile: rank == null ? null : ordinal(rank),
       tone: tone(rank),
     };
   });
-  const sum = (key) => rows.reduce((a, r) => a + r[key], 0);
+  const included = ranked.filter((r) => !r.excluded);
+  const sum = (key) => included.reduce((a, r) => a + r[key], 0);
   const owned = sum("owned"),
     craft = sum("craft"),
     ships = sum("ships"),
@@ -111,7 +135,14 @@ export function luckSummary({ rows, missions, level }) {
         : "Right on the curve";
   return {
     ranked,
-    highlights: highlights(ranked),
+    highlights: highlights(included),
+    excludedCount: rows.length - included.length,
+    emptyMessage:
+      !included.length && rows.length
+        ? "All variants excluded."
+        : included.length < rows.length
+          ? "No legendary opportunities in the selected artifacts."
+          : "No legendary opportunities recorded yet.",
     owned,
     mean,
     rank,
@@ -141,14 +172,14 @@ function overview(summary) {
  <div class="luck-sources"><span>Crafting <b>${summary.craftLabel}</b></span><span>Ships <b>${summary.shipLabel}</b></span></div>`
      : ""
  }
- </div><div class="luck-chart">${percentile ? `<strong>Luck distribution</strong><span class="luck-average">Expected ${summary.expected}</span>${histogram(summary)}` : "No legendary opportunities recorded yet."}</div></div>${highlightCards(summary.highlights)}</div>`;
+ </div><div class="luck-chart">${percentile ? `<strong>Luck distribution</strong><span class="luck-average">Expected ${summary.expected}</span>${histogram(summary)}` : summary.emptyMessage}</div></div>${highlightCards(summary.highlights)}</div>`;
 }
 
 function artifact(r) {
   const { owned, craft, ships, mean, rank } = r;
-  return `<tr><th scope="row"><div class="luck-name"><img class="${owned ? "found" : ""}" alt="" src="${assetUrl("/assets/" + esc(r.icon))}"><span>${esc(r.name)}<small>T${r.tier}L<span class="luck-mobile"> · ${r.crafts.toLocaleString("en-US")} crafts</span></small></span></div></th>
+  return `<tr data-index="${r.index}"><th scope="row"><button type="button" class="luck-name" aria-label="Exclude T${r.tier}L ${esc(r.name)} from overall luck"><img class="${owned ? "found" : ""}" alt="" src="${assetUrl("/assets/" + esc(r.icon))}"><span>${esc(r.name)}<small>T${r.tier}L<span class="luck-mobile"> · ${r.crafts.toLocaleString("en-US")} crafts</span></small></span></button></th>
  <td class="luck-crafts">${r.crafts.toLocaleString("en-US")}</td><td>${fmt(mean)}<small class="luck-detail"><span>Craft ${fmt(craft)}</span><span>·</span><span>Ships ${fmt(ships)}</span></small></td>
- <td><b>${owned}</b></td><td class="luck-rank ${r.tone}">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${r.percentile}</span><div><i style="left:${rank}%"></i></div>`}</td></tr>`;
+ <td><b>${owned}</b></td><td class="luck-rank ${r.tone}"><strong class="luck-badge">Excluded</strong><div class="luck-result">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${r.percentile}</span><div class="luck-meter"><i style="left:${rank}%"></i></div>`}</div></td></tr>`;
 }
 
 export function mountLuck(root, farm) {
@@ -158,8 +189,11 @@ export function mountLuck(root, farm) {
       document.getElementById("guide-connect").click();
     return;
   }
-  const summary = luckSummary(farm.luck);
-  const rows = summary.ranked;
+  const excluded = new Map();
+  farm.luck.rows.forEach((r, i) => {
+    if (likelyDemoted(r)) excluded.set(i, "auto");
+  });
+  let summary = luckSummary(farm.luck, excluded);
   const filters = {
     All: () => true,
     Owned: (r) => r.owned > 0,
@@ -173,13 +207,12 @@ export function mountLuck(root, farm) {
     "Most crafts": (a, b) => b.crafts - a.crafts,
   };
 
-  root.innerHTML =
-    overview(summary) +
-    `
+  root.innerHTML = `<div class="luck-overview">${overview(summary)}</div>
+ <div class="luck-notice"><span role="status"></span><button type="button">Reset</button></div>
  <div class="luck-actions"><button type="button" class="luck-download" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
  <details><summary>How the odds work</summary>
- <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We spread crafts across lifetime XP, use saved capacity when available and adjust other drops for the extra slots taken by targeted loot.</p>
- <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. The save doesn’t identify where each copy came from.</p>
+ <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We weight each crafting level’s multiplier by XP earned there and apply the repeat bonus for each recipe. Mission estimates use saved capacity when available and account for targeted loot.</p>
+ <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. We flag possible demotions for common duplicates with at least 10 expected, half or fewer owned and luck in the bottom 1%. Excluding a variant removes it from overall luck but keeps it in your collection.</p>
  <p>Luckiest and least lucky use artifact percentiles. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details><div role="status"></div></div>
  <div class="luck-table"><header><h2>By artifact <small></small></h2><div class="g-segmented">${Object.keys(
    filters,
@@ -208,12 +241,55 @@ export function mountLuck(root, farm) {
   const select = root.querySelector("select"),
     buttons = root.querySelectorAll(".g-segmented button");
   let filter = "All";
+  const table = root.querySelector("tbody"),
+    notice = root.querySelector(".luck-notice span"),
+    reset = root.querySelector(".luck-notice button");
+  function updateSelection() {
+    const auto = [...excluded.values()].filter(
+      (reason) => reason === "auto",
+    ).length;
+    const count = excluded.size;
+    let message = "Tap an artifact row to exclude it from overall luck.";
+    if (count) {
+      const reason =
+        auto === count
+          ? `Auto-excluded ${auto} likely demoted ${auto === 1 ? "variant" : "variants"}`
+          : `${count} excluded${auto ? ` · ${auto} likely demoted` : ""}`;
+      message = reason + ". Tap a row to adjust.";
+    }
+    notice.textContent = message;
+    reset.hidden = !count;
+    for (const row of table.querySelectorAll("tr[data-index]")) {
+      const off = excluded.has(Number(row.dataset.index));
+      row.classList.toggle("is-excluded", off);
+      row.querySelector("button").setAttribute("aria-pressed", String(off));
+    }
+  }
+  function recalculate() {
+    summary = luckSummary(farm.luck, excluded);
+    root.querySelector(".luck-overview").innerHTML = overview(summary);
+    updateSelection();
+  }
+  table.onclick = (event) => {
+    const row = event.target.closest("tr[data-index]");
+    if (!row) return;
+    const index = Number(row.dataset.index);
+    if (!excluded.delete(index)) excluded.set(index, "manual");
+    recalculate();
+  };
+  reset.onclick = () => {
+    excluded.clear();
+    recalculate();
+  };
   function update() {
-    const list = rows.filter(filters[filter]).sort(sorts[select.value]);
+    const list = summary.ranked
+      .filter(filters[filter])
+      .sort(sorts[select.value]);
     root.querySelector("header small").textContent = list.length;
-    root.querySelector("tbody").innerHTML =
+    table.innerHTML =
       list.map(artifact).join("") ||
       '<tr><td colspan="5">No matching artifacts</td></tr>';
+    updateSelection();
   }
   select.onchange = update;
   buttons.forEach(
