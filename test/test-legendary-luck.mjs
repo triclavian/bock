@@ -178,6 +178,20 @@ test("Highlights rank by percentile, include missing drops and skip unknown odds
     worst,
   );
   assert.equal(a.name, "T4L Rare");
+  assert.equal(a.percentile, "99th");
+  assert.equal(b.percentile, "1st");
+  const { ranked } = luckSummary({
+    rows: [best, worst, row("Unknown", 1, 0)],
+    missions: 15,
+  });
+  assert.deepEqual(
+    ranked.map((r) => [r.percentile, r.tone]),
+    [
+      ["99th", "good"],
+      ["1st", "bad"],
+      [null, ""],
+    ],
+  );
   assert.equal(a.gap, "1.0 ahead");
   assert.equal(b.name, "T4L Missing");
   assert.equal(b.gap, "4.0 behind");

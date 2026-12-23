@@ -67,6 +67,7 @@ function highlights(rows) {
     const ahead = direction === 1;
     return [
       {
+        percentile: r.percentile,
         icon: r.icon,
         name: `T${r.tier}L ${r.name}`,
         title: ahead ? "Luckiest" : "Least lucky",
@@ -80,13 +81,20 @@ function highlights(rows) {
 
 function highlightCards(items) {
   if (!items.length) return "";
-  return `<div class="luck-highlights">${items.map((h) => `<div><img alt="" src="${assetUrl("/assets/" + esc(h.icon))}"><div><small>${h.title}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
+  return `<div class="luck-highlights">${items.map((h) => `<div><img alt="" src="${assetUrl("/assets/" + esc(h.icon))}"><div><small>${h.title} · ${h.percentile}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
 }
 
 export function luckSummary({ rows, missions, level }) {
   const ranked = rows.map((r) => {
     const mean = r.craft + r.ships;
-    return { ...r, mean, rank: distribution(mean, r.owned)?.rank };
+    const rank = distribution(mean, r.owned)?.rank;
+    return {
+      ...r,
+      mean,
+      rank,
+      percentile: rank == null ? null : ordinal(rank),
+      tone: tone(rank),
+    };
   });
   const sum = (key) => rows.reduce((a, r) => a + r[key], 0);
   const owned = sum("owned"),
@@ -140,7 +148,7 @@ function artifact(r) {
   const { owned, craft, ships, mean, rank } = r;
   return `<tr><th scope="row"><div class="luck-name"><img class="${owned ? "found" : ""}" alt="" src="${assetUrl("/assets/" + esc(r.icon))}"><span>${esc(r.name)}<small>T${r.tier}L<span class="luck-mobile"> · ${r.crafts.toLocaleString("en-US")} crafts</span></small></span></div></th>
  <td class="luck-crafts">${r.crafts.toLocaleString("en-US")}</td><td>${fmt(mean)}<small class="luck-detail"><span>Craft ${fmt(craft)}</span><span>·</span><span>Ships ${fmt(ships)}</span></small></td>
- <td><b>${owned}</b></td><td class="luck-rank ${tone(rank)}">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${ordinal(rank)}</span><div><i style="left:${rank}%"></i></div>`}</td></tr>`;
+ <td><b>${owned}</b></td><td class="luck-rank ${r.tone}">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${r.percentile}</span><div><i style="left:${rank}%"></i></div>`}</td></tr>`;
 }
 
 export function mountLuck(root, farm) {
