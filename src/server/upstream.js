@@ -80,6 +80,30 @@ function resolveContract(local, facts, refresh = false) {
     local.contract = match;
 }
 const PUBLIC_COOP_READER_ID = "EI6291940968235008";
+export function publicCoopRequest(local) {
+  return new Uint8Array([
+    ...field(1, local.contractIdentifier),
+    ...field(2, local.coopIdentifier.toLowerCase()),
+    ...field(3, PUBLIC_COOP_READER_ID),
+    ...varint(32),
+    72,
+    ...field(5, basicInfo(PUBLIC_COOP_READER_ID)),
+  ]);
+}
+
+export function periodicals(eid) {
+  return gameMessage(
+    "get_periodicals",
+    new Uint8Array([
+      ...field(12, basicInfo(eid)),
+      ...field(1, eid),
+      ...varint(80),
+      72,
+      ...varint(120),
+      1,
+    ]),
+  );
+}
 async function gameMessage(
   path,
   bytes,
@@ -202,14 +226,7 @@ async function enrichBackup(
     .filter((c) => c.coopIdentifier)
     .map(async (local) => {
       try {
-        const request = new Uint8Array([
-          ...field(1, local.contractIdentifier),
-          ...field(2, local.coopIdentifier.toLowerCase()),
-          ...field(3, PUBLIC_COOP_READER_ID),
-          ...varint(32),
-          72,
-          ...field(5, basicInfo(PUBLIC_COOP_READER_ID)),
-        ]);
+        const request = publicCoopRequest(local);
         const cached = await cachedCoop(
           JSON.stringify([
             community,
@@ -308,19 +325,7 @@ async function enrichBackup(
               ...(response[2] || []).map(decodeCustomEgg),
             );
           } else if (!community && (needsColleggtibles || needsLiveDetails)) {
-            const response = wire(
-              await gameMessage(
-                "get_periodicals",
-                new Uint8Array([
-                  ...field(12, basicInfo(eid)),
-                  ...field(1, eid),
-                  ...varint(80),
-                  72,
-                  ...varint(120),
-                  1,
-                ]),
-              ),
-            );
+            const response = wire(await periodicals(eid));
             const contractsResponse = nested(response, 3);
             facts = (contractsResponse[1] || []).map(decodeContract);
             backup.contracts.customEggInfo.push(

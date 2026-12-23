@@ -62,6 +62,12 @@ export async function buildSite() {
   const assets = JSON.parse(
     await readFile(path.join(root, "src/data/assets.json"), "utf8"),
   );
+  Object.assign(
+    assets,
+    JSON.parse(
+      await readFile(path.join(root, "src/data/tool-assets.json"), "utf8"),
+    ),
+  );
   await writeFile(
     path.join(root, "build/asset-versions.js"),
     `export default ${JSON.stringify(assetVersions(assets))};\n`,
@@ -115,7 +121,7 @@ export async function buildSite() {
     await readFile(path.join(root, "src/tools/page.html"), "utf8")
   )
     .replace("__STYLES__", () => [...shared, toolsStyles].join("\n"))
-    .replace("/favicon.svg", "/favicon.svg?v=" + faviconVersion);
+    .replaceAll("/favicon.svg", "/favicon.svg?v=" + faviconVersion);
   const toolsScript = escapeInlineScript(toolsBrowser.outputFiles[0].text);
   const toolsPage = pageWithScript(toolsTemplate, toolsScript);
   await writeFile(

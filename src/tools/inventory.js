@@ -1,3 +1,4 @@
+import { inventoryPng } from "./inventory-png.js";
 import {
   CATALOG,
   STONE_FAMILIES,
@@ -110,51 +111,11 @@ export function itemDetails(item) {
 }
 
 async function download(items) {
-  const images = new Map();
-  for (const item of items)
-    for (const key of [item.key, ...item.stones]) {
-      if (images.has(key) || !catalog.has(key)) continue;
-      const img = new Image();
-      img.src = assetUrl(catalog.get(key).image);
-      images.set(key, img);
-    }
-  await Promise.all([...images.values()].map((img) => img.decode()));
-  const style = getComputedStyle(document.body);
-  const color = (name) => style.getPropertyValue("--" + name).trim();
-  const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 68 + Math.ceil(items.length / 8) * 146;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw Error();
-  ctx.fillStyle = color("panel");
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = color("ink");
-  ctx.font = "bold 24px sans-serif";
-  ctx.fillText("Bock  /  " + items[0].farm + " inventory", 20, 40);
-  items.forEach((item, i) => {
-    const a = catalog.get(item.key),
-      x = 150 * (i % 8),
-      y = 64 + 146 * Math.floor(i / 8);
-    ctx.strokeStyle = color(["line", "rare", "epic", "legendary"][a.rarity]);
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x + 6, y + 3, 138, 135);
-    ctx.drawImage(images.get(a.key), x + 36, y + 8, 78, 78);
-    item.stones.forEach((k, j) => {
-      if (images.has(k))
-        ctx.drawImage(images.get(k), x + 29 + 32 * j, y + 82, 27, 27);
-    });
-    ctx.font = "bold 16px sans-serif";
-    ctx.fillText(
-      gearCode(a) + "   ×" + number(item.quantity),
-      x + 17,
-      y + 128,
-      116,
-    );
-  });
+  const canvas = await inventoryPng(items, catalog);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve));
   if (!blob) throw Error();
   const a = document.createElement("a");
-  a.download = "inventory.png";
+  a.download = "bock-" + items[0].farm.toLowerCase() + "-inventory.png";
   a.href = URL.createObjectURL(blob);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
@@ -184,10 +145,7 @@ export function inventoryView({ items }) {
         "Artifacts",
         sum((a) => a.kind === "Artifact"),
       ) +
-      metric(
-        "Legendary",
-        sum((a) => a.rarity === 3),
-      ) +
+      `<div class="shiny-totals">${[3, 2, 1].map((i) => `<span class="${RARITIES[i]}">${RARITIES[i]}<b>${number(sum((a) => a.rarity === i))}</b></span>`).join("")}</div>` +
       metric(
         "Loose stones",
         sum((a) => a.kind === "Stone"),
@@ -224,7 +182,9 @@ export function inventoryView({ items }) {
     $("inventory-note").textContent =
       visible.length +
       (visible.length === 1 ? " stack" : " stacks") +
-      " · PNG excludes farm name and ID" +
+      " · " +
+      number(visible.reduce((n, x) => n + x.quantity * x.stones.length, 0)) +
+      " slotted stones · ✓ Equipped · Anonymous PNG" +
       (unknown ? " · " + unknown + " unsupported stacks" : "");
     $("inventory-grid").innerHTML =
       visible
@@ -243,11 +203,18 @@ export function inventoryView({ items }) {
     if (b) itemDetails(visible[b.dataset.stack]);
   };
   $("download").onclick = async () => {
+    const button = $("download");
+    button.disabled = true;
+    button.textContent = "Drawing…";
     try {
       await download(visible);
     } catch {
-      $("inventory-note").textContent =
-        "PNG unavailable. Try fewer items or check that images loaded.";
+      if (button.isConnected)
+        $("inventory-note").textContent =
+          "PNG unavailable. Try fewer items or check that images loaded.";
+    } finally {
+      button.textContent = "Save visible PNG";
+      button.disabled = !visible.length;
     }
   };
   for (const id of ["search", "farm-filter", "order", "kind", "rarity"])
@@ -255,6 +222,21 @@ export function inventoryView({ items }) {
   render();
 }
 
+function productsView(f, filter) {
+  if (f.demote != null) return "Demote · " + number(f.demote) + " GE";
+  const rows = Object.entries(f.products).filter(
+    ([key]) => !filter || key === filter,
+  );
+  return (
+    (filter ? "" : payout(f.direct)) +
+    rows
+      .map(([key, n]) => {
+        const a = catalog.get(key);
+        return `<span class="yield-product" title="${esc(title(a))}">${icon(a, 24)}<span aria-label="${esc(title(a))}">×${precise(n)}</span></span>`;
+      })
+      .join("")
+  );
+}
 export function consumptionView() {
   const products = [
     ...new Set(
@@ -295,7 +277,7 @@ export function consumptionView() {
         .map((a) => {
           const f = facts[a.key];
           return `<button class="yield-line line" data-key="${a.key}"><span class="item">${icon(a, 30)}<b>${esc(a.name)}<small class="${RARITIES[a.rarity]}">${gearCode(a)} · ${RARITIES[a.rarity]}</small></b></span>
- <span>${product ? "× " + precise(f.products[product]) : f.demote != null ? "Demote · " + number(f.demote) + " GE" : payout(f.direct) || Object.keys(f.products).length + " products"}</span><b>${f.full ? payout(f.full) : "—"}</b></button>`;
+ <span>${productsView(f, product)}</span><b>${f.full ? payout(f.full) : "—"}</b></button>`;
         })
         .join("") || '<p class="empty">No matching items.</p>';
   }

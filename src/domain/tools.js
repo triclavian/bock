@@ -489,6 +489,9 @@ export function rocketReport(backup) {
     flights: savedShipFlights(db, approxTime, game),
     ships,
     tiers: collection(db, backup.artifacts?.craftingXp),
+    virtueTiers: db.virtueAfxDb
+      ? collection(db.virtueAfxDb, backup.artifacts?.craftingXp)
+      : [],
   };
 }
 

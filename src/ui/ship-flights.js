@@ -45,13 +45,24 @@ function shipFlightTip(
 
 const shipIcons = new Map([
   ["Chicken One", "chicken_1"],
+  ["Chicken Nine", "chicken_9"],
   ["Chicken Heavy", "chicken_heavy"],
+  ["Quintillion Chicken", "millenium_chicken"],
+  ["Cornish-Hen Corvette", "corellihen_corvette"],
+  ["Defihent", "defihent"],
   ["BCR", "bcr"],
   ["Galeggtica", "galeggtica"],
   ["Voyegger", "voyegger"],
   ["Henerprise", "henerprise"],
   ["Atreggies Henliner", "atreggies"],
 ]);
+
+export function shipImage(name, size = 36) {
+  const icon = shipIcons.get(name);
+  return icon
+    ? `<img width="${size}" height="${size}" alt="" src="${assetUrl("/assets/afx_ship_" + icon + ".png")}">`
+    : `<span class="section-glyph" aria-hidden="true">${statIcon("rocket")}</span>`;
+}
 
 function shipStars({ name, launchStars }) {
   if (launchStars == null) return "";
@@ -63,7 +74,6 @@ function shipStars({ name, launchStars }) {
 }
 
 export function shipRow(flight, index, showDetails = false) {
-  const icon = shipIcons.get(flight.name);
   const seconds = flight.durationSeconds;
   const { name, voyage, target, returnsAt, returned } = flight;
   const id = "ship-flight-tip-" + index;
@@ -80,7 +90,7 @@ export function shipRow(flight, index, showDetails = false) {
       : "";
   return `<li>
     <div class="ship-flight-info">
-      ${icon ? `<img width="42" height="42" alt="" src="${assetUrl("/assets/afx_ship_" + icon + ".png")}">` : `<span class="section-glyph" aria-hidden="true">${statIcon("rocket")}</span>`}
+      ${shipImage(name, 42)}
       <span class="ship-flight-details" tabindex="0" aria-describedby="${id}">
         <strong>${esc(name)}</strong>
         ${shipStars(flight)}

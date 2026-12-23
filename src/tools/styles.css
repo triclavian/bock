@@ -1094,31 +1094,6 @@ summary {
   margin-top: 10px;
   border-top: 1px solid var(--line);
 }
-#report details.sources {
-  padding: 0 18px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-}
-.sources dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-  gap: 10px;
-}
-.sources dd {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-.sources small {
-  margin-bottom: 14px;
-}
-.sources h3 {
-  display: none;
-}
-.sources .detail-group {
-  margin: 0;
-}
 #preview-grade {
   font-size: 13px;
   margin-bottom: 6px;
@@ -1162,5 +1137,206 @@ button.yield-line .item small {
   }
   .equipment {
     gap: 6px;
+  }
+}
+
+.connection,
+.connection label,
+.ship-name,
+.detail-intro,
+.pe-target,
+.mission-hero,
+.yield-product,
+.source-list > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.connection {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.connection label {
+  font-weight: 600;
+  cursor: pointer;
+}
+.connection input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.source-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0 18px 16px;
+}
+.source-list > div {
+  flex: 1 0 135px;
+}
+.source-list b {
+  font-size: 20px;
+}
+.source-list img,
+.ship-name img,
+.mission-hero img,
+.detail-intro img,
+.prize img {
+  object-fit: contain;
+}
+.prize {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 34px 1fr;
+  gap: 9px;
+}
+.goal-list .prize:last-child {
+  text-align: left;
+}
+.goal-list > div {
+  grid-template-columns: 0.75fr 1.3fr 2fr;
+}
+.milestone {
+  padding: 7px 10px;
+}
+.next-goal {
+  background: var(--primary-tint);
+  border-radius: 8px;
+}
+.next-goal small,
+.pe-target {
+  color: var(--accent);
+  font-weight: 600;
+}
+.pe-target {
+  margin-top: 14px;
+}
+.season-track strong {
+  font-size: 26px;
+}
+.season-track select {
+  margin-bottom: 6px;
+}
+.player summary small {
+  clear: both;
+  padding-top: 4px;
+}
+.ship-name {
+  overflow-wrap: anywhere;
+}
+.mission-hero {
+  justify-content: center;
+  background: var(--bg);
+  border-radius: 10px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+#collection-totals {
+  padding: 0 18px 10px;
+}
+#collection-totals progress {
+  display: block;
+  margin-top: 5px;
+}
+.metrics .shiny-totals span {
+  justify-content: space-between;
+}
+.shiny-totals .Legendary {
+  color: var(--legendary);
+}
+.shiny-totals .Rare {
+  color: var(--rare);
+}
+.shiny-totals .Epic {
+  color: var(--epic);
+}
+.yield-product {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+#inventory-grid button:has(.Epic) {
+  border-color: var(--epic-soft);
+}
+#inventory-grid button:has(.Rare) {
+  border-color: var(--rare-soft);
+}
+#inventory-grid button:has(.Legendary) {
+  border-color: var(--legendary-soft);
+}
+@media (min-width: 961px) {
+  .contract {
+    grid-template-columns: minmax(
+        0,
+        2.4fr
+      ) 1.3fr 0.65fr 0.95fr 1fr 1.1fr 0.75fr 0.8fr 0.95fr;
+  }
+  .history-filters {
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .contract .token-score,
+  .contract .team-score {
+    display: none;
+  }
+  .history-filters input {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 760px) {
+  .season-track strong {
+    font-size: 21px;
+  }
+  .source-list {
+    gap: 8px;
+    padding: 0 10px 12px;
+  }
+  .source-list > div {
+    flex-basis: 126px;
+    gap: 6px;
+  }
+  .source-list b {
+    font-size: 16px;
+  }
+  .source-list img,
+  .prize img,
+  .ship-name img {
+    width: 26px;
+    height: 26px;
+  }
+  .prize {
+    grid-template-columns: 26px 1fr;
+    gap: 6px;
+  }
+  .milestone {
+    padding: 7px 3px;
+  }
+  .contract .date small {
+    font-size: 10px;
+  }
+  .pe-target {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .yield-product {
+    font-size: 11px;
+    gap: 1px;
+    margin: 0;
+  }
+  .yield-product img {
+    width: 18px;
+    height: 18px;
+  }
+  .ship-name {
+    gap: 4px;
+  }
+}
+@media (max-width: 600px) {
+  .goal-list > div {
+    grid-template-columns: 1fr 1.25fr;
   }
 }

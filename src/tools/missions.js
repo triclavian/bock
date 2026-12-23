@@ -1,4 +1,8 @@
-import { $, esc } from "../ui/display.js";
+import { shipImage } from "../ui/ship-flights.js";
+import { eggIcon } from "../ui/eggs.js";
+import { CATALOG } from "../domain/catalog.js";
+import { icon } from "./inventory.js";
+import { $, esc, displayNumber } from "../ui/display.js";
 import { targetName } from "../domain/ship-flights.js";
 import { missionPoints } from "../domain/shared.js";
 import { duration, eggName, group, showDetails, timestamp } from "./details.js";
@@ -29,6 +33,10 @@ export function missionDetails(m, savedAt) {
         ? savedAt + m.secondsRemaining
         : null;
   const target = targetName(m);
+  const fuelTotal = m.fuel.reduce((n, f) => n + (f.amount || 0), 0);
+  const artwork = CATALOG.findLast(
+    (a) => a.id === m.targetArtifact && !a.rarity,
+  );
   return (
     (m.status === 10 && m.durationSeconds > 0 && m.secondsRemaining != null
       ? `<small>Flight progress at save</small><progress aria-label="Flight progress" max="${m.durationSeconds}" value="${Math.max(0, m.durationSeconds - m.secondsRemaining)}"></progress>`
@@ -52,15 +60,17 @@ export function missionDetails(m, savedAt) {
       "Quality bump": m.qualityBump,
       Target: target || (m.targetArtifact === 10000 ? "None" : "—"),
     }) +
-    group(
-      "Fuel",
-      Object.fromEntries(
-        m.fuel.map(({ egg, amount }) => [
-          eggName(egg) || "Unknown egg",
-          amount ?? "—",
-        ]),
-      ),
-    ) +
+    (artwork
+      ? `<div class="product">${icon(artwork, 38)}${esc(target)}</div>`
+      : "") +
+    (m.fuel.length
+      ? `<div class="detail-group"><h3>Fuel</h3>${m.fuel
+          .map(({ egg, amount }) => {
+            const image = eggIcon(egg);
+            return `<div class="product">${image ? `<img width="30" src="${esc(image)}" alt="">` : "<span></span>"}<span>${esc(eggName(egg) || "Unknown egg")}${fuelTotal && amount != null ? `<progress aria-label="Share of fuel" value="${amount}" max="${fuelTotal}"></progress>` : ""}</span><b>${displayNumber(amount)}</b></div>`;
+          })
+          .join("")}</div>`
+      : "") +
     (m.missionLog
       ? `<div class="detail-group"><h3>Mission log</h3><p class="log-text">${esc(m.missionLog)}</p></div>`
       : "")
@@ -79,7 +89,8 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
       [voyage(m), farm(m), timestamp(m.startTimeDerived)]
         .filter(Boolean)
         .join(" · "),
-      missionDetails(m, savedAt),
+      `<div class="mission-hero">${shipImage(name(m), 72)}${esc(name(m))} · ${esc(voyage(m))}</div>` +
+        missionDetails(m, savedAt),
     );
   }
   for (const button of document.querySelectorAll("[data-flight]"))
@@ -129,6 +140,8 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
     $("summary").textContent =
       number(finished.length) +
       " completed · " +
+      number(finished.filter((m) => targetName(m)).length) +
+      " targeted · " +
       (finished.length && finished.every((m) => m.capacity != null)
         ? number(finished.reduce((n, m) => n + m.capacity, 0)) + " total slots"
         : "Capacity unavailable");
@@ -144,7 +157,7 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
         .map(
           (m) => `
       <button class="mission line" data-mission="${m.missionIndex}" aria-haspopup="dialog">
-        <span><b>${esc(name(m))}</b><small>${esc(timestamp(m.startTimeDerived) || "Launch date unavailable")}</small></span>
+        <span class="ship-name">${shipImage(name(m), 32)}<span><b>${esc(name(m))}</b><small>${esc(timestamp(m.startTimeDerived) || "Launch date unavailable")}</small></span></span>
         <span>${esc(voyage(m))}<small>${esc(farm(m))} · ${esc(status(m))}</small></span>
         <span>${esc(targetName(m) || "—")}<small>Capacity · ${number(m.capacity)}</small></span>
       </button>`,
