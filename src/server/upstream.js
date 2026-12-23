@@ -383,7 +383,7 @@ async function fetchProfileBackup(
   );
   return enrichBackup(backup, eid, { community, cacheTtlMs, includeCoops });
 }
-async function fetchDecodedBackup(eid) {
+export async function fetchDecodedBackup(eid, tool) {
   const bytes = requestBytes(eid);
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -417,7 +417,7 @@ async function fetchDecodedBackup(eid) {
       "Egg, Inc. did not return a cloud backup. Check your ID and sync in the game.",
     );
   }
-  const backup = decodeBackup(data);
+  const backup = decodeBackup(data, tool);
   if (backup.eiUserId !== eid) throw Error("Game backup ID mismatch.");
   return backup;
 }

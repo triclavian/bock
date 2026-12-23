@@ -1,3 +1,5 @@
+import { loadTool } from "./tools.js";
+import { TOOLS_PAGE, TOOLS_CSP, TOOLS_ETAG } from "../../build/tools.js";
 import { limitProfileRequest } from "./profile-access.js";
 import {
   PAGE,
@@ -142,6 +144,7 @@ async function handleProfile(req, env) {
       communityContracts = false,
       trackProgress,
       guidesOnly,
+      tool,
     } = await readJsonBody(req);
     if (!validPlayerId(eid))
       return json(
@@ -155,6 +158,15 @@ async function handleProfile(req, env) {
       return json({ error: "Invalid tracking preference." }, 400);
     const limited = await limitProfileRequest(req, env, eid);
     if (limited) return limited;
+    if (tool === "contracts" || tool === "rockets")
+      return json(
+        await loadTool(
+          tool,
+          eid,
+          communityContracts === true,
+          Number(env?.PROFILE_CACHE_TTL_SECONDS) === 0 ? 0 : 30_000,
+        ),
+      );
     let tracking = { enabled: false, available: false },
       enrollmentToken;
     try {
@@ -345,6 +357,16 @@ export default {
         "content-type": "application/json",
         "cache-control": "public, max-age=3600",
         etag: GUIDE_LOOT_ETAG,
+      });
+    if (/^\/tools(?:\/(?:contracts|rockets))?\/?$/.test(url.pathname))
+      return cachedResponse(req, TOOLS_PAGE, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "private, no-cache",
+        etag: TOOLS_ETAG,
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": "noindex, nofollow",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": TOOLS_CSP,
       });
     if (isGuidesRoute(url.pathname))
       return cachedResponse(req, GUIDES_PAGE, {

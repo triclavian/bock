@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tools · The Bock Stops Here</title>
+    <style>
+      __STYLES__
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="identity" href="/"
+          ><img src="/favicon.svg" alt="" width="34" height="34" />The Bock
+          Stops Here</a
+        >
+        <nav aria-label="Tools">
+          <a id="contracts" href="/tools/contracts">Contracts</a>
+          <a id="rockets" href="/tools/rockets">Rockets</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <h1 id="title"></h1>
+        <div id="account" hidden>
+          <strong id="name"></strong>
+          <span id="snapshot"></span>
+          <button id="change">Change farm</button>
+          <button id="refresh">Refresh</button>
+        </div>
+      </div>
+      <form id="load">
+        <label for="eid">Egg ID</label>
+        <input
+          id="eid"
+          type="text"
+          autocomplete="off"
+          required
+          placeholder="EI + 16 digits"
+        />
+        <button class="primary">Load farm</button>
+      </form>
+      <p id="message" role="status"></p>
+      <div id="report"></div>
+    </main>
+    <script>
+      __APP__;
+    </script>
+  </body>
+</html>
