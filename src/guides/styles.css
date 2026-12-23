@@ -2754,3 +2754,14 @@ img[src^="/assets/icon_piggy.png"] {
 }
 .luck-mobile {display:none}
 @container (max-width:670px) { .luck-mobile {display:inline} }
+@container (max-width: 340px) {
+ .luck-table thead th, .luck-table .g-segmented button {white-space:nowrap}
+ .luck-table .g-segmented button {flex:auto;font-size:11px}
+ .luck-table header {padding:10px 7px;gap:6px}
+ .luck-table h2 {font-size:16px}
+ .luck-table select {font-size:12px;padding:6px}
+ .luck-name img {width:26px;height:26px}
+ .luck-name small {font-size:10px}
+ .luck-rank span {display:block}
+ .luck-rank div {width:40px}
+}
