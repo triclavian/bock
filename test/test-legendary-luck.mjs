@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize } from "../src/domain/profile.js";
+import { guideProfile } from "../src/domain/guide-profile.js";
 import { legendaryLuck } from "../src/domain/legendary-luck.js";
 import { distribution } from "../src/domain/legendary-distribution.js";
 import { CRAFTING_FACTS, craftingRarityOdds } from "../src/domain/crafting.js";
 import { Window } from "happy-dom";
 import { collectionRows } from "../src/guides/luck-png.js";
-import { mountLuck, luckSummary } from "../src/guides/luck.js";
+import { FUN_NAMES, mountLuck, luckSummary } from "../src/guides/luck.js";
 
 const ankh = (level, quantity) => ({
   artifact: { spec: { name: 12, level, rarity: 3 } },
@@ -127,8 +128,12 @@ test("Ship-only farms retain mission luck without inventing a crafting level", (
   const window = new Window();
   const root = window.document.createElement("div");
   mountLuck(root, { luck: result });
-  assert.doesNotMatch(root.textContent, /Craft Lv/);
+  assert.doesNotMatch(
+    root.querySelector(".luck-meta").textContent,
+    /Crafting level/i,
+  );
   mountLuck(root, { luck: { ...luck, rows: [{ ...t3, crafts: 1200 }] } });
+  assert.match(root.querySelector(".luck-meta").textContent, /Crafting level /);
   assert.equal(root.querySelector("td.luck-crafts").textContent, "1,200");
   assert.match(root.querySelector(".luck-mobile").textContent, /1,200/);
   window.close();
@@ -171,6 +176,7 @@ test("Export and guide share expected values and collection-wide markers", () =>
     root.querySelector(".luck-average").textContent,
     "Expected " + summary.expected,
   );
+  assert.ok(root.querySelector(".luck-expected-line"));
   assert.equal(
     root.querySelector(".luck-download").textContent,
     "Download PNG",
@@ -400,5 +406,69 @@ test("Auto-exclusion uses the raw percentile and requires a shortfall of at leas
   mountLuck(root, { luck: { ...luck, rows: remaining } });
   assert.ok(root.lastElementChild.classList.contains("luck-notice"));
   assert.equal(root.querySelector(".is-excluded"), null);
+  window.close();
+});
+
+test("PNG export dialog prefills player name, supports fun presets, clearing and errors", async () => {
+  assert.equal(
+    guideProfile(normalize({ ...backup, userName: "FarmerJane" })).name,
+    "FarmerJane",
+  );
+  assert.equal(guideProfile(normalize(backup)).name, "");
+  assert.ok(FUN_NAMES.includes("Cluck Norris"));
+
+  const window = new Window();
+  const root = window.document.createElement("div");
+  window.document.body.append(root);
+  const calls = [];
+  let failNext = false;
+  const save = async (summary, name) => {
+    if (failNext) throw new Error("boom");
+    calls.push({ owned: summary.owned, name });
+  };
+  mountLuck(root, { name: "FarmerJane", luck }, save);
+  const dialog = root.querySelector(".luck-export-dialog");
+  const input = dialog.querySelector("#luck-export-name");
+  const clear = dialog.querySelector(".luck-export-clear");
+  const form = dialog.querySelector("form");
+  const submit = () => {
+    form.dispatchEvent(
+      new window.Event("submit", { bubbles: true, cancelable: true }),
+    );
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  };
+
+  root.querySelector(".luck-download").click();
+  assert.equal(dialog.open, true);
+  assert.equal(input.value, "FarmerJane");
+  assert.equal(clear.hidden, false);
+
+  const cluck = [
+    ...dialog.querySelectorAll(".luck-export-presets button"),
+  ].find((b) => b.textContent === "Cluck Norris");
+  cluck.click();
+  assert.equal(input.value, "Cluck Norris");
+  assert.equal(cluck.getAttribute("aria-pressed"), "true");
+  await submit();
+  assert.equal(dialog.open, false);
+  assert.deepEqual(calls.at(-1), { owned: 5, name: "Cluck Norris" });
+
+  // Reopening remembers the chosen name; Clear omits the name on export.
+  root.querySelector(".luck-download").click();
+  assert.equal(input.value, "Cluck Norris");
+  clear.click();
+  assert.equal(input.value, "");
+  assert.equal(clear.hidden, true);
+  assert.equal(cluck.getAttribute("aria-pressed"), "false");
+  await submit();
+  assert.equal(dialog.open, false);
+  assert.deepEqual(calls.at(-1), { owned: 5, name: "" });
+
+  // Errors stay inside the open dialog so the user can retry.
+  failNext = true;
+  root.querySelector(".luck-download").click();
+  await submit();
+  assert.equal(dialog.open, true);
+  assert.match(dialog.querySelector('[role="alert"]').textContent, /Couldn’t/);
   window.close();
 });

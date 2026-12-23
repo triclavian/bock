@@ -213,6 +213,7 @@ export function guideProfile(p) {
   }
   const ship = Math.max(-1, ...Object.keys(stars).map(Number));
   return {
+    name: p.name && p.name !== "Your farm" ? p.name : "",
     pe: p.pe,
     se: p.se,
     te: p.te,

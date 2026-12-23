@@ -25,8 +25,9 @@ export function collectionRows(rows) {
   return lines;
 }
 
-export async function downloadLuck(summary) {
+export async function downloadLuck(summary, playerName = "") {
   const { ranked: rows, highlights } = summary;
+  const name = String(playerName || "").trim();
   const lines = collectionRows(rows),
     items = lines.flat();
   const icons = [
@@ -88,6 +89,14 @@ export async function downloadLuck(summary) {
   if (logo) ctx.drawImage(logo, pad, 26, 54, 54);
   const titleX = logo ? pad + 68 : pad;
   label("Legendary Luck", titleX, 55, 33, white, 750);
+  if (name) {
+    ctx.font = "700 20px system-ui, sans-serif";
+    const nameW = Math.min(264, ctx.measureText(name).width);
+    const pillW = nameW + 26,
+      pillX = width - pad - pillW;
+    box(pillX, 27, pillW, 34, 17, "#ffffff16");
+    label(name, pillX + pillW / 2, 51, 20, gold, 700, "center", 264);
+  }
   label(summary.meta, titleX, 79, 17, muted, 500, "left", width - pad - titleX);
   box(pad, 100, inner, 1, 0, "#ffffff30");
   const accent =
@@ -138,31 +147,78 @@ export async function downloadLuck(summary) {
     box(pad, chartY, inner, chartH, 16, "#11112b65");
     const marker = summary.bins.findIndex((b) => b.here);
     const point = plotX + w * (marker + 0.5);
-    const keyText = "Expected " + summary.expected;
-    ctx.font = "600 17px system-ui, sans-serif";
-    const keyWidth = Math.min(200, ctx.measureText(keyText).width);
-    // Put the key opposite the marker even when the two counts coincide.
-    const keyX =
-      point < width / 2 ? width - pad - 16 - keyWidth - 16 : plotX + 6;
-    box(keyX, chartY + 18, 10, 14, 2, "#e1dbff");
-    label(keyText, keyX + 16, chartY + 31, 17, "#e1dbff", 600, "left", 200);
-    const youText = "You · " + summary.owned;
-    ctx.font = "700 19px system-ui, sans-serif";
-    const youHalf = Math.min(140, ctx.measureText(youText).width) / 2;
-    const youMin =
-      point < width / 2 ? plotX + youHalf : keyX + 16 + keyWidth + 16 + youHalf;
-    const youMax =
-      point < width / 2 ? keyX - 16 - youHalf : plotX + plotW - youHalf;
-    label(
-      youText,
-      Math.max(youMin, Math.min(youMax, point)),
-      chartY + 32,
-      19,
-      gold,
-      700,
-      "center",
-      140,
+    const step = summary.bins[0].step,
+      low = summary.bins[0].i;
+    const expPoint = Math.max(
+      plotX + 2,
+      Math.min(
+        plotX + plotW - 2,
+        plotX + ((summary.mean - low + 0.5) / step) * w,
+      ),
     );
+    const expText = "Expected · " + summary.expected;
+    ctx.font = "650 17px system-ui, sans-serif";
+    const expHalf = Math.min(180, ctx.measureText(expText).width) / 2;
+    const youText = "You · " + summary.owned;
+    ctx.font = "700 18px system-ui, sans-serif";
+    const youHalf = Math.min(140, ctx.measureText(youText).width) / 2;
+    const markers = [
+      {
+        text: expText,
+        anchor: expPoint,
+        half: expHalf,
+        color: "#e1dbff",
+        size: 17,
+        weight: 650,
+        limit: 180,
+      },
+      {
+        text: youText,
+        anchor: point,
+        half: youHalf,
+        color: gold,
+        size: 18,
+        weight: 700,
+        limit: 140,
+      },
+    ].sort((a, b) => a.anchor - b.anchor);
+    const [left, right] = markers;
+    const gap = 18;
+    left.x = Math.max(
+      plotX + left.half,
+      Math.min(plotX + plotW - left.half, left.anchor),
+    );
+    right.x = Math.max(
+      plotX + right.half,
+      Math.min(plotX + plotW - right.half, right.anchor),
+    );
+    if (right.x - right.half < left.x + left.half + gap) {
+      const mid = (left.anchor + right.anchor) / 2;
+      left.x = mid - gap / 2 - left.half;
+      right.x = mid + gap / 2 + right.half;
+      if (left.x - left.half < plotX) {
+        const shift = plotX - (left.x - left.half);
+        left.x += shift;
+        right.x += shift;
+      }
+      if (right.x + right.half > plotX + plotW) {
+        const shift = right.x + right.half - (plotX + plotW);
+        left.x -= shift;
+        right.x -= shift;
+      }
+    }
+    for (const item of markers) {
+      label(
+        item.text,
+        item.x,
+        chartY + 32,
+        item.size,
+        item.color,
+        item.weight,
+        "center",
+        item.limit,
+      );
+    }
     const barBottom = chartY + 148;
     for (let i = 0; i < summary.bins.length; i++) {
       const b = summary.bins[i],
@@ -177,9 +233,20 @@ export async function downloadLuck(summary) {
         Math.max(1, w - 2),
         h,
         2,
-        b.here ? gold : b.expected ? "#e1dbff" : "#8984ef",
+        b.here ? gold : "#8984ef",
       );
       if (b.tick) label(b.i, x + w / 2, chartY + 174, 16, muted, 500, "center");
+    }
+    box(
+      expPoint - 2,
+      chartY + 41,
+      4,
+      barBottom - (chartY + 41),
+      0,
+      "#15142c70",
+    );
+    for (let y = chartY + 41; y + 3 <= barBottom; y += 9) {
+      box(expPoint - 1, y, 2, Math.min(5, barBottom - y), 1, "#e1dbff");
     }
   } else {
     label(summary.emptyMessage, pad, 238, 20, muted, 500, "left", inner);
