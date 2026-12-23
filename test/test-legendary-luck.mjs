@@ -5,7 +5,8 @@ import { legendaryLuck } from "../src/domain/legendary-luck.js";
 import { distribution } from "../src/domain/legendary-distribution.js";
 import { CRAFTING_FACTS, craftingRarityOdds } from "../src/domain/crafting.js";
 import { Window } from "happy-dom";
-import { mountLuck } from "../src/guides/luck.js";
+import { collectionRows } from "../src/guides/luck-png.js";
+import { mountLuck, luckSummary } from "../src/guides/luck.js";
 
 const ankh = (level, quantity) => ({
   artifact: { spec: { name: 12, level, rarity: 3 } },
@@ -77,7 +78,7 @@ test("Guide requires a farm and filters only the table", () => {
   mountLuck(root, { luck });
   assert.equal(root.querySelectorAll("tbody tr").length, 22);
   const hero = root.querySelector(".luck-hero").textContent;
-  root.querySelectorAll("button")[1].click();
+  root.querySelectorAll(".g-segmented button")[1].click();
   assert.equal(root.querySelectorAll("tbody tr").length, 2);
   assert.equal(root.querySelector(".luck-hero").textContent, hero);
   window.close();
@@ -112,4 +113,75 @@ test("Ship-only farms retain mission luck without inventing a crafting level", (
   assert.equal(root.querySelector("td.luck-crafts").textContent, "1,200");
   assert.match(root.querySelector(".luck-mobile").textContent, /1,200/);
   window.close();
+});
+
+test("PNG gallery preserves every variant and count across collection sizes", () => {
+  for (let n = 0; n <= 22; n++) {
+    const rows = luck.rows.map((r, i) => ({ ...r, owned: i < n ? 1 : 0 }));
+    if (n) rows[n - 1].owned = 201 - n;
+    const lines = collectionRows(rows);
+    assert.equal(lines.length, Math.ceil(n / 6));
+    assert.ok(
+      lines.every(
+        (line) => line.length <= 6 && line.length >= lines[0].length - 1,
+      ),
+    );
+    assert.equal(new Set(lines.flat()).size, n);
+    assert.equal(
+      lines.flat().reduce((s, r) => s + r.owned, 0),
+      n ? 200 : 0,
+    );
+    if (n) assert.equal(lines[0][0].owned, 201 - n);
+    assert.equal(rows.length, 22);
+  }
+});
+test("Export and guide share expected values and collection-wide markers", () => {
+  const summary = luckSummary(luck);
+  assert.equal(summary.owned, 5);
+  assert.equal(summary.bins.filter((b) => b.here).length, 1);
+  assert.equal(summary.bins.filter((b) => b.expected).length, 1);
+  const empty = luckSummary({ rows: [], missions: 0, level: null });
+  assert.equal(empty.percentile, null);
+  assert.deepEqual(empty.bins, []);
+  const window = new Window();
+  const root = window.document.createElement("div");
+  mountLuck(root, null);
+  assert.equal(root.querySelector(".luck-download"), null);
+  mountLuck(root, { luck });
+  assert.equal(
+    root.querySelector(".luck-average").textContent,
+    "Expected " + summary.expected,
+  );
+  assert.equal(
+    root.querySelector(".luck-download").textContent,
+    "Download PNG",
+  );
+  window.close();
+});
+
+test("Highlights rank by percentile, include missing drops and skip unknown odds", () => {
+  const row = (name, owned, mean) => ({
+    name,
+    tier: 4,
+    owned,
+    crafts: 0,
+    craft: 0,
+    ships: mean,
+  });
+  const best = row("Rare", 1, 0.01),
+    worst = row("Missing", 0, 4);
+  const cards = (...rows) => luckSummary({ rows, missions: 15 }).highlights;
+  const [a, b] = cards(
+    row("Common", 15, 12),
+    row("Unknown", 25, 0),
+    best,
+    worst,
+  );
+  assert.equal(a.name, "T4L Rare");
+  assert.equal(a.gap, "1.0 ahead");
+  assert.equal(b.name, "T4L Missing");
+  assert.equal(b.gap, "4.0 behind");
+  assert.deepEqual(cards(worst), [b]);
+  assert.deepEqual(cards(best), [a]);
+  assert.deepEqual(cards(row("Even", 1, 1)), []);
 });

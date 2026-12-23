@@ -2699,7 +2699,7 @@ img[src^="/assets/icon_piggy.png"] {
 .luck-sources b {color:white}
 .luck-chart {padding:13px 16px;background:#11112b55;border:1px solid #ffffff1c;border-radius:12px}
 .luck-chart svg {display:block;width:100%;margin-top:6px}
-#luck details {margin:10px 4px 18px;font-size:13px;color:var(--muted)}
+#luck details {margin:0;padding:7px 0;font-size:13px;color:var(--muted)}
 #luck details p {font-size:13px;margin:8px 0}
 #luck summary {cursor:pointer;font-weight:600}
 .luck-table,.luck-connect {background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -2764,4 +2764,33 @@ img[src^="/assets/icon_piggy.png"] {
  .luck-name small {font-size:10px}
  .luck-rank span {display:block}
  .luck-rank div {width:40px}
+}
+.luck-actions {display:flow-root;margin:8px 2px 14px}
+.luck-download {display:flex;align-items:center;gap:6px;float:right;background:var(--accent-tint);color:var(--accent);border:0;border-radius:8px;padding:8px 11px;font-size:13px;font-weight:650}
+.luck-download:hover {background:var(--accent);color:white}
+.luck-download:disabled {opacity:.7;cursor:progress}
+.luck-actions [role=status] {clear:both;color:var(--red);font-size:13px}
+@container (max-width:340px) {
+ .luck-download {font-size:12px;padding:7px;gap:4px}
+ #luck summary {font-size:12px}
+ .luck-chart strong,.luck-average {font-size:12px}
+}
+.luck-highlights {display:flex;gap:12px;margin-top:18px}
+.luck-highlights > div {flex:1;display:flex;align-items:center;gap:11px;padding:12px;background:#ffffff0e;border-radius:12px}
+.luck-highlights img {background:var(--gold-tint);border-radius:50%;padding:5px;width:46px;height:46px}
+.luck-highlights small {display:block;font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.luck-highlights strong {display:block;color:white;font-size:15px}
+.luck-highlights span {font-size:12px}
+.luck-highlights b {white-space:nowrap;margin-left:auto;font-size:14px}
+@container (max-width: 760px) {
+ .luck-highlights {flex-direction:column;gap:7px;margin-top:12px}
+ .luck-highlights > div {padding:8px;gap:8px}
+ .luck-highlights img {width:36px;height:36px}
+ .luck-highlights b,.luck-highlights strong {font-size:13px}
+ .luck-highlights span {font-size:11px}
+}
+@container (max-width:340px) {
+ .luck-highlights > div {gap:5px;padding:7px}
+ .luck-highlights span {font-size:10px}
+ .luck-highlights b {font-size:12px}
 }
