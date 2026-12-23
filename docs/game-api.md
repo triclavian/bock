@@ -49,6 +49,19 @@ npm test
 
 - `node scripts/update-soul-comparison.mjs` refreshes `src/data/soul-comparison.json` using read-only `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` credentials and read-only Auxbrain co-op lookups, saving only the aggregated 5-PE spline summary (no Egg IDs, names, or raw player records).
 
+### Legendary luck
+
+The Ship Loot Explorer fits the selected family and untargeted flights. For other families on targeted flights, the luck calculator first removes the extra slots taken by the target. It then corrects the remaining legendary rates using observed versus predicted counts by ship, duration and tier. A star adjustment applies where at least 1,000 drops are predicted. Sparse tiers borrow the voyage average. The correction uses no player inventories or percentiles.
+
+To regenerate, download [loot.json](https://raw.githubusercontent.com/wasmegg-carpet/egg/f12cd5c61cba54a91a8892f70574d48a7eb3c7bf/wasmegg/artifact-explorer/data/loot.json) and [latest-mission_reward_count.json](https://raw.githubusercontent.com/wasmegg-carpet/egg/a7e888880cdfac66f6e12703f0a95baed40c30a7/wasmegg/_common/loot/latest-mission_reward_count.json). The second snapshot supplies extended Henerprise rates for launches before June 2023 with no recorded target field. Undated flights retain the modern model.
+
+```sh
+node scripts/calibrate-legendary-loot.mjs loot.json latest-mission_reward_count.json
+node scripts/calibrate-legendary-loot.mjs loot.json latest-mission_reward_count.json --check
+```
+
+Both inputs are checksum-pinned. When refreshing the loot model, update the source links, checksums and offline reference buckets together. The check regenerates the coefficients in memory and replays targeted missions through the calculator. This verifies agreement with the source used for fitting. Use subsequent snapshots to test new drops separately.
+
 ## Hidden tools
 
 `/tools/contracts` (also `/tools`) and `/tools/rockets` use read-only projections of `POST /api/profile` with `tool` set to `contracts` or `rockets`. Neither updates tracking. The tools use the dashboard's remembered farm by default and keep a manually loaded farm in session storage for navigation.

@@ -1,3 +1,10 @@
+import model from "../src/data/guide-loot.json" with { type: "json" };
+import calibration from "../src/data/legendary-loot.json" with { type: "json" };
+import {
+  offTargetScale,
+  targetedItemRate,
+  untargetedItemRate,
+} from "../src/domain/guide-loot.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize } from "../src/domain/profile.js";
@@ -111,10 +118,64 @@ test("Targeting reserves extra slots without counting the normal target share tw
       artifactsDb: { lootGroups: [{ ...mission, level: 8, target }] },
     }).rows.find((r) => r.tier === 3).ships;
   const normal = ships(null);
-  assert.ok(Math.abs(ships(17) / normal - (1 - 0.327) / (1 - 0.072)) < 0.002);
+  const voyage = model.ships[10].voyages[2];
+  const ankhFamily = model.artifacts.find((a) => a.id === 12);
+  const slots = mission.count * mission.capacity;
+  assert.equal(
+    normal,
+    slots * untargetedItemRate(model.constants, voyage, 8, ankhFamily, 3, 3),
+  );
+  assert.equal(
+    ships(12),
+    slots * targetedItemRate(model.constants, voyage, 8, ankhFamily, 3, 3),
+  );
+  const reserved = offTargetScale(model, voyage, 8, 17);
+  assert.ok(Math.abs(reserved - (1 - 0.327) / (1 - 0.072)) < 0.002);
+  assert.ok(ships(17) < normal * reserved);
   assert.equal(ships(10000), normal);
   assert.ok(ships(0) < normal);
   assert.notEqual(ships(33), ships(46));
+});
+test("Legendary estimates track the original wasmegg extended Henliner buckets", () => {
+  assert.equal(calibration.revision, model.revision);
+  // Aggregate slot counts, including off-target drops. No farm data.
+  for (const [level, target, capacity, observed] of [
+    [3, 17, 4880141, 842],
+    [6, 10, 31540411, 9498],
+    [8, 10, 71784474, 28149],
+    [8, 17, 8113959, 2201],
+  ]) {
+    const { rows } = legendaryLuck(profile, {
+      ...backup,
+      artifactsDb: {
+        lootGroups: [{ ...mission, level, target, capacity, count: 1 }],
+      },
+    });
+    const predicted = rows.reduce((n, r) => n + r.ships, 0);
+    assert.ok(
+      Math.abs(predicted / observed - 1) < 0.06,
+      `${level} stars, target ${target}: ${predicted} vs ${observed}`,
+    );
+  }
+});
+test("Archived extended Henerprise uses the pre-targeting drops only", () => {
+  const group = {
+    ...mission,
+    ship: 9,
+    legacy: true,
+    capacity: 8389863,
+    count: 1,
+  };
+  const { rows } = legendaryLuck(profile, {
+    ...backup,
+    artifactsDb: { lootGroups: [group] },
+  });
+  assert.equal(
+    rows.reduce((n, r) => n + r.ships, 0),
+    1919,
+  );
+  assert.equal(rows.find((r) => r.tier === 3).ships, 642);
+  assert.equal(rows.find((r) => r.name === "Lunar Totem").ships, 0);
 });
 test("Ship-only farms retain mission luck without inventing a crafting level", () => {
   const raw = {
