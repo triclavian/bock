@@ -38,18 +38,33 @@ function histogramBins(mean, count, dist) {
   }));
 }
 
+export const FUN_NAMES = [
+  "Cluck Norris",
+  "Hen Solo",
+  "Egg Sheeran",
+  "Chick Jagger",
+  "Attila the Hen",
+  "Shellvis",
+];
+
 function histogram({ mean, owned: count, bins }) {
   const width = 324 / bins.length;
+  const step = bins[0].step,
+    low = bins[0].i;
+  const expX = Math.max(
+    9,
+    Math.min(331, 8 + ((mean - low + 0.5) / step) * width),
+  );
   const bars = bins
-    .map(({ i, p, step, relative, here, expected, tick }, j) => {
+    .map(({ i, p, step: s, relative, here, tick }, j) => {
       const height = Math.max(1, relative * 84),
         x = 8 + j * width;
-      return `<rect x="${x + 1}" y="${108 - height}" width="${width - 2}" height="${height}" rx="1.6" fill="${here ? "#ffda80" : expected ? "#e1dbff" : "#8580ed"}"><title>${i}${step > 1 ? "–" + (i + step - 1) : ""} legendaries · ${(100 * p).toFixed(2)}%</title></rect>
+      return `<rect x="${x + 1}" y="${108 - height}" width="${Math.max(1, width - 2)}" height="${height}" rx="1.6" fill="${here ? "#ffda80" : "#8580ed"}"><title>${i}${s > 1 ? "–" + (i + s - 1) : ""} legendaries · ${(100 * p).toFixed(2)}%</title></rect>
  ${here ? `<path d="M${x + width / 2} 17 V${108 - height}" stroke="#ffda80" stroke-dasharray="2 2"/><text x="${Math.max(25, Math.min(315, x + width / 2))}" y="13" fill="#ffda80" font-weight="700">You · ${count}</text>` : ""}
  ${tick ? `<text x="${x + width / 2}" y="125">${i}</text>` : ""}`;
     })
     .join("");
-  return `<svg viewBox="0 0 340 130" role="img" aria-label="Estimated distribution of legendary counts, expected ${fmt(mean)}, you own ${count}" text-anchor="middle" font-size="11" fill="#c9c7eb"><path d="M8 108H332 M8 66H332 M8 24H332" stroke="#ffffff22" stroke-dasharray="3 3"/>${bars}</svg>`;
+  return `<svg viewBox="0 0 340 130" role="img" aria-label="Estimated distribution of legendary counts, expected ${fmt(mean)}, you own ${count}" text-anchor="middle" font-size="11" fill="#c9c7eb"><path d="M8 108H332 M8 66H332 M8 24H332" stroke="#ffffff22" stroke-dasharray="3 3"/>${bars}<path d="M${expX.toFixed(1)} 19 V108" stroke="#15142c" stroke-opacity="0.45" stroke-width="3.5"/><path class="luck-expected-line" d="M${expX.toFixed(1)} 19 V108" stroke="#e1dbff" stroke-width="1.6" stroke-dasharray="3 2.5"/></svg>`;
 }
 
 function highlights(rows) {
@@ -150,7 +165,7 @@ export function luckSummary({ rows, missions, level }, excluded = new Set()) {
     mean,
     rank,
     verdict,
-    meta: `${level == null ? "" : `Craft Lv. ${level} · `}${sum("crafts").toLocaleString("en-US")} crafts · ${missions.toLocaleString("en-US")} missions`,
+    meta: `${level == null ? "" : `Crafting level ${level} · `}${sum("crafts").toLocaleString("en-US")} crafts · ${missions.toLocaleString("en-US")} missions`,
     craft,
     ships,
     craftLabel: fmt(craft),
@@ -185,7 +200,7 @@ function artifact(r) {
  <td><b>${owned}</b></td><td class="luck-rank ${r.tone}"><strong class="luck-badge">Excluded</strong><div class="luck-result">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${r.percentile}</span><div class="luck-meter"><i style="left:${rank}%"></i></div>`}</div></td></tr>`;
 }
 
-export function mountLuck(root, farm) {
+export function mountLuck(root, farm, saveImage = downloadLuck) {
   if (!farm?.luck) {
     root.innerHTML = `<div class="luck-connect"><h2>${farm ? "History unavailable" : "How lucky is your farm?"}</h2><p>${farm ? "Sync your farm and reload to check for crafting and mission history." : "Enter your Egg ID to compare your legendaries with your craft and mission history."}</p><button class="g-bock-btn">${farm ? "My farm" : "Enter Egg ID"}</button></div>`;
     root.querySelector("button").onclick = () =>
@@ -197,6 +212,8 @@ export function mountLuck(root, farm) {
     if (likelyDemoted(r)) excluded.set(i, "auto");
   });
   let summary = luckSummary(farm.luck, excluded);
+  let exportName =
+    farm.name && farm.name !== "Your farm" ? String(farm.name).trim() : "";
   const filters = {
     All: () => true,
     Owned: (r) => r.owned > 0,
@@ -212,11 +229,21 @@ export function mountLuck(root, farm) {
 
   root.innerHTML = `<div class="luck-overview">${overview(summary)}</div>
  <div class="luck-notice"><span role="status"></span><button type="button">Reset</button></div>
- <div class="luck-actions"><button type="button" class="luck-download" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
+ <div class="luck-actions"><button type="button" class="luck-download" aria-haspopup="dialog" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
  <details><summary>How the odds work</summary>
  <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We weight each crafting level’s multiplier by XP earned there and apply the repeat bonus for each recipe. Mission estimates use saved capacity when available and account for targeted loot.</p>
  <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. We automatically exclude common artifacts below the 5th percentile when you own at least 3 fewer than expected. They stay in your collection.</p>
  <p>Luckiest and least lucky use artifact percentiles. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details><div role="status"></div></div>
+ <dialog class="luck-export-dialog" aria-labelledby="luck-export-title">
+ <form class="luck-export-form">
+ <h2 id="luck-export-title">Download PNG</h2>
+ <label for="luck-export-name">Name on image</label>
+ <div class="luck-export-field"><input id="luck-export-name" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Optional"><button type="button" class="luck-export-clear" hidden>Clear</button></div>
+ <div class="luck-export-presets" role="group" aria-label="Fun names">${FUN_NAMES.map((n) => `<button type="button">${esc(n)}</button>`).join("")}</div>
+ <div class="luck-export-error" role="alert"></div>
+ <div class="farm-actions"><button type="button" class="g-bock-btn luck-export-cancel">Cancel</button><button type="submit" class="g-bock-btn luck-export-submit">Download PNG</button></div>
+ </form>
+ </dialog>
  <div class="luck-table"><header><h2>By artifact <small></small></h2><div class="g-segmented">${Object.keys(
    filters,
  )
@@ -226,19 +253,69 @@ export function mountLuck(root, farm) {
    .map((k) => `<option>${k}</option>`)
    .join("")}</select></header>
  <table><thead><tr><th>Artifact</th><th class="luck-crafts">Crafts</th><th>Expected</th><th>Owned</th><th>Luck <span>· percentile</span></th></tr></thead><tbody></tbody></table></div>`;
-  const download = root.querySelector(".luck-download");
-  download.onclick = async () => {
-    const status = root.querySelector(".luck-actions [role=status]");
-    download.disabled = true;
-    status.textContent = "";
-    download.querySelector("span").textContent = "Saving…";
+  const download = root.querySelector(".luck-download"),
+    dialog = root.querySelector(".luck-export-dialog"),
+    exportForm = dialog.querySelector("form"),
+    nameInput = dialog.querySelector("#luck-export-name"),
+    clearName = dialog.querySelector(".luck-export-clear"),
+    presets = dialog.querySelectorAll(".luck-export-presets button"),
+    exportError = dialog.querySelector(".luck-export-error"),
+    exportCancel = dialog.querySelector(".luck-export-cancel"),
+    exportSubmit = dialog.querySelector(".luck-export-submit");
+  function syncExportName() {
+    const val = nameInput.value.trim();
+    clearName.hidden = !nameInput.value;
+    presets.forEach((chip) =>
+      chip.setAttribute("aria-pressed", String(chip.textContent === val)),
+    );
+  }
+  function setExportBusy(busy) {
+    nameInput.disabled = busy;
+    clearName.disabled = busy;
+    exportCancel.disabled = busy;
+    exportSubmit.disabled = busy;
+    presets.forEach((chip) => (chip.disabled = busy));
+    exportSubmit.textContent = busy ? "Saving…" : "Download PNG";
+  }
+  download.onclick = () => {
+    nameInput.value = exportName;
+    exportError.textContent = "";
+    syncExportName();
+    dialog.showModal();
+    nameInput.focus();
+    nameInput.select();
+  };
+  nameInput.oninput = syncExportName;
+  clearName.onclick = () => {
+    nameInput.value = "";
+    syncExportName();
+    nameInput.focus();
+  };
+  presets.forEach((chip) => {
+    chip.onclick = () => {
+      nameInput.value = chip.textContent;
+      syncExportName();
+    };
+  });
+  exportCancel.onclick = () => dialog.close();
+  dialog.onclick = (event) => {
+    if (event.target === dialog && !exportSubmit.disabled) dialog.close();
+  };
+  dialog.oncancel = (event) => {
+    if (exportSubmit.disabled) event.preventDefault();
+  };
+  exportForm.onsubmit = async (event) => {
+    event.preventDefault();
+    exportName = nameInput.value.trim();
+    exportError.textContent = "";
+    setExportBusy(true);
     try {
-      await downloadLuck(summary);
+      await saveImage(summary, exportName);
+      dialog.close();
     } catch {
-      status.textContent = "Couldn’t save the PNG. Please try again.";
+      exportError.textContent = "Couldn’t save the PNG. Please try again.";
     } finally {
-      download.disabled = false;
-      download.querySelector("span").textContent = "Download PNG";
+      setExportBusy(false);
     }
   };
   const select = root.querySelector("select"),
