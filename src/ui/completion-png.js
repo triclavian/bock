@@ -94,7 +94,6 @@ export function completionCardData(profile, options = {}) {
       ? String(options.name).trim()
       : defaultCardName(profile);
   const metaParts = [];
-  if (customName) metaParts.push(customName);
   if (profile.craftingLevel != null)
     metaParts.push(`Craft Lv. ${profile.craftingLevel}`);
   if (Number.isFinite(profile.prestiges))
@@ -156,6 +155,7 @@ export function completionCardData(profile, options = {}) {
 
   const maxedCount = c.rows.filter((r) => r.known && r.done === r.total).length;
   return {
+    name: customName,
     score: c.score,
     scoreText: c.complete ? "100%" : c.score.toFixed(1) + "%",
     complete: c.complete,
@@ -557,10 +557,20 @@ export async function downloadCompletionPng(profile, options = {}) {
   glow.addColorStop(1, "rgba(0,0,0,0)");
   box(0, 0, W, heroH, 0, glow);
 
-  if (logo) ctx.drawImage(logo, M, 24, 46, 46);
-  label("Game Completion", logo ? M + 60 : M, 58, 33, white, 700);
-  if (data.meta) label(data.meta, W - M, 54, 18, muted, 500, "right", 490);
-  box(M, 86, CW, 1, 0, "rgba(255,255,255,0.18)");
+  if (logo) ctx.drawImage(logo, M, 22, 54, 54);
+  const titleX = logo ? M + 68 : M;
+  label("Game Completion", titleX, 51, 33, white, 750);
+  if (data.name) {
+    ctx.font = "700 20px system-ui, -apple-system, sans-serif";
+    const nameW = Math.min(280, ctx.measureText(data.name).width);
+    const pillW = nameW + 26,
+      pillX = W - M - pillW;
+    box(pillX, 24, pillW, 34, 17, "#ffffff16");
+    label(data.name, pillX + pillW / 2, 48, 20, gold, 700, "center", 280);
+  }
+  if (data.meta)
+    label(data.meta, titleX, 75, 17, muted, 500, "left", W - M - titleX);
+  box(M, 92, CW, 1, 0, "rgba(255,255,255,0.18)");
 
   label(data.scoreText, M, 156, 68, data.complete ? gold : white, 700);
   if (data.complete) {
@@ -1139,4 +1149,89 @@ export async function downloadCompletionPng(profile, options = {}) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
+}
+
+export function mountCompletionExport(
+  dialog,
+  trigger,
+  getProfile,
+  saveImage = downloadCompletionPng,
+) {
+  if (!dialog || !trigger) return;
+  const form = dialog.querySelector("form"),
+    nameInput = dialog.querySelector("#completion-export-name"),
+    clearName = dialog.querySelector(".completion-export-clear"),
+    presets = dialog.querySelectorAll(".completion-export-presets button"),
+    exportError = dialog.querySelector(".completion-export-error"),
+    exportCancel = dialog.querySelector(".completion-export-cancel"),
+    exportSubmit = dialog.querySelector(".completion-export-submit");
+
+  let lastProfile = null;
+  let exportName = "";
+
+  function syncExportName() {
+    const val = nameInput.value.trim();
+    clearName.hidden = !nameInput.value;
+    presets.forEach((chip) =>
+      chip.setAttribute("aria-pressed", String(chip.textContent === val)),
+    );
+  }
+  function setExportBusy(busy) {
+    nameInput.disabled = busy;
+    clearName.disabled = busy;
+    exportCancel.disabled = busy;
+    exportSubmit.disabled = busy;
+    presets.forEach((chip) => (chip.disabled = busy));
+    exportSubmit.textContent = busy ? "Saving…" : "Download PNG";
+  }
+
+  trigger.onclick = () => {
+    const profile = getProfile();
+    if (!profile?.completion) return;
+    if (profile !== lastProfile) {
+      lastProfile = profile;
+      exportName = defaultCardName(profile);
+    }
+    nameInput.value = exportName;
+    exportError.textContent = "";
+    syncExportName();
+    dialog.showModal();
+    nameInput.focus();
+    nameInput.select();
+  };
+  nameInput.oninput = syncExportName;
+  clearName.onclick = () => {
+    nameInput.value = "";
+    syncExportName();
+    nameInput.focus();
+  };
+  presets.forEach((chip) => {
+    chip.onclick = () => {
+      nameInput.value = chip.textContent;
+      syncExportName();
+    };
+  });
+  exportCancel.onclick = () => dialog.close();
+  dialog.onclick = (event) => {
+    if (event.target === dialog && !exportSubmit.disabled) dialog.close();
+  };
+  dialog.oncancel = (event) => {
+    if (exportSubmit.disabled) event.preventDefault();
+  };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const profile = getProfile();
+    if (!profile?.completion) return;
+    exportName = nameInput.value.trim();
+    exportError.textContent = "";
+    setExportBusy(true);
+    try {
+      await saveImage(profile, { name: exportName });
+      dialog.close();
+    } catch {
+      exportError.textContent = "Couldn’t save the PNG. Please try again.";
+    } finally {
+      setExportBusy(false);
+    }
+  };
 }

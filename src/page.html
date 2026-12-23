@@ -716,7 +716,28 @@
       <div class="completion-heading">
         <div>
           <h2 id="completion-title">Game completion</h2>
-          <p>Weighted milestones</p>
+          <button
+            type="button"
+            class="completion-download"
+            id="completion-download"
+            aria-haspopup="dialog"
+            title="Save your game completion card without your Egg ID"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+            </svg>
+            <span>Download PNG</span>
+          </button>
         </div>
         <div class="completion-heading-right">
           <b id="completion-value"></b
@@ -729,40 +750,49 @@
           </button>
         </div>
       </div>
-      <div class="completion-export" id="completion-export">
-        <input
-          type="text"
-          id="completion-card-name"
-          aria-label="Name on image"
-          placeholder="Name on image (optional)"
-          maxlength="32"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button
-          type="button"
-          class="completion-download"
-          id="completion-download"
-          title="Save your game completion card without your Egg ID"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            fill="none"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
-          </svg>
-          <span>Download PNG</span>
-        </button>
-        <div id="completion-export-status" role="status"></div>
-      </div>
       <div id="completion-breakdown"></div>
+    </dialog>
+    <dialog
+      id="completion-export-dialog"
+      class="completion-export-dialog"
+      aria-labelledby="completion-export-title"
+    >
+      <form id="completion-export-form" class="completion-export-form">
+        <h2 id="completion-export-title">Download PNG</h2>
+        <label for="completion-export-name">Name on image</label>
+        <div class="completion-export-field">
+          <input
+            id="completion-export-name"
+            type="text"
+            maxlength="32"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Optional"
+          />
+          <button type="button" class="completion-export-clear" hidden>
+            Clear
+          </button>
+        </div>
+        <div
+          class="completion-export-presets"
+          role="group"
+          aria-label="Fun names"
+        >
+          <button type="button">Cluck Norris</button>
+          <button type="button">Hen Solo</button>
+          <button type="button">Egg Sheeran</button>
+          <button type="button">Chick Jagger</button>
+          <button type="button">Attila the Hen</button>
+          <button type="button">Shellvis</button>
+        </div>
+        <div class="completion-export-error" role="alert"></div>
+        <div class="completion-export-actions">
+          <button type="button" class="completion-export-cancel">Cancel</button>
+          <button type="submit" class="completion-export-submit">
+            Download PNG
+          </button>
+        </div>
+      </form>
     </dialog>
     <dialog
       id="enlightenment-trophy-dialog"
