@@ -32,7 +32,7 @@ function histogram(mean, count, dist) {
       const height = Math.max(1, (p / max) * 84),
         x = 8 + j * width;
       const here = count >= i && count < i + step,
-        avg = Math.floor(mean) >= i && Math.floor(mean) < i + step;
+        avg = Math.round(mean) >= i && Math.round(mean) < i + step;
       return `<rect x="${x + 1}" y="${108 - height}" width="${width - 2}" height="${height}" rx="1.6" fill="${here ? "#ffda80" : avg ? "#e1dbff" : "#8580ed"}"><title>${i}${step > 1 ? "–" + (i + step - 1) : ""} legendaries · ${(100 * p).toFixed(2)}%</title></rect>
  ${here ? `<path d="M${x + width / 2} 17 V${108 - height}" stroke="#ffda80" stroke-dasharray="2 2"/><text x="${Math.max(25, Math.min(315, x + width / 2))}" y="13" fill="#ffda80" font-weight="700">You · ${count}</text>` : ""}
  ${j % Math.ceil(bins.length / 6) === 0 ? `<text x="${x + width / 2}" y="125">${i}</text>` : ""}`;
@@ -56,7 +56,7 @@ function overview({ rows, missions, level }) {
         ? "Behind the odds"
         : "Right on the curve";
   return `<div class="luck-hero">
- <div class="luck-meta"><strong>Overall luck</strong><span>Craft Lv. ${level} · ${sum("crafts").toLocaleString("en-US")} crafts · ${missions.toLocaleString("en-US")} missions</span></div>
+ <div class="luck-meta"><strong>Overall luck</strong><span>${level == null ? "" : `Craft Lv. ${level} · `}${sum("crafts").toLocaleString("en-US")} crafts · ${missions.toLocaleString("en-US")} missions</span></div>
  <div class="luck-grid"><div>
  <div class="luck-numbers"><div>Owned<b>${owned}</b></div><div>Expected<b>${fmt(mean)}</b></div><div class="luck-diff ${tone(rank)}">Difference<b>${delta(owned - mean)}</b></div></div>
  ${
@@ -66,13 +66,13 @@ function overview({ rows, missions, level }) {
  <div class="luck-sources"><span>Crafting <b>${fmt(craft)}</b></span><span>Ships <b>${fmt(ships)}</b></span></div>`
      : ""
  }
- </div><div class="luck-chart">${dist ? `<strong>Luck distribution</strong>${histogram(mean, owned, dist)}` : "No legendary opportunities recorded yet."}</div></div></div>`;
+ </div><div class="luck-chart">${dist ? `<strong>Luck distribution</strong><span class="luck-average">Avg. ${fmt(mean)}</span>${histogram(mean, owned, dist)}` : "No legendary opportunities recorded yet."}</div></div></div>`;
 }
 
 function artifact(r) {
   const { owned, craft, ships, mean, rank } = r;
-  return `<tr><th scope="row"><div class="luck-name"><img class="${owned ? "found" : ""}" alt="" src="${assetUrl("/assets/" + esc(r.icon))}"><span>${esc(r.name)}<small>T${r.tier}L<span class="luck-mobile"> · ${r.crafts} crafts</span></small></span></div></th>
- <td class="luck-crafts">${r.crafts}</td><td>${fmt(mean)}<small class="luck-detail">Craft ${fmt(craft)} · Ships ${fmt(ships)}</small></td>
+  return `<tr><th scope="row"><div class="luck-name"><img class="${owned ? "found" : ""}" alt="" src="${assetUrl("/assets/" + esc(r.icon))}"><span>${esc(r.name)}<small>T${r.tier}L<span class="luck-mobile"> · ${r.crafts.toLocaleString("en-US")} crafts</span></small></span></div></th>
+ <td class="luck-crafts">${r.crafts.toLocaleString("en-US")}</td><td>${fmt(mean)}<small class="luck-detail"><span>Craft ${fmt(craft)}</span><span>·</span><span>Ships ${fmt(ships)}</span></small></td>
  <td><b>${owned}</b></td><td class="luck-rank ${tone(rank)}">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${ordinal(rank)}</span><div><i style="left:${rank}%"></i></div>`}</td></tr>`;
 }
 
@@ -103,7 +103,7 @@ export function mountLuck(root, farm) {
     overview(farm.luck) +
     `
  <details><summary>How the odds work</summary>
- <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We spread crafts across lifetime XP, use saved capacity when available and approximate off-target drops with untargeted rates.</p>
+ <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We spread crafts across lifetime XP, use saved capacity when available and adjust other drops for the extra slots taken by targeted loot.</p>
  <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. The save doesn’t identify where each copy came from.</p>
  <p>Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details>
  <div class="luck-table"><header><h2>By artifact <small></small></h2><div class="g-segmented">${Object.keys(

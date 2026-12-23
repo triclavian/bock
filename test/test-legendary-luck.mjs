@@ -82,3 +82,34 @@ test("Guide requires a farm and filters only the table", () => {
   assert.equal(root.querySelector(".luck-hero").textContent, hero);
   window.close();
 });
+test("Targeting reserves extra slots without counting the normal target share twice", () => {
+  const ships = (target) =>
+    legendaryLuck(profile, {
+      ...backup,
+      artifactsDb: { lootGroups: [{ ...mission, level: 8, target }] },
+    }).rows.find((r) => r.tier === 3).ships;
+  const normal = ships(null);
+  assert.ok(Math.abs(ships(17) / normal - (1 - 0.327) / (1 - 0.072)) < 0.002);
+  assert.equal(ships(10000), normal);
+  assert.ok(ships(0) < normal);
+  assert.notEqual(ships(33), ships(46));
+});
+test("Ship-only farms retain mission luck without inventing a crafting level", () => {
+  const raw = {
+    ...backup,
+    artifacts: { craftingXp: null },
+    artifactsDb: { ...backup.artifactsDb, artifactStatus: [] },
+  };
+  const result = legendaryLuck(normalize(raw), raw);
+  assert.equal(result.level, null);
+  assert.equal(result.rows.find((r) => r.tier === 3).ships, t3.ships);
+  assert.equal(legendaryLuck(profile, raw), null);
+  const window = new Window();
+  const root = window.document.createElement("div");
+  mountLuck(root, { luck: result });
+  assert.doesNotMatch(root.textContent, /Craft Lv/);
+  mountLuck(root, { luck: { ...luck, rows: [{ ...t3, crafts: 1200 }] } });
+  assert.equal(root.querySelector("td.luck-crafts").textContent, "1,200");
+  assert.match(root.querySelector(".luck-mobile").textContent, /1,200/);
+  window.close();
+});

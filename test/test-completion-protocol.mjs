@@ -45,7 +45,7 @@ const db = [
   ]),
   ...f(4, mission("flight", 0, 10, 1, 1)),
   ...f(4, [...mission("virtue-flight", 1, 10, 2, 1), ...double(6, 600)]),
-  ...f(5, mission("virtue", 1, 25, 2, 1)),
+  ...f(5, [...mission("virtue", 1, 25, 2, 1), ...v(13, 10000)]),
   ...f(5, mission("aborted", 0, 30, 2, 2)),
   ...f(4, mission("fuel", 0, 0, 2, 2)),
 ];

@@ -386,7 +386,8 @@ function decodeBackup(bytes) {
     if (status >= 20) {
       const level = first(m, 12),
         capacity = first(m, 9, null),
-        target = first(m, 13, null);
+        rawTarget = first(m, 13, null),
+        target = rawTarget === 10000 ? null : rawTarget;
       const group = [ship, durationType, level, capacity, target].join(":");
       const row = lootGroups.get(group) ?? {
         ship,
