@@ -24,7 +24,7 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 - Ship IDs 0–10 each use four bits in `ship_stars`. The lowest four bits hold ID 0. Values 0–8 are earned stars, 15 marks an absent ship, and a null column means unknown ship history. Mission points are discarded after calculating stars.
 - `legendaries` stores a sorted JSON map on the first save and whenever counts change. An empty map records a known empty inventory, JSON `null` preserves unknown legacy data, and SQL `NULL` repeats the previous value. A partial index locates the last change at or before the oldest row on a page, even for incremental refreshes. The server carries the map forward and derives inventory totals and unique tier-four counts before projecting charts.
 - Normal profile loads combine daily collection and community preference updates. Within an hour, an unchanged preference and a completed collection need no account write. Snapshot sampling runs independently.
-- The collector claims one row atomically from indexed ranges for never-collected accounts, previous collection days, due retries and finally expired leases. `test/test-collection-scale.mjs` checks the actual query plan and exercises 6,000 accounts.
+- The collector claims one row atomically from indexed ranges for never-collected accounts, previous collection days, due retries and finally expired leases. It checks the lease token again on insert so an in-flight lookup cannot write after an opt-out and re-enrollment. `test/test-collection-scale.mjs` checks the actual query plan and exercises 6,000 accounts.
 
 ## Migrations
 

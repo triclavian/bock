@@ -148,8 +148,21 @@ assert.equal(
   0,
 );
 assert.equal((await t.trackingSettings(db, eid)).enabled, false);
-duringLookup = null;
+// Re-enrollment can reuse the same numeric ID. A stale collector still
+// must not write its old backup or mark the new enrollment collected.
 await t.setTracking(db, eid, true);
+duringLookup = async (id) => {
+  await t.setTracking(db, id, false);
+  await t.setTracking(db, id, true);
+};
+const stale = await tracking.refreshDailyProgress(db, false, fetchBackup, 1);
+assert.equal(stale.saved, 0);
+assert.equal(stale.due, 1);
+assert.equal(
+  sql.prepare("SELECT count(*) n FROM progress_snapshots").get().n,
+  0,
+);
+duringLookup = null;
 failLookup = true;
 result = await t.refreshDailyProgress(db);
 assert.equal(result.failed, 1);

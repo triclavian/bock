@@ -278,7 +278,15 @@ async function refreshDailyProgress(
       if (backup.eiUserId !== account.eid)
         throw Error("Game backup ID mismatch.");
       const normalized = normalize(backup);
-      const progress = await saveProgress(db, backup, account.eid, normalized);
+      // A lease can expire or be cleared by an opt-out during the fetch.
+      // Require the original lease for both the snapshot and collection state.
+      const progress = await saveProgress(
+        db,
+        backup,
+        account.eid,
+        normalized,
+        token,
+      );
       if (progress.status === "unavailable")
         throw Error("Snapshot write failed.");
       if (progress.status === "saved") saved++;

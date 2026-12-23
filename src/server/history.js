@@ -187,7 +187,13 @@ export async function loadProgress(db, eid, before, after, limit) {
     .reverse();
 }
 
-async function saveProgress(db, backup, eid, normalized = null) {
+async function saveProgress(
+  db,
+  backup,
+  eid,
+  normalized = null,
+  leaseToken = null,
+) {
   if (!db) return { status: "unavailable" };
   try {
     const recordedAt = Math.floor(Date.now() / 1000);
@@ -205,6 +211,7 @@ async function saveProgress(db, backup, eid, normalized = null) {
         SELECT id AS account_id, ? AS saved_at, ? AS legendaries,
           ${columns.map((name) => "? AS " + name).join(",")}
         FROM player_accounts WHERE eid=? AND tracking_enabled=1
+          AND (? IS NULL OR lease_token=?)
       ), latest AS (
         SELECT p.*, (SELECT legendaries FROM progress_snapshots INDEXED BY progress_snapshots_legendaries
           WHERE account_id=p.account_id AND legendaries IS NOT NULL
@@ -222,7 +229,14 @@ async function saveProgress(db, backup, eid, normalized = null) {
           (${qualified("c")},c.legendaries) IS NOT (${qualified("l")},l.last_legends))
       ))`,
       )
-      .bind(saved_at, legendaries, ...Object.values(fields), eid)
+      .bind(
+        saved_at,
+        legendaries,
+        ...Object.values(fields),
+        eid,
+        leaseToken,
+        leaseToken,
+      )
       .run();
     return {
       status: result.meta?.changes ? "saved" : "skipped",

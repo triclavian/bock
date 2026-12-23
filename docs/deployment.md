@@ -17,7 +17,8 @@ Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). T
 
 ## Recovery
 
-- **Code regression:** After v5 writes begin, retain support for both v4 and v5 in the snapshot reader and ascension lookup when rolling back either Worker.
+- Migration 0010 rebuilds both tables in one transaction. Check available space for the temporary copy and verify a backup before deploying. Schedule the upgrade outside the nightly collection window.
+- After 0010, both Workers need the integer account keys and typed snapshot columns. A rollback to a pre-0010 bundle would break progress reads and writes. Deploy a compatible fix to both Workers.
 - **Schema fix:** Never modify applied migrations in `drizzle/`; create a new forward migration instead. Verify a D1 backup before any destructive database operation.
 
 ## Nightly capacity and checks
@@ -33,7 +34,15 @@ SELECT count(*) AS pending FROM player_accounts
 WHERE tracking_enabled=1 AND (last_collected_day IS NULL OR last_collected_day < ?);
 ```
 
-Plan storage expansion before the [500 MB Free database limit](https://developers.cloudflare.com/d1/platform/limits/). A local SQLite simulation with 90,000 snapshots, ten ships and 20 legendary items used 65 MB, about 230 days at 3,000 new snapshots per day starting empty. Larger inventories and more frequent saves shorten that estimate. History is never aged out automatically.
+Monitor usage against the [D1 storage limits](https://developers.cloudflare.com/d1/platform/limits/). A local SQLite simulation used 3,000 synthetic accounts with 30 daily saves each, ten ships and 20 legendary types. Each run retained all 90,000 snapshots. The table shows active database pages including indexes, excluding free pages.
+
+| Legendary counts changed | Before 0010 | After 0010 | Reduction |
+| ------------------------ | ----------: | ---------: | --------: |
+| Never                    |     56.6 MB |     9.1 MB |       84% |
+| Weekly                   |     56.6 MB |    11.4 MB |       80% |
+| Daily                    |     56.6 MB |    26.0 MB |       54% |
+
+Actual storage depends on inventory size, changes and sampling frequency. Freed pages can be reused, so the database file may stay the same size immediately after migration. History is never aged out automatically.
 
 ## Custom eggs and contracts
 
