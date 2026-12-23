@@ -25,16 +25,21 @@ function lifetimeMultiplier(xp) {
   return (weighted + remaining * levels.at(-1).rarityMult) / xp;
 }
 
-function craftEV(recipe, n, mult) {
-  if (!n) return 0;
+function craftStats(recipe, n, mult) {
+  if (!n) return { craft: 0, craftChance: 0 };
   // Legendary is the highest threshold, so its chance is already exact.
   const [, rate] = recipe.odds.find(([rarity]) => rarity === 3);
-  let sum = 0;
-  for (let i = 0; i < Math.min(n, 400); i++)
-    sum += craftingRarityChance(rate, mult, i);
-  // The per-recipe bonus stops increasing after 400 crafts.
-  if (n > 400) sum += (n - 400) * craftingRarityChance(rate, mult, 400);
-  return sum;
+  let craft = 0,
+    logMiss = 0;
+  // Preserve the individual odds for P(at least one) as the bonus grows.
+  // Every attempt after the first 400 has the same capped bonus.
+  for (let i = 0; i < Math.min(n, 401); i++) {
+    const attempts = i === 400 ? n - i : 1;
+    const chance = craftingRarityChance(rate, mult, i);
+    craft += attempts * chance;
+    logMiss += attempts * Math.log1p(-chance);
+  }
+  return { craft, craftChance: -Math.expm1(logMiss) };
 }
 
 const constants = model.constants ?? DEFAULT_CONSTANTS;
@@ -121,7 +126,7 @@ export function legendaryLuck(profile, backup) {
         icon: artifact.tiers[level].icon,
         crafts,
         owned,
-        craft: craftEV(recipe, crafts, mult),
+        ...craftStats(recipe, crafts, mult),
         ships,
       };
     });

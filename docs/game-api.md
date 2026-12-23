@@ -51,7 +51,11 @@ npm test
 
 ### Legendary luck
 
-The default **Distinct tiers** score compares the number of legendary tiers held with the expected number found at least once. For tier mean λ, the model uses the Poisson probability `1 − exp(−λ)` and combines these independent yes/no outcomes with a Poisson-binomial distribution. T3 and T4 Ankhs are separate. A player can discard duplicates without changing this score as long as one remains. **All copies** keeps the Poisson count comparison and its reversible demotion exclusions. Both scores count half of ties.
+The calculator opens on **All copies** below 50 expected legendary copies from lifetime crafts and missions, and **Distinct tiers** from 50 onward. The cutoff uses the unfiltered expectation so demoting duplicates cannot change the default. Both views remain available.
+
+The **Distinct tiers** score compares the number of legendary tiers held with the expected number found at least once. For tier mean λ, the model uses the Poisson probability `1 − exp(−λ)` and combines these independent yes/no outcomes with a Poisson-binomial distribution. T3 and T4 Ankhs are separate. A player can discard duplicates without changing this score as long as one remains. **All copies** keeps the Poisson count comparison and its reversible demotion exclusions. Both scores count half of ties. The first time All copies displays automatic exclusions, a dialog lists the affected tiers and lets the player restore them. A shortfall can suggest demotions but cannot confirm them.
+
+PNG exports list unowned, included tiers with at least 10 crafts by default. Players can include every attempted tier or hide the list. The estimated chance of crafting at least one legendary is `1 − ∏(1 − pᵢ)` using each attempt’s repeat bonus and the XP-weighted lifetime crafting multiplier. Ships do not contribute to that percentage.
 
 The Ship Loot Explorer fits the selected family and untargeted flights. For other families on targeted flights, the luck calculator first removes the extra slots taken by the target. It then corrects the remaining legendary rates using observed versus predicted counts by ship, duration and tier. A star adjustment applies where at least 1,000 drops are predicted. Sparse tiers borrow the voyage average. The correction uses no player inventories or percentiles.
 
