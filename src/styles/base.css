@@ -669,6 +669,11 @@ artifact-glow canvas:first-child {
 artifact-glow canvas:last-child {
   z-index: 1;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .art-icon:has(artifact-glow) img {
+    filter: drop-shadow(0 1px 1px #20212766);
+  }
+}
 .display-initials artifact-glow {
   display: none;
 }
