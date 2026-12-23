@@ -31,6 +31,8 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 
 The first `GET /api/community-stats` each Chicago day replaces a single cached report. A conditional write makes concurrent readers use the same result. The tracked count includes all enabled accounts, rounded to tens and hidden below ten. Each distribution uses one latest save per enabled account with known data. Legendary totals count copies from the last inventory change, excluding unknown inventories.
 
+Migration 0012 adds nullable lifetime craft and completed mission counts to `player_accounts`. Visits and nightly collection use the same counts as the Game Completion export, keeping only the latest pair and its save time. Older saves cannot overwrite newer counts. Farms without these counts are excluded from the respective distribution until their next collection.
+
 The query returns separate cumulative counts at fixed thresholds. The Worker requires 50 observations per metric, combines adjacent ranges until each has at least ten farms and hides binary shares if either side has fewer than ten. Only the rounded report is stored and served. No per-farm values or filters are available.
 
 ## Migrations

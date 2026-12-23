@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 // Preserve cascade order when adding feature styles.
 const stylesheets = [
   "base.css",
+  "artifact-glow.css",
   "dashboard.css",
   "theme.css",
   "inventory.css",
@@ -93,6 +94,35 @@ export async function buildSite() {
       .join("\n"),
   );
   await writeFile(path.join(root, "build/browser.js"), script);
+  const toolsBrowser = await build({
+    ...common,
+    entryPoints: ["src/tools/main.js"],
+    format: "iife",
+    write: false,
+  });
+  const toolsStyles = await readFile(
+    path.join(root, "src/tools/styles.css"),
+    "utf8",
+  );
+  const shared = [
+    "base.css",
+    "artifact-glow.css",
+    "theme.css",
+    "stats-and-tooltips.css",
+    "ships.css",
+  ].map((file) => styles[stylesheets.indexOf(file)]);
+  const toolsTemplate = (
+    await readFile(path.join(root, "src/tools/page.html"), "utf8")
+  )
+    .replace("__STYLES__", () => [...shared, toolsStyles].join("\n"))
+    .replace("/favicon.svg", "/favicon.svg?v=" + faviconVersion);
+  const toolsScript = escapeInlineScript(toolsBrowser.outputFiles[0].text);
+  const toolsPage = pageWithScript(toolsTemplate, toolsScript);
+  await writeFile(
+    path.join(root, "build/tools.js"),
+    `export const TOOLS_PAGE = ${JSON.stringify(toolsPage.PAGE)}, TOOLS_CSP = ${JSON.stringify(toolsPage.CSP)}, TOOLS_ETAG = '"${contentVersion(toolsPage.PAGE)}"';\n`,
+  );
+  await writeFile(path.join(root, "build/tools-browser.js"), toolsScript);
   const { GUIDE_SLUGS } = await import("../src/guides/content/index.js");
   const guidesBrowser = await build({
     ...common,
@@ -108,7 +138,11 @@ export async function buildSite() {
   const guidesTemplate = (
     await readFile(path.join(root, "src/guides/page.html"), "utf8")
   )
-    .replace("__STYLES__", () => guidesStyles)
+    .replace(
+      "__STYLES__",
+      () =>
+        styles[stylesheets.indexOf("artifact-glow.css")] + "\n" + guidesStyles,
+    )
     .replace(/\/favicon\.svg\?v=[^"\s]+/, `/favicon.svg?v=${faviconVersion}`);
   const guidesPage = pageWithScript(guidesTemplate, guidesScript);
   const loot = await readFile(

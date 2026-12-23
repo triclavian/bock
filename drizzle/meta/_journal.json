@@ -85,6 +85,13 @@
       "when": 1798019860402,
       "tag": "0011_community_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798053982423,
+      "tag": "0012_lifetime_activity",
+      "breakpoints": true
     }
   ]
 }

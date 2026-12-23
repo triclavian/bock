@@ -25,6 +25,9 @@ export const playerAccounts = sqliteTable(
     nextAttemptAt: integer("next_attempt_at").notNull().default(0),
     leaseUntil: integer("lease_until").notNull().default(0),
     leaseToken: text("lease_token"),
+    activitySavedAt: integer("activity_saved_at"),
+    totalCrafts: integer("total_crafts"),
+    totalMissions: integer("total_missions"),
   },
   (table) => [
     check(

@@ -2681,22 +2681,39 @@ img[src^="/assets/icon_piggy.png"] {
 #luck { padding:0; border:0; background:none; box-shadow:none; }
 #luck > .g-section-head {display:none}
 #legendary-luck {font-variant-numeric:tabular-nums}
+.luck-mode {margin-bottom:10px}
+.luck-types {grid-column:2;margin-top:-6px;color:#cbc9ef;font-size:clamp(11px,3.45cqi,14px)}
 .luck-hero {background:linear-gradient(115deg,#17162e,#25234e 70%,#343072);border-radius:16px;color:#c5c3e3;padding:20px 24px;font-size:13px}
-.luck-meta,.luck-sources,.luck-numbers,.luck-table header,.luck-name {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.luck-meta,.luck-sources,.luck-verdict,.luck-empty,.luck-table header,.luck-name {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .luck-meta {padding-bottom:14px;border-bottom:1px solid #ffffff24}
 .luck-meta strong,.luck-chart strong {font-size:15px;color:white}
 .luck-grid {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;margin-top:18px}
-.luck-numbers b {display:block;font-size:42px;letter-spacing:-1.5px;line-height:1.2;color:white}
-.luck-numbers div:first-child b {color:#ffda80}
-.luck-diff {padding:7px 13px;border-radius:10px;background:#ffffff0d;text-align:center}
-.luck-diff b {font-size:26px;color:inherit}
+.luck-comparison {container-type:inline-size;color:white}
 .luck-hero .good {color:#86ebba}
 .luck-hero .bad {color:#ffa5ae}
-.luck-verdict {font-size:15px;margin:12px 0 20px;color:white}
-.luck-split {height:8px;background:#bdb8fa;border-radius:6px;overflow:hidden}
-.luck-split i {display:block;height:100%;background:#7770eb;border-right:1px solid #201f46}
-.luck-sources {margin-top:6px}
-.luck-sources b {color:white}
+.luck-verdict {font-size:clamp(12px,4.3cqi,16px);margin-bottom:12px;flex-wrap:wrap;gap:2px 8px}
+.luck-verdict strong {font-size:1.15em}
+.luck-numbers {font-size:clamp(11px,3.6cqi,14px);line-height:1.25;color:#cbc9ef}
+.luck-numbers:not(.luck-empty) {display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 4cqi}
+.luck-numbers b {display:block;font-size:2em;letter-spacing:-.035em;line-height:1.1;color:white}
+.luck-numbers > div:first-child b {color:#ffda80}
+.luck-bar {display:flex;margin:2px 0;color:white}
+.luck-bar > i {background:#ffda80}
+.luck-bar .luck-split {background:#bdb8fa}
+.luck-split i {display:block;height:100%;background:#7770eb}
+.luck-gap {position:relative;flex:1;container-type:inline-size;display:grid;place-items:center;text-align:center}
+.luck-gap b {display:none;color:inherit}
+@container (min-width:5px) {
+ .luck-gap::before {content:"";position:absolute;inset:0;border:1.5px dashed currentColor}
+}
+/* Keep all three numbers the same size. Only label a gap that fits the signed value. */
+@container (min-width:6em) { .luck-gap .short {display:block} }
+@container (min-width:8em) { .luck-gap .medium {display:block} }
+@container (min-width:10em) { .luck-gap .long {display:block} }
+.luck-sources {grid-column:2;margin-top:-6px;font-size:clamp(11px,3.45cqi,14px);flex-wrap:wrap;gap:4px}
+.luck-sources b {display:inline;font:inherit;font-weight:650;letter-spacing:normal}
+.luck-sources span::before {content:"";display:inline-block;width:.7em;height:.7em;margin-right:.35em;border-radius:2px;background:#7770eb}
+.luck-sources span:last-child::before {background:#bdb8fa}
 .luck-chart {padding:13px 16px;background:#11112b55;border:1px solid #ffffff1c;border-radius:12px}
 .luck-chart svg {display:block;width:100%;margin-top:6px}
 #luck details {margin:0;padding:7px 0;font-size:13px;color:var(--muted)}
@@ -2707,7 +2724,7 @@ img[src^="/assets/icon_piggy.png"] {
 .luck-table header {padding:16px 20px;flex-wrap:wrap}
 .luck-table h2 {margin-right:auto}
 .luck-table h2 small {background:var(--soft);border-radius:12px;padding:3px 8px;font-size:12px;vertical-align:middle;color:var(--muted)}
-.luck-table select {font:inherit;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line-strong);background:white;border-radius:8px;padding:7px}
+.luck-table select,.luck-export-misses select {font:inherit;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line-strong);background:white;border-radius:8px;padding:7px}
 .luck-table table {border-collapse:collapse;width:100%;font-size:15px}
 .luck-table th,.luck-table td {text-align:center;padding:11px 8px;border-top:1px solid var(--line)}
 .luck-table th:first-child {text-align:left;padding-left:20px}
@@ -2726,7 +2743,10 @@ img[src^="/assets/icon_piggy.png"] {
 .is-excluded .luck-badge {display:block}
 .is-excluded .luck-result {visibility:hidden}
 .luck-name img {width:42px;height:42px;padding:4px;border-radius:10px;background:var(--soft);filter:grayscale(1);opacity:.65}
-.luck-name .found {background:var(--gold-tint);border:1px solid #ebce89;filter:none;opacity:1}
+.luck-name .found {background:transparent;filter:none;opacity:1}
+.luck-name .glow-icon {background:var(--gold-tint);border-radius:10px}
+.luck-highlights .glow-icon {background:var(--gold-tint);border-radius:50%}
+.is-excluded .luck-name artifact-glow, .g-ankh.is-off artifact-glow {display:none}
 .luck-name small,.luck-detail {display:block;font-size:11px;color:var(--muted);font-weight:500}
 .luck-average {float:right;color:#e1dbff}
 .luck-average::before {content:"";display:inline-block;width:2px;height:11px;background:repeating-linear-gradient(to bottom,currentColor 0 3px,transparent 3px 5.5px);margin-right:6px;vertical-align:-1px}
@@ -2745,9 +2765,6 @@ img[src^="/assets/icon_piggy.png"] {
  .luck-hero {padding:14px}
  .luck-meta {font-size:11px;padding-bottom:10px}
  .luck-meta strong {display:none}
- .luck-numbers b {font-size:32px}
- .luck-diff b {font-size:20px}
- .luck-verdict {margin:8px 0 12px;font-size:14px}
  .luck-chart {padding:10px}
  .luck-chart svg {max-height:140px}
  .luck-table header {padding:12px}
@@ -2784,10 +2801,16 @@ img[src^="/assets/icon_piggy.png"] {
 .luck-download:hover {background:var(--accent);color:white}
 .luck-download:disabled {opacity:.7;cursor:progress}
 .luck-actions [role=status] {clear:both;color:var(--red);font-size:13px}
-.luck-export-dialog {width:min(396px,92vw);padding:24px;border:0;border-radius:16px;color:var(--ink);box-shadow:0 18px 72px #12133138}
-.luck-export-dialog::backdrop {background:#14163266}
-.luck-export-dialog h2 {font-size:21px;letter-spacing:-.4px;line-height:1.3;margin:0 0 14px}
-.luck-export-dialog label {display:block;font-size:13.5px;font-weight:650}
+.luck-dialog {width:min(396px,92vw);padding:24px;border:0;border-radius:16px;color:var(--ink);box-shadow:0 18px 72px #12133138}
+.luck-dialog::backdrop {background:#14163266}
+.luck-dialog h2 {font-size:21px;letter-spacing:-.4px;line-height:1.3;margin:0 0 14px}
+.luck-dialog label {display:block;font-size:13.5px;font-weight:650}
+.luck-auto-dialog p {font-size:14px;line-height:1.45;color:var(--ink-soft);margin:0 0 12px}
+.luck-auto-dialog ul {max-height:36dvh;overflow:auto;padding:0;margin:0}
+.luck-auto-dialog li {display:flex;align-items:center;gap:10px;font-size:14px;font-weight:650;padding:8px 0;border-top:1px solid var(--line)}
+.luck-auto-dialog img {width:38px;height:38px;border-radius:50%;background:var(--gold-tint);padding:4px}
+.luck-auto-dialog small {display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.luck-export-misses:not([hidden]) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:16px}
 .luck-export-field {display:flex;gap:8px;align-items:center;margin-top:6px}
 .luck-export-field input {flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);background:white}
 .luck-export-clear {border:0;background:none;padding:8px 4px;font:inherit;font-size:13px;font-weight:650;color:var(--muted);cursor:pointer}
@@ -2797,8 +2820,8 @@ img[src^="/assets/icon_piggy.png"] {
 .luck-export-presets button:hover {border-color:var(--accent);color:var(--accent)}
 .luck-export-presets button[aria-pressed="true"] {background:var(--accent-tint);border-color:var(--accent);color:var(--accent)}
 .luck-export-error:not(:empty) {color:var(--red);font-size:13px;margin-top:10px}
-.luck-export-dialog .farm-actions {margin:20px 0 0}
-.luck-export-submit {background:var(--accent);color:white;border-color:var(--accent)}
+.luck-dialog .farm-actions {flex-wrap:wrap;margin:20px 0 0}
+.luck-keep,.luck-export-submit {background:var(--accent);color:white;border-color:var(--accent)}
 .luck-export-submit:disabled {opacity:.65;cursor:progress}
 @container (max-width:340px) {
  .luck-download {font-size:12px;padding:7px;gap:4px}
@@ -2807,7 +2830,7 @@ img[src^="/assets/icon_piggy.png"] {
 }
 .luck-highlights {display:flex;gap:12px;margin-top:18px}
 .luck-highlights > div {flex:1;display:flex;align-items:center;gap:11px;padding:12px;background:#ffffff0e;border-radius:12px}
-.luck-highlights img {background:var(--gold-tint);border-radius:50%;padding:5px;width:46px;height:46px}
+.luck-highlights img {border-radius:50%;padding:5px;width:46px;height:46px}
 .luck-highlights small {display:block;font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
 .luck-highlights strong {display:block;color:white;font-size:15px}
 .luck-highlights span {font-size:12px}

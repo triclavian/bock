@@ -638,6 +638,8 @@ main {
   white-space: nowrap;
 }
 .art-icon {
+  position: relative;
+  isolation: isolate;
   width: 40px;
   height: 40px;
   display: flex;

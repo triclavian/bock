@@ -1,3 +1,4 @@
+import { comparisonBars, tickStride } from "./luck-chart.js";
 import { assetUrl } from "../ui/asset-url.js";
 
 const gold = "#ffda80",
@@ -25,13 +26,24 @@ export function collectionRows(rows) {
   return lines;
 }
 
-export async function downloadLuck(summary, playerName = "") {
+export function craftMisses(rows, minimum = 10) {
+  if (!minimum) return [];
+  return rows
+    .filter(
+      (r) =>
+        !r.owned && !r.excluded && r.crafts >= minimum && r.craftChance > 0,
+    )
+    .sort((a, b) => b.craftChance - a.craftChance || b.crafts - a.crafts);
+}
+
+export async function downloadLuck(summary, playerName = "", minimum = 10) {
   const { ranked: rows, highlights } = summary;
   const name = String(playerName || "").trim();
   const lines = collectionRows(rows),
     items = lines.flat();
+  const misses = craftMisses(rows, minimum);
   const icons = [
-    ...new Set([...items, ...highlights].map((item) => item.icon)),
+    ...new Set([...items, ...highlights, ...misses].map((item) => item.icon)),
   ];
   const [logo, ...images] = await Promise.all([
     loadImage(
@@ -42,7 +54,9 @@ export async function downloadLuck(summary, playerName = "") {
   const width = 720,
     pad = 32,
     inner = width - pad * 2;
-  const afterStats = summary.percentile ? 496 : 256;
+  const chartY = 368,
+    chartH = 192;
+  const afterStats = summary.percentile ? chartY + chartH : 256;
   const highlightH = 88,
     highlightGap = 10;
   const headerH =
@@ -56,9 +70,12 @@ export async function downloadLuck(summary, playerName = "") {
   const gridY = headerH + 74,
     stride = 176,
     gridH = items.length ? lines.length * stride : 148;
+  const missesY = gridY + gridH,
+    missStride = 58;
   const canvas = document.createElement("canvas");
   canvas.width = width;
-  canvas.height = gridY + gridH + 52;
+  canvas.height =
+    missesY + (misses.length ? 100 + misses.length * missStride : 0) + 52;
   const ctx = canvas.getContext("2d");
   function box(x, y, w, h, r, fill) {
     ctx.fillStyle = fill;
@@ -95,9 +112,18 @@ export async function downloadLuck(summary, playerName = "") {
     const pillW = nameW + 26,
       pillX = width - pad - pillW;
     box(pillX, 27, pillW, 34, 17, "#ffffff16");
-    label(name, pillX + pillW / 2, 51, 20, gold, 700, "center", 264);
+    label(name, pillX + pillW / 2, 51, 20, muted, 700, "center", 264);
   }
-  label(summary.meta, titleX, 79, 17, muted, 500, "left", width - pad - titleX);
+  label(
+    (summary.distinct ? "Distinct tiers" : "All copies") + " · " + summary.meta,
+    titleX,
+    79,
+    17,
+    muted,
+    500,
+    "left",
+    width - pad - titleX,
+  );
   box(pad, 100, inner, 1, 0, "#ffffff30");
   const accent =
     summary.tone === "good"
@@ -105,44 +131,90 @@ export async function downloadLuck(summary, playerName = "") {
       : summary.tone === "bad"
         ? "#ffa5ae"
         : white;
-  for (const [x, align, title, value, color] of [
-    [pad, "left", "Owned", summary.owned, gold],
-    [width / 2, "center", "Expected", summary.expected, white],
-    [width - pad, "right", "Difference", summary.difference, accent],
-  ]) {
-    label(title, x, 134, 20, muted, 600, align);
-    label(value, x, 192, 52, color, 750, align, 200);
-  }
   if (summary.percentile) {
-    label(summary.verdict, pad, 236, 24, accent, 700, "left", 380);
-    label(summary.percentile, width - pad, 236, 22, white, 550, "right", 240);
-    box(pad, 254, inner, 9, 4.5, "#bdb8fa");
-    if (summary.craft > 0)
-      box(pad, 254, (inner * summary.craft) / summary.mean, 9, 4.5, "#7770eb");
-    label(
-      "Crafting " + summary.craftLabel,
-      pad,
-      285,
-      17,
-      muted,
-      600,
-      "left",
-      310,
+    label(summary.verdict, pad, 144, 30, accent, 750, "left", 380);
+    label(summary.percentile, width - pad, 144, 23, white, 600, "right", 250);
+    const { ownedWidth, expectedWidth, craftShare } = comparisonBars(summary);
+    const barX = pad + 128,
+      barW = width - pad - barX,
+      barH = 62;
+    const metricSize = Math.min(
+      44,
+      184 / Math.max(summary.expected.length, String(summary.owned).length),
     );
-    label(
-      "Ships " + summary.shipLabel,
-      width - pad,
-      285,
-      17,
-      muted,
-      600,
-      "right",
-      310,
-    );
-    const chartY = 304,
-      chartH = 192,
-      plotX = pad + 14,
+    for (const [y, title, value, fraction, color] of [
+      [168, "Owned", summary.owned, ownedWidth, gold],
+      [252, "Expected", summary.expected, expectedWidth, white],
+    ]) {
+      label(title, pad, y + 17, 20, muted);
+      label(value, pad, y + barH, metricSize, color, 750, "left", 118);
+      const filled = barW * fraction;
+      if (title === "Owned") {
+        box(barX, y, filled, barH, 0, gold);
+      } else {
+        box(barX, y, filled, barH, 0, "#bdb8fa");
+        box(barX, y, filled * craftShare, barH, 0, "#7770eb");
+      }
+      const gap = barW - filled;
+      if (gap < 6 || summary.difference === "0.0") continue;
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(barX + filled + 1, y + 1, gap - 2, barH - 2);
+      ctx.restore();
+      ctx.font = `750 ${metricSize}px system-ui, sans-serif`;
+      if (gap >= ctx.measureText(summary.difference).width + 20) {
+        const center = barX + filled + gap / 2;
+        label(
+          summary.difference,
+          center,
+          y + (barH + metricSize * 0.72) / 2,
+          metricSize,
+          accent,
+          750,
+          "center",
+        );
+      }
+    }
+    if (summary.distinct) {
+      label(
+        `Each tier counts once · ${summary.copies} ${summary.copies === 1 ? "copy" : "copies"}`,
+        barX,
+        345,
+        18,
+        muted,
+        600,
+        "left",
+        barW,
+      );
+    } else {
+      box(barX, 332, 14, 14, 2, "#7770eb");
+      label(
+        "Crafting " + summary.craftLabel,
+        barX + 21,
+        345,
+        18,
+        muted,
+        600,
+        "left",
+        236,
+      );
+      box(width - pad - 14, 332, 14, 14, 2, "#bdb8fa");
+      label(
+        "Ships " + summary.shipLabel,
+        width - pad - 21,
+        345,
+        18,
+        muted,
+        600,
+        "right",
+        236,
+      );
+    }
+    const plotX = pad + 14,
       plotW = inner - 28;
+    const tickEvery = tickStride(summary.bins, plotW, 16);
     const w = plotW / summary.bins.length;
     box(pad, chartY, inner, chartH, 16, "#11112b65");
     const marker = summary.bins.findIndex((b) => b.here);
@@ -235,7 +307,8 @@ export async function downloadLuck(summary, playerName = "") {
         2,
         b.here ? gold : "#8984ef",
       );
-      if (b.tick) label(b.i, x + w / 2, chartY + 174, 16, muted, 500, "center");
+      if (i % tickEvery === 0)
+        label(b.i, x + w / 2, chartY + 174, 16, muted, 500, "center");
     }
     box(
       expPoint - 2,
@@ -249,6 +322,14 @@ export async function downloadLuck(summary, playerName = "") {
       box(expPoint - 1, y, 2, Math.min(5, barBottom - y), 1, "#e1dbff");
     }
   } else {
+    for (const [x, align, title, value, color] of [
+      [pad, "left", "Owned", summary.owned, gold],
+      [width / 2, "center", "Expected", summary.expected, white],
+      [width - pad, "right", "Difference", summary.difference, accent],
+    ]) {
+      label(title, x, 134, 20, muted, 600, align);
+      label(value, x, 192, 52, color, 750, align, 200);
+    }
     label(summary.emptyMessage, pad, 238, 20, muted, 500, "left", inner);
   }
   highlights.forEach((h, i) => {
@@ -257,7 +338,8 @@ export async function downloadLuck(summary, playerName = "") {
     box(pad + 14, hy + 14, 60, 60, 30, "#fff4db");
     ctx.drawImage(images[icons.indexOf(h.icon)], pad + 19, hy + 19, 50, 50);
     label(
-      h.title.toUpperCase() + "  ·  " + h.percentile + " percentile",
+      h.title.toUpperCase() +
+        (h.percentile ? "  ·  " + h.percentile + " percentile" : ""),
       pad + 88,
       hy + 25,
       14,
@@ -281,7 +363,7 @@ export async function downloadLuck(summary, playerName = "") {
   });
   label("My collection", pad, headerH + 52, 28, ink, 750);
   label(
-    `${items.length} of ${rows.length} artifacts`,
+    `${items.length} of ${rows.length} legendaries`,
     width - pad,
     headerH + 50,
     19,
@@ -350,6 +432,50 @@ export async function downloadLuck(summary, playerName = "") {
       "center",
       inner - 32,
     );
+  }
+  if (misses.length) {
+    label("Still hunting", pad, missesY + 42, 28, ink, 750);
+    label(
+      "Estimated chance of at least one legendary from crafts alone",
+      pad,
+      missesY + 72,
+      19,
+      "#595974",
+      500,
+      "left",
+      inner,
+    );
+    misses.forEach((item, i) => {
+      const y = missesY + 90 + missStride * i;
+      box(pad, y, inner, missStride - 4, 12, white);
+      ctx.drawImage(images[icons.indexOf(item.icon)], pad + 10, y + 7, 40, 40);
+      label(
+        `T${item.tier}L ${item.name}`,
+        pad + 60,
+        y + 34,
+        19,
+        ink,
+        700,
+        "left",
+        220,
+      );
+      label(
+        `${item.crafts.toLocaleString("en-US")} ${item.crafts === 1 ? "craft" : "crafts"}`,
+        pad + 402,
+        y + 34,
+        18,
+        "#595974",
+        600,
+        "right",
+        116,
+      );
+      const pct = item.craftChance * 100;
+      const chance =
+        pct < 0.1 ? "<0.1%" : pct > 99.9 ? ">99.9%" : pct.toFixed(1) + "%";
+      box(pad + 424, y + 23, 124, 8, 4, "#e4e4ef");
+      box(pad + 424, y + 23, 124 * item.craftChance, 8, 4, "#7770eb");
+      label(chance, width - pad - 14, y + 34, 19, ink, 700, "right", 86);
+    });
   }
   label("The Bock Stops Here", pad, canvas.height - 20, 18, "#514fc0", 750);
   label(

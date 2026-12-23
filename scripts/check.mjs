@@ -11,6 +11,7 @@ await buildSite();
 for (const file of [
   "build/browser.js",
   "build/guides-browser.js",
+  "build/tools-browser.js",
   "build/worker.js",
 ]) {
   run(process.execPath, ["--check", file]);

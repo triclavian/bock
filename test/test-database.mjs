@@ -219,7 +219,12 @@ const accounts = db.prepare("SELECT * FROM player_accounts ORDER BY eid").all();
 for (const [i, account] of accounts.entries()) {
   const { id, ...fields } = account;
   assert.ok(Number.isInteger(id));
-  assert.deepEqual(fields, { ...before.player_accounts[i] });
+  assert.deepEqual(fields, {
+    ...before.player_accounts[i],
+    activity_saved_at: null,
+    total_crafts: null,
+    total_missions: null,
+  });
 }
 const history = db.prepare(
   "SELECT * FROM progress_snapshots WHERE account_id=? ORDER BY saved_at",

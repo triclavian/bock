@@ -6,6 +6,8 @@ const charts = [
   ["se", "Soul Eggs", "egg_soul"],
   ["legendaries", "Legendary artifacts", "afx_tungsten_ankh_4"],
   ["prestiges", "Prestiges", "r_icon_prestige_bonus"],
+  ["crafts", "Lifetime crafts", "afx_gold_meteorite_3"],
+  ["missions", "Completed missions", "afx_ship_atreggies"],
 ];
 
 function icon(name) {
@@ -44,7 +46,7 @@ function renderStats(stats) {
           const label = rangeLabel(
             start,
             groups[i + 1]?.start,
-            key === "legendaries" || key === "prestiges",
+            key !== "eb" && key !== "se",
           );
           return `<li><span>${esc(label)}</span>
         <span class="community-bar" aria-hidden="true"><span style="width:${(100 * Math.max(0.5, percent)) / scale}%"></span></span>

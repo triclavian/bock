@@ -8,6 +8,8 @@ const ranges = {
   se: [1e15, 1e18, 1e20, 1e21, 1e22, 1e23],
   legendaries: [1, 5, 10, 25, 50, 100],
   prestiges: [10, 50, 100, 250, 500, 1000],
+  crafts: [100, 500, 1000, 2500, 5000, 10000],
+  missions: [100, 250, 500, 1000, 1500, 2000],
 };
 
 // Only fixed, independent totals cross the D1 boundary. Seek directly to the
@@ -20,6 +22,7 @@ const totals = Object.entries(ranges).flatMap(([key, limits]) => [
 ]);
 const query = `WITH farms AS MATERIALIZED (
   SELECT p.base_eb AS eb, p.soul_eggs AS se, p.truth_eggs, p.prophecy_eggs, p.prestiges,
+    a.total_crafts AS crafts, a.total_missions AS missions,
     (SELECT CASE WHEN json_type(h.legendaries)='object'
         THEN (SELECT total(value) FROM json_each(h.legendaries)) END
       FROM progress_snapshots h INDEXED BY progress_snapshots_legendaries
@@ -68,10 +71,9 @@ function summarize(row) {
     tracked: row.tracked < MIN_GROUP ? null : Math.round(row.tracked / 10) * 10,
     truth: percent(row.truth, row.saves),
     prophecy: percent(row.prophecy, row.saves),
-    eb: distribution(row, "eb"),
-    se: distribution(row, "se"),
-    legendaries: distribution(row, "legendaries"),
-    prestiges: distribution(row, "prestiges"),
+    ...Object.fromEntries(
+      Object.keys(ranges).map((key) => [key, distribution(row, key)]),
+    ),
   };
 }
 

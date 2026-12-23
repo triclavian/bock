@@ -1,7 +1,8 @@
+import calibration from "../data/legendary-loot.json" with { type: "json" };
 import model from "../data/guide-loot.json" with { type: "json" };
 import { CRAFTING_FACTS, craftingRarityChance } from "./crafting.js";
 import {
-  tierDropRate,
+  offTargetScale,
   targetedItemRate,
   untargetedItemRate,
   DEFAULT_CONSTANTS,
@@ -24,38 +25,24 @@ function lifetimeMultiplier(xp) {
   return (weighted + remaining * levels.at(-1).rarityMult) / xp;
 }
 
-function craftEV(recipe, n, mult) {
-  if (!n) return 0;
+function craftStats(recipe, n, mult) {
+  if (!n) return { craft: 0, craftChance: 0 };
   // Legendary is the highest threshold, so its chance is already exact.
   const [, rate] = recipe.odds.find(([rarity]) => rarity === 3);
-  let sum = 0;
-  for (let i = 0; i < Math.min(n, 400); i++)
-    sum += craftingRarityChance(rate, mult, i);
-  // The per-recipe bonus stops increasing after 400 crafts.
-  if (n > 400) sum += (n - 400) * craftingRarityChance(rate, mult, 400);
-  return sum;
+  let craft = 0,
+    logMiss = 0;
+  // Preserve the individual odds for P(at least one) as the bonus grows.
+  // Every attempt after the first 400 has the same capped bonus.
+  for (let i = 0; i < Math.min(n, 401); i++) {
+    const attempts = i === 400 ? n - i : 1;
+    const chance = craftingRarityChance(rate, mult, i);
+    craft += attempts * chance;
+    logMiss += attempts * Math.log1p(-chance);
+  }
+  return { craft, craftChance: -Math.expm1(logMiss) };
 }
 
 const constants = model.constants ?? DEFAULT_CONSTANTS;
-
-// Keep the relative mix of off-target drops. The base rates already
-// reserve some slots for the target, so scale by the ratio of remaining shares.
-function offTargetScale(voyage, stars, target) {
-  if (target == null || !voyage.t) return 1;
-  const family = model.artifacts.find(
-    (a) => a.id === target || a.fragId === target,
-  );
-  if (!family) return 1;
-  let base = 0,
-    focused = 0;
-  for (let i = 0; i < family.tiers.length; i++) {
-    // Fragment and whole stone targets have separate loot pools.
-    if (family.stone && (i === 0) !== (target === family.fragId)) continue;
-    base += tierDropRate(constants, voyage, stars, family, i + 1, false);
-    focused += tierDropRate(constants, voyage, stars, family, i + 1, true);
-  }
-  return focused > base && base < 1 ? Math.max(0, 1 - focused) / (1 - base) : 1;
-}
 
 export function legendaryLuck(profile, backup) {
   const groups = backup.artifactsDb?.lootGroups;
@@ -78,12 +65,19 @@ export function legendaryLuck(profile, backup) {
         ? g.capacity
         : normalMissionCapacity(ship.key, g.durationType, g.level, research);
     if (!capacity) continue;
+    const scale = offTargetScale(model, voyage, g.level, g.target);
     missions.push({
       voyage,
       stars: g.level,
       target: g.target,
       slots: g.count * capacity,
-      scale: offTargetScale(voyage, g.level, g.target),
+      scale: scale ?? 1,
+      factors:
+        scale == null
+          ? null
+          : calibration.factors[`${g.ship}:${g.durationType}`],
+      legacy:
+        g.legacy && g.ship === 9 && g.durationType === 2 && g.target == null,
     });
   }
   const rows = CRAFTING_FACTS.tiers
@@ -99,13 +93,31 @@ export function legendaryLuck(profile, backup) {
             : sum,
         0,
       );
+      const key = `${id}:${level}`;
       let ships = 0;
-      for (const { voyage, stars, target, slots, scale } of missions) {
+      for (const {
+        voyage,
+        stars,
+        target,
+        slots,
+        scale,
+        factors,
+        legacy,
+      } of missions) {
+        if (legacy) {
+          const { counts, total } = calibration.legacyExtended;
+          ships += (slots * (counts[key] ?? 0)) / total;
+          continue;
+        }
         const focused = target === id && voyage.t;
         const rate = focused ? targetedItemRate : untargetedItemRate;
+        // The targeting model already fits the selected family directly.
+        const correction =
+          (factors?.byTier[key] ?? factors?.pooled ?? 1) *
+          (factors?.byStar?.[stars] ?? 1);
         ships +=
           slots *
-          (focused ? 1 : scale) *
+          (focused ? 1 : scale * correction) *
           rate(constants, voyage, stars, artifact, level + 1, 3);
       }
       return {
@@ -114,7 +126,7 @@ export function legendaryLuck(profile, backup) {
         icon: artifact.tiers[level].icon,
         crafts,
         owned,
-        craft: craftEV(recipe, crafts, mult),
+        ...craftStats(recipe, crafts, mult),
         ships,
       };
     });

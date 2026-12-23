@@ -66,29 +66,74 @@ const bytesField = (m, k) => {
 };
 const str = (m, k) => textDecoder.decode(bytesField(m, k));
 const nested = (m, k) => wire(bytesField(m, k));
+// Keep absent optional fields distinct from explicit zeroes and false flags.
+function fields(message, keys, flags = {}) {
+  const out = {};
+  for (const [key, tag] of Object.entries(keys))
+    if (message[tag]) out[key] = first(message, tag);
+  for (const [key, tag] of Object.entries(flags))
+    if (message[tag]) out[key] = !!first(message, tag);
+  return out;
+}
+const strings = (message, tag) =>
+  (message[tag] || []).map((x) => textDecoder.decode(x));
+function decodeGoal(bytes) {
+  const g = wire(bytes);
+  const goal = {
+    targetAmount: first(g, 2, null),
+    ...fields(g, {
+      type: 1,
+      rewardType: 3,
+      rewardAmount: 5,
+      targetSoulEggs: 6,
+    }),
+    ...(str(g, 4) && { rewardSubType: str(g, 4) }),
+  };
+  if (first(g, 3) === 4) goal.prophecy = Math.round(first(g, 5));
+  return goal;
+}
 function decodeContract(bytes) {
   const v = wire(bytes);
   return {
-    goals: (v[3] || []).map((x) => {
-      const g = wire(x);
-      return { targetAmount: first(g, 2) };
+    goals: (v[3] || []).map(decodeGoal),
+    ...(v[16] && {
+      goalSets: v[16].map((x) => (wire(x)[1] || []).map(decodeGoal)),
     }),
     identifier: str(v, 1),
     egg: first(v, 2),
     name: str(v, 9),
     customEggId: str(v, 25),
     startTime: first(v, 17),
+    ...fields(
+      v,
+      {
+        maxCoopSize: 5,
+        expirationTime: 6,
+        lengthSeconds: 7,
+        maxBoosts: 12,
+        maxSoulEggs: 13,
+        minClientVersion: 14,
+        minutesPerToken: 15,
+        chickenRunCooldownMinutes: 18,
+      },
+      { coopAllowed: 4, leggacy: 19, ccOnly: 22 },
+    ),
+    ...(v[10] && { description: str(v, 10) }),
+    ...(v[23] && { seasonId: str(v, 23) }),
+    ...(v[24] && { defaultShellIds: strings(v, 24) }),
     gradeSpecs: (v[20] || []).map((x) => {
       const z = wire(x);
       return {
         grade: first(z, 1),
-        goals: (z[2] || []).map((entry) => {
-          const g = wire(entry);
-          return { targetAmount: first(g, 2) };
-        }),
+        ...fields(z, { lengthSeconds: 4 }),
+        goals: (z[2] || []).map(decodeGoal),
         modifiers: (z[3] || []).map((entry) => {
           const m = wire(entry);
-          return { dimension: first(m, 1), value: first(m, 2, 1) };
+          return {
+            dimension: first(m, 1),
+            value: first(m, 2, 1),
+            ...(m[3] && { description: str(m, 3) }),
+          };
         }),
       };
     }),
@@ -255,7 +300,88 @@ function decodeCoop(bytes, ownIds, observedAt = Date.now() / 1000) {
       .map((m) => ({ userId: str(m, 1), buffHistory: buffs(m) })),
   };
 }
-function decodeBackup(bytes) {
+function decodeEvaluation(m) {
+  const evaluation = fields(
+    m,
+    {
+      cxp: 1,
+      grade: 3,
+      contributionRatio: 4,
+      completionPercent: 5,
+      completionTime: 6,
+      chickenRunsSent: 7,
+      giftTokensSent: 8,
+      originalLength: 11,
+      teamworkScore: 13,
+      otherBonuses: 14,
+      giftTokensReceived: 15,
+      boostTokenAllotment: 16,
+      buffTimeValue: 17,
+      coopSize: 18,
+      lastContributionTime: 22,
+      soulPower: 23,
+      cxpChange: 25,
+      timeCheats: 27,
+      giftTokenValueSent: 28,
+      giftTokenValueReceived: 29,
+      extraPlayers: 30,
+      evaluationStartTime: 51,
+      status: 52,
+    },
+    { oldGoals: 10, countedInSeason: 20, replay: 24, solo: 26 },
+  );
+  if (m[2])
+    evaluation.gradePerformance = Number(BigInt.asIntN(32, BigInt(m[2][0])));
+  if (m[9]) evaluation.oldLeague = Number(BigInt.asIntN(32, BigInt(m[9][0])));
+  if (m[21]) evaluation.seasonId = str(m, 21);
+  if (m[50]) evaluation.version = str(m, 50);
+  evaluation.issues = numbers(m, 19);
+  evaluation.notes = strings(m, 12);
+  return evaluation;
+}
+export function decodeLocalContract(x, details = false) {
+  const c = wire(x),
+    evaluation = nested(c, 19);
+  return {
+    contractIdentifier:
+      str(c, 24) || str(nested(c, 1), 1) || str(evaluation, 40),
+    coopIdentifier: str(c, 2) || str(evaluation, 41),
+    ...(details === true && {
+      progress: fields(
+        c,
+        {
+          coopSharedEndTime: 5,
+          lastAmountWhenRewardGiven: 6,
+          coopGracePeriodEndTime: 9,
+          coopLastUploadedContribution: 11,
+          boostsUsed: 12,
+          lastNagTime: 16,
+          coopSimulationEndTime: 22,
+        },
+        {
+          cancelled: 4,
+          accepted: 7,
+          new: 8,
+          coopContributionFinalized: 10,
+          coopShareFarm: 17,
+          pointsReplay: 20,
+        },
+      ),
+      evaluation: c[19] ? decodeEvaluation(evaluation) : null,
+    }),
+    coopUserId: str(c, 13),
+    timeAccepted: first(c, 3),
+    maxFarmSizeReached: first(c, 23, null),
+    grade: first(c, 18),
+    evaluationGrade: first(evaluation, 3, null),
+    goalsAchieved: first(c, 14, null),
+    league: first(c, 15, null),
+    score: first(evaluation, 1, null),
+    contract: decodeContract(first(c, 1, new Uint8Array())),
+  };
+}
+
+function decodeBackup(bytes, tool) {
   const res = wire(bytes);
   if (!res[1]) {
     const error = Error(
@@ -282,21 +408,10 @@ function decodeBackup(bytes) {
     const r = wire(x);
     return { id: str(r, 1), level: first(r, 2) };
   };
-  const localContract = (x) => {
-    const c = wire(x);
-    return {
-      contractIdentifier: str(c, 24) || str(nested(c, 1), 1),
-      coopIdentifier: str(c, 2),
-      coopUserId: str(c, 13),
-      timeAccepted: first(c, 3),
-      maxFarmSizeReached: first(c, 23, null),
-      grade: first(c, 18),
-      contract: decodeContract(first(c, 1, new Uint8Array())),
-    };
-  };
   const uid = str(b, 18) || str(res, 2),
     oldid = str(b, 1),
-    localContracts = (contracts[1] || []).map(localContract);
+    decodeRun = (x) => decodeLocalContract(x, tool === "contracts"),
+    localContracts = (contracts[1] || []).map(decodeRun);
   const inventory = (x) => {
     const i = wire(x);
     return {
@@ -336,7 +451,7 @@ function decodeBackup(bytes) {
   const virtueDb = nested(db, 15),
     activeMissions = db[4] || [],
     missionInfos = [],
-    flightIds = new Set(),
+    missions = tool === "rockets" ? [] : null,
     lootGroups = new Map(),
     missionMap = new Map(),
     allMissionMap = new Map(),
@@ -347,20 +462,23 @@ function decodeBackup(bytes) {
     tankFuels: doubles(m, 16),
     tankLimits: doubles(m, 18),
   });
-  for (const [i, x] of [...activeMissions, ...(db[5] || [])].entries()) {
+  const records = [...activeMissions, ...(db[5] || [])];
+  if (missions && db[14]) records.push(...db[14]);
+  for (const [i, x] of records.entries()) {
     const m = wire(x),
       ship = first(m, 1),
       status = first(m, 2),
       type = first(m, 14),
       durationType = first(m, 3),
       missionUid = str(m, 7);
-    if (
-      i < activeMissions.length &&
-      (status === 10 || status === 15) &&
-      !flightIds.has(missionUid)
-    ) {
-      if (missionUid) flightIds.add(missionUid);
-      missionInfos.push({
+    // A mission can be present in both lists. IDs are only used here.
+    const key = missionUid ? type + ":" + missionUid : null;
+    if (key && missionIds.has(key)) continue;
+    if (key) missionIds.add(key);
+    const active =
+      i < activeMissions.length && (status === 10 || status === 15);
+    if (active || missions) {
+      const flight = {
         ship,
         status,
         type,
@@ -371,30 +489,53 @@ function decodeBackup(bytes) {
         capacity: first(m, 9, null),
         level: first(m, 12, null),
         targetArtifact: first(m, 13, null),
-      });
+      };
+      if (missions) {
+        flight.missionIndex = missions.length;
+        missions.push({
+          ...flight,
+          ...fields(m, { qualityBump: 11, resetIndex: 15 }),
+          ...(m[10] && { missionLog: str(m, 10) }),
+          fuel: (m[4] || []).map((entry) => {
+            const fuel = wire(entry);
+            return { egg: first(fuel, 1, null), amount: first(fuel, 2, null) };
+          }),
+        });
+      }
+      if (active) missionInfos.push(flight);
     }
-    const key = missionUid ? type + ":" + missionUid : null;
     if (
       (type !== 0 && type !== 1) ||
       status < 10 ||
       status >= 30 ||
-      (key && missionIds.has(key))
+      i >= activeMissions.length + (db[5]?.length || 0)
     )
       continue;
-    if (key) missionIds.add(key);
-    // Retain grouped loot opportunities only, without identifiers or times.
+    // Standard profile and tracking only need grouped loot opportunities.
     if (status >= 20) {
       const level = first(m, 12),
         capacity = first(m, 9, null),
         rawTarget = first(m, 13, null),
         target = rawTarget === 10000 ? null : rawTarget;
-      const group = [ship, durationType, level, capacity, target].join(":");
+      // Archived flights from before targeting lack field 13. A missing
+      // field alone is ambiguous, so require a pre-June 2023 launch too.
+      const launch = first(m, 8, null);
+      const legacy =
+        ship === 9 &&
+        durationType === 2 &&
+        rawTarget == null &&
+        launch > 0 &&
+        launch < Date.UTC(2023, 5, 1) / 1000;
+      const group = [ship, durationType, level, capacity, target, legacy].join(
+        ":",
+      );
       const row = lootGroups.get(group) ?? {
         ship,
         durationType,
         level,
         capacity,
         target,
+        ...(legacy && { legacy: true }),
         count: 0,
       };
       row.count++;
@@ -469,7 +610,7 @@ function decodeBackup(bytes) {
         ...decodeContractPlayerColleggtibles(nested(contracts, 5)),
       ],
       contracts: localContracts,
-      archive: (contracts[2] || []).map(localContract),
+      archive: (contracts[2] || []).map(decodeRun),
       currentCoopStatuses: (contracts[4] || []).flatMap((x) => {
         try {
           const local = localContracts.find(
@@ -489,6 +630,7 @@ function decodeBackup(bytes) {
       missionProgress: [...missionMap.values()],
       allMissionProgress: [...allMissionMap.values()],
       missionInfos,
+      ...(missions && { missions }),
       activeArtifactSets: (db[11] || []).map(artifactSet),
       inventoryItems: (db[1] || []).map(inventory),
       virtueAfxDb: db[15]

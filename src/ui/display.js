@@ -1,3 +1,4 @@
+import { glowLayer } from "./artifact-glow.js";
 import { assetUrl } from "./asset-url.js";
 
 const $ = (id) => document.getElementById(id),
@@ -131,6 +132,7 @@ function image(x, stone = false) {
         code +
         "</span>"
       : '<span class="' + (stone ? "" : "initials") + '">' + code + "</span>") +
+    (!stone && x.image ? glowLayer(x.rarity) : "") +
     "</span>"
   );
 }

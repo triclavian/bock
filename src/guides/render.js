@@ -1,3 +1,4 @@
+import { gearIcon } from "../ui/artifact-glow.js";
 import { farmSource } from "./farm-source.js";
 import {
   gussets,
@@ -500,7 +501,7 @@ function field(key, label, value, max) {
   return `<label>${label}<input data-plan="${key}" ${max ? `type="number" required min="0" max="${max}" step="${key.endsWith("Pct") ? "any" : "1"}"` : 'type="text" autocomplete="off"'} value="${esc(value)}" ${key === "baseEB" ? 'placeholder="Use target"' : ""}></label>`;
 }
 function picker(key, label, state, options, icon) {
-  return `<label><span>${icon ? iconImg(icon) : ""}${label}</span><select data-plan="${key}">${options.map(([value, text]) => `<option value="${value}"${value === state[key] ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
+  return `<label><span>${icon ? gearIcon(iconImg(icon), state[key]) : ""}${label}</span><select data-plan="${key}">${options.map(([value, text]) => `<option value="${value}"${value === state[key] ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
 }
 function stoneTiers(stones) {
   return [...new Set(stones)]
@@ -666,7 +667,7 @@ export function renderEndChecker(state) {
 
   function group(key, label, options, image, cls = "g-widget-head") {
     const attr = key === "endGusset" ? "end-gusset" : key;
-    return `<div class="${cls}"><h3>${image ? iconImg(image) : ""}${label}</h3>
+    return `<div class="${cls}"><h3>${image ? gearIcon(iconImg(image), state[key]) : ""}${label}</h3>
       <div class="g-segmented" role="group" aria-label="${label}">${options
         .map(
           ([id, text]) =>
@@ -805,7 +806,7 @@ function renderClarityExample(block, sockets) {
    <div class="g-widget g-ankh ${state}">
     <div class="g-widget-head"><div><h3>${esc(block.title)}</h3><p>Select a socket to switch between T3 Clarity and T4 Life.</p></div></div>
     <div class="g-ankh-mix">
-      <div class="g-ankh-host">${iconImg("afx_tungsten_ankh_3.png")}<div><strong>T3L Ankh</strong><small>+100% base</small></div></div>
+      <div class="g-ankh-host">${gearIcon(iconImg("afx_tungsten_ankh_3.png"), "T3L")}<div><strong>T3L Ankh</strong><small>+100% base</small></div></div>
       <div class="g-sockets">${sockets
         .map((clarity, i) => {
           const name = clarity ? "T3 Clarity" : "T4 Life";

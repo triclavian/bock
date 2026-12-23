@@ -66,6 +66,11 @@ for (let i = 0; i < 12; i++) {
     const resp = await fetch(origin + "/api/tracking?eid=EI0000000000000000");
     if (!resp.ok || typeof (await resp.json()).enabled !== "boolean")
       throw Error("Tracking HTTP " + resp.status);
+    const stats = await fetch(origin + "/api/community-stats");
+    const report = stats.ok && (await stats.json());
+    if (!Array.isArray(report.crafts) || !Array.isArray(report.missions))
+      throw Error("Community stats HTTP " + stats.status);
+    console.log("Community stats ready");
     console.log("Smoke tests passed", origin);
     break;
   } catch (e) {

@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  refreshDailyProgress,
+  markTrackingCollected,
+} from "../src/server/tracking.js";
 import { test } from "node:test";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
 import { setupDom } from "./helpers/dom.mjs";
@@ -72,6 +77,8 @@ test("one latest save per enabled farm, using indexed history and independent ro
       { start: 0, percent: 40 },
       { start: 1, percent: 60 },
     ],
+    crafts: [],
+    missions: [],
     prestiges: [
       { start: 0, percent: 46 },
       { start: 50, percent: 54 },
@@ -92,6 +99,8 @@ test("one latest save per enabled farm, using indexed history and independent ro
     se: [],
     legendaries: [],
     prestiges: [],
+    crafts: [],
+    missions: [],
   });
   assert.equal(
     sql.prepare("SELECT count(*) AS n FROM community_stats").get().n,
@@ -112,6 +121,8 @@ test("small samples, minority complements and thin tails stay private", async (t
     se: [],
     legendaries: [],
     prestiges: [],
+    crafts: [],
+    missions: [],
   });
   sql.exec(`UPDATE player_accounts SET tracking_enabled=1;
     UPDATE progress_snapshots SET truth_eggs=(account_id<=9), prophecy_eggs=200*(account_id<=51);
@@ -142,6 +153,8 @@ test("the footer opens stats on demand without a profile and recovers after an e
   const { sql, db } = testDatabase();
   t.after(() => sql.close());
   seed(sql, 60);
+  sql.exec(`UPDATE player_accounts SET total_crafts=CASE WHEN id<=20 THEN 0 ELSE 12300 END,
+              total_missions=CASE WHEN id<=30 THEN 210 ELSE 870 END`);
   const html = await (
     await worker.fetch(new Request("https://example.test/"))
   ).text();
@@ -163,7 +176,72 @@ test("the footer opens stats on demand without a profile and recovers after an e
   await button.onclick();
   assert.equal(calls, 2);
   assert.match(dialog.textContent, /58%With Truth Eggs/);
-  assert.equal(dialog.querySelectorAll("section").length, 4);
+  assert.equal(dialog.querySelectorAll("section").length, 6);
   assert.match(dialog.textContent, /Legendary artifacts/);
+  assert.match(dialog.textContent, /Lifetime crafts/);
+  assert.match(dialog.textContent, /Completed missions/);
   assert.doesNotMatch(dialog.textContent, /EI\d{16}|NaN|undefined/);
+});
+
+test("visits and nightly collection populate counts without new history rows, stale writes or missing-as-zero", async (t) => {
+  const { sql, db } = testDatabase();
+  t.after(() => sql.close());
+  seed(sql, 60);
+  const accounts = sql
+    .prepare("SELECT eid FROM player_accounts ORDER BY id")
+    .all();
+  const backup = JSON.parse(readFileSync("test/fixtures/pov.json", "utf8"));
+  backup.approxTime = 2;
+  backup.artifactsDb.artifactStatus = [
+    { spec: { name: 3, level: 2 }, count: 425 },
+  ];
+  backup.artifactsDb.lootGroups = [{ count: 520 }, { count: 210 }];
+  const result = await refreshDailyProgress(
+    db,
+    false,
+    async (eid) => ({ ...backup, eiUserId: eid }),
+    1,
+  );
+  assert.equal(result.processed, 1);
+  assert.equal(result.failed, 0);
+  assert.equal(result.saved, 0);
+  const activity = sql
+    .prepare(
+      "SELECT eid,total_crafts,total_missions FROM player_accounts WHERE activity_saved_at=2",
+    )
+    .get();
+  assert.equal(activity.total_crafts, 425);
+  assert.equal(activity.total_missions, 730);
+  await markTrackingCollected(db, activity.eid, true, {
+    savedAt: 1,
+    profile: { totalCrafts: 1, totalMissions: 1 },
+  });
+  assert.equal(
+    sql
+      .prepare("SELECT total_crafts FROM player_accounts WHERE eid=?")
+      .get(activity.eid).total_crafts,
+    425,
+  );
+  const remaining = accounts.filter((a) => a.eid !== activity.eid);
+  for (const [i, { eid }] of remaining.entries()) {
+    await markTrackingCollected(db, eid, false, {
+      savedAt: 5,
+      profile: {
+        totalCrafts: i < 19 ? 0 : i < 49 ? 425 : null,
+        totalMissions: i < 29 ? 0 : i < 49 ? 730 : null,
+      },
+    });
+  }
+  const report = await load(db);
+  assert.deepEqual(report.crafts, [
+    { start: 0, percent: 38 },
+    { start: 100, percent: 62 },
+  ]);
+  assert.deepEqual(report.missions, [
+    { start: 0, percent: 58 },
+    { start: 100, percent: 42 },
+  ]);
+  sql.exec("UPDATE player_accounts SET total_missions=NULL WHERE id<=2");
+  sql.exec("DELETE FROM community_stats");
+  assert.deepEqual((await load(db)).missions, []);
 });

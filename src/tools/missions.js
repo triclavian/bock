@@ -1,0 +1,175 @@
+import { $, esc } from "../ui/display.js";
+import { targetName } from "../domain/ship-flights.js";
+import { missionPoints } from "../domain/shared.js";
+import {
+  duration,
+  eggName,
+  exact,
+  group,
+  showDetails,
+  timestamp,
+} from "./details.js";
+import { number } from "./grid.js";
+
+const statuses = {
+  0: "Fueling",
+  5: "Preparing",
+  10: "Exploring",
+  15: "Returned",
+  16: "Analyzing",
+  20: "Complete",
+  25: "Archived",
+  30: "Aborted",
+};
+const voyages = ["Short", "Standard", "Extended", "Tutorial"];
+const status = (m) => statuses[m.status] || "Status " + m.status;
+const farm = (m) => ["Home", "Virtue"][m.type] || "Farm " + m.type;
+const voyage = (m) => voyages[m.durationType] || "Voyage " + m.durationType;
+const pageSize = 20;
+
+export function missionDetails(m, savedAt) {
+  const launch = m.startTimeDerived >= 1e9 ? m.startTimeDerived : null;
+  const end =
+    launch && m.durationSeconds > 0
+      ? launch + m.durationSeconds
+      : savedAt && m.status === 10 && m.secondsRemaining != null
+        ? savedAt + m.secondsRemaining
+        : null;
+  const target = targetName(m);
+  return (
+    group("Flight", {
+      "Status at save": status(m),
+      Farm: farm(m),
+      "Reset index": m.resetIndex,
+      Launch: timestamp(launch),
+      Duration: duration(m.durationSeconds),
+      "Scheduled return": m.status === 30 ? null : timestamp(end),
+      "Remaining at save": duration(m.secondsRemaining),
+      "Launch points":
+        m.status >= 10 && m.status < 30 && voyages[m.durationType]
+          ? missionPoints(m.durationType)
+          : null,
+    }) +
+    group("Payload", {
+      "Ship level": m.level != null ? m.level + " ★" : null,
+      Capacity: m.capacity,
+      "Quality bump": m.qualityBump,
+      Target: target || (m.targetArtifact === 10000 ? "None" : "—"),
+    }) +
+    group(
+      "Fuel",
+      Object.fromEntries(
+        m.fuel.map(({ egg, amount }) => [
+          eggName(egg) || "Unknown egg",
+          amount ?? "—",
+        ]),
+      ),
+    ) +
+    (m.missionLog
+      ? `<div class="detail-group"><h3>Mission log</h3><p class="log-text">${esc(m.missionLog)}</p></div>`
+      : "") +
+    exact(m)
+  );
+}
+
+export function mountMissions({ missions, ships, savedAt, flights }) {
+  const names = new Map(ships.map((s) => [s.id, s.name]));
+  const name = (m) => names.get(m.ship) || "Ship " + m.ship;
+  const ordered = missions.toSorted(
+    (a, b) => (b.startTimeDerived || 0) - (a.startTimeDerived || 0),
+  );
+  function open(m) {
+    showDetails(
+      name(m),
+      [voyage(m), farm(m), timestamp(m.startTimeDerived)]
+        .filter(Boolean)
+        .join(" · "),
+      missionDetails(m, savedAt),
+    );
+  }
+  for (const button of document.querySelectorAll("[data-flight]"))
+    button.onclick = () =>
+      open(missions[flights[button.dataset.flight].missionIndex]);
+  const log = $("mission-log");
+  const options = (label, items) =>
+    `<option value="">All ${label}</option>` +
+    [...new Set(items)]
+      .sort()
+      .map((x) => `<option>${esc(x)}</option>`)
+      .join("");
+  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Individual missions</h2><button id="hide-log">Hide</button></div>
+  <div class="filters">
+    <select id="ship-filter" aria-label="Ship">${options("ships", ordered.map(name))}</select>
+    <select id="farm-filter" aria-label="Farm">${options("farms", ordered.map(farm))}</select>
+    <select id="voyage-filter" aria-label="Voyage">${options("voyages", ordered.map(voyage))}</select>
+    <select id="state-filter" aria-label="Mission status">${options("statuses", ordered.map(status))}</select>
+  </div>
+  <div class="bar pages"><span id="page-count" aria-live="polite"></span>
+    <button id="prev-page">Previous</button><button id="next-page">Next</button>
+  </div><div id="mission-results"></div>`;
+  const filters = [
+    $("ship-filter"),
+    $("farm-filter"),
+    $("voyage-filter"),
+    $("state-filter"),
+  ];
+  const columns = [name, farm, voyage, status];
+  let page = 0;
+  function render() {
+    const matches = ordered.filter((m) =>
+      filters.every((s, i) => !s.value || columns[i](m) === s.value),
+    );
+    const start = page * pageSize;
+    $("page-count").textContent = matches.length
+      ? `${start + 1}–${Math.min(start + pageSize, matches.length)} of ${number(matches.length)}`
+      : "0 missions";
+    $("prev-page").disabled = !page;
+    $("next-page").disabled = start + pageSize >= matches.length;
+    $("mission-results").innerHTML =
+      matches
+        .slice(start, start + pageSize)
+        .map(
+          (m) => `
+      <button class="mission line" data-mission="${m.missionIndex}" aria-haspopup="dialog">
+        <span><b>${esc(name(m))}</b><small>${esc(timestamp(m.startTimeDerived) || "Launch date unavailable")}</small></span>
+        <span>${esc(voyage(m))}<small>${esc(farm(m))} · ${esc(status(m))}</small></span>
+        <span>${esc(targetName(m) || "—")}<small>Capacity · ${number(m.capacity)}</small></span>
+      </button>`,
+        )
+        .join("") || '<p class="empty">No matching missions.</p>';
+  }
+  $("mission-results").onclick = (e) => {
+    const button = e.target.closest("[data-mission]");
+    if (button) open(missions[button.dataset.mission]);
+  };
+  $("prev-page").onclick = () => {
+    page--;
+    render();
+  };
+  $("next-page").onclick = () => {
+    page++;
+    render();
+  };
+  for (const filter of filters)
+    filter.onchange = () => {
+      page = 0;
+      render();
+    };
+  let trigger;
+  for (const button of document.querySelectorAll("[data-ship-log]")) {
+    button.onclick = () => {
+      trigger = button;
+      for (const filter of filters) filter.selectedIndex = 0;
+      $("ship-filter").value = button.dataset.shipLog;
+      page = 0;
+      render();
+      log.hidden = false;
+      $("log-title").focus({ preventScroll: true });
+      log.scrollIntoView({ block: "start" });
+    };
+  }
+  $("hide-log").onclick = () => {
+    log.hidden = true;
+    trigger.focus();
+  };
+}

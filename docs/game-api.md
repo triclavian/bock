@@ -4,12 +4,13 @@ Game protocol definitions, artifact values, and community reference data come fr
 
 ## Read-only endpoints
 
-| Data                        | Endpoint                     | Routing                                                 |
-| --------------------------- | ---------------------------- | ------------------------------------------------------- |
-| Cloud backup & inventories  | `/ei/bot_first_contact`      | Direct to Auxbrain                                      |
-| Live co-op status & buffs   | `/ei/coop_status_bot`        | Direct Auxbrain, or `egg-forwarder.carpet.workers.dev`  |
-| Public periodicals & events | `/ei/get_periodicals`        | Direct to Auxbrain                                      |
-| Contract defs & grade rules | `/ei_ctx/get_contracts_info` | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
+| Data                          | Endpoint                        | Routing                                                 |
+| ----------------------------- | ------------------------------- | ------------------------------------------------------- |
+| Cloud backup & inventories    | `/ei/bot_first_contact`         | Direct to Auxbrain                                      |
+| Live co-op status & buffs     | `/ei/coop_status_bot`           | Direct Auxbrain, or `egg-forwarder.carpet.workers.dev`  |
+| Public periodicals & events   | `/ei/get_periodicals`           | Direct to Auxbrain                                      |
+| Opt-in past contracts archive | `/ei_ctx/get_contracts_archive` | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
+| Contract defs & grade rules   | `/ei_ctx/get_contracts_info`    | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
 
 - All requests are read-only; the app never mutates game state or holds game credentials.
 - `AuthenticatedMessage` envelopes are decoded and zlib-inflated when `compressed` is set.
@@ -47,3 +48,36 @@ npm test
 ```
 
 - `node scripts/update-soul-comparison.mjs` refreshes `src/data/soul-comparison.json` using read-only `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` credentials and read-only Auxbrain co-op lookups, saving only the aggregated 5-PE spline summary (no Egg IDs, names, or raw player records).
+
+### Legendary luck
+
+The calculator opens on **All copies** below 50 expected legendary copies from lifetime crafts and missions, and **Distinct tiers** from 50 onward. The cutoff uses the unfiltered expectation so demoting duplicates cannot change the default. Both views remain available.
+
+The **Distinct tiers** score compares the number of legendary tiers held with the expected number found at least once. For tier mean λ, the model uses the Poisson probability `1 − exp(−λ)` and combines these independent yes/no outcomes with a Poisson-binomial distribution. T3 and T4 Ankhs are separate. A player can discard duplicates without changing this score as long as one remains. **All copies** keeps the Poisson count comparison and its reversible demotion exclusions. Both scores count half of ties. The first time All copies displays automatic exclusions, a dialog lists the affected tiers and lets the player restore them. A shortfall can suggest demotions but cannot confirm them.
+
+PNG exports list unowned, included tiers with at least 10 crafts by default. Players can include every attempted tier or hide the list. The estimated chance of crafting at least one legendary is `1 − ∏(1 − pᵢ)` using each attempt’s repeat bonus and the XP-weighted lifetime crafting multiplier. Ships do not contribute to that percentage.
+
+The Ship Loot Explorer fits the selected family and untargeted flights. For other families on targeted flights, the luck calculator first removes the extra slots taken by the target. It then corrects the remaining legendary rates using observed versus predicted counts by ship, duration and tier. A star adjustment applies where at least 1,000 drops are predicted. Sparse tiers borrow the voyage average. The correction uses no player inventories or percentiles.
+
+To regenerate, download [loot.json](https://raw.githubusercontent.com/wasmegg-carpet/egg/f12cd5c61cba54a91a8892f70574d48a7eb3c7bf/wasmegg/artifact-explorer/data/loot.json) and [latest-mission_reward_count.json](https://raw.githubusercontent.com/wasmegg-carpet/egg/a7e888880cdfac66f6e12703f0a95baed40c30a7/wasmegg/_common/loot/latest-mission_reward_count.json). The second snapshot supplies extended Henerprise rates for launches before June 2023 with no recorded target field. Undated flights retain the modern model.
+
+```sh
+node scripts/calibrate-legendary-loot.mjs loot.json latest-mission_reward_count.json
+node scripts/calibrate-legendary-loot.mjs loot.json latest-mission_reward_count.json --check
+```
+
+Both inputs are checksum-pinned. When refreshing the loot model, update the source links, checksums and offline reference buckets together. The check regenerates the coefficients in memory and replays targeted missions through the calculator. This verifies agreement with the source used for fitting. Use subsequent snapshots to test new drops separately.
+
+## Hidden tools
+
+`/tools/contracts` (also `/tools`) and `/tools/rockets` use read-only projections of `POST /api/profile` with `tool` set to `contracts` or `rockets`. Neither updates tracking. The tools use the dashboard's remembered farm by default and keep a manually loaded farm in session storage for navigation.
+
+Contract progress counts Prophecy Eggs at the rewarded goal for the accepted release, grade or legacy league. Replays count once. Only accounts with the dashboard's community connection enabled request the supplemental archive. Backup-only results may omit older runs. Refresh the bundled rewards with the existing contract facts script.
+
+Rocket history counts completed flights across Home and Virtue, with launch points including active missions. Collection progress counts distinct Home artifact tiers, combining discovery records with currently held copies.
+
+Open a contract row to see its released rules, goals and rewards by grade or league. When multiple runs are saved, the summary opens the result used for totals. Other attempts, including active replays, are selectable. The evaluation and teamwork sections depend on fields in the selected save.
+
+Open an active mission directly, select a ship, or use **View all missions** to browse individual records by ship, farm, voyage and status. The list includes fueling, analyzing and aborted records when present. These do not count as completed missions. The game may omit archived launch dates, fuel or logs.
+
+Both detail views include **API fields** for precise values from the selected projection. Player IDs, reported UUIDs, keys and raw mission identifiers are excluded. Detailed projections have separate cache keys and do not require additional requests when opening or switching records.

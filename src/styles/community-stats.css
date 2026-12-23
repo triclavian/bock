@@ -85,7 +85,7 @@
 .community-charts li {
   display: grid;
   align-items: center;
-  grid-template-columns: 98px 1fr 40px;
+  grid-template-columns: 102px 1fr 40px;
   font-size: 13px;
   color: #505164;
 }
