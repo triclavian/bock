@@ -1,4 +1,4 @@
-// One pair of animated layers per visible rarity, at 2x the largest icon.
+// One shared background per visible rarity, at 2x the largest icon.
 const SIZE = 104;
 const TAU = Math.PI * 2;
 const palettes = {
@@ -37,11 +37,12 @@ function plume(u, v) {
 }
 
 function flare(u, v) {
-  const x = Math.abs(2 * u - 1);
-  const y = Math.abs(2 * v - 1);
-  const halo = Math.exp(-6 * (x * x + y * y));
-  const star = Math.exp(-2 * (x + y) ** 2 - 24 * x * y);
-  return halo * 0.18 + 2.1 * star;
+  // Cross two soft Gaussian streaks inside a diffuse halo.
+  const x = (2 * u - 1) ** 2;
+  const y = (2 * v - 1) ** 2;
+  const halo = Math.exp(-5 * (x + y));
+  const arms = Math.exp(-3.5 * x - 32 * y) + Math.exp(-32 * x - 3.5 * y);
+  return 0.36 * halo + 0.36 * arms;
 }
 
 // Draw directly on the hovered icon so its neighbors keep their normal loop.
@@ -51,7 +52,7 @@ function burst(ctx, spark, progress) {
     const t = Math.max(0, (progress - 0.08 * (i % 3)) / 0.84);
     const angle = (TAU * i) / 9 + 0.4 * t;
     const distance =
-      SIZE * (0.14 + (0.31 - 0.05 * (i % 2)) * (1 - (1 - t) ** 3));
+      SIZE * (0.14 + (0.29 - 0.05 * (i % 2)) * (1 - (1 - t) ** 3));
     const size = SIZE * (i % 2 ? 0.24 : 0.32) * (1 - t * 0.55);
     const start = (SIZE - size) / 2;
     ctx.globalAlpha = Math.sin(t * Math.PI);
@@ -69,7 +70,6 @@ function burst(ctx, spark, progress) {
 function makeFrame(doc, rarity) {
   const color = palettes[rarity];
   const back = layer(doc);
-  const front = layer(doc);
   const beam = sprite(doc, color, plume);
   const spark = sprite(doc, color, flare);
   back.fillStyle = "white";
@@ -91,21 +91,22 @@ function makeFrame(doc, rarity) {
       back.restore();
     }
 
-    front.clearRect(0, 0, SIZE, SIZE);
+    back.save();
     for (let i = 0; i < 4 + 2 * rarity; i++) {
       const life = ((phase / TAU) * (5 + (i % 4)) + i * 0.618) % 1;
       const angle = 2.4 * i + 0.75 * Math.sin(phase * 2 + i);
-      const distance = SIZE * (0.14 + 0.3 * (1 - (1 - life) ** 1.65));
+      const distance = SIZE * (0.14 + 0.28 * (1 - (1 - life) ** 1.65));
       const light = Math.sin(life * Math.PI) ** 1.35;
       const size = SIZE * (i % 3 ? 0.29 : 0.18) * (0.4 + 0.6 * light);
       const start = (SIZE - size) / 2;
       const x = start + Math.cos(angle) * distance;
       const y = start + Math.sin(angle) * distance;
-      front.globalAlpha = light * 0.97;
-      front.drawImage(spark, x, y, size, size);
+      back.globalAlpha = light * 0.97;
+      back.drawImage(spark, x, y, size, size);
     }
+    back.restore();
   }
-  return { back, front, draw, spark };
+  return { back, draw, spark };
 }
 
 export function mountArtifactGlow(view) {
@@ -130,12 +131,10 @@ export function mountArtifactGlow(view) {
           frame.last = ms;
         }
         icon.back.drawImage(frame.back.canvas, 0, 0);
-        icon.front.clearRect(0, 0, SIZE, SIZE);
-        icon.front.drawImage(frame.front.canvas, 0, 0);
         if (icon.burstStart != null) {
           const progress = (ms - icon.burstStart) / 650;
           if (progress >= 1) icon.burstStart = null;
-          else if (progress >= 0) burst(icon.front, frame.spark, progress);
+          else if (progress >= 0) burst(icon.back, frame.spark, progress);
         }
       }
     }
@@ -157,7 +156,7 @@ export function mountArtifactGlow(view) {
     icon.host = null;
     icon.burstStart = null;
     icon.replaceChildren();
-    icon.back = icon.front = null;
+    icon.back = null;
   }
 
   const observer = new view.IntersectionObserver((entries) => {
@@ -165,15 +164,13 @@ export function mountArtifactGlow(view) {
       if (!isIntersecting || !target.isConnected) {
         release(target);
       } else if (!visible.has(target)) {
-        target.back = layer(doc);
-        target.front = layer(doc);
-        if (!target.back || !target.front) continue;
-        for (const ctx of [target.back, target.front]) {
-          ctx.translate(SIZE / 2, SIZE / 2);
-          ctx.rotate(target.turn);
-          ctx.translate(-SIZE / 2, -SIZE / 2);
-        }
-        target.append(target.back.canvas, target.front.canvas);
+        const ctx = layer(doc);
+        if (!ctx) continue;
+        ctx.translate(SIZE / 2, SIZE / 2);
+        ctx.rotate(target.turn);
+        ctx.translate(-SIZE / 2, -SIZE / 2);
+        target.back = ctx;
+        target.append(ctx.canvas);
         target.host = target.parentElement;
         target.host.addEventListener("pointerenter", target);
         visible.add(target);

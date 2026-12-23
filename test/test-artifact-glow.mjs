@@ -78,7 +78,7 @@ test("only visible, loaded artifacts keep the shared loop running", () => {
   show(a, true);
   show(b, true);
   assert.equal(frames.size, 1);
-  assert.equal(a.childElementCount, 2);
+  assert.equal(a.childElementCount, 1);
   const [tick] = frames;
   frames.delete(tick);
   tick(100);
@@ -92,6 +92,9 @@ test("only visible, loaded artifacts keep the shared loop running", () => {
   const spark = sprites[1];
   const center = 4 * (52 * 104 + 52);
   assert.deepEqual([...spark.slice(center, center + 4)], [212, 150, 34, 255]);
+  // Halfway down an arm the sparkle has already faded to a soft tint.
+  const armAlpha = spark[center + 4 * 26 + 3];
+  assert.ok(armAlpha > 30 && armAlpha < 100);
   const enter = (type) =>
     a.parentElement.dispatchEvent(
       new window.PointerEvent("pointerenter", { pointerType: type }),
@@ -102,10 +105,10 @@ test("only visible, loaded artifacts keep the shared loop running", () => {
   const start = a.burstStart;
   assert.ok(Number.isFinite(start));
   tick(start + 250);
-  assert.ok(a.front.draws > b.front.draws);
-  const extra = a.front.draws - b.front.draws;
+  assert.ok(a.back.draws > b.back.draws);
+  const extra = a.back.draws - b.back.draws;
   tick(start + 800);
-  assert.equal(a.front.draws - b.front.draws, extra);
+  assert.equal(a.back.draws - b.back.draws, extra);
   assert.equal(a.burstStart, null);
   show(a, false);
   enter("mouse");
