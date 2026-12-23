@@ -21,10 +21,9 @@ function sprite(doc, color, paint) {
     for (let x = 0; x < SIZE; x++) {
       const u = (x + 0.5) / SIZE;
       const v = (y + 0.5) / SIZE;
-      const [alpha, white] = paint(u, v);
+      const alpha = paint(u, v);
       const offset = 4 * (y * SIZE + x);
-      for (let i = 0; i < 3; i++)
-        pixels.data[offset + i] = color[i] + (255 - color[i]) * white;
+      for (let i = 0; i < 3; i++) pixels.data[offset + i] = color[i];
       pixels.data[offset + 3] = 255 * alpha;
     }
   }
@@ -33,20 +32,38 @@ function sprite(doc, color, paint) {
 }
 
 function plume(u, v) {
-  const d = (v - 0.5) / (0.035 + u * 0.38);
-  const shaft = Math.exp(-5 * d * d);
-  const mist = Math.exp(-1.9 * d * d);
-  const light = (0.66 * shaft + 0.34 * mist) * (1 - u ** 6) ** 2;
-  return [light, 0];
+  const d = (v - 0.5) / (0.085 + u * 0.32);
+  return Math.exp(-3 * d * d) * (1 - u ** 4) ** 2;
 }
 
 function flare(u, v) {
-  const x = (2 * u - 1) ** 2;
-  const y = (2 * v - 1) ** 2;
-  const halo = Math.exp(-6 * (x + y));
-  const core = Math.exp(-55 * (x + y));
-  const arms = Math.exp(-125 * x - 5 * y) + Math.exp(-125 * y - 5 * x);
-  return [halo * 0.45 + core + arms, Math.min(1, core + arms)];
+  const x = Math.abs(2 * u - 1);
+  const y = Math.abs(2 * v - 1);
+  const halo = Math.exp(-6 * (x * x + y * y));
+  const star = Math.exp(-2 * (x + y) ** 2 - 24 * x * y);
+  return halo * 0.18 + 2.1 * star;
+}
+
+// Draw directly on the hovered icon so its neighbors keep their normal loop.
+function burst(ctx, spark, progress) {
+  ctx.save();
+  for (let i = 0; i < 9; i++) {
+    const t = Math.max(0, (progress - 0.08 * (i % 3)) / 0.84);
+    const angle = (TAU * i) / 9 + 0.4 * t;
+    const distance =
+      SIZE * (0.14 + (0.31 - 0.05 * (i % 2)) * (1 - (1 - t) ** 3));
+    const size = SIZE * (i % 2 ? 0.24 : 0.32) * (1 - t * 0.55);
+    const start = (SIZE - size) / 2;
+    ctx.globalAlpha = Math.sin(t * Math.PI);
+    ctx.drawImage(
+      spark,
+      start + Math.cos(angle) * distance,
+      start + Math.sin(angle) * distance,
+      size,
+      size,
+    );
+  }
+  ctx.restore();
 }
 
 function makeFrame(doc, rarity) {
@@ -64,15 +81,13 @@ function makeFrame(doc, rarity) {
     for (let i = 0; i < count; i++) {
       const wave = Math.sin(phase * (2 + (i % 3)) + i * 2.4);
       const drift = Math.sin(phase + i) * (i % 2 ? 0.12 : -0.14);
-      const length = SIZE * (0.55 - (i % 3) * 0.035 + 0.035 * wave);
-      const width = length * (0.38 + 0.12 * Math.cos(i * 4));
+      const length = SIZE * (0.455 - (i % 3) * 0.018 + 0.025 * wave);
+      const width = length * (0.78 + 0.13 * Math.cos(i * 4));
       back.save();
       back.translate(SIZE / 2, SIZE / 2);
       back.rotate((i * TAU) / count + drift + 0.07 * wave);
-      back.globalAlpha = 0.68 + 0.18 * wave;
+      back.globalAlpha = 0.39 + 0.09 * wave;
       back.drawImage(beam, 0, -width / 2, length, width);
-      back.globalAlpha *= 0.46;
-      back.drawImage(beam, 0, -width / 8, length, width / 4);
       back.restore();
     }
 
@@ -80,9 +95,9 @@ function makeFrame(doc, rarity) {
     for (let i = 0; i < 4 + 2 * rarity; i++) {
       const life = ((phase / TAU) * (5 + (i % 4)) + i * 0.618) % 1;
       const angle = 2.4 * i + 0.75 * Math.sin(phase * 2 + i);
-      const distance = SIZE * (0.11 + 0.4 * (1 - (1 - life) ** 1.65));
+      const distance = SIZE * (0.14 + 0.3 * (1 - (1 - life) ** 1.65));
       const light = Math.sin(life * Math.PI) ** 1.35;
-      const size = SIZE * (i % 3 ? 0.26 : 0.13) * (0.4 + 0.6 * light);
+      const size = SIZE * (i % 3 ? 0.29 : 0.18) * (0.4 + 0.6 * light);
       const start = (SIZE - size) / 2;
       const x = start + Math.cos(angle) * distance;
       const y = start + Math.sin(angle) * distance;
@@ -90,7 +105,7 @@ function makeFrame(doc, rarity) {
       front.drawImage(spark, x, y, size, size);
     }
   }
-  return { back, front, draw };
+  return { back, front, draw, spark };
 }
 
 export function mountArtifactGlow(view) {
@@ -117,6 +132,11 @@ export function mountArtifactGlow(view) {
         icon.back.drawImage(frame.back.canvas, 0, 0);
         icon.front.clearRect(0, 0, SIZE, SIZE);
         icon.front.drawImage(frame.front.canvas, 0, 0);
+        if (icon.burstStart != null) {
+          const progress = (ms - icon.burstStart) / 650;
+          if (progress >= 1) icon.burstStart = null;
+          else if (progress >= 0) burst(icon.front, frame.spark, progress);
+        }
       }
     }
     schedule();
@@ -133,6 +153,9 @@ export function mountArtifactGlow(view) {
 
   function release(icon) {
     if (!visible.delete(icon)) return;
+    icon.host.removeEventListener("pointerenter", icon);
+    icon.host = null;
+    icon.burstStart = null;
     icon.replaceChildren();
     icon.back = icon.front = null;
   }
@@ -151,6 +174,8 @@ export function mountArtifactGlow(view) {
           ctx.translate(-SIZE / 2, -SIZE / 2);
         }
         target.append(target.back.canvas, target.front.canvas);
+        target.host = target.parentElement;
+        target.host.addEventListener("pointerenter", target);
         visible.add(target);
       }
     }
@@ -168,7 +193,12 @@ export function mountArtifactGlow(view) {
         if (img.naturalWidth) observer.observe(this);
         else img.addEventListener("load", this, { once: true });
       }
-      handleEvent() {
+      handleEvent(event) {
+        if (event.type === "pointerenter") {
+          if (event.pointerType === "mouse")
+            this.burstStart = view.performance.now();
+          return;
+        }
         if (this.isConnected) observer.observe(this);
       }
       disconnectedCallback() {

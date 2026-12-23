@@ -50,7 +50,10 @@ test("only visible, loaded artifacts keep the shared loop running", () => {
       save() {},
       restore() {},
       clearRect() {},
-      drawImage() {},
+      draws: 0,
+      drawImage() {
+        this.draws++;
+      },
       fillRect() {
         backgrounds.push(this.fillStyle);
       },
@@ -86,7 +89,27 @@ test("only visible, loaded artifacts keep the shared loop running", () => {
   for (let i = 4; i < beam.length; i += 4)
     if (beam[i + 3] > beam[peak + 3]) peak = i;
   assert.deepEqual([...beam.slice(peak, peak + 3)], [212, 150, 34]);
+  const spark = sprites[1];
+  const center = 4 * (52 * 104 + 52);
+  assert.deepEqual([...spark.slice(center, center + 4)], [212, 150, 34, 255]);
+  const enter = (type) =>
+    a.parentElement.dispatchEvent(
+      new window.PointerEvent("pointerenter", { pointerType: type }),
+    );
+  enter("touch");
+  assert.equal(a.burstStart, undefined);
+  enter("mouse");
+  const start = a.burstStart;
+  assert.ok(Number.isFinite(start));
+  tick(start + 250);
+  assert.ok(a.front.draws > b.front.draws);
+  const extra = a.front.draws - b.front.draws;
+  tick(start + 800);
+  assert.equal(a.front.draws - b.front.draws, extra);
+  assert.equal(a.burstStart, null);
   show(a, false);
+  enter("mouse");
+  assert.equal(a.burstStart, null);
   assert.equal(a.childElementCount, 0);
   assert.equal(frames.size, 1);
   b.remove();
