@@ -1,3 +1,4 @@
+import { downloadLuck } from "./luck-png.js";
 import { distribution } from "../domain/legendary-distribution.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { esc } from "./render.js";
@@ -15,7 +16,7 @@ function ordinal(rank) {
   );
 }
 
-function histogram(mean, count, dist) {
+function histogramBins(mean, count, dist) {
   const spread = Math.sqrt(mean) * 3;
   const low = Math.max(0, Math.floor(Math.min(mean - spread, count - 2)));
   const high = Math.ceil(Math.max(mean + spread, count + 2, 6));
@@ -25,23 +26,76 @@ function histogram(mean, count, dist) {
     const p = dist.mass(i, i + step);
     bins.push({ i, p });
   }
-  const max = Math.max(...bins.map((b) => b.p)),
-    width = 324 / bins.length;
-  const bars = bins
-    .map(({ i, p }, j) => {
-      const height = Math.max(1, (p / max) * 84),
-        x = 8 + j * width;
-      const here = count >= i && count < i + step,
-        avg = Math.round(mean) >= i && Math.round(mean) < i + step;
-      return `<rect x="${x + 1}" y="${108 - height}" width="${width - 2}" height="${height}" rx="1.6" fill="${here ? "#ffda80" : avg ? "#e1dbff" : "#8580ed"}"><title>${i}${step > 1 ? "–" + (i + step - 1) : ""} legendaries · ${(100 * p).toFixed(2)}%</title></rect>
- ${here ? `<path d="M${x + width / 2} 17 V${108 - height}" stroke="#ffda80" stroke-dasharray="2 2"/><text x="${Math.max(25, Math.min(315, x + width / 2))}" y="13" fill="#ffda80" font-weight="700">You · ${count}</text>` : ""}
- ${j % Math.ceil(bins.length / 6) === 0 ? `<text x="${x + width / 2}" y="125">${i}</text>` : ""}`;
-    })
-    .join("");
-  return `<svg viewBox="0 0 340 130" role="img" aria-label="Estimated distribution of legendary counts, average ${fmt(mean)}, you own ${count}" text-anchor="middle" font-size="11" fill="#c9c7eb"><path d="M8 108H332 M8 66H332 M8 24H332" stroke="#ffffff22" stroke-dasharray="3 3"/>${bars}</svg>`;
+  const max = Math.max(...bins.map((b) => b.p));
+  return bins.map(({ i, p }, j) => ({
+    i,
+    p,
+    step,
+    relative: p / max,
+    here: count >= i && count < i + step,
+    expected: Math.round(mean) >= i && Math.round(mean) < i + step,
+    tick: j % Math.ceil(bins.length / 6) === 0,
+  }));
 }
 
-function overview({ rows, missions, level }) {
+function histogram({ mean, owned: count, bins }) {
+  const width = 324 / bins.length;
+  const bars = bins
+    .map(({ i, p, step, relative, here, expected, tick }, j) => {
+      const height = Math.max(1, relative * 84),
+        x = 8 + j * width;
+      return `<rect x="${x + 1}" y="${108 - height}" width="${width - 2}" height="${height}" rx="1.6" fill="${here ? "#ffda80" : expected ? "#e1dbff" : "#8580ed"}"><title>${i}${step > 1 ? "–" + (i + step - 1) : ""} legendaries · ${(100 * p).toFixed(2)}%</title></rect>
+ ${here ? `<path d="M${x + width / 2} 17 V${108 - height}" stroke="#ffda80" stroke-dasharray="2 2"/><text x="${Math.max(25, Math.min(315, x + width / 2))}" y="13" fill="#ffda80" font-weight="700">You · ${count}</text>` : ""}
+ ${tick ? `<text x="${x + width / 2}" y="125">${i}</text>` : ""}`;
+    })
+    .join("");
+  return `<svg viewBox="0 0 340 130" role="img" aria-label="Estimated distribution of legendary counts, expected ${fmt(mean)}, you own ${count}" text-anchor="middle" font-size="11" fill="#c9c7eb"><path d="M8 108H332 M8 66H332 M8 24H332" stroke="#ffffff22" stroke-dasharray="3 3"/>${bars}</svg>`;
+}
+
+function highlights(rows) {
+  // Rank by rarity of the outcome, not by raw count. Skip differences
+  // that round to zero and never label a surplus as unlucky.
+  return [1, -1].flatMap((direction) => {
+    const r = rows
+      .filter((a) => a.rank != null && direction * (a.owned - a.mean) >= 0.05)
+      .sort(
+        (a, b) =>
+          direction *
+          (b.rank - a.rank || b.owned - b.mean - (a.owned - a.mean)),
+      )[0];
+    if (!r) return [];
+    const ahead = direction === 1;
+    return [
+      {
+        percentile: r.percentile,
+        icon: r.icon,
+        name: `T${r.tier}L ${r.name}`,
+        title: ahead ? "Luckiest" : "Least lucky",
+        ahead,
+        comparison: `${r.owned} owned · ${fmt(r.mean)} expected`,
+        gap: `${Math.abs(r.owned - r.mean).toFixed(1)} ${ahead ? "ahead" : "behind"}`,
+      },
+    ];
+  });
+}
+
+function highlightCards(items) {
+  if (!items.length) return "";
+  return `<div class="luck-highlights">${items.map((h) => `<div><img alt="" src="${assetUrl("/assets/" + esc(h.icon))}"><div><small>${h.title} · ${h.percentile}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
+}
+
+export function luckSummary({ rows, missions, level }) {
+  const ranked = rows.map((r) => {
+    const mean = r.craft + r.ships;
+    const rank = distribution(mean, r.owned)?.rank;
+    return {
+      ...r,
+      mean,
+      rank,
+      percentile: rank == null ? null : ordinal(rank),
+      tone: tone(rank),
+    };
+  });
   const sum = (key) => rows.reduce((a, r) => a + r[key], 0);
   const owned = sum("owned"),
     craft = sum("craft"),
@@ -55,25 +109,46 @@ function overview({ rows, missions, level }) {
       : rank <= 30
         ? "Behind the odds"
         : "Right on the curve";
+  return {
+    ranked,
+    highlights: highlights(ranked),
+    owned,
+    mean,
+    rank,
+    verdict,
+    meta: `${level == null ? "" : `Craft Lv. ${level} · `}${sum("crafts").toLocaleString("en-US")} crafts · ${missions.toLocaleString("en-US")} missions`,
+    craft,
+    ships,
+    craftLabel: fmt(craft),
+    shipLabel: fmt(ships),
+    expected: fmt(mean),
+    difference: delta(owned - mean),
+    percentile: dist ? ordinal(rank) + " percentile" : null,
+    tone: tone(rank),
+    bins: dist ? histogramBins(mean, owned, dist) : [],
+  };
+}
+function overview(summary) {
+  const { owned, mean, rank, verdict, craft, percentile } = summary;
   return `<div class="luck-hero">
- <div class="luck-meta"><strong>Overall luck</strong><span>${level == null ? "" : `Craft Lv. ${level} · `}${sum("crafts").toLocaleString("en-US")} crafts · ${missions.toLocaleString("en-US")} missions</span></div>
+ <div class="luck-meta"><strong>Overall luck</strong><span>${summary.meta}</span></div>
  <div class="luck-grid"><div>
- <div class="luck-numbers"><div>Owned<b>${owned}</b></div><div>Expected<b>${fmt(mean)}</b></div><div class="luck-diff ${tone(rank)}">Difference<b>${delta(owned - mean)}</b></div></div>
+ <div class="luck-numbers"><div>Owned<b>${owned}</b></div><div>Expected<b>${summary.expected}</b></div><div class="luck-diff ${tone(rank)}">Difference<b>${summary.difference}</b></div></div>
  ${
-   dist
-     ? `<div class="luck-verdict"><strong class="${tone(rank)}">${verdict}</strong> · ${ordinal(rank)} percentile</div>
+   percentile
+     ? `<div class="luck-verdict"><strong class="${tone(rank)}">${verdict}</strong> · ${percentile}</div>
  <div class="luck-split"><i style="width:${(100 * craft) / mean}%"></i></div>
- <div class="luck-sources"><span>Crafting <b>${fmt(craft)}</b></span><span>Ships <b>${fmt(ships)}</b></span></div>`
+ <div class="luck-sources"><span>Crafting <b>${summary.craftLabel}</b></span><span>Ships <b>${summary.shipLabel}</b></span></div>`
      : ""
  }
- </div><div class="luck-chart">${dist ? `<strong>Luck distribution</strong><span class="luck-average">Avg. ${fmt(mean)}</span>${histogram(mean, owned, dist)}` : "No legendary opportunities recorded yet."}</div></div></div>`;
+ </div><div class="luck-chart">${percentile ? `<strong>Luck distribution</strong><span class="luck-average">Expected ${summary.expected}</span>${histogram(summary)}` : "No legendary opportunities recorded yet."}</div></div>${highlightCards(summary.highlights)}</div>`;
 }
 
 function artifact(r) {
   const { owned, craft, ships, mean, rank } = r;
   return `<tr><th scope="row"><div class="luck-name"><img class="${owned ? "found" : ""}" alt="" src="${assetUrl("/assets/" + esc(r.icon))}"><span>${esc(r.name)}<small>T${r.tier}L<span class="luck-mobile"> · ${r.crafts.toLocaleString("en-US")} crafts</span></small></span></div></th>
  <td class="luck-crafts">${r.crafts.toLocaleString("en-US")}</td><td>${fmt(mean)}<small class="luck-detail"><span>Craft ${fmt(craft)}</span><span>·</span><span>Ships ${fmt(ships)}</span></small></td>
- <td><b>${owned}</b></td><td class="luck-rank ${tone(rank)}">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${ordinal(rank)}</span><div><i style="left:${rank}%"></i></div>`}</td></tr>`;
+ <td><b>${owned}</b></td><td class="luck-rank ${r.tone}">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${r.percentile}</span><div><i style="left:${rank}%"></i></div>`}</td></tr>`;
 }
 
 export function mountLuck(root, farm) {
@@ -83,10 +158,8 @@ export function mountLuck(root, farm) {
       document.getElementById("guide-connect").click();
     return;
   }
-  const rows = farm.luck.rows.map((r) => {
-    const mean = r.craft + r.ships;
-    return { ...r, mean, rank: distribution(mean, r.owned)?.rank };
-  });
+  const summary = luckSummary(farm.luck);
+  const rows = summary.ranked;
   const filters = {
     All: () => true,
     Owned: (r) => r.owned > 0,
@@ -99,13 +172,15 @@ export function mountLuck(root, farm) {
     "Unluckiest first": (a, b) => (a.rank ?? 101) - (b.rank ?? 101),
     "Most crafts": (a, b) => b.crafts - a.crafts,
   };
+
   root.innerHTML =
-    overview(farm.luck) +
+    overview(summary) +
     `
+ <div class="luck-actions"><button type="button" class="luck-download" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
  <details><summary>How the odds work</summary>
  <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We spread crafts across lifetime XP, use saved capacity when available and adjust other drops for the extra slots taken by targeted loot.</p>
  <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. The save doesn’t identify where each copy came from.</p>
- <p>Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details>
+ <p>Luckiest and least lucky use artifact percentiles. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details><div role="status"></div></div>
  <div class="luck-table"><header><h2>By artifact <small></small></h2><div class="g-segmented">${Object.keys(
    filters,
  )
@@ -115,6 +190,21 @@ export function mountLuck(root, farm) {
    .map((k) => `<option>${k}</option>`)
    .join("")}</select></header>
  <table><thead><tr><th>Artifact</th><th class="luck-crafts">Crafts</th><th>Expected</th><th>Owned</th><th>Luck <span>· percentile</span></th></tr></thead><tbody></tbody></table></div>`;
+  const download = root.querySelector(".luck-download");
+  download.onclick = async () => {
+    const status = root.querySelector(".luck-actions [role=status]");
+    download.disabled = true;
+    status.textContent = "";
+    download.querySelector("span").textContent = "Saving…";
+    try {
+      await downloadLuck(summary);
+    } catch {
+      status.textContent = "Couldn’t save the PNG. Please try again.";
+    } finally {
+      download.disabled = false;
+      download.querySelector("span").textContent = "Download PNG";
+    }
+  };
   const select = root.querySelector("select"),
     buttons = root.querySelectorAll(".g-segmented button");
   let filter = "All";
