@@ -165,7 +165,7 @@ function artifactSpec(bytes) {
   const s = wire(bytes);
   return { name: first(s, 1), level: first(s, 2), rarity: first(s, 3) };
 }
-function completeArtifact(bytes) {
+export function completeArtifact(bytes) {
   const a = wire(bytes);
   return {
     spec: artifactSpec(first(a, 1, new Uint8Array())),
@@ -381,6 +381,20 @@ export function decodeLocalContract(x, details = false) {
   };
 }
 
+export function decodePlayer(m) {
+  return {
+    ...fields(m, { grade: 1, totalScore: 2, seasonScore: 13 }),
+    seasons: (m[15] || [])
+      .map((bytes) => {
+        const s = wire(bytes);
+        return {
+          id: str(s, 1),
+          ...fields(s, { grade: 3, score: 4, lastReward: 5 }),
+        };
+      })
+      .filter((s) => s.id),
+  };
+}
 function decodeBackup(bytes, tool) {
   const res = wire(bytes);
   if (!res[1]) {
@@ -410,7 +424,8 @@ function decodeBackup(bytes, tool) {
   };
   const uid = str(b, 18) || str(res, 2),
     oldid = str(b, 1),
-    decodeRun = (x) => decodeLocalContract(x, tool === "contracts"),
+    decodeRun = (x) =>
+      decodeLocalContract(x, tool === "contracts" || tool === "eggs-laid"),
     localContracts = (contracts[1] || []).map(decodeRun);
   const inventory = (x) => {
     const i = wire(x);
@@ -463,12 +478,14 @@ function decodeBackup(bytes, tool) {
     tankLimits: doubles(m, 18),
   });
   const records = [...activeMissions, ...(db[5] || [])];
-  if (missions && db[14]) records.push(...db[14]);
+  if (missions) records.push(...(db[14] || []));
+  const virtueFuelStart = records.length;
+  if (missions) records.push(...(virtueDb[3] || []));
   for (const [i, x] of records.entries()) {
     const m = wire(x),
       ship = first(m, 1),
       status = first(m, 2),
-      type = first(m, 14),
+      type = first(m, 14, i >= virtueFuelStart ? 1 : 0),
       durationType = first(m, 3),
       missionUid = str(m, 7);
     // A mission can be present in both lists. IDs are only used here.
@@ -558,7 +575,13 @@ function decodeBackup(bytes, tool) {
     userId: oldid,
     userName: str(b, 2),
     approxTime: first(b, 3),
-    stats: { numPrestiges: first(stats, 9) },
+    stats: {
+      ...(tool === "eggs-laid" && {
+        eggTotals: doubles(stats, 8),
+        peaks: numbers(g, 18),
+      }),
+      numPrestiges: first(stats, 9),
+    },
     virtue: b[29]
       ? {
           shiftCount: first(virtue, 1),
@@ -575,7 +598,8 @@ function decodeBackup(bytes, tool) {
       currentFarm: first(g, 22),
       goldenEggsEarned: first(g, 2),
       goldenEggsSpent: first(g, 3),
-      eggsOfProphecy: first(g, 23),
+      eggsOfProphecy: first(g, 23, tool === "contracts" ? null : 0),
+      ...(tool === "contracts" && { dailyGifts: first(g, 28, null) }),
       soulEggsD: first(g, 34, first(g, 4)),
       permitLevel: first(g, 8),
       epicResearch: (g[9] || []).map(research),
@@ -604,6 +628,9 @@ function decodeBackup(bytes, tool) {
       };
     }),
     contracts: {
+      ...(tool === "contracts" && {
+        player: decodePlayer(nested(contracts, 5)),
+      }),
       customEggInfo: (contracts[9] || []).map(decodeCustomEgg),
       colleggtibleMaxFarmSizeReached: [
         ...(contracts[10] || []).map(decodeColleggtiblePopulation),

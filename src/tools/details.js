@@ -43,10 +43,6 @@ export function group(title, entries) {
   return `<div class="detail-group"><h3>${esc(title)}</h3><dl>${rows.map(([label, v]) => `<div><dt>${esc(label)}</dt><dd>${esc(value(v))}</dd></div>`).join("")}</dl></div>`;
 }
 
-export function exact(data) {
-  return `<details class="exact"><summary>API fields</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
-}
-
 export function showDetails(title, subtitle, content) {
   const dialog = document.createElement("dialog");
   dialog.className = "detail";

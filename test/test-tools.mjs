@@ -111,7 +111,14 @@ test("rocket totals separate in-flight points and deduplicate completed flights 
 test("hidden pages use CSP and stay out of public navigation", async () => {
   const get = (path) =>
     worker.fetch(new Request("https://example.test" + path));
-  for (const path of ["/tools", "/tools/contracts/", "/tools/rockets"]) {
+  for (const path of [
+    "/tools",
+    "/tools/contracts/",
+    "/tools/rockets",
+    "/tools/inventory",
+    "/tools/consumption",
+    "/tools/eggs-laid",
+  ]) {
     const response = await get(path);
     assert.equal(response.status, 200);
     assert.match(
@@ -122,7 +129,7 @@ test("hidden pages use CSP and stay out of public navigation", async () => {
   }
   for (const path of ["/", "/guides"])
     assert.doesNotMatch(await (await get(path)).text(), /href=["']\/tools/);
-  assert.equal((await get("/tools/inventory")).status, 404);
+  assert.equal((await get("/tools/unknown")).status, 404);
 });
 
 test("only opted-in contract lookups read the archive, with a backup fallback", async (t) => {
@@ -133,7 +140,12 @@ test("only opted-in contract lookups read the archive, with a backup fallback", 
       return new Response(
         Buffer.from(field(1, field(18, eid))).toString("base64"),
       );
-    assert.ok(url.endsWith("/get_contracts_archive"));
+    if (url.endsWith("/get_contract_player_info"))
+      return new Response(Buffer.from(field(1, [])).toString("base64"));
+    assert.equal(
+      url,
+      "https://egg-forwarder.carpet.workers.dev/?url=https://www.auxbrain.com/ei_ctx/get_contracts_archive",
+    );
     if (++archiveCalls > 1) throw Error("offline");
     return new Response(
       Buffer.from(field(1, field(1, run))).toString("base64"),
@@ -318,8 +330,12 @@ test("details escape free text and distinguish earned goals from grade previews"
       { definition, grade: 1, goalsAchieved: 0 },
     ],
   });
-  assert.equal(doc.querySelectorAll("dialog img,dialog script").length, 0);
-  assert.match(doc.querySelector("#goals").textContent, /Prophecy Eggs/);
+  assert.equal(
+    doc.querySelectorAll("dialog img:not([src^='/assets/']),dialog script")
+      .length,
+    0,
+  );
+  assert.match(doc.querySelector("#goals").textContent, /Prophecy Egg/);
   assert.equal(doc.querySelectorAll(".earned").length, 1);
   const selector = doc.querySelector(".goal-heading select");
   selector.selectedIndex = 0;
@@ -329,7 +345,8 @@ test("details escape free text and distinguish earned goals from grade previews"
   const attempt = doc.querySelector("#attempt");
   attempt.selectedIndex = 1;
   attempt.dispatchEvent(new window.Event("change"));
-  assert.match(doc.querySelector(".exact").textContent, /"goalsAchieved": 0/);
+  assert.equal(doc.querySelector(".exact, pre"), null);
+  assert.match(doc.querySelector("#run").textContent, /Goals0 \//);
   const markup = missionDetails({
     status: 30,
     targetArtifact: 0,
@@ -338,4 +355,389 @@ test("details escape free text and distinguish earned goals from grade previews"
   });
   assert.match(markup, /Lunar totem/);
   assert.doesNotMatch(markup, /<img>|Scheduled return|Launch points/);
+});
+
+test("No record, absent goals, zero placeholders and conflicting completion never assert a missed PE", () => {
+  const definition = {
+    identifier: "sample",
+    goals: [{ targetAmount: 100 }, { targetAmount: 200, prophecy: 1 }],
+  };
+  const report = (goalsAchieved, progress = {}, evaluation = null) =>
+    contractReport(
+      [definition],
+      [{ contractIdentifier: "sample", goalsAchieved, progress, evaluation }],
+      [],
+    )[0];
+  assert.equal(contractReport([definition], [], [])[0].earned, null);
+  for (const count of [null, 0]) {
+    assert.equal(report(count).earned, null);
+    assert.equal(
+      report(count, {}, { completionPercent: 1, status: 3, cxp: 1234 }).earned,
+      null,
+    );
+    assert.equal(report(count, { lastAmountWhenRewardGiven: 200 }).earned, 1);
+    assert.equal(
+      report(count, { lastAmountWhenRewardGiven: 200, pointsReplay: true })
+        .earned,
+      null,
+    );
+    assert.equal(
+      report(count, { lastAmountWhenRewardGiven: 200 }, { oldGoals: true })
+        .earned,
+      null,
+    );
+  }
+  assert.equal(report(0, { cancelled: true }).earned, 0);
+  assert.equal(report(1).earned, 0);
+  assert.equal(report(1, {}, { completionPercent: 1 }).earned, null);
+  assert.equal(report(2).earned, 1);
+});
+
+test("Compact runs match the accepted release, never guess a league or borrow newer grades", () => {
+  const first = {
+    identifier: "repeat",
+    startTime: 10,
+    expirationTime: 20,
+    goalSets: [
+      [{ prophecy: 2 }, {}],
+      [{}, { prophecy: 1 }],
+    ],
+  };
+  const next = {
+    identifier: "repeat",
+    startTime: 40,
+    expirationTime: 50,
+    gradeSpecs: [{ grade: 5, goals: [{ prophecy: 1 }] }],
+  };
+  const runAt = (timeAccepted, league) => ({
+    timeAccepted,
+    league,
+    contractIdentifier: "repeat",
+    goalsAchieved: 1,
+  });
+  const report = (...runs) => contractReport([first, next], runs, [], 60)[0];
+  assert.equal(report(runAt(14, 0)).earned, 2);
+  assert.equal(report(runAt(14, 1)).earned, 0);
+  assert.equal(report(runAt(14, null)).earned, null);
+  assert.equal(report(runAt(30, 0)).earned, null);
+  assert.equal(report(runAt(null, 0)).earned, null);
+  const row = report(runAt(14, 0), runAt(14, 0), { ...runAt(43, 0), grade: 5 });
+  assert.equal(row.earned, 2);
+  assert.equal(row.runs.length, 2);
+  assert.equal(row.runs[row.selectedRun].timeAccepted, 14);
+});
+
+test("Season progress uses the starting grade, distinguishes last award from score and keeps replay links", async () => {
+  const { seasonReport, prophecySources } =
+    await import("../src/domain/tools.js");
+  const season = "winter_2027";
+  const player = field(15, [
+    ...field(1, season),
+    ...int(3, 5),
+    ...dbl(4, 460000),
+    ...dbl(5, 250000),
+  ]);
+  const fixture = Uint8Array.from(
+    field(1, [
+      ...field(7, [
+        ...int(23, 90),
+        ...int(28, 700),
+        ...Array(19).fill(int(19, 5)).flat(),
+      ]),
+      ...field(13, field(5, player)),
+    ]),
+  );
+  const backup = decodeBackup(fixture, "contracts");
+  const rows = [
+    {
+      runs: [true, false].map((countedInSeason, i) => ({
+        evaluation: { seasonId: season, countedInSeason, cxp: 200 + i },
+        definition: {},
+      })),
+    },
+  ];
+  const seasons = seasonReport(rows, backup.contracts.player, 1798050000);
+  const current = seasons[0];
+  assert.equal(current.id, season);
+  assert.equal(current.score, 460000);
+  assert.equal(current.lastReward, 250000);
+  assert.equal(current.goals.find((g) => g.rewardType === 4).score, 450000);
+  assert.deepEqual(
+    current.entries.map((e) => [e.credited, e.attempt]),
+    [
+      [true, 0],
+      [false, 1],
+    ],
+  );
+  assert.deepEqual(prophecySources(backup.game, seasons), {
+    total: 90,
+    trophies: 40,
+    calendar: 24,
+    awarded: 0,
+  });
+  assert.equal(seasons[1].score, null);
+  assert.ok(seasons[1].previews);
+});
+
+test("Co-op lookup rejects reused codes, stale amounts, missing membership and unfinished members", async () => {
+  const { verifiedTeam } = await import("../src/server/tools.js");
+  const saved = {
+    contractIdentifier: "demo",
+    coopIdentifier: "Group",
+    grade: 4,
+    progress: { coopLastUploadedContribution: 150 },
+  };
+  const status = (amount, final = true) =>
+    Uint8Array.from([
+      ...field(1, "demo"),
+      ...field(3, "group"),
+      ...int(17, 4),
+      ...field(4, [
+        ...field(1, "private-self"),
+        ...dbl(3, amount),
+        ...int(22, 1),
+      ]),
+      ...field(4, [
+        ...field(1, "private-player"),
+        ...field(2, "Teammate"),
+        ...dbl(3, 200),
+        ...int(22, Number(final)),
+        ...int(14, 0),
+      ]),
+    ]);
+  const ids = ["private-self"];
+  assert.equal(verifiedTeam(status(20), saved, ids), null);
+  assert.equal(verifiedTeam(status(150), saved, []), null);
+  assert.equal(verifiedTeam(status(150), { ...saved, grade: 3 }, ids), null);
+  assert.equal(verifiedTeam(status(150, false), saved, ids), null);
+  const team = verifiedTeam(status(150), saved, ids);
+  assert.equal(team[0].name, "Teammate");
+  assert.equal(team[0].spent, 0);
+  assert.equal(team[0].rate, null);
+  assert.equal(team[1].own, true);
+  assert.doesNotMatch(JSON.stringify(team), /private-/);
+});
+
+test("Egg statistics skip the reserved slot and keep personal deliveries apart from co-op rewards", async () => {
+  const { eggReport } = await import("../src/server/tools.js");
+  const fixture = Uint8Array.from(
+    field(1, [
+      ...field(6, Array.from({ length: 25 }, (_, i) => dbl(8, i)).flat()),
+      ...field(7, int(18, 12)),
+    ]),
+  );
+  const { stats } = decodeBackup(fixture, "eggs-laid");
+  const report = eggReport(stats, [
+    {
+      name: "Sample",
+      runs: [
+        { definition: { egg: 100 }, lastAmountWhenRewardGiven: 90 },
+        {
+          definition: { egg: 100 },
+          coopLastUploadedContribution: 14,
+          maxFarmSizeReached: 100,
+        },
+      ],
+    },
+  ]);
+  assert.equal(report[0].total, 0);
+  assert.equal(report[0].peak, 12);
+  assert.equal(report[1].peak, null);
+  assert.equal(report[19].egg, 50);
+  assert.equal(report[19].total, 20);
+  assert.equal(report.at(-1).total, 14);
+  assert.equal(report.at(-1).peak, 100);
+});
+
+test("Inventory groups matching stones per farm without inventory IDs and consumption separates demotion", async () => {
+  const { inventoryReport } = await import("../src/domain/tools.js");
+  const { outcomes } = await import("../src/tools/inventory.js");
+  const spec = { name: 23, level: 1, rarity: 2 };
+  const item = {
+    itemId: "private",
+    artifact: { spec, stones: [] },
+    quantity: 1,
+  };
+  const items = inventoryReport({
+    inventoryItems: [
+      item,
+      item,
+      {
+        ...item,
+        artifact: { spec, stones: [{ name: 33, level: 0, rarity: 0 }] },
+      },
+    ],
+    virtueAfxDb: { inventoryItems: [item] },
+  });
+  assert.equal(items.length, 3);
+  assert.equal(items[0].quantity, 2);
+  assert.equal(items[2].farm, "Virtue");
+  assert.doesNotMatch(JSON.stringify(items), /private/);
+  assert.match(outcomes("0:1:1"), /Demotion/);
+  assert.doesNotMatch(outcomes("0:1:1"), /Full consumption/);
+  assert.match(outcomes("0:1:0"), /Lunar stone fragment/);
+});
+
+test("Saved co-op lookup verifies the selected attempt before returning gear without IDs", async (t) => {
+  const { loadTool } = await import("../src/server/tools.js");
+  const eid = "EI" + "1".repeat(16);
+  const saved = [
+    ...field(24, "demo"),
+    ...field(2, "team"),
+    ...dbl(3, 1234),
+    ...dbl(11, 200),
+    ...int(18, 4),
+  ];
+  const gear = [
+    ...field(1, [...int(1, 23), ...int(2, 3), ...int(3, 3)]),
+    ...field(2, int(1, 33)),
+  ];
+  const self = [
+    ...field(1, eid),
+    ...dbl(3, 200),
+    ...int(22, 1),
+    ...field(18, field(17, gear)),
+  ];
+  const other = [
+    ...field(1, "private-member"),
+    ...field(2, "Member"),
+    ...dbl(3, 100),
+    ...int(22, 1),
+  ];
+  const roster = [
+    ...field(1, "demo"),
+    ...field(3, "team"),
+    ...int(17, 4),
+    ...field(4, self),
+    ...field(4, other),
+  ];
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const backup = url.endsWith("/bot_first_contact");
+    if (!backup) {
+      requests++;
+      assert.equal(url, "https://www.auxbrain.com/ei/coop_status_bot");
+    }
+    const payload = backup
+      ? [...field(18, eid), ...field(13, field(2, saved))]
+      : roster;
+    return new Response(Buffer.from(field(1, payload)).toString("base64"));
+  });
+  const selection = {
+    id: "demo",
+    coop: "team",
+    active: false,
+    timeAccepted: 1234,
+  };
+  const read = (team) => loadTool("contracts", eid, false, 0, team);
+  assert.equal((await read({ ...selection, timeAccepted: 100 })).members, null);
+  assert.equal(requests, 0);
+  const { members } = await read(selection);
+  assert.equal(requests, 1);
+  assert.equal(members.length, 2);
+  assert.deepEqual(members[0].equipment, [
+    { key: "23:3:3", stones: ["33:0:0"] },
+  ]);
+  assert.ok(!JSON.stringify(members).includes(eid));
+  assert.doesNotMatch(JSON.stringify(members), /private-member/);
+});
+
+test("Tool grids, loadouts, tier and item details use the shared animated rarity viewer", async (t) => {
+  const { Window } = await import("happy-dom");
+  const { inventoryView, consumptionView, equipmentRows } =
+    await import("../src/tools/inventory.js");
+  const { rocketsView } = await import("../src/tools/rockets.js");
+  const window = new Window(),
+    doc = window.document;
+  globalThis.document = doc;
+  t.after(() => {
+    delete globalThis.document;
+    window.close();
+  });
+  doc.body.innerHTML = '<div id="report"></div>';
+  const items = [0, 1, 2, 3].map((r) => ({
+    key: "23:3:" + r,
+    quantity: 1,
+    farm: "Home",
+    equipped: true,
+    stones: [],
+  }));
+  const glows = (parent) =>
+    [...parent.querySelectorAll("artifact-glow")].map((el) =>
+      Number(el.dataset.rarity),
+    );
+  const sample = doc.createElement("div");
+  sample.innerHTML = equipmentRows(items);
+  assert.deepEqual(glows(sample), [1, 2, 3]);
+  inventoryView({ items });
+  assert.deepEqual(glows(doc), [1, 2, 3]);
+  doc.querySelector('[data-stack="3"]').click();
+  assert.deepEqual(glows(doc.querySelector("dialog")), [3]);
+  consumptionView();
+  const candidate = doc.querySelector('[data-key="23:3:2"]');
+  assert.deepEqual(glows(candidate), [2]);
+  candidate.click();
+  assert.deepEqual(glows(doc.querySelector("dialog")), [2]);
+  const backup = decodeBackup(Uint8Array.from(field(1, [])), "rockets");
+  const db = backup.artifactsDb;
+  db.inventoryItems = [
+    {
+      itemId: "private-id",
+      quantity: 1,
+      artifact: { spec: { name: 23, level: 3, rarity: 3 }, stones: [] },
+    },
+  ];
+  db.activeArtifactSets = [
+    { slots: [{ occupied: true, itemId: "private-id" }] },
+  ];
+  db.artifactStatus = [
+    { spec: { name: 23, level: 3 }, discovered: true, count: 40 },
+  ];
+  backup.farms = [{ farmType: 2, eggType: 1 }];
+  backup.artifacts = { craftingXp: 15000 };
+  const data = rocketReport(backup);
+  assert.doesNotMatch(JSON.stringify(data), /private-id/);
+  rocketsView(data);
+  assert.deepEqual(glows(doc.querySelector(".loadouts")), [3]);
+  assert.deepEqual(glows(doc.querySelector(".collection")), [3]);
+  doc.querySelector(".tier.Legendary").click();
+  assert.deepEqual(glows(doc.querySelector("dialog")), [1, 2, 3]);
+  assert.match(doc.querySelector("dialog").textContent, /Next craft/);
+});
+
+test("Complementary saved records are combined before counting PE, season runs or deliveries", () => {
+  const def = {
+    identifier: "demo",
+    gradeSpecs: [
+      { grade: 5, goals: [{ prophecy: 1 }, {}] },
+      { grade: 2, goals: [{}, { prophecy: 1 }] },
+    ],
+  };
+  const part = {
+    contractIdentifier: "demo",
+    timeAccepted: 11,
+    coopIdentifier: "group",
+  };
+  const progress = {
+    ...part,
+    goalsAchieved: 1,
+    progress: { coopLastUploadedContribution: 50 },
+  };
+  const evaluation = {
+    ...part,
+    coopIdentifier: "GROUP",
+    evaluation: { grade: 5, cxp: 4500, seasonId: "winter_2027" },
+    score: 4500,
+  };
+  for (const pair of [
+    [progress, evaluation],
+    [evaluation, progress],
+  ]) {
+    const [row] = contractReport([def], pair, []);
+    assert.equal(row.earned, 1);
+    assert.equal(row.score, 4500);
+    assert.equal(row.runs.length, 1);
+    assert.equal(row.runs[0].coopLastUploadedContribution, 50);
+    assert.equal(row.runs[0].evaluation.cxp, 4500);
+  }
 });

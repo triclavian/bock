@@ -1,14 +1,7 @@
 import { $, esc } from "../ui/display.js";
 import { targetName } from "../domain/ship-flights.js";
 import { missionPoints } from "../domain/shared.js";
-import {
-  duration,
-  eggName,
-  exact,
-  group,
-  showDetails,
-  timestamp,
-} from "./details.js";
+import { duration, eggName, group, showDetails, timestamp } from "./details.js";
 import { number } from "./grid.js";
 
 const statuses = {
@@ -37,6 +30,9 @@ export function missionDetails(m, savedAt) {
         : null;
   const target = targetName(m);
   return (
+    (m.status === 10 && m.durationSeconds > 0 && m.secondsRemaining != null
+      ? `<small>Flight progress at save</small><progress aria-label="Flight progress" max="${m.durationSeconds}" value="${Math.max(0, m.durationSeconds - m.secondsRemaining)}"></progress>`
+      : "") +
     group("Flight", {
       "Status at save": status(m),
       Farm: farm(m),
@@ -67,8 +63,7 @@ export function missionDetails(m, savedAt) {
     ) +
     (m.missionLog
       ? `<div class="detail-group"><h3>Mission log</h3><p class="log-text">${esc(m.missionLog)}</p></div>`
-      : "") +
-    exact(m)
+      : "")
   );
 }
 
@@ -102,9 +97,13 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
     <select id="ship-filter" aria-label="Ship">${options("ships", ordered.map(name))}</select>
     <select id="farm-filter" aria-label="Farm">${options("farms", ordered.map(farm))}</select>
     <select id="voyage-filter" aria-label="Voyage">${options("voyages", ordered.map(voyage))}</select>
+    <select id="target-filter" aria-label="Target">${options(
+      "targets",
+      ordered.map((m) => targetName(m) || "No recorded target"),
+    )}</select>
     <select id="state-filter" aria-label="Mission status">${options("statuses", ordered.map(status))}</select>
   </div>
-  <div class="bar pages"><span id="page-count" aria-live="polite"></span>
+  <div class="note" id="summary"></div><div class="bar pages"><span id="page-count" aria-live="polite"></span>
     <button id="prev-page">Previous</button><button id="next-page">Next</button>
   </div><div id="mission-results"></div>`;
   const filters = [
@@ -112,13 +111,27 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
     $("farm-filter"),
     $("voyage-filter"),
     $("state-filter"),
+    $("target-filter"),
   ];
-  const columns = [name, farm, voyage, status];
+  const columns = [
+    name,
+    farm,
+    voyage,
+    status,
+    (m) => targetName(m) || "No recorded target",
+  ];
   let page = 0;
   function render() {
     const matches = ordered.filter((m) =>
       filters.every((s, i) => !s.value || columns[i](m) === s.value),
     );
+    const finished = matches.filter((m) => m.status === 20 || m.status === 25);
+    $("summary").textContent =
+      number(finished.length) +
+      " completed · " +
+      (finished.length && finished.every((m) => m.capacity != null)
+        ? number(finished.reduce((n, m) => n + m.capacity, 0)) + " total slots"
+        : "Capacity unavailable");
     const start = page * pageSize;
     $("page-count").textContent = matches.length
       ? `${start + 1}–${Math.min(start + pageSize, matches.length)} of ${number(matches.length)}`

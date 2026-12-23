@@ -1,25 +1,142 @@
+import { specKey } from "./profile.js";
+import {
+  CRAFTING_FACTS,
+  craftingExperienceLevel,
+  craftingRarityOdds,
+} from "./crafting.js";
 import { CATALOG } from "./catalog.js";
 import { COMPLETION_FACTS, shipStarProgress } from "./completion.js";
 import { FUEL_SHIPS } from "./fuel-planner.js";
 import { savedShipFlights } from "./ship-flights.js";
+import { savedFuelTanks } from "./fuel-tank.js";
+import seasonFacts from "../data/season-facts.json" with { type: "json" };
 
-function contractRow(def, run) {
-  const grade = run?.evaluationGrade || run?.grade;
-  const goals =
-    def.gradeSpecs?.find((s) => s.grade === grade)?.goals ??
-    def.gradeSpecs?.at(-1)?.goals ??
-    def.goalSets?.[run?.league ?? 0] ??
-    def.goals;
-  const total = goals?.length || null;
-  const achieved = run?.goalsAchieved ?? null;
-  let pe = total ? 0 : null,
-    earned = achieved == null && run ? null : 0;
+function hasGoals(def) {
+  return (
+    def?.goals?.length ||
+    def?.gradeSpecs?.some((s) => s.goals.length) ||
+    def?.goalSets?.some((s) => s.length)
+  );
+}
+
+// Older releases have an expiration but no start. Never borrow a newer reissue.
+export function resolveRelease(run, versions) {
+  const saved = run.contract || {};
+  const matches = versions.filter((v) =>
+    saved.startTime
+      ? v.startTime === saved.startTime
+      : saved.expirationTime
+        ? v.expirationTime === saved.expirationTime
+        : run.timeAccepted
+          ? (v.startTime
+              ? v.startTime <= run.timeAccepted
+              : !v.expirationTime ||
+                run.timeAccepted >= v.expirationTime - 21 * 86400) &&
+            (!v.expirationTime || run.timeAccepted <= v.expirationTime)
+          : true,
+  );
+  const match = matches.length === 1 ? matches[0] : null;
+  if (!hasGoals(saved) && match) return match;
+  const fallback = match || versions.at(-1);
+  if (!fallback) return saved;
+  const result = {
+    ...saved,
+    name: saved.name || fallback.name,
+    egg: saved.egg || match?.egg,
+    customEggId: saved.customEggId || match?.customEggId,
+    seasonId: saved.seasonId || match?.seasonId,
+  };
+  if (match?.gradeSpecs?.length && saved.gradeSpecs?.length) {
+    const byGrade = new Map(match.gradeSpecs.map((s) => [s.grade, s]));
+    for (const s of saved.gradeSpecs)
+      if (s.goals.length) byGrade.set(s.grade, s);
+    result.gradeSpecs = [...byGrade.values()];
+  }
+  return result;
+}
+
+function contractRow(def, run, playerGrade) {
+  const grade =
+    run?.evaluationGrade ||
+    run?.evaluation?.grade ||
+    run?.grade ||
+    (!run && playerGrade);
+  const league = run?.league ?? run?.evaluation?.oldLeague;
+  const graded = !!def.gradeSpecs?.length;
+  const sets = graded
+    ? def.gradeSpecs.map((s) => s.goals)
+    : def.goalSets?.length
+      ? def.goalSets
+      : [def.goals || []];
+  const selected = graded
+    ? def.gradeSpecs.findIndex((s) => s.grade === grade)
+    : def.goalSets?.length
+      ? league
+      : 0;
+  const known = !!sets[selected]?.length;
+  const goals = known ? sets[selected] : sets.at(-1) || [];
+  // Unknown grade can still establish a PE when every tier agrees.
+  const signature = (set) => set.map((g) => g.prophecy || 0).join(",");
+  const comparable =
+    known ||
+    !run ||
+    (sets.length > 1 && sets.every((s) => signature(s) === signature(goals)));
+  const total = comparable && goals.length ? goals.length : null;
   const rewards = [];
-  for (const [i, g] of (goals || []).entries()) {
-    if (!g.prophecy) continue;
-    rewards.push(i + 1);
-    pe += g.prophecy;
-    if (achieved > i) earned += g.prophecy;
+  let pe = total ? 0 : null;
+  if (total)
+    goals.forEach((g, i) => {
+      if (g.prophecy) {
+        pe += g.prophecy;
+        rewards.push(i + 1);
+      }
+    });
+  let achieved = run?.goalsAchieved ?? null;
+  let evidence = achieved == null ? "No goal count" : "Saved goal count";
+  const amount = run?.progress?.lastAmountWhenRewardGiven;
+  if (
+    known &&
+    amount > 0 &&
+    !run?.progress?.pointsReplay &&
+    !run?.evaluation?.replay &&
+    !run?.evaluation?.oldGoals &&
+    goals.every(
+      (g, i) =>
+        g.targetAmount > 0 &&
+        (!i || g.targetAmount > goals[i - 1].targetAmount),
+    )
+  ) {
+    const reached = goals.filter((g) => amount >= g.targetAmount).length;
+    if (reached > (achieved ?? 0)) {
+      achieved = reached;
+      evidence = "Amount at last reward";
+    }
+  }
+  const e = run?.evaluation;
+  const uncertain =
+    run &&
+    (run.progress?.pointsReplay ||
+      e?.replay ||
+      e?.oldGoals ||
+      e?.completionPercent >= 1 ||
+      e?.status === 1 ||
+      e?.status === 2 ||
+      run.active);
+  // A score, evaluation, or replay is not a receipt. A zero with no
+  // corroborating progress can be a placeholder on a compact archive row.
+  let earned = null;
+  if (total && achieved != null) {
+    const credit = goals
+      .slice(0, achieved)
+      .reduce((sum, g) => sum + (g.prophecy || 0), 0);
+    if (
+      credit === pe ||
+      (!uncertain &&
+        (achieved > 0 ||
+          run.progress?.cancelled ||
+          (e?.status === 3 && e.completionPercent === 0)))
+    )
+      earned = credit;
   }
   return {
     id: run?.contractIdentifier || def.identifier,
@@ -27,89 +144,275 @@ function contractRow(def, run) {
     ...(!run && { definition: def }),
     egg: def.egg,
     custom: def.customEggId,
-    date: run?.timeAccepted || def.startTime || null,
+    date: run?.timeAccepted || def.startTime || def.expirationTime || null,
     grade:
       [null, "C", "B", "A", "AA", "AAA"][grade] ??
-      (def.goalSets && run ? ["Elite", "Std"][run.league] : null),
+      (def.goalSets && run ? ["Elite", "Std"][league] : null),
     score: run?.score ?? null,
     achieved,
     total,
     pe,
     earned,
     rewards,
+    evidence,
     status: !run
       ? "Unplayed"
       : total && achieved >= total
         ? "Complete"
         : run.active
           ? "Active"
-          : achieved == null || !total
+          : achieved == null || !total || (!achieved && earned == null)
             ? "Unknown"
             : "Partial",
   };
 }
 
-// A replay can overlap the original archived run. Count each reward once,
-// retaining the best saved result even while another run is in progress.
+// Merge complementary backup and archive fields before judging a reward.
+// A score may be present in one record and the goal count in the other.
+export function savedRuns(archive, active) {
+  const unique = [];
+  const dated = new Map();
+  for (const run of [
+    ...archive,
+    ...active.map((r) => ({ ...r, active: true })),
+  ]) {
+    if (!run.timeAccepted) {
+      unique.push(run);
+      continue;
+    }
+    const key = JSON.stringify([run.contractIdentifier, run.timeAccepted]);
+    const prior = dated.get(key);
+    if (!prior) {
+      const entry = { ...run };
+      dated.set(key, entry);
+      unique.push(entry);
+      continue;
+    }
+    if (
+      prior.coopIdentifier &&
+      run.coopIdentifier &&
+      prior.coopIdentifier.toLowerCase() !== run.coopIdentifier.toLowerCase()
+    ) {
+      unique.push(run);
+      continue;
+    }
+    prior.active ||= run.active;
+    prior.coopIdentifier ||= run.coopIdentifier;
+    prior.coopUserId ||= run.coopUserId;
+    prior.grade ||= run.grade;
+    prior.league ??= run.league;
+    prior.evaluationGrade ??= run.evaluationGrade;
+    prior.score ??= run.score;
+    if (run.goalsAchieved != null)
+      prior.goalsAchieved = Math.max(
+        prior.goalsAchieved ?? 0,
+        run.goalsAchieved,
+      );
+    if (run.maxFarmSizeReached != null)
+      prior.maxFarmSizeReached = Math.max(
+        prior.maxFarmSizeReached ?? 0,
+        run.maxFarmSizeReached,
+      );
+    if (run.evaluation)
+      prior.evaluation = { ...prior.evaluation, ...run.evaluation };
+    if (run.progress) prior.progress = { ...prior.progress, ...run.progress };
+    if (!hasGoals(prior.contract) && run.contract?.identifier)
+      prior.contract = run.contract;
+  }
+  return unique;
+}
+
 export function contractReport(
   definitions,
   archive,
   active,
   now = Date.now() / 1000,
+  playerGrade = null,
 ) {
-  const rows = new Map();
+  const rows = new Map(),
+    versions = new Map();
   for (const def of definitions) {
-    if (def.startTime > now || rows.get(def.identifier)?.date > def.startTime)
-      continue;
-    rows.set(def.identifier, contractRow(def));
+    if (def.startTime > now) continue;
+    if (!versions.has(def.identifier)) versions.set(def.identifier, []);
+    versions.get(def.identifier).push(def);
   }
-  const runs = new Map();
-  for (const run of [
-    ...archive,
-    ...active.map((r) => ({ ...r, active: true })),
-  ]) {
-    if (!run.contractIdentifier) continue;
-    const row = contractRow(run.contract || {}, run);
-    const old = rows.get(row.id);
-    // Only expose the whitelisted fields. The same saved attempt can be in
-    // both archives, while a replay has its own acceptance time or result.
+  for (const [id, list] of versions) {
+    list.sort(
+      (a, b) =>
+        (a.startTime || a.expirationTime || 0) -
+        (b.startTime || b.expirationTime || 0),
+    );
+    rows.set(id, contractRow(list.at(-1), null, playerGrade));
+  }
+  for (const run of savedRuns(archive, active)) {
+    const id = run.contractIdentifier;
+    if (!id) continue;
+    const def = resolveRelease(run, versions.get(id) || []);
+    const row = contractRow(def, run);
+    const old = rows.get(id),
+      attempts = old?.runs || [];
     const detail = {
       active: !!run.active,
       timeAccepted: run.timeAccepted || null,
       coop: run.coopIdentifier || null,
-      grade: run.grade || null,
-      league: run.league,
+      grade: run.evaluationGrade || run.evaluation?.grade || run.grade || null,
+      league: run.league ?? run.evaluation?.oldLeague,
       goalsAchieved: row.achieved,
+      evidence: row.evidence,
+      earned: row.earned,
+      pe: row.pe,
+      total: row.total,
       maxFarmSizeReached: run.maxFarmSizeReached,
       ...run.progress,
       evaluation: run.evaluation,
-      definition: run.contract,
+      definition: def,
     };
-    if (!runs.has(row.id)) runs.set(row.id, []);
-    const attempts = runs.get(row.id);
-    if (attempts.some((r) => JSON.stringify(r) === JSON.stringify(detail)))
-      continue;
-    attempts.push(detail);
     if (
-      old &&
-      old.status !== "Unplayed" &&
-      ((old.earned ?? 0) > (row.earned ?? 0) ||
-        ((old.earned ?? 0) === (row.earned ?? 0) &&
-          (old.achieved ?? -1) > (row.achieved ?? -1)))
+      !detail.timeAccepted &&
+      attempts.some((r) => JSON.stringify(r) === JSON.stringify(detail))
     )
       continue;
+    attempts.push(detail);
+    const rank = (r) => [
+      r.earned > 0 ? 3 : r.pe > 0 ? 2 : r.total ? 1 : 0,
+      r.earned ?? 0,
+      r.achieved ?? -1,
+      r.score ?? -1,
+    ];
+    if (old?.runs) {
+      const a = rank(old),
+        b = rank(row),
+        diff = a.findIndex((v, i) => v !== b[i]);
+      if (diff >= 0 && a[diff] > b[diff]) continue;
+    }
     row.runs = attempts;
     row.selectedRun = attempts.length - 1;
-    rows.set(row.id, row);
+    rows.set(id, row);
   }
   return [...rows.values()].sort((a, b) => (b.date ?? 0) - (a.date ?? 0));
 }
 
-function collection(db) {
+export function seasonReport(rows, player, now = Date.now() / 1000) {
+  const byId = new Map(
+    seasonFacts
+      .filter((s) => s.start <= now)
+      .map((s) => [
+        s.id,
+        { id: s.id, name: s.name, start: s.start, entries: [] },
+      ]),
+  );
+  function get(id) {
+    if (!byId.has(id))
+      byId.set(id, { id, name: id.replaceAll("_", " "), entries: [] });
+    return byId.get(id);
+  }
+  for (const s of player?.seasons || []) if (s.id) Object.assign(get(s.id), s);
+  rows.forEach((row, index) => {
+    if (!row.runs && row.definition?.seasonId) {
+      get(row.definition.seasonId).entries.push({
+        index,
+        attempt: null,
+        score: null,
+        credited: null,
+      });
+    }
+    row.runs?.forEach((run, attempt) => {
+      const e = run.evaluation,
+        id = e?.seasonId || run.definition.seasonId;
+      if (!id) return;
+      const entries = get(id).entries;
+      entries.push({
+        index,
+        attempt,
+        score: e?.cxp ?? null,
+        credited: e?.countedInSeason ?? null,
+      });
+    });
+  });
+  const list = [...byId.values()].sort(
+    (a, b) => (b.start || 0) - (a.start || 0),
+  );
+  return list.map((s, i) => {
+    const fact = seasonFacts.find((x) => x.id === s.id);
+    return {
+      ...s,
+      current: i === 0,
+      goals: fact?.grades[s.grade] || [],
+      ...(!s.grade &&
+        fact &&
+        Object.values(fact.grades).some((g) => g.length) && {
+          previews: fact.grades,
+        }),
+      score: s.score ?? (i === 0 ? player?.seasonScore : null) ?? null,
+    };
+  });
+}
+
+export function gearSummary(artifact) {
+  return { key: specKey(artifact.spec), stones: artifact.stones.map(specKey) };
+}
+
+function equippedSets({ artifactsDb: db, farms, contracts }) {
+  const sets = [];
+  function add(name, source, set) {
+    if (!set) return;
+    const gear = [];
+    for (const slot of set.slots) {
+      if (!slot.occupied) continue;
+      const item = source.inventoryItems.find((i) => i.itemId === slot.itemId);
+      if (item) gear.push(gearSummary(item.artifact));
+    }
+    if (gear.length) sets.push({ name, gear });
+  }
+  farms.forEach((farm, i) => {
+    if (farm.farmType === 2 && farm.eggType < 50)
+      add("Home", db, db.activeArtifactSets[i]);
+    if (farm.farmType === 3) {
+      const active = contracts.contracts.find(
+        (c) => c.contractIdentifier === farm.contractId,
+      );
+      if (active)
+        add(
+          active.contract.name || farm.contractId,
+          db,
+          db.activeArtifactSets[i],
+        );
+    }
+  });
+  add("Virtue", db.virtueAfxDb, db.virtueAfxDb?.activeArtifacts);
+  return sets;
+}
+
+export function inventoryReport(db) {
+  function items(farm, source) {
+    if (!source) return [];
+    const equipped = new Set(
+      (source.activeArtifactSets || [source.activeArtifacts]).flatMap(
+        (s) => s?.slots.filter((x) => x.occupied).map((x) => x.itemId) || [],
+      ),
+    );
+    const groups = new Map();
+    for (const { itemId, quantity, artifact } of source.inventoryItems) {
+      if (!(quantity > 0)) continue;
+      const item = {
+        farm,
+        ...gearSummary(artifact),
+        equipped: equipped.has(itemId),
+      };
+      const id = JSON.stringify(item);
+      if (!groups.has(id)) groups.set(id, { ...item, quantity: 0 });
+      groups.get(id).quantity += quantity;
+    }
+    return [...groups.values()];
+  }
+  return [...items("Home", db), ...items("Virtue", db.virtueAfxDb)];
+}
+function collection(db, xp) {
   const tiers = new Map();
   for (const a of CATALOG) {
     if (a.type !== 0 || a.rarity !== 0) continue;
     tiers.set(a.id + ":" + a.level, {
+      key: a.key,
       family: a.family,
       tier: a.tier,
       image: a.image,
@@ -119,9 +422,20 @@ function collection(db) {
     });
   }
   const lookup = (spec) => tiers.get(spec.name + ":" + spec.level);
-  for (const { spec, discovered } of db.artifactStatus) {
+  for (const {
+    spec,
+    discovered,
+    count,
+    recipeDiscovered,
+  } of db.artifactStatus) {
     const tier = lookup(spec);
-    if (tier && discovered) tier.found = true;
+    if (!tier) continue;
+    if (discovered) tier.found = true;
+    tier.crafts = count;
+    tier.recipeDiscovered = recipeDiscovered;
+    const recipe = CRAFTING_FACTS.tiers.find((r) => r.key === tier.key);
+    if (recipe && count != null)
+      tier.odds = craftingRarityOdds(recipe, xp, count)?.outcomes;
   }
   for (const {
     artifact: { spec },
@@ -136,7 +450,8 @@ function collection(db) {
   return [...tiers.values()];
 }
 
-export function rocketReport({ artifactsDb: db, approxTime, game }) {
+export function rocketReport(backup) {
+  const { artifactsDb: db, approxTime, game } = backup;
   const ships = FUEL_SHIPS.map(({ id, name }) => {
     const facts = COMPLETION_FACTS.ships.find((s) => s.id === id);
     const saved = db.allMissionProgress.find((s) => s.ship === id);
@@ -164,9 +479,36 @@ export function rocketReport({ artifactsDb: db, approxTime, game }) {
     };
   });
   return {
+    tanks: savedFuelTanks(backup),
+    inventory: inventoryReport(db),
+    loadouts: equippedSets(backup),
+    craftingLevel:
+      craftingExperienceLevel(backup.artifacts?.craftingXp)?.level ?? null,
+    craftingXp: backup.artifacts?.craftingXp ?? null,
     missions: db.missions || [],
     flights: savedShipFlights(db, approxTime, game),
     ships,
-    tiers: collection(db),
+    tiers: collection(db, backup.artifacts?.craftingXp),
   };
+}
+
+export function prophecySources(game, seasons) {
+  const medals = game.eggMedalLevel;
+  const trophies =
+    medals?.length === 19 && medals.every((n) => n >= 0 && n <= 5)
+      ? [5, 4, 3, 2, 1, 1, 1, 1, 1].reduce(
+          (sum, n, i) => sum + (medals[i] === 5 ? n : 0),
+          0,
+        ) + [0, 1, 3, 6, 11, 21][medals[18]]
+      : null;
+  const calendar =
+    game.dailyGifts == null
+      ? null
+      : Math.min(24, Math.floor(game.dailyGifts / 28));
+  const awarded = seasons
+    .flatMap((s) =>
+      s.goals.filter((g) => g.rewardType === 4 && s.lastReward >= g.score),
+    )
+    .reduce((sum, g) => sum + g.rewardAmount, 0);
+  return { total: game.eggsOfProphecy ?? null, calendar, trophies, awarded };
 }

@@ -5,14 +5,21 @@ import { mountTooltipBounds } from "../browser/tooltip-bounds.js";
 import { updateShipCountdowns } from "../ui/ship-flights.js";
 import { contractsView } from "./contracts.js";
 import { rocketsView } from "./rockets.js";
-
-const rockets = location.pathname.replace(/\/$/, "") === "/tools/rockets";
-const tool = rockets ? "rockets" : "contracts";
+import { inventoryView, consumptionView } from "./inventory.js";
+import { eggsView } from "./eggs.js";
+const tool = location.pathname.split("/")[2] || "contracts";
+const rockets = tool === "rockets";
 $(tool).setAttribute("aria-current", "page");
-$("title").textContent = rockets ? "Rockets tracker" : "Past contracts";
+$("title").textContent = {
+  contracts: "Past contracts",
+  rockets: "Rockets tracker",
+  inventory: "Inventory visualizer",
+  "eggs-laid": "Eggs laid",
+  consumption: "Consumption sheet",
+}[tool];
 document.title = $("title").textContent + " · The Bock Stops Here";
 mountTooltipBounds(document);
-if (rockets) mountArtifactGlow(document.defaultView);
+if (tool !== "eggs-laid") mountArtifactGlow(document.defaultView);
 if (rockets)
   setInterval(() => {
     if ($("ship-flights")) updateShipCountdowns();
@@ -37,7 +44,8 @@ async function load(eid) {
   $("report").replaceChildren();
   try {
     const communityContracts =
-      !rockets && stored("localStorage", "egg-forge-community-eid") === eid;
+      ["contracts", "eggs-laid"].includes(tool) &&
+      stored("localStorage", "egg-forge-community-eid") === eid;
     const res = await fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -57,7 +65,25 @@ async function load(eid) {
       : "";
     $("message").textContent = "";
     if (rockets) rocketsView(data);
-    else contractsView(data);
+    else if (tool === "inventory") inventoryView(data);
+    else if (tool === "eggs-laid") eggsView(data);
+    else
+      contractsView(data, async (team) => {
+        const response = await fetch("/api/profile", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            eid,
+            tool,
+            team,
+            communityContracts:
+              communityContracts &&
+              stored("localStorage", "egg-forge-community-eid") === eid,
+          }),
+        });
+        if (!response.ok) throw Error();
+        return (await response.json()).members;
+      });
     current = eid;
     try {
       sessionStorage.setItem("bock-tools-eid", eid);
@@ -89,4 +115,7 @@ $("load").onsubmit = (e) => {
 const saved =
   stored("sessionStorage", "bock-tools-eid") ||
   stored("localStorage", "egg-forge-eid");
-if (saved) load(saved);
+if (tool === "consumption") {
+  $("load").hidden = true;
+  consumptionView();
+} else if (saved) load(saved);

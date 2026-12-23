@@ -631,6 +631,15 @@ body:has(.detail[open]) {
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
+.detail > .bar button {
+  flex: none;
+  white-space: nowrap;
+}
+.detail-content > .detail-group:first-child {
+  margin-top: 0;
+  border: 0;
+  padding-top: 0;
+}
 .detail-content {
   padding: 16px 20px;
 }
@@ -651,16 +660,14 @@ body:has(.detail[open]) {
   min-height: 36px;
   font-size: 13px;
 }
-.detail-intro,
-.exact summary {
+.detail-intro {
   color: var(--accent);
   font-weight: 600;
 }
 .detail-content p {
   margin-top: 6px;
 }
-.detail-group,
-.exact {
+.detail-group {
   margin-top: 16px;
   border-top: 1px solid var(--line);
   padding-top: 12px;
@@ -700,15 +707,8 @@ body:has(.detail[open]) {
 .goal-list b:last-child {
   text-align: right;
 }
-.log-text,
-.exact pre {
+.log-text {
   white-space: pre-wrap;
-}
-.exact pre {
-  font-size: 12px;
-  background: var(--bg);
-  padding: 12px;
-  border-radius: 8px;
 }
 @media (max-width: 600px) {
   .detail-content {
@@ -728,7 +728,7 @@ body:has(.detail[open]) {
   .mission {
     padding: 10px;
     font-size: 12px;
-    grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) auto;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
     gap: 4px;
   }
   .mission > span:nth-child(3) {
@@ -746,4 +746,421 @@ body:has(.detail[open]) {
 }
 .detail p {
   font-size: inherit;
+}
+
+/* Dense report controls share the dashboard's focus and progress colors. */
+.header-inner {
+  flex-wrap: wrap;
+  padding-block: 10px;
+  gap: 10px;
+}
+nav {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+nav a {
+  text-align: center;
+  min-height: 36px;
+  display: grid;
+  align-items: center;
+}
+#report,
+.metrics,
+.season-track > *,
+.product > *,
+.filters > * {
+  min-width: 0;
+}
+#report {
+  grid-template-columns: minmax(0, 1fr);
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow-wrap: anywhere;
+}
+.metrics progress {
+  min-width: 0;
+}
+.bar select {
+  max-width: 100%;
+  font-size: 14px;
+}
+#season {
+  color: var(--accent);
+  font-weight: 600;
+}
+.season-track {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 28px;
+  align-items: center;
+  padding: 0 18px 14px;
+}
+.season-track strong {
+  display: block;
+  font-size: 22px;
+}
+.season-track progress,
+.egg-line progress,
+.level progress {
+  display: block;
+  margin: 6px 0;
+}
+.milestone,
+.product,
+.season-run {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+}
+.milestone {
+  grid-template-columns: 80px 1fr auto;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.milestone + .milestone,
+.season-list,
+.fold,
+.player,
+.product + .product {
+  border-top: 1px solid var(--line);
+}
+.milestone img,
+.goal-list img {
+  vertical-align: middle;
+}
+.milestone.earned small {
+  color: inherit;
+  font-weight: 600;
+}
+summary {
+  font-weight: 600;
+  padding: 12px 0;
+}
+.season-list summary {
+  padding-inline: 18px;
+}
+.season-run {
+  grid-template-columns: 30px minmax(0, 2fr) minmax(0, 1fr) auto;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  width: 100%;
+  font-size: 14px;
+}
+.season-run b {
+  text-align: right;
+  min-width: 65px;
+}
+.season-run:hover,
+.tier:hover,
+#inventory-grid button:hover {
+  background: var(--primary-tint);
+}
+.more {
+  display: block;
+  margin: 12px auto;
+  color: var(--accent);
+}
+.run-stats,
+.launch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 13px;
+  margin: 12px 0;
+}
+.run-stats > div {
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--soft);
+}
+.run-stats b {
+  font-size: 16px;
+}
+.fold {
+  margin-top: 12px;
+}
+.fold .detail-group:first-of-type {
+  border: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+.fold summary,
+.player summary {
+  color: var(--accent);
+}
+.player summary b {
+  float: right;
+  color: var(--ink);
+}
+.player[open] {
+  padding-bottom: 10px;
+}
+.player progress {
+  display: block;
+  margin-top: 5px;
+}
+.teammates {
+  margin-top: 8px;
+}
+.detail > .bar {
+  z-index: 1;
+}
+.detail .note {
+  padding: 8px 0;
+}
+.detail-content select {
+  max-width: 65%;
+}
+.detail dt {
+  margin-bottom: 2px;
+}
+.detail dl {
+  row-gap: 16px;
+}
+.goal-list > div:has(.earned) {
+  background: var(--truth-tint);
+}
+.goal-list {
+  overflow: hidden;
+}
+.egg-line,
+.yield-line {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+.egg-line progress {
+  height: 5px;
+}
+.yield-line span,
+.yield-line b,
+.product {
+  overflow-wrap: anywhere;
+}
+#inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+#inventory-grid button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 8px 4px;
+  gap: 2px;
+  line-height: 1.25;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+#inventory-grid button span:empty {
+  display: none;
+}
+#inventory-grid small {
+  margin-top: auto;
+}
+#inventory-grid img,
+.item img,
+.product img {
+  object-fit: contain;
+}
+#inventory-grid .empty {
+  grid-column: 1/-1;
+}
+.product {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 8px 0;
+}
+.product b {
+  text-align: right;
+}
+.tier {
+  border: 0;
+  background: none;
+  padding: 2px;
+  font-size: inherit;
+  min-height: 40px;
+}
+.tank {
+  padding: 0 18px;
+}
+.launch-grid {
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  text-align: right;
+}
+.launch-grid :nth-child(4n + 1) {
+  text-align: left;
+}
+#mission-log .filters {
+  grid-template-columns: repeat(5, 1fr);
+}
+@media (max-width: 850px) {
+  nav {
+    width: 100%;
+  }
+  nav a {
+    flex: 1;
+    padding: 7px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .season-track {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 0 12px 10px;
+  }
+  .milestone {
+    grid-template-columns: 55px minmax(0, 1fr) auto;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .milestone small {
+    font-size: 11px;
+  }
+  .season-run {
+    gap: 5px;
+    padding: 9px;
+    font-size: 12px;
+  }
+  .season-run b {
+    min-width: 45px;
+  }
+  .run-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .run-stats > div {
+    padding: 6px 10px;
+  }
+  .run-stats b {
+    font-size: 14px;
+  }
+  #inventory-grid {
+    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+    gap: 5px;
+    padding: 0 8px 10px;
+  }
+  .egg-line,
+  .yield-line {
+    font-size: 12px;
+    padding: 9px 8px;
+    gap: 5px;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .yield-line .item small {
+    display: block;
+    font-size: 11px;
+  }
+  .yield-line button {
+    font-size: 12px;
+  }
+  .launch-grid {
+    font-size: 11px;
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+  #mission-log .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics strong {
+    font-size: 19px;
+  }
+}
+@media (max-width: 510px) {
+  nav a {
+    flex: 1 0 30%;
+    font-size: 13px;
+  }
+  .season-run {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+  }
+  .season-run > :nth-child(3) {
+    display: none;
+  }
+}
+#report details {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+}
+#report details:is(.fold, .season-list, .player) {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#report details.sources {
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.sources dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px;
+}
+.sources dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.sources small {
+  margin-bottom: 14px;
+}
+.sources h3 {
+  display: none;
+}
+.sources .detail-group {
+  margin: 0;
+}
+#preview-grade {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.inventory-link {
+  color: var(--accent);
+  font-weight: 600;
+}
+.loadouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 0 20px;
+  padding: 0 16px 12px;
+}
+.equipment > :last-child {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 66px;
+}
+button.yield-line {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font: inherit;
+  background: var(--panel);
+}
+button.yield-line:is(:hover, :focus-visible) {
+  background: var(--primary-tint);
+}
+button.yield-line .item {
+  color: var(--ink);
+}
+button.yield-line .item small {
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  button.yield-line {
+    font-size: 12px;
+  }
+  .equipment {
+    gap: 6px;
+  }
 }
