@@ -181,7 +181,7 @@ export function luckSummary({ rows, missions, level }, excluded = new Set()) {
   };
 }
 function comparison(summary) {
-  const { owned, expected, difference, tone, percentile } = summary;
+  const { owned, expected, difference, percentile } = summary;
   if (!percentile)
     return `<div class="luck-numbers luck-empty"><div>Owned<b>${owned}</b></div><div>Expected<b>${expected}</b></div><div>Difference<b>${difference}</b></div></div>`;
 
@@ -195,8 +195,8 @@ function comparison(summary) {
   const gap = (width) =>
     width === 1 || difference === "0.0"
       ? ""
-      : `<div class="luck-gap ${tone}" role="img" aria-label="Difference ${difference}"><b class="${size}">${difference}</b></div>`;
-  return `<div class="luck-verdict"><strong class="${tone}">${summary.verdict}</strong><span>${percentile}</span></div>
+      : `<div class="luck-gap ${summary.tone}" role="img" aria-label="Difference ${difference}"><b class="${size}">${difference}</b></div>`;
+  return `<div class="luck-verdict"><strong class="${summary.tone}">${summary.verdict}</strong><span>${percentile}</span></div>
  <div class="luck-numbers">
  <div>Owned<b>${owned}</b></div>
  <div class="luck-bar"><i style="width:${100 * ownedWidth}%"></i>${gap(ownedWidth)}</div>
