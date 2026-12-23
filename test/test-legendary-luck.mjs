@@ -6,6 +6,7 @@ import { legendaryLuck } from "../src/domain/legendary-luck.js";
 import { distribution } from "../src/domain/legendary-distribution.js";
 import { CRAFTING_FACTS, craftingRarityOdds } from "../src/domain/crafting.js";
 import { Window } from "happy-dom";
+import { comparisonBars, tickStride } from "../src/guides/luck-chart.js";
 import { collectionRows } from "../src/guides/luck-png.js";
 import { FUN_NAMES, mountLuck, luckSummary } from "../src/guides/luck.js";
 
@@ -184,6 +185,72 @@ test("Export and guide share expected values and collection-wide markers", () =>
   window.close();
 });
 
+test("Owned and Expected share a scale, including one-source and empty farms", () => {
+  const bars = (owned, craft, ships) =>
+    comparisonBars({ owned, mean: craft + ships, craft });
+  assert.deepEqual(bars(2, 0.4, 2.8), {
+    ownedWidth: 2 / (0.4 + 2.8),
+    expectedWidth: 1,
+    craftShare: 0.4 / (0.4 + 2.8),
+  });
+  assert.deepEqual(bars(8, 1, 3), {
+    ownedWidth: 1,
+    expectedWidth: 0.5,
+    craftShare: 0.25,
+  });
+  assert.deepEqual(bars(0, 0, 3), {
+    ownedWidth: 0,
+    expectedWidth: 1,
+    craftShare: 0,
+  });
+  assert.equal(bars(2, 2, 0).craftShare, 1);
+  assert.deepEqual(bars(0, 0, 0), {
+    ownedWidth: 0,
+    expectedWidth: 0,
+    craftShare: 0,
+  });
+});
+
+test("The signed difference follows the shorter bar and disappears at a tie", () => {
+  const window = new Window();
+  const root = window.document.createElement("div");
+  const show = (owned, ships) => {
+    const rows = [{ ...t3, owned, ships, craft: 0.4 }];
+    mountLuck(root, { luck: { ...luck, rows } });
+    return [...root.querySelectorAll(".luck-bar")].map(
+      (bar) => bar.textContent,
+    );
+  };
+  assert.deepEqual(show(2, 2.8), ["−1.2", ""]);
+  assert.match(
+    root.querySelector(".luck-verdict").textContent,
+    /28th percentile/,
+  );
+  assert.equal(
+    root.querySelectorAll(".luck-chart text:not([fill])").length,
+    10,
+  );
+  assert.deepEqual(show(8, 2.8), ["", "+4.8"]);
+  assert.deepEqual(show(2, 1.6), ["", ""]);
+  assert.equal(root.querySelector(".luck-gap"), null);
+  root.querySelector("tbody button").click();
+  assert.equal(root.querySelector(".luck-bar"), null);
+  assert.match(
+    root.querySelector(".luck-chart").textContent,
+    /No artifacts selected/,
+  );
+  window.close();
+});
+
+test("Tick spacing uses the available plot width and number of digits", () => {
+  const bins = (n, start) =>
+    Array.from({ length: n }, (_, i) => ({ i: i + start }));
+  assert.equal(tickStride(bins(10, 0), 324, 11), 1);
+  assert.equal(tickStride(bins(21, 10), 628, 16), 1);
+  assert.ok(tickStride(bins(21, 10), 324, 11) > 1);
+  assert.ok(tickStride(bins(21, 100), 628, 16) > 1);
+});
+
 test("Highlights rank by percentile, include missing drops and skip unknown odds", () => {
   const row = (name, owned, mean) => ({
     name,
@@ -202,6 +269,8 @@ test("Highlights rank by percentile, include missing drops and skip unknown odds
     best,
     worst,
   );
+  assert.equal(a.title, "Biggest win");
+  assert.equal(b.title, "Biggest miss");
   assert.equal(a.name, "T4L Rare");
   assert.equal(a.percentile, "99th");
   assert.equal(b.percentile, "1st");
