@@ -1,5 +1,6 @@
 import { loadTool } from "./tools.js";
 import { TOOLS_PAGE, TOOLS_CSP, TOOLS_ETAG } from "../../build/tools.js";
+import { handleCommunityStats } from "./community-stats.js";
 import { limitProfileRequest } from "./profile-access.js";
 import {
   PAGE,
@@ -241,6 +242,7 @@ async function handleProfile(req, env) {
               env.DB,
               eid,
               communityContracts === true,
+              { profile: normalized, savedAt: progressHistory.savedAt },
             );
           else await touchTracking(env.DB, eid, communityContracts === true);
         }
@@ -329,6 +331,7 @@ function isGuidesRoute(pathname) {
 }
 
 const routes = new Map([
+  ["/api/community-stats", handleCommunityStats],
   ["/api/tracking", handleTracking],
   ["/api/progress", handleProgress],
   ["/api/profile", handleProfile],

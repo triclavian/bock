@@ -111,33 +111,54 @@ async function cancelTracking(db, eid, token) {
     .bind(eid, token)
     .run();
 }
-async function markTrackingCollected(db, eid, community) {
+async function markTrackingCollected(
+  db,
+  eid,
+  community,
+  { profile, savedAt = null, leaseToken = null } = {},
+) {
   if (!db) return;
   const now = Math.floor(Date.now() / 1000);
   const day = trackingDay(now);
   const preference = community == null ? null : Number(Boolean(community));
+  // Keep lifetime counts once per account. Only a validated save can
+  // replace them, even when the save did not need another history row.
   // A profile visit can satisfy the daily collection and update consent in
   // one write. Coalesce repeated visits within the hour unless consent changes.
   await db
     .prepare(
       `UPDATE player_accounts SET last_collected_at=?,last_collected_day=?,
+    total_crafts=CASE WHEN ? >= COALESCE(activity_saved_at,0) THEN ? ELSE total_crafts END,
+    total_missions=CASE WHEN ? >= COALESCE(activity_saved_at,0) THEN ? ELSE total_missions END,
+    activity_saved_at=CASE WHEN ? >= COALESCE(activity_saved_at,0) THEN ? ELSE activity_saved_at END,
     community_contracts=COALESCE(?,community_contracts),
     updated_at=CASE WHEN ? IS NULL THEN updated_at ELSE ? END,
     last_seen_at=CASE WHEN ? IS NULL THEN last_seen_at ELSE ? END,
     next_attempt_at=0,lease_until=0,lease_token=NULL WHERE eid=? AND tracking_enabled=1
+    AND (? IS NULL OR lease_token=?)
     AND (last_collected_day IS NOT ? OR next_attempt_at<>0 OR lease_until<>0
+      OR (activity_saved_at IS NULL AND ? IS NOT NULL)
       OR (? IS NOT NULL AND (community_contracts<>? OR last_seen_at IS NULL OR last_seen_at<=?)))`,
     )
     .bind(
       now,
       day,
+      savedAt,
+      profile?.totalCrafts ?? null,
+      savedAt,
+      profile?.totalMissions ?? null,
+      savedAt,
+      savedAt,
       preference,
       preference,
       now,
       preference,
       now,
       eid,
+      leaseToken,
+      leaseToken,
       day,
+      savedAt,
       preference,
       preference,
       now - 3600,
@@ -290,14 +311,11 @@ async function refreshDailyProgress(
       if (progress.status === "unavailable")
         throw Error("Snapshot write failed.");
       if (progress.status === "saved") saved++;
-      const finishedAt = Math.floor(Date.now() / 1000);
-      await db
-        .prepare(
-          `UPDATE player_accounts SET last_collected_at=?,last_collected_day=?,
-        next_attempt_at=0,lease_until=0,lease_token=NULL WHERE eid=? AND lease_token=? AND tracking_enabled=1`,
-        )
-        .bind(finishedAt, trackingDay(finishedAt), account.eid, token)
-        .run();
+      await markTrackingCollected(db, account.eid, null, {
+        profile: normalized,
+        savedAt: progress.savedAt,
+        leaseToken: token,
+      });
     } catch (error) {
       failed++;
       const removedInvalid =

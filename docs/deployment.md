@@ -9,7 +9,7 @@ Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). T
   1. Builds and verifies the Worker artifact (`dist/server/index.js`) with no secrets.
   2. Uses `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the `production` environment to run:
      - `node ops/schema.mjs` — validates applied migration checksums, applies pending SQL from `drizzle/`, and runs `PRAGMA foreign_key_check`.
-     - `node ops/deploy.mjs` — uploads the Worker with D1 binding `DB`, enables `workers.dev`, registers the cron schedule (`* 2,3,4 * * *`), and smoke-tests `/` and `/api/tracking`.
+     - `node ops/deploy.mjs` — uploads the Worker with D1 binding `DB`, enables `workers.dev`, registers the cron schedule (`* 2,3,4 * * *`), and smoke-tests `/`, `/api/tracking` and `/api/community-stats`. The last check can populate that day’s shared report.
 
 ## Cron schedule
 

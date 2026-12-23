@@ -2,6 +2,7 @@ import { mountShiftBudget } from "../ui/shift-budget.js";
 import { mountFuelPlanner } from "../ui/fuel-planner.js";
 import { mountGrowthPlanner } from "../ui/growth-planner.js";
 import { mountEnlightenmentPlanner } from "../ui/enlightenment-planner.js";
+import { mountCommunityStats } from "../ui/community-stats.js";
 import { mountUnitsHelp } from "../ui/units-help.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
 import { stoneSettingPlan } from "../domain/stone-setting.js";
@@ -53,6 +54,7 @@ import { droneSummaryHtml } from "../ui/drones.js";
 import { createSession } from "./session.js";
 
 mountUnitsHelp($("units-help"));
+mountCommunityStats();
 const openShiftBudget = mountShiftBudget($("shift-budget-dialog"));
 const openFuelPlanner = mountFuelPlanner($("fuel-planner-dialog"));
 const openGrowthPlanner = mountGrowthPlanner($("growth-planner-dialog"));

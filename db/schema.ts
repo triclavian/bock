@@ -25,6 +25,9 @@ export const playerAccounts = sqliteTable(
     nextAttemptAt: integer("next_attempt_at").notNull().default(0),
     leaseUntil: integer("lease_until").notNull().default(0),
     leaseToken: text("lease_token"),
+    activitySavedAt: integer("activity_saved_at"),
+    totalCrafts: integer("total_crafts"),
+    totalMissions: integer("total_missions"),
   },
   (table) => [
     check(
@@ -92,4 +95,15 @@ export const progressSnapshots = sqliteTable(
       sql`${table.legendaries} IS NULL OR json_valid(${table.legendaries})`,
     ),
   ],
+);
+
+// One shared, rounded report. Never store a sequence of account-level changes.
+export const communityStats = sqliteTable(
+  "community_stats",
+  {
+    id: integer("id").primaryKey(),
+    day: text("day").notNull(),
+    report: text("report").notNull(),
+  },
+  (table) => [check("community_stats_singleton", sql`${table.id} = 1`)],
 );

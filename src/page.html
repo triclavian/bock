@@ -687,6 +687,9 @@
             rel="noopener noreferrer"
             >Guides</a
           >
+          <button class="text-button footer-link" id="community-btn" type="button" aria-haspopup="dialog" aria-controls="community-dialog">
+            Community stats
+          </button>
           <button class="text-button footer-link" id="donate-btn" type="button" aria-haspopup="dialog" aria-controls="donate-dialog">
             Donate
           </button>
@@ -708,6 +711,19 @@
         </div>
       </footer>
     </main>
+    <dialog
+      id="community-dialog"
+      class="completion-dialog community-dialog"
+      aria-labelledby="community-title"
+    >
+      <div class="completion-heading">
+        <h2 id="community-title">Community stats</h2>
+        <form method="dialog" class="completion-heading-right">
+          <button aria-label="Close community stats">×</button>
+        </form>
+      </div>
+      <div id="community-content" aria-live="polite"></div>
+    </dialog>
     <dialog
       id="completion-dialog"
       class="completion-dialog"
