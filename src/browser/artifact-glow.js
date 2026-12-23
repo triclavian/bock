@@ -2,9 +2,9 @@
 const SIZE = 104;
 const TAU = Math.PI * 2;
 const palettes = {
-  1: { color: [47, 111, 208], edge: "#e7f0ff" },
-  2: { color: [138, 79, 224], edge: "#f2eaff" },
-  3: { color: [212, 150, 34], edge: "#fff5da" },
+  1: [47, 111, 208],
+  2: [138, 79, 224],
+  3: [212, 150, 34],
 };
 
 function layer(doc) {
@@ -36,8 +36,8 @@ function plume(u, v) {
   const d = (v - 0.5) / (0.035 + u * 0.38);
   const shaft = Math.exp(-5 * d * d);
   const mist = Math.exp(-1.9 * d * d);
-  const light = (0.66 * shaft + 0.34 * mist) * (1 - u * u) ** 2;
-  return [light, 0.25 + 0.75 * shaft];
+  const light = (0.66 * shaft + 0.34 * mist) * (1 - u ** 6) ** 2;
+  return [light, 0];
 }
 
 function flare(u, v) {
@@ -50,31 +50,26 @@ function flare(u, v) {
 }
 
 function makeFrame(doc, rarity) {
-  const { color, edge } = palettes[rarity];
+  const color = palettes[rarity];
   const back = layer(doc);
   const front = layer(doc);
   const beam = sprite(doc, color, plume);
   const spark = sprite(doc, color, flare);
-  const h = SIZE / 2;
-  const aura = back.createRadialGradient(h, h, 0, h, h, h * 1.05);
-  aura.addColorStop(0, "white");
-  aura.addColorStop(0.42, `rgb(${color})`);
-  aura.addColorStop(1, edge);
+  back.fillStyle = "white";
 
   function draw(time) {
     const phase = time + 1.75 * rarity;
-    back.fillStyle = aura;
     back.fillRect(0, 0, SIZE, SIZE);
-    const count = 12 + 3 * rarity;
+    const count = 9 + 2 * rarity;
     for (let i = 0; i < count; i++) {
       const wave = Math.sin(phase * (2 + (i % 3)) + i * 2.4);
-      const drift = Math.sin(phase + i) * (i % 2 ? 0.46 : -0.58);
-      const length = SIZE * (0.92 - (i % 3) * 0.16 + 0.1 * wave);
-      const width = length * (0.68 + 0.23 * Math.cos(i * 4));
+      const drift = Math.sin(phase + i) * (i % 2 ? 0.12 : -0.14);
+      const length = SIZE * (0.55 - (i % 3) * 0.035 + 0.035 * wave);
+      const width = length * (0.38 + 0.12 * Math.cos(i * 4));
       back.save();
       back.translate(SIZE / 2, SIZE / 2);
       back.rotate((i * TAU) / count + drift + 0.07 * wave);
-      back.globalAlpha = 0.54 + 0.16 * wave;
+      back.globalAlpha = 0.68 + 0.18 * wave;
       back.drawImage(beam, 0, -width / 2, length, width);
       back.globalAlpha *= 0.46;
       back.drawImage(beam, 0, -width / 8, length, width / 4);
