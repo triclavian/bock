@@ -257,7 +257,7 @@ test("Exclusions rebuild all luck stats and keep the full gallery for export", (
   assert.equal(none.percentile, null);
   assert.deepEqual(none.bins, []);
   assert.deepEqual(none.highlights, []);
-  assert.equal(none.emptyMessage, "All variants excluded.");
+  assert.equal(none.emptyMessage, "No artifacts selected for luck.");
 });
 
 test("Possible demotions are reversible across filters, sorts and Ankh tiers", () => {
@@ -270,10 +270,10 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
     variant("Bottle", 17, 52.8),
     variant("Beak of Midas", 2, 10.1),
     variant("Deflector", 0, 45),
-    variant("Ankh", 1, 9, 3),
+    variant("Ankh", 1, 4, 3),
     variant("Ankh", 6, 10),
-    variant("Medallion", 30, 50),
-    variant("Necklace", 5, 10),
+    variant("Medallion", 30, 40),
+    variant("Necklace", 5, 9),
   ]);
   mountLuck(root, { luck: { ...luck, rows } });
   const row = (i) => root.querySelector(`tr[data-index="${i}"]`);
@@ -310,7 +310,7 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
   assert.equal(owned(), "58");
   assert.equal(
     root.querySelector(".luck-average").textContent,
-    "Expected 122.8",
+    "Expected 111.8",
   );
   root.querySelectorAll(".g-segmented button")[0].click();
   assert.equal(root.querySelectorAll(".is-excluded").length, 3);
@@ -320,5 +320,85 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
   assert.equal(owned(), "61");
   assert.equal(select.value, "Luckiest first");
   assert.equal(notice.querySelector("button").hidden, true);
+  window.close();
+});
+
+test("A fresh load excludes shortfalls on common artifacts and keeps both Ankh tiers", () => {
+  const window = new Window();
+  const root = window.document.createElement("div");
+  const rows = [
+    ["Medallion", 33, 50.5],
+    ["Ankh", 32, 37.5, 3],
+    ["Necklace", 19, 31.7],
+    ["Beak of Midas", 2, 10.1],
+    ["Ankh", 9, 9],
+    ["Mercury's Lens", 1, 7.3],
+  ].map(([name, owned, mean, tier = 4]) => ({
+    ...t3,
+    name,
+    tier,
+    owned,
+    craft: mean / 2,
+    ships: mean / 2,
+  }));
+  mountLuck(root, { luck: { ...luck, rows } });
+  const notice = root.querySelector(".luck-notice");
+  assert.equal(
+    notice.previousElementSibling,
+    root.querySelector(".luck-overview"),
+  );
+  assert.match(notice.textContent, /Auto-excluded 4 likely demoted artifacts/);
+  assert.deepEqual(
+    [...root.querySelectorAll(".is-excluded")].map((row) =>
+      Number(row.dataset.index),
+    ),
+    [0, 2, 3, 5],
+  );
+  assert.equal(root.querySelector(".luck-numbers b").textContent, "41");
+  assert.equal(
+    root.querySelector(".luck-average").textContent,
+    "Expected 46.5",
+  );
+  notice.querySelector("button").click();
+  assert.equal(
+    notice.previousElementSibling,
+    root.querySelector(".luck-table"),
+  );
+  assert.equal(root.querySelector(".luck-numbers b").textContent, "96");
+  root.querySelector("tbody button").click();
+  assert.equal(root.lastElementChild, notice);
+  assert.match(notice.textContent, /1 excluded/);
+  window.close();
+});
+
+test("Auto-exclusion uses the raw percentile and requires a shortfall of at least three", () => {
+  const window = new Window();
+  const root = window.document.createElement("div");
+  const rows = [
+    ["Lunar Totem", 0, 3],
+    ["Brooch", 0, 2.99],
+    ["Puzzle Cube", 1, 4.2], // 4.65th, displayed as 5th
+    ["Ankh", 1, 4.05], // 5.27th, also displayed as 5th
+    ["Feather", 0, 20],
+    ["Deflector", 0, 20],
+  ].map(([name, owned, ships]) => ({
+    ...t3,
+    name,
+    owned,
+    tier: 4,
+    craft: 0,
+    ships,
+  }));
+  mountLuck(root, { luck: { ...luck, rows } });
+  assert.deepEqual(
+    [...root.querySelectorAll(".is-excluded")]
+      .map((row) => Number(row.dataset.index))
+      .sort(),
+    [0, 2],
+  );
+  const remaining = rows.slice(3);
+  mountLuck(root, { luck: { ...luck, rows: remaining } });
+  assert.ok(root.lastElementChild.classList.contains("luck-notice"));
+  assert.equal(root.querySelector(".is-excluded"), null);
   window.close();
 });

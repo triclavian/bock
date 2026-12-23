@@ -84,23 +84,26 @@ function highlightCards(items) {
   return `<div class="luck-highlights">${items.map((h) => `<div><img alt="" src="${assetUrl("/assets/" + esc(h.icon))}"><div><small>${h.title} · ${h.percentile}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
 }
 
-// A low percentile alone can just be bad luck. Only suggest demotions for
-// common duplicates with both a large absolute and relative shortfall.
+// Use the unrounded percentile and shortfall. Rare drops remain opt-in.
 const duplicates = new Set([
   "Ankh",
   "Beak of Midas",
   "Bottle",
   "Brooch",
+  "Chalice",
+  "Lunar Totem",
+  "Martian Dust",
   "Medallion",
+  "Mercury's Lens",
   "Necklace",
+  "Puzzle Cube",
 ]);
 function likelyDemoted(r) {
   const mean = r.craft + r.ships;
   return (
     duplicates.has(r.name) &&
-    mean >= 10 &&
-    r.owned <= mean / 2 &&
-    distribution(mean, r.owned).rank <= 1
+    mean - r.owned >= 3 &&
+    distribution(mean, r.owned).rank < 5
   );
 }
 
@@ -139,7 +142,7 @@ export function luckSummary({ rows, missions, level }, excluded = new Set()) {
     excludedCount: rows.length - included.length,
     emptyMessage:
       !included.length && rows.length
-        ? "All variants excluded."
+        ? "No artifacts selected for luck."
         : included.length < rows.length
           ? "No legendary opportunities in the selected artifacts."
           : "No legendary opportunities recorded yet.",
@@ -212,7 +215,7 @@ export function mountLuck(root, farm) {
  <div class="luck-actions"><button type="button" class="luck-download" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
  <details><summary>How the odds work</summary>
  <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We weight each crafting level’s multiplier by XP earned there and apply the repeat bonus for each recipe. Mission estimates use saved capacity when available and account for targeted loot.</p>
- <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. We flag possible demotions for common duplicates with at least 10 expected, half or fewer owned and luck in the bottom 1%. Excluding a variant removes it from overall luck but keeps it in your collection.</p>
+ <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. We automatically exclude common artifacts below the 5th percentile when you own at least 3 fewer than expected. They stay in your collection.</p>
  <p>Luckiest and least lucky use artifact percentiles. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details><div role="status"></div></div>
  <div class="luck-table"><header><h2>By artifact <small></small></h2><div class="g-segmented">${Object.keys(
    filters,
@@ -242,18 +245,21 @@ export function mountLuck(root, farm) {
     buttons = root.querySelectorAll(".g-segmented button");
   let filter = "All";
   const table = root.querySelector("tbody"),
-    notice = root.querySelector(".luck-notice span"),
-    reset = root.querySelector(".luck-notice button");
+    banner = root.querySelector(".luck-notice"),
+    notice = banner.querySelector("span"),
+    reset = banner.querySelector("button");
   function updateSelection() {
     const auto = [...excluded.values()].filter(
       (reason) => reason === "auto",
     ).length;
-    const count = excluded.size;
+    // Keep the hint below the table unless we changed the selection on load.
+    if (!auto && banner !== root.lastElementChild) root.append(banner);
+    const count = summary.excludedCount;
     let message = "Tap an artifact row to exclude it from overall luck.";
     if (count) {
       const reason =
         auto === count
-          ? `Auto-excluded ${auto} likely demoted ${auto === 1 ? "variant" : "variants"}`
+          ? `Auto-excluded ${auto} likely demoted ${auto === 1 ? "artifact" : "artifacts"}`
           : `${count} excluded${auto ? ` · ${auto} likely demoted` : ""}`;
       message = reason + ". Tap a row to adjust.";
     }

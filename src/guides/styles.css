@@ -2714,6 +2714,7 @@ img[src^="/assets/icon_piggy.png"] {
 .luck-table thead th {color:var(--muted);background:#f9f9fc;font-size:12px;font-weight:600}
 .luck-table tbody th {font-size:14px}
 .luck-notice {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:38px;padding:0 12px;border-radius:9px;background:var(--accent-tint);color:var(--ink-soft);font-size:13px}
+.luck-notice:last-child {background:none;color:var(--muted)}
 .luck-notice button {border:0;background:none;padding:8px 0;color:var(--accent);font-weight:650}
 .luck-table tr[data-index] {cursor:pointer}
 .luck-table tr[data-index]:has(:focus-visible) {background:var(--accent-tint)}
