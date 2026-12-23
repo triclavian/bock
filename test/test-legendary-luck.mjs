@@ -294,12 +294,19 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
     "false",
   );
   assert.equal(owned(), "58");
+  const status = notice.querySelector('[role="status"]');
+  const announcement = status.firstChild;
   const select = root.querySelector("select");
   select.value = "Luckiest first";
   select.dispatchEvent(new window.Event("change"));
   root.querySelectorAll(".g-segmented button")[2].click();
   assert.equal(root.querySelectorAll("tbody tr").length, 1);
+  assert.ok(
+    status.firstChild === announcement,
+    "Sorting and filtering leave the live region untouched",
+  );
   row(2).click();
+  assert.match(status.textContent, /3 excluded/);
   assert.equal(owned(), "58");
   assert.equal(
     root.querySelector(".luck-average").textContent,

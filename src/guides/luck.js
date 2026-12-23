@@ -257,7 +257,7 @@ export function mountLuck(root, farm) {
           : `${count} excluded${auto ? ` · ${auto} likely demoted` : ""}`;
       message = reason + ". Tap a row to adjust.";
     }
-    notice.textContent = message;
+    if (notice.textContent !== message) notice.textContent = message;
     reset.hidden = !count;
     for (const row of table.querySelectorAll("tr[data-index]")) {
       const off = excluded.has(Number(row.dataset.index));
