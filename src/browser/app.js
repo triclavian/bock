@@ -19,6 +19,7 @@ import {
   renderContractProgress,
 } from "../ui/farm.js";
 import { overallStats } from "../ui/overview.js";
+import { downloadCompletionPng } from "../ui/completion-png.js";
 import { renderPrestigeEstimate, preloadEstimate } from "../ui/preload.js";
 import {
   rememberView,
@@ -76,6 +77,24 @@ $("overall-stats").onclick = (e) => {
   if (e.target.closest("#completion-open")) $("completion-dialog").showModal();
 };
 $("close-completion").onclick = () => $("completion-dialog").close();
+$("completion-download").onclick = async () => {
+  const button = $("completion-download");
+  const status = $("completion-export-status");
+  const label = button.querySelector("span");
+  button.disabled = true;
+  status.textContent = "";
+  label.textContent = "Saving…";
+  try {
+    await downloadCompletionPng(state.profile, {
+      name: $("completion-card-name")?.value ?? "",
+    });
+  } catch {
+    status.textContent = "Couldn’t save the PNG. Please try again.";
+  } finally {
+    button.disabled = false;
+    label.textContent = "Download PNG";
+  }
+};
 
 function selectGoal(next, mode) {
   state.socketModes[state.goal] = $("resocket").checked;
