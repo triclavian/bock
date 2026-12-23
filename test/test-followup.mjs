@@ -102,7 +102,7 @@ test("catalog model mappings cover every formerly modeled family and guaranteed 
   assert.equal(CATALOG.find((a) => a.key === "4:3:3").guaranteed, true);
 });
 
-test("chart reads ignore even current cached projections and preserve raw history", async () => {
+test("chart reads preserve unknown historical fields and leave stored deltas untouched", async () => {
   const { db, sql } = testDatabase();
   try {
     const eid = "EI9999999999999999";
@@ -123,11 +123,10 @@ test("chart reads ignore even current cached projections and preserve raw histor
       farms: [],
     });
     const insert = sql.prepare(
-      "INSERT INTO progress_snapshots(eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,data,chart) VALUES (?,?,0,'100','10',1,0,'5',2,?,?)",
+      "INSERT INTO progress_snapshots(account_id,saved_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,pov_shifts,is_home_only,legendaries) SELECT id,?,100,10,1,0,5,2,77,0,? FROM player_accounts WHERE eid=?",
     );
-    const stale = JSON.stringify({ v: 2, obsolete: true });
-    insert.run(eid, 100, raw, stale);
-    insert.run(eid, 200, raw, null);
+    insert.run(100, "null", eid);
+    insert.run(200, null, eid);
     const response = await worker.fetch(
       new Request("https://example.test/api/progress", {
         method: "POST",
@@ -140,13 +139,13 @@ test("chart reads ignore even current cached projections and preserve raw histor
       { ...expected, t: 200 },
       expected,
     ]);
-    for (const row of sql
-      .prepare("SELECT saved_at,data,chart FROM progress_snapshots")
-      .all()) {
-      assert.equal(row.data, raw);
-      assert.equal(expected.povShifts, 77);
-      assert.equal(row.chart, row.saved_at === 100 ? stale : null);
-    }
+    assert.deepEqual(
+      sql
+        .prepare("SELECT legendaries FROM progress_snapshots ORDER BY saved_at")
+        .all()
+        .map((r) => r.legendaries),
+      ["null", null],
+    );
   } finally {
     sql.close();
   }

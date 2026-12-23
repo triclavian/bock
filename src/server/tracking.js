@@ -31,10 +31,8 @@ async function trackingSettings(db, eid) {
 async function setTracking(db, eid, enabled, community = false) {
   if (!db) throw Error("Progress tracking is temporarily unavailable.");
   if (!enabled) {
-    await db.batch([
-      db.prepare("DELETE FROM progress_snapshots WHERE eid=?").bind(eid),
-      db.prepare("DELETE FROM player_accounts WHERE eid=?").bind(eid),
-    ]);
+    // The account foreign key cascades to all saved progress atomically.
+    await db.prepare("DELETE FROM player_accounts WHERE eid=?").bind(eid).run();
     return { enabled: false, known: false, available: true };
   }
   const now = Math.floor(Date.now() / 1000);
@@ -155,7 +153,7 @@ async function removeUnverifiedTracking(db, eid, token = null) {
     .prepare(
       `DELETE FROM player_accounts WHERE eid=? AND tracking_enabled=1
     AND last_collected_at IS NULL AND (? IS NULL OR lease_token=?)
-    AND NOT EXISTS (SELECT 1 FROM progress_snapshots WHERE eid=player_accounts.eid)`,
+    AND NOT EXISTS (SELECT 1 FROM progress_snapshots WHERE account_id=player_accounts.id)`,
     )
     .bind(eid, token, token)
     .run();
@@ -232,25 +230,25 @@ async function refreshDailyProgress(
     // IS TRUE keeps SQLite on the small list of primary keys instead of
     // scanning the collection index for every enabled account.
     const manual = retries.length
-      ? `SELECT rowid FROM player_accounts WHERE tracking_enabled IS TRUE
+      ? `SELECT id FROM player_accounts WHERE tracking_enabled IS TRUE
       AND (last_collected_day IS NULL OR last_collected_day < ?)
       AND eid IN (${retries.map(() => "?").join(",")}) AND lease_until<=? UNION ALL`
       : "";
     const account = await db
       .prepare(
         `UPDATE player_accounts SET lease_token=?,lease_until=?
-      WHERE rowid=(
+      WHERE id=(
         ${manual}
-        SELECT rowid FROM player_accounts WHERE tracking_enabled=1 AND lease_until=0
+        SELECT id FROM player_accounts WHERE tracking_enabled=1 AND lease_until=0
           AND next_attempt_at=0 AND last_collected_day IS NULL
         UNION ALL
-        SELECT rowid FROM player_accounts WHERE tracking_enabled=1 AND lease_until=0
+        SELECT id FROM player_accounts WHERE tracking_enabled=1 AND lease_until=0
           AND next_attempt_at=0 AND last_collected_day < ?
         UNION ALL
-        SELECT rowid FROM player_accounts WHERE ${pending}
+        SELECT id FROM player_accounts WHERE ${pending}
           AND lease_until=0 AND next_attempt_at>0 AND next_attempt_at<=?
         UNION ALL
-        SELECT rowid FROM player_accounts WHERE ${pending}
+        SELECT id FROM player_accounts WHERE ${pending}
           AND lease_until>0 AND lease_until<=? AND next_attempt_at<=?
         LIMIT 1
       ) RETURNING eid,community_contracts`,
@@ -280,7 +278,15 @@ async function refreshDailyProgress(
       if (backup.eiUserId !== account.eid)
         throw Error("Game backup ID mismatch.");
       const normalized = normalize(backup);
-      const progress = await saveProgress(db, backup, account.eid, normalized);
+      // A lease can expire or be cleared by an opt-out during the fetch.
+      // Require the original lease for both the snapshot and collection state.
+      const progress = await saveProgress(
+        db,
+        backup,
+        account.eid,
+        normalized,
+        token,
+      );
       if (progress.status === "unavailable")
         throw Error("Snapshot write failed.");
       if (progress.status === "saved") saved++;

@@ -66,6 +66,14 @@ const ProgressData = (() => {
       ];
     }),
   );
+  function shipStars(row) {
+    const fact = shipsById.get(Number(row.ship));
+    let stars = 0;
+    for (const threshold of fact?.thresholds ?? []) {
+      if (row.points + 1e-8 >= threshold) stars++;
+    }
+    return Math.max(stars, row.level || 0);
+  }
   function fromSnapshot(s) {
     const home = s.inventory?.normal,
       counts = home?.rarities || [];
@@ -89,13 +97,7 @@ const ProgressData = (() => {
     if (s.ships) {
       for (const row of s.ships) {
         const fact = shipsById.get(Number(row.ship));
-        let stars = 0;
-        if (fact) {
-          for (const threshold of fact.thresholds) {
-            if (row.points + 1e-8 >= threshold) stars++;
-          }
-        }
-        ships[fact?.name || String(row.ship)] = Math.max(stars, row.level || 0);
+        ships[fact?.name || String(row.ship)] = shipStars(row);
       }
     }
     return {
@@ -310,6 +312,7 @@ const ProgressData = (() => {
   }
   return {
     fromSnapshot,
+    shipStars,
     derive,
     same,
     roleOf,

@@ -36,6 +36,7 @@ CASE WHEN n BETWEEN 2001 AND 3000 THEN ? ELSE 0 END FROM ids`,
   .run(trackingDay(now), now + 3600, now + 300);
 const prepare = db.prepare;
 let claims = 0;
+const historyPlans = new Set();
 db.prepare = (query) => {
   if (query.includes("RETURNING eid,community_contracts") && claims++ === 0) {
     const plan = sql
@@ -51,6 +52,25 @@ db.prepare = (query) => {
       plan.join("\n"),
     );
     assert.ok(!plan.some((d) => /SCAN|TEMP B-TREE/.test(d)));
+  }
+  const operation = query.includes("INSERT INTO progress_snapshots")
+    ? "save"
+    : query.includes("WITH page AS")
+      ? "page"
+      : null;
+  if (operation && !historyPlans.has(operation)) {
+    const plan = sql
+      .prepare("EXPLAIN QUERY PLAN " + query)
+      .all()
+      .map((r) => r.detail);
+    assert.ok(
+      plan.some(
+        (d) =>
+          d.includes("SEARCH") && d.includes("progress_snapshots_legendaries"),
+      ),
+      plan.join("\n"),
+    );
+    historyPlans.add(operation);
   }
   return prepare(query);
 };
@@ -71,14 +91,14 @@ for (let tick = 0; tick < 100; tick++) {
 }
 assert.equal(visited.size, 3000);
 assert.equal((await collect()).processed, 0);
-assert.equal(
-  sql.prepare("SELECT COUNT(chart) n FROM progress_snapshots").get().n,
-  0,
-);
-const row = sql.prepare("SELECT * FROM progress_snapshots LIMIT 1").get();
+const row = sql
+  .prepare(
+    "SELECT p.*,a.eid FROM progress_snapshots p JOIN player_accounts a ON a.id=p.account_id LIMIT 1",
+  )
+  .get();
 const restored = restoreSnapshot(row);
 assert.equal(restored.ships.length, 10);
-assert.ok(row.data.length < JSON.stringify(restored).length);
+assert.ok(Number.isSafeInteger(row.ship_stars));
 const response = await worker.fetch(
   new Request("https://example.test/api/progress", {
     method: "POST",
@@ -87,6 +107,7 @@ const response = await worker.fetch(
   { DB: db },
 );
 assert.deepEqual((await response.json()).snapshots, [projectChart(restored)]);
+assert.deepEqual([...historyPlans], ["save", "page"]);
 await markTrackingCollected(db, row.eid, false);
 await markTrackingCollected(db, row.eid, false);
 assert.equal(sql.prepare("SELECT changes() n").get().n, 0);
@@ -105,8 +126,6 @@ assert.equal(
   1,
 );
 console.log(
-  "3,000 distinct collections with 3,000 unavailable or current accounts. Source bytes before and after",
-  JSON.stringify(restored).length,
-  row.data.length,
+  "3,000 distinct collections with 3,000 unavailable or current accounts.",
 );
 sql.close();
