@@ -108,6 +108,14 @@ test("Guide requires a farm and filters only the table", () => {
   assert.match(root.textContent, /Enter Egg ID/);
   mountLuck(root, { luck });
   assert.equal(root.querySelectorAll("tbody tr").length, 22);
+  assert.equal(
+    root.querySelectorAll('.luck-name artifact-glow[data-rarity="3"]').length,
+    2,
+  );
+  assert.equal(
+    root.querySelectorAll(".luck-name img:not(.found) + artifact-glow").length,
+    0,
+  );
   const hero = root.querySelector(".luck-hero").textContent;
   root.querySelectorAll(".luck-table .g-segmented button")[1].click();
   assert.equal(root.querySelectorAll("tbody tr").length, 2);

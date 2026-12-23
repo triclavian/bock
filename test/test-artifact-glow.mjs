@@ -40,8 +40,27 @@ test("only visible, loaded artifacts keep the shared loop running", () => {
     return fn;
   };
   window.cancelAnimationFrame = (fn) => frames.delete(fn);
+  const backgrounds = [];
+  const sprites = [];
   window.HTMLCanvasElement.prototype.getContext = function () {
-    return { canvas: this, translate() {}, rotate() {} };
+    return {
+      canvas: this,
+      translate() {},
+      rotate() {},
+      save() {},
+      restore() {},
+      clearRect() {},
+      drawImage() {},
+      fillRect() {
+        backgrounds.push(this.fillStyle);
+      },
+      createImageData(w, h) {
+        return { data: new Uint8ClampedArray(w * h * 4) };
+      },
+      putImageData({ data }) {
+        sprites.push(data);
+      },
+    };
   };
   mountArtifactGlow(window);
   const html = image({ id: 8, rarity: 3, image: "/assets/example.png" });
@@ -57,6 +76,16 @@ test("only visible, loaded artifacts keep the shared loop running", () => {
   show(b, true);
   assert.equal(frames.size, 1);
   assert.equal(a.childElementCount, 2);
+  const [tick] = frames;
+  frames.delete(tick);
+  tick(100);
+  assert.deepEqual(backgrounds, ["white"]);
+  // The most opaque part of the shared beam carries the legendary gold.
+  const [beam] = sprites;
+  let peak = 0;
+  for (let i = 4; i < beam.length; i += 4)
+    if (beam[i + 3] > beam[peak + 3]) peak = i;
+  assert.deepEqual([...beam.slice(peak, peak + 3)], [212, 150, 34]);
   show(a, false);
   assert.equal(a.childElementCount, 0);
   assert.equal(frames.size, 1);

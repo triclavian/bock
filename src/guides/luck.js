@@ -1,3 +1,4 @@
+import { glowIcon } from "../ui/artifact-glow.js";
 import { comparisonBars, tickStride } from "./luck-chart.js";
 import { downloadLuck } from "./luck-png.js";
 import {
@@ -125,7 +126,7 @@ function tierHighlights(rows) {
 
 function highlightCards(items) {
   if (!items.length) return "";
-  return `<div class="luck-highlights">${items.map((h) => `<div><img alt="" src="${assetUrl("/assets/" + esc(h.icon))}"><div><small>${h.title}${h.percentile ? " · " + h.percentile : ""}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
+  return `<div class="luck-highlights">${items.map((h) => `<div>${glowIcon(`<img alt="" src="${assetUrl("/assets/" + esc(h.icon))}">`, 3)}<div><small>${h.title}${h.percentile ? " · " + h.percentile : ""}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
 }
 
 // Use the unrounded percentile and shortfall. Rare drops remain opt-in.
@@ -254,7 +255,7 @@ function overview(summary) {
 
 function artifact(r) {
   const { owned, craft, ships, mean, rank } = r;
-  return `<tr data-index="${r.index}"><th scope="row"><button type="button" class="luck-name" aria-label="Exclude T${r.tier}L ${esc(r.name)} from overall luck"><img class="${owned ? "found" : ""}" alt="" src="${assetUrl("/assets/" + esc(r.icon))}"><span>${esc(r.name)}<small>T${r.tier}L<span class="luck-mobile"> · ${r.crafts.toLocaleString("en-US")} crafts</span></small></span></button></th>
+  return `<tr data-index="${r.index}"><th scope="row"><button type="button" class="luck-name" aria-label="Exclude T${r.tier}L ${esc(r.name)} from overall luck">${glowIcon(`<img class="${owned ? "found" : ""}" alt="" src="${assetUrl("/assets/" + esc(r.icon))}">`, owned ? 3 : 0)}<span>${esc(r.name)}<small>T${r.tier}L<span class="luck-mobile"> · ${r.crafts.toLocaleString("en-US")} crafts</span></small></span></button></th>
  <td class="luck-crafts">${r.crafts.toLocaleString("en-US")}</td><td>${fmt(mean)}<small class="luck-detail"><span>Craft ${fmt(craft)}</span><span>·</span><span>Ships ${fmt(ships)}</span></small></td>
  <td><b>${owned}</b></td><td class="luck-rank ${r.tone}"><strong class="luck-badge">Excluded</strong><div class="luck-result">${rank == null ? "—" : `<b>${delta(owned - mean)}</b> <span>${r.percentile}</span><div class="luck-meter"><i style="left:${rank}%"></i></div>`}</div></td></tr>`;
 }

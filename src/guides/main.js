@@ -1,3 +1,4 @@
+import { mountArtifactGlow } from "../browser/artifact-glow.js";
 import { guideConnection } from "./connect.js";
 import { guideSetup, diamondDefaults } from "./diamond.js";
 import { mountLuck } from "./luck.js";
@@ -224,6 +225,7 @@ const uiState = {
   ...diamondDefaults,
 };
 
+mountArtifactGlow(document.defaultView);
 const sidebarEl = document.getElementById("guides-sidebar");
 const rootEl = document.getElementById("guide-root");
 const searchInput = document.getElementById("guide-search");
@@ -561,9 +563,11 @@ document.addEventListener("change", (event) => {
     if (key === "endGusset") {
       if (uiState.clarity === "saved" || uiState.clarity === "mixed")
         uiState.clarity = "T3";
+    }
+    if (["endGusset", "light", "necklace", "totem", "cube"].includes(key)) {
       refreshPlan(true);
       document
-        .querySelector('[data-plan="endGusset"]')
+        .querySelector(`[data-plan="${key}"]`)
         .focus({ preventScroll: true });
     } else refreshPlan();
     return;

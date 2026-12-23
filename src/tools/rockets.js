@@ -1,3 +1,4 @@
+import { glowIcon } from "../ui/artifact-glow.js";
 import { mountMissions } from "./missions.js";
 import { $, esc } from "../ui/display.js";
 import { shipRow, updateShipCountdowns } from "../ui/ship-flights.js";
@@ -24,7 +25,7 @@ function tile(t) {
       ? "Discovered"
       : "Missing";
   return `<div class="tier ${rarity}" title="${esc(t.family)} T${t.tier} · ${info}">
-    <img width="30" height="30" loading="lazy" src="${esc(assetUrl(t.image))}" alt="T${t.tier} ${info}">
+    ${glowIcon(`<img width="30" height="30" loading="lazy" src="${esc(assetUrl(t.image))}" alt="T${t.tier} ${info}">`, t.rarity)}
     ${t.quantity ? number(t.quantity) : t.found ? "✓" : "—"}
   </div>`;
 }
