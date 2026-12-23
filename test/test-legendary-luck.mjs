@@ -17,7 +17,7 @@ import {
 import { CRAFTING_FACTS, craftingRarityOdds } from "../src/domain/crafting.js";
 import { Window } from "happy-dom";
 import { comparisonBars, tickStride } from "../src/guides/luck-chart.js";
-import { collectionRows } from "../src/guides/luck-png.js";
+import { collectionRows, craftMisses } from "../src/guides/luck-png.js";
 import { FUN_NAMES, mountLuck, luckSummary } from "../src/guides/luck.js";
 
 const ankh = (level, quantity) => ({
@@ -57,9 +57,17 @@ test("Legendary luck keeps both Ankhs, duplicates, Virtue and cumulative craft o
   assert.equal(t3.crafts, 650);
   // At 250M XP the first 18 levels are complete, with 4.057M XP at Lv. 19.
   const mult = (455730125 + 4057000 * 2.25) / xp;
-  let total = 0;
-  for (let i = 0; i < 650; i++)
-    total += (mult / 1000) ** (1 - 0.3 * Math.min(i / 400, 1));
+  let total = 0,
+    miss = 1;
+  for (let i = 0; i < 650; i++) {
+    const chance = (mult / 1000) ** (1 - 0.3 * Math.min(i / 400, 1));
+    total += chance;
+    miss *= 1 - chance;
+  }
+  assert.ok(Math.abs(1 - miss - t3.craftChance) < 1e-12);
+  assert.ok(
+    luck.rows.filter((r) => !r.crafts).every((r) => r.craftChance === 0),
+  );
   assert.ok(Math.abs(total - t3.craft) < 1e-10);
   assert.equal(legendaryLuck(profile, {}), null);
 });
@@ -246,6 +254,7 @@ test("Export and guide share expected values and collection-wide markers", () =>
   mountLuck(root, null);
   assert.equal(root.querySelector(".luck-download"), null);
   mountLuck(root, { luck });
+  root.querySelector('[data-mode="distinct"]').click();
   assert.equal(
     root.querySelector(".luck-average").textContent,
     "Expected " + summary.expected,
@@ -426,6 +435,7 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
   ]);
   mountLuck(root, { luck: { ...luck, rows } });
   root.querySelector('[data-mode="copies"]').click();
+  root.querySelector(".luck-keep").click();
   const row = (i) => root.querySelector(`tr[data-index="${i}"]`);
   const owned = () => root.querySelector(".luck-numbers b").textContent;
   const notice = root.querySelector(".luck-notice");
@@ -446,7 +456,7 @@ test("Possible demotions are reversible across filters, sorts and Ankh tiers", (
   assert.equal(owned(), "58");
   const status = notice.querySelector('[role="status"]');
   const announcement = status.firstChild;
-  const select = root.querySelector("select");
+  const select = root.querySelector(".luck-table select");
   select.value = "Luckiest first";
   select.dispatchEvent(new window.Event("change"));
   root.querySelectorAll(".luck-table .g-segmented button")[2].click();
@@ -491,8 +501,10 @@ test("A fresh load excludes shortfalls on common artifacts and keeps both Ankh t
     craft: mean / 2,
     ships: mean / 2,
   }));
+  window.document.body.append(root);
   mountLuck(root, { luck: { ...luck, rows } });
   root.querySelector('[data-mode="copies"]').click();
+  root.querySelector(".luck-keep").click();
   const notice = root.querySelector(".luck-notice");
   assert.equal(
     notice.previousElementSibling,
@@ -540,8 +552,10 @@ test("Auto-exclusion uses the raw percentile and requires a shortfall of at leas
     craft: 0,
     ships,
   }));
+  window.document.body.append(root);
   mountLuck(root, { luck: { ...luck, rows } });
   root.querySelector('[data-mode="copies"]').click();
+  root.querySelector(".luck-keep").click();
   assert.deepEqual(
     [...root.querySelectorAll(".is-excluded")]
       .map((row) => Number(row.dataset.index))
@@ -665,7 +679,10 @@ test("Distinct scoring keeps variants, ignores duplicates and uses its own exclu
   assert.equal(luckSummary(l, new Set([0, 1]), true).percentile, null);
   const window = new Window(),
     root = window.document.createElement("div");
+  window.document.body.append(root);
   mountLuck(root, { luck: l });
+  root.querySelector(".luck-keep").click();
+  root.querySelector('[data-mode="distinct"]').click();
   const owned = () => root.querySelector(".luck-numbers b").textContent;
   assert.equal(owned(), "2");
   assert.equal(root.querySelector(".is-excluded"), null);
@@ -684,5 +701,114 @@ test("Distinct scoring keeps variants, ignores duplicates and uses its own exclu
   assert.equal(root.querySelector(".luck-sources"), null);
   root.querySelector(".luck-notice button").click();
   assert.equal(owned(), "2");
+  window.close();
+});
+
+test("Default uses lifetime expectations before exclusions and alerts only on first seeing automatic exclusions", () => {
+  const window = new Window();
+  const root = window.document.createElement("div");
+  window.document.body.append(root);
+  const render = (mean) =>
+    mountLuck(root, {
+      luck: {
+        ...luck,
+        rows: [
+          { ...t3, craft: 2, ships: 8, owned: 1 },
+          {
+            ...t3,
+            name: "Deflector",
+            tier: 4,
+            craft: mean - 10,
+            ships: 0,
+            owned: 3,
+          },
+        ],
+      },
+    });
+  const mode = () =>
+    root.querySelector('.luck-mode [aria-pressed="true"]').dataset.mode;
+  const popup = () => root.querySelector(".luck-auto-dialog");
+  render(49.99);
+  assert.equal(mode(), "copies");
+  assert.equal(popup().open, true);
+  assert.equal(popup().querySelectorAll("li").length, 1);
+  assert.match(popup().textContent, /T3L Ankh.*1 owned · 10.0 expected/s);
+  root.querySelector(".luck-include").click();
+  assert.equal(popup().open, false);
+  assert.equal(root.querySelector(".is-excluded"), null);
+  assert.equal(root.querySelector(".luck-numbers b").textContent, "4");
+  render(50);
+  assert.equal(mode(), "distinct");
+  assert.equal(popup().open, false);
+  root.querySelector('[data-mode="copies"]').click();
+  assert.equal(popup().open, true);
+  root.querySelector(".luck-keep").click();
+  assert.equal(popup().open, false);
+  root.querySelector('[data-mode="distinct"]').click();
+  root.querySelector('[data-mode="copies"]').click();
+  assert.equal(popup().open, false);
+  assert.equal(root.querySelectorAll(".is-excluded").length, 1);
+  mountLuck(root, { luck: { ...luck, rows: [{ ...t3, craft: 1, ships: 0 }] } });
+  assert.equal(popup().open, false);
+  root.querySelector("tbody button").click();
+  root.querySelector('[data-mode="distinct"]').click();
+  root.querySelector('[data-mode="copies"]').click();
+  assert.equal(popup().open, false);
+  window.close();
+});
+
+test("PNG misses include hard-to-craft tiers at ten attempts, ordered by craft-only odds", () => {
+  const names = ["Book of Basan", "Deflector", "Light of Eggendil"];
+  const targets = luck.rows.filter((r) => names.includes(r.name));
+  const craftCounts = Object.fromEntries(
+    targets.map((r) => {
+      const id = model.artifacts.find((a) => a.name === r.name).id;
+      return [`${id}:3:0`, 10];
+    }),
+  );
+  const result = legendaryLuck({ ...profile, craftCounts }, backup);
+  const misses = craftMisses(result.rows);
+  assert.deepEqual(misses.map((r) => r.name).sort(), names);
+  const rows = [
+    { ...t3, owned: 0, crafts: 9, craftChance: 0.9 },
+    { ...t3, owned: 0, crafts: 11, craftChance: 0.2, ships: 100 },
+    { ...t3, owned: 0, crafts: 10, craftChance: 0.3, ships: 0 },
+    { ...t3, owned: 0, excluded: true },
+    t3,
+  ];
+  assert.deepEqual(craftMisses(rows), [rows[2], rows[1]]);
+  assert.deepEqual(craftMisses(rows, 1), [rows[0], rows[2], rows[1]]);
+  assert.deepEqual(craftMisses(rows, 0), []);
+});
+
+test("PNG options use the whole selection, independent of the visible table", async () => {
+  const window = new Window();
+  const root = window.document.createElement("div");
+  window.document.body.append(root);
+  const calls = [];
+  const attempts = legendaryLuck(
+    { ...profile, items: [], craftCounts: { "12:2:0": 10, "12:3:0": 1 } },
+    backup,
+  );
+  mountLuck(root, { luck: attempts }, (summary, name, min) => calls.push(min));
+  root.querySelectorAll(".luck-table .g-segmented button")[1].click();
+  const open = () => root.querySelector(".luck-download").click();
+  const options = root.querySelector("#luck-misses");
+  for (const value of ["10", "1", "0"]) {
+    open();
+    assert.equal(options.parentElement.hidden, false);
+    assert.equal(options.options[0].textContent, "10+ crafts (1)");
+    assert.equal(options.options[1].textContent, "Any crafts (2)");
+    if (value === "10") assert.equal(options.value, "10");
+    options.value = value;
+    root.querySelector(".luck-export-submit").click();
+    await Promise.resolve();
+  }
+  assert.deepEqual(calls, [10, 1, 0]);
+  root.querySelectorAll(".luck-table .g-segmented button")[0].click();
+  root.querySelectorAll(".luck-table .g-segmented button")[3].click();
+  for (const row of root.querySelectorAll("tbody tr")) row.click();
+  open();
+  assert.equal(options.parentElement.hidden, true);
   window.close();
 });

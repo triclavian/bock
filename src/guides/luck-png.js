@@ -26,13 +26,24 @@ export function collectionRows(rows) {
   return lines;
 }
 
-export async function downloadLuck(summary, playerName = "") {
+export function craftMisses(rows, minimum = 10) {
+  if (!minimum) return [];
+  return rows
+    .filter(
+      (r) =>
+        !r.owned && !r.excluded && r.crafts >= minimum && r.craftChance > 0,
+    )
+    .sort((a, b) => b.craftChance - a.craftChance || b.crafts - a.crafts);
+}
+
+export async function downloadLuck(summary, playerName = "", minimum = 10) {
   const { ranked: rows, highlights } = summary;
   const name = String(playerName || "").trim();
   const lines = collectionRows(rows),
     items = lines.flat();
+  const misses = craftMisses(rows, minimum);
   const icons = [
-    ...new Set([...items, ...highlights].map((item) => item.icon)),
+    ...new Set([...items, ...highlights, ...misses].map((item) => item.icon)),
   ];
   const [logo, ...images] = await Promise.all([
     loadImage(
@@ -59,9 +70,12 @@ export async function downloadLuck(summary, playerName = "") {
   const gridY = headerH + 74,
     stride = 176,
     gridH = items.length ? lines.length * stride : 148;
+  const missesY = gridY + gridH,
+    missStride = 58;
   const canvas = document.createElement("canvas");
   canvas.width = width;
-  canvas.height = gridY + gridH + 52;
+  canvas.height =
+    missesY + (misses.length ? 100 + misses.length * missStride : 0) + 52;
   const ctx = canvas.getContext("2d");
   function box(x, y, w, h, r, fill) {
     ctx.fillStyle = fill;
@@ -418,6 +432,50 @@ export async function downloadLuck(summary, playerName = "") {
       "center",
       inner - 32,
     );
+  }
+  if (misses.length) {
+    label("Still hunting", pad, missesY + 42, 28, ink, 750);
+    label(
+      "Estimated chance of at least one legendary from crafts alone",
+      pad,
+      missesY + 72,
+      19,
+      "#595974",
+      500,
+      "left",
+      inner,
+    );
+    misses.forEach((item, i) => {
+      const y = missesY + 90 + missStride * i;
+      box(pad, y, inner, missStride - 4, 12, white);
+      ctx.drawImage(images[icons.indexOf(item.icon)], pad + 10, y + 7, 40, 40);
+      label(
+        `T${item.tier}L ${item.name}`,
+        pad + 60,
+        y + 34,
+        19,
+        ink,
+        700,
+        "left",
+        220,
+      );
+      label(
+        `${item.crafts.toLocaleString("en-US")} ${item.crafts === 1 ? "craft" : "crafts"}`,
+        pad + 402,
+        y + 34,
+        18,
+        "#595974",
+        600,
+        "right",
+        116,
+      );
+      const pct = item.craftChance * 100;
+      const chance =
+        pct < 0.1 ? "<0.1%" : pct > 99.9 ? ">99.9%" : pct.toFixed(1) + "%";
+      box(pad + 424, y + 23, 124, 8, 4, "#e4e4ef");
+      box(pad + 424, y + 23, 124 * item.craftChance, 8, 4, "#7770eb");
+      label(chance, width - pad - 14, y + 34, 19, ink, 700, "right", 86);
+    });
   }
   label("The Bock Stops Here", pad, canvas.height - 20, 18, "#514fc0", 750);
   label(
