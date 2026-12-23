@@ -2,9 +2,9 @@
 const SIZE = 104;
 const TAU = Math.PI * 2;
 const palettes = {
-  1: [30, 158, 255],
-  2: [226, 62, 255],
-  3: [255, 188, 12],
+  1: { color: [47, 111, 208], edge: "#e7f0ff" },
+  2: { color: [138, 79, 224], edge: "#f2eaff" },
+  3: { color: [212, 150, 34], edge: "#fff5da" },
 };
 
 function layer(doc) {
@@ -37,7 +37,7 @@ function plume(u, v) {
   const shaft = Math.exp(-5 * d * d);
   const mist = Math.exp(-1.9 * d * d);
   const light = (0.66 * shaft + 0.34 * mist) * (1 - u * u) ** 2;
-  return [light, Math.max(0, 0.54 - u) * shaft];
+  return [light, 0.25 + 0.75 * shaft];
 }
 
 function flare(u, v) {
@@ -50,38 +50,33 @@ function flare(u, v) {
 }
 
 function makeFrame(doc, rarity) {
-  const color = palettes[rarity];
+  const { color, edge } = palettes[rarity];
   const back = layer(doc);
   const front = layer(doc);
   const beam = sprite(doc, color, plume);
   const spark = sprite(doc, color, flare);
   const h = SIZE / 2;
-  const aura = back.createRadialGradient(h, h, 0, h, h, h);
+  const aura = back.createRadialGradient(h, h, 0, h, h, h * 1.05);
   aura.addColorStop(0, "white");
-  aura.addColorStop(0.35, `rgba(${color},0.64)`);
-  aura.addColorStop(0.7, `rgba(${color},0.13)`);
-  aura.addColorStop(1, `rgba(${color},0)`);
+  aura.addColorStop(0.42, `rgb(${color})`);
+  aura.addColorStop(1, edge);
 
   function draw(time) {
     const phase = time + 1.75 * rarity;
-    back.globalCompositeOperation = "source-over";
-    back.fillStyle = "#121214";
-    back.fillRect(0, 0, SIZE, SIZE);
-    back.globalCompositeOperation = "lighter";
     back.fillStyle = aura;
     back.fillRect(0, 0, SIZE, SIZE);
     const count = 12 + 3 * rarity;
     for (let i = 0; i < count; i++) {
       const wave = Math.sin(phase * (2 + (i % 3)) + i * 2.4);
       const drift = Math.sin(phase + i) * (i % 2 ? 0.46 : -0.58);
-      const length = SIZE * (0.8 - (i % 3) * 0.16 + 0.1 * wave);
-      const width = length * (0.62 + 0.23 * Math.cos(i * 4));
+      const length = SIZE * (0.92 - (i % 3) * 0.16 + 0.1 * wave);
+      const width = length * (0.68 + 0.23 * Math.cos(i * 4));
       back.save();
       back.translate(SIZE / 2, SIZE / 2);
       back.rotate((i * TAU) / count + drift + 0.07 * wave);
-      back.globalAlpha = 0.43 + 0.16 * wave;
+      back.globalAlpha = 0.54 + 0.16 * wave;
       back.drawImage(beam, 0, -width / 2, length, width);
-      back.globalAlpha *= 0.54;
+      back.globalAlpha *= 0.46;
       back.drawImage(beam, 0, -width / 8, length, width / 4);
       back.restore();
     }
@@ -92,11 +87,11 @@ function makeFrame(doc, rarity) {
       const angle = 2.4 * i + 0.75 * Math.sin(phase * 2 + i);
       const distance = SIZE * (0.11 + 0.4 * (1 - (1 - life) ** 1.65));
       const light = Math.sin(life * Math.PI) ** 1.35;
-      const size = SIZE * (i % 3 ? 0.23 : 0.11) * (0.4 + 0.6 * light);
+      const size = SIZE * (i % 3 ? 0.26 : 0.13) * (0.4 + 0.6 * light);
       const start = (SIZE - size) / 2;
       const x = start + Math.cos(angle) * distance;
       const y = start + Math.sin(angle) * distance;
-      front.globalAlpha = light * 0.87;
+      front.globalAlpha = light * 0.97;
       front.drawImage(spark, x, y, size, size);
     }
   }
