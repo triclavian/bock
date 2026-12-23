@@ -46,30 +46,14 @@ assert.equal((await saveProgress(db, backup, eid)).status, "skipped");
 const row = sql.prepare("SELECT * FROM progress_snapshots").get();
 assert.equal(row.pov_shifts, 120);
 const data = restoreSnapshot(row);
-assert.deepEqual(data, progressSnapshot(backup, eid));
-assert.ok(row.data.length < JSON.stringify(data).length);
-assert.equal(data.version, 5);
-function v4Payload(snapshot) {
-  return JSON.stringify({
-    geEarned: snapshot.geEarned,
-    geSpent: snapshot.geSpent,
-    ships:
-      snapshot.ships?.map(({ ship, level, points }) => [ship, level, points]) ??
-      null,
-    score: snapshot.completion.score,
-    virtue: snapshot.virtue,
-    inventory: snapshot.inventory,
-    legendaryMap: snapshot.legendaryMap,
-    farms: snapshot.farms,
-  });
-}
-const v4 = v4Payload(data);
-assert.ok(row.data.length < v4.length);
-assert.deepEqual(restoreSnapshot({ ...row, snapshot_version: 4, data: v4 }), {
-  ...data,
-  version: 4,
-});
-assert.equal(JSON.parse(row.data).legendaryMap, undefined);
+assert.deepEqual(
+  { ...row },
+  { account_id: 1, ...progressSnapshot(backup, eid) },
+);
+assert.equal(row.legendaries, "{}");
+assert.equal(row.is_home_only, 0);
+assert.equal(row.ship_stars, null);
+assert.equal(row.score_x10, data.completion.score * 10);
 
 sql.exec("SAVEPOINT compact");
 const initial = { shiftCount: 0, resets: 0, eovEarned: [0, 0, 0, 0, 0] };
@@ -80,17 +64,24 @@ for (const virtue of [initial, null]) {
   sample.artifactsDb = {
     missionProgress: [
       { ship: 1, level: 1, points: 10.799999999999999 },
-      { ship: 2, level: 1, points: 12.345 },
+      { ship: 2, level: 0, points: 20 - 1e-9 },
+      { ship: 9, level: 0, points: 0 },
+      { ship: 10, level: 8, points: 0 },
     ],
   };
   assert.equal((await saveProgress(db, sample, eid)).status, "saved");
   const stored = sql
     .prepare("SELECT * FROM progress_snapshots ORDER BY saved_at DESC LIMIT 1")
     .get();
-  assert.deepEqual(JSON.parse(stored.data).virtue, virtue ? [] : undefined);
-  const expected = progressSnapshot(sample, eid);
-  expected.ships[0].points = 10.8;
-  assert.deepEqual(restoreSnapshot(stored), expected);
+  assert.equal(stored.te_4, virtue ? 0 : null);
+  assert.equal(stored.pov_resets, virtue ? 0 : null);
+  assert.equal(stored.legendaries, null);
+  assert.deepEqual(restoreSnapshot(stored).ships, [
+    { ship: 1, level: 1 },
+    { ship: 2, level: 2 },
+    { ship: 9, level: 0 },
+    { ship: 10, level: 8 },
+  ]);
   sql.exec("ROLLBACK TO compact");
 }
 sql.exec("RELEASE compact");
@@ -102,15 +93,6 @@ assert.equal(Number(row.base_eb), earningsBonus(normalize(backup)));
 assert.equal(data.inventory.normal.total, 1);
 assert.ok(!("virtue" in data.inventory));
 assert.deepEqual(data.legendaryMap, {});
-assert.equal(data.farms.length, 2);
-assert.ok(
-  data.farms.every(
-    (f) =>
-      typeof f.type === "number" &&
-      typeof f.eggId === "number" &&
-      !("equipment" in f),
-  ),
-);
 assert.equal(typeof data.completion.score, "number");
 assert.ok(!("categories" in data.completion));
 assert.equal(
@@ -163,19 +145,29 @@ assert.equal(
   3,
 );
 assert.equal(
-  sql.prepare("SELECT COUNT(*) n FROM progress_snapshots WHERE eid=?").get(eid)
-    .n,
+  sql
+    .prepare(
+      "SELECT COUNT(*) n FROM progress_snapshots WHERE account_id=(SELECT id FROM player_accounts WHERE eid=?)",
+    )
+    .get(eid).n,
   2,
 );
 
 // Routine saves are hourly, but each milestone remains visible.
 const routine = structuredClone(changed);
+routine.game.soulEggsD *= 2;
 routine.approxTime += 60;
 assert.equal((await saveProgress(db, routine, eid)).status, "skipped");
 routine.approxTime = changed.approxTime + 3599;
 assert.equal((await saveProgress(db, routine, eid)).status, "skipped");
 routine.approxTime++;
 assert.equal((await saveProgress(db, routine, eid)).status, "saved");
+routine.approxTime += 86400;
+assert.equal(
+  (await saveProgress(db, routine, eid)).status,
+  "skipped",
+  "unchanged daily save",
+);
 const older = structuredClone(backup);
 older.game.eggsOfProphecy = 999;
 assert.equal(
@@ -246,7 +238,7 @@ assert.equal(
   null,
 );
 assert.equal(await trackedAscensionShifts(db, eid, normalize(active)), null);
-// A zero reset count could pass via the SQL fallback even with a broken JSON path.
+// A baseline must match the actual nonzero reset count.
 home.approxTime += 7200;
 home.virtue.resets = 2;
 active.approxTime = home.approxTime + 100;
@@ -255,22 +247,49 @@ assert.equal((await saveProgress(db, home, ascensionId)).status, "saved");
 assert.equal(
   await trackedAscensionShifts(db, ascensionId, normalize(active)),
   8,
-  "v5 tuple baseline after resets",
+  "home baseline after resets",
 );
-const legacy = v4Payload(progressSnapshot(home, ascensionId));
-assert.equal(
-  sql
+
+const daily = structuredClone(routine);
+const items = daily.artifactsDb.inventoryItems;
+for (const name of [4, 21]) {
+  items.push({
+    itemId: name,
+    quantity: 2,
+    artifact: { spec: { name, level: 3, rarity: 3 } },
+  });
+}
+const nextDay = async (expected) => {
+  daily.approxTime += 86400;
+  assert.equal((await saveProgress(db, daily, eid)).status, expected);
+  return sql
     .prepare(
-      "UPDATE progress_snapshots SET snapshot_version=4, data=? WHERE eid=? AND saved_at=?",
+      "SELECT * FROM progress_snapshots WHERE account_id=? ORDER BY saved_at DESC LIMIT 1",
     )
-    .run(legacy, ascensionId, home.approxTime).changes,
-  1,
-);
+    .get(row.account_id);
+};
+const withLegends = await nextDay("saved");
+assert.equal(withLegends.legendaries, '{"21:3":2,"4:3":2}');
+assert.deepEqual(restoreSnapshot(withLegends).inventory.normal, {
+  total: 5,
+  rarities: [1, 0, 0, 4],
+  uniqueT4Legendary: 2,
+});
+items.reverse();
+await nextDay("skipped");
+daily.game.goldenEggsEarned = 0;
 assert.equal(
-  await trackedAscensionShifts(db, ascensionId, normalize(active)),
-  8,
-  "v4 object baseline after resets",
+  (await nextDay("saved")).legendaries,
+  null,
+  "unknown GE becomes known",
 );
+daily.game.goldenEggsSpent = 0;
+assert.equal((await nextDay("saved")).legendaries, null);
+await nextDay("skipped");
+items[0].quantity++;
+assert.equal((await nextDay("saved")).legendaries, '{"21:3":3,"4:3":2}');
+items.splice(0, 2);
+assert.equal((await nextDay("saved")).legendaries, "{}");
 sql.close();
 console.log(
   "Progress history passes real SQLite migration/inserts, per-ID save deduplication, PoV shifts, exact base EB, inventory domains and database failure isolation.",

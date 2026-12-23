@@ -44,7 +44,9 @@ sql.exec(
 await assert.rejects(t.setTracking(db, eid, false));
 assert.equal(
   sql
-    .prepare("SELECT COUNT(*) AS n FROM progress_snapshots WHERE eid=?")
+    .prepare(
+      "SELECT COUNT(*) AS n FROM progress_snapshots WHERE account_id=(SELECT id FROM player_accounts WHERE eid=?)",
+    )
     .get(eid).n,
   1,
   "deletion rolls back on failure",
@@ -58,8 +60,7 @@ sql.exec("DROP TRIGGER block_delete");
 await t.setTracking(db, eid, false);
 for (const table of ["progress_snapshots", "player_accounts"])
   assert.equal(
-    sql.prepare("SELECT COUNT(*) AS n FROM " + table + " WHERE eid=?").get(eid)
-      .n,
+    sql.prepare("SELECT COUNT(*) AS n FROM " + table).get().n,
     0,
     table + " removed",
   );
@@ -121,6 +122,21 @@ assert.equal(
   (await t.refreshDailyProgress(db)).processed,
   0,
   "daily runs are idempotent",
+);
+now += 86400000;
+backup.approxTime = now / 1000;
+result = await t.refreshDailyProgress(db);
+assert.equal(result.processed, 1);
+assert.equal(result.saved, 0);
+assert.equal(result.due, 0);
+assert.equal(
+  sql.prepare("SELECT last_collected_day FROM player_accounts").get()
+    .last_collected_day,
+  t.trackingDay(),
+);
+assert.equal(
+  sql.prepare("SELECT count(*) n FROM progress_snapshots").get().n,
+  1,
 );
 // An opt-out during the remote fetch blocks both history writes and collection.
 now += 86400000;

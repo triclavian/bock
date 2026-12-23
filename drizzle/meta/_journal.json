@@ -71,6 +71,13 @@
       "when": 1797598519413,
       "tag": "0009_collection_and_chart_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797998273373,
+      "tag": "0010_typed_progress_snapshots",
+      "breakpoints": true
     }
   ]
 }

@@ -93,7 +93,11 @@ try {
   assert.equal(res.headers.get("cache-control"), "no-store");
   const data = await res.json();
   assert.equal(data.progressHistory.status, "saved");
-  const persisted = sql.prepare("SELECT * FROM progress_snapshots").get();
+  const persisted = sql
+    .prepare(
+      "SELECT p.*,a.eid FROM progress_snapshots p JOIN player_accounts a ON a.id=p.account_id",
+    )
+    .get();
   assert.equal(persisted.eid, "EI0000000000000000");
   const history = restoreSnapshot(persisted);
   assert.equal(history.se, 2.4e17);

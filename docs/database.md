@@ -7,22 +7,22 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 | Table                | Purpose                                                         |
 | -------------------- | --------------------------------------------------------------- |
 | `player_accounts`    | Opted-in Egg IDs, community lookup preference, collector leases |
-| `progress_snapshots` | Hourly player saves plus immediate milestone snapshots          |
+| `progress_snapshots` | Changed hourly saves and immediate milestones                   |
 
-- `progress_snapshots` references `player_accounts.eid` with `ON DELETE CASCADE`.
+- `progress_snapshots` uses `(account_id, saved_at)` as its `WITHOUT ROWID` primary key. The account ID references `player_accounts.id` with `ON DELETE CASCADE`.
 - Routine inserts require `tracking_enabled = 1`. Opt-out deletes the `player_accounts` row, removing all associated history atomically.
 
 ## Sampling rules
 
 - Recorded at most once per game-save hour, plus immediate writes on PE, TE, prestige, or PoV-shift milestones.
-- Duplicate and older saves are ignored. Save time (`saved_at`) and collection time (`recorded_at`) are stored separately.
+- Save times use whole Unix seconds. Duplicate, older and unchanged saves are skipped. Successful collection still updates the account even when no snapshot is added.
 
 ## Chart projections and pagination
 
 - `POST /api/progress` projects up to 250 rows per page, newest first. The browser follows the exclusive `before` cursor until it reaches the end and uses `after` to refresh only newer saves.
-- Version 4 stores scalar values in existing columns and ship triples (ID, level, points) plus remaining fields in JSON. `restoreSnapshot` supports both the older full JSON and compact layouts.
-- Version 5 packs farms as [type, egg ID], inventory as [total, rarity counts, unique T4 legendaries], and Virtue as [shifts, resets, locked counts]. Empty Virtue tuples mean five known zero counts with no shifts or resets. Missing Virtue means unknown. Ship points within 1e-8 of a tenth lose floating-point noise. Existing rows remain unchanged.
-- Migration 0009 clears derived chart JSON while keeping every source snapshot. New writes leave the nullable `chart` column empty. Charts are computed on read, so chart changes need no backfill.
+- Migration 0010 backfills the older JSON layouts into typed columns. When several saves share a second, it keeps the latest one. Completion scores are stored in tenths. The home-only flag and reset count identify ascension baselines.
+- Ship IDs 0–10 each use four bits in `ship_stars`. The lowest four bits hold ID 0. Values 0–8 are earned stars, 15 marks an absent ship, and a null column means unknown ship history. Mission points are discarded after calculating stars.
+- `legendaries` stores a sorted JSON map on the first save and whenever counts change. An empty map records a known empty inventory, JSON `null` preserves unknown legacy data, and SQL `NULL` repeats the previous value. A partial index locates the last change at or before the oldest row on a page, even for incremental refreshes. The server carries the map forward and derives inventory totals and unique tier-four counts before projecting charts.
 - Normal profile loads combine daily collection and community preference updates. Within an hour, an unchanged preference and a completed collection need no account write. Snapshot sampling runs independently.
 - The collector claims one row atomically from indexed ranges for never-collected accounts, previous collection days, due retries and finally expired leases. `test/test-collection-scale.mjs` checks the actual query plan and exercises 6,000 accounts.
 

@@ -105,7 +105,7 @@ assert.deepEqual(
   before,
   "all values, precision, JSON and timestamps survive through 0007",
 );
-for (const file of migrations.filter((f) => f >= "0008")) {
+for (const file of migrations.filter((f) => f >= "0008" && f < "0010")) {
   if (file.startsWith("0009"))
     db.exec(`UPDATE progress_snapshots SET chart='{"v":2}'`);
   migrate(file);
@@ -161,6 +161,108 @@ assert.deepEqual(
   [],
   "migrations drop contract_snapshots, teammate_history and bock_import",
 );
+// Exercise each payload still present at 0009, including a map whose
+// insertion order changes and a known empty collection after several saves.
+const insert = db.prepare(`INSERT INTO progress_snapshots
+  (eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,pov_shifts,snapshot_version,data)
+  VALUES (?, ?, 200, '1e40', '1e30', 55, 0, '100', 48, 0, ?, ?)`);
+const compact = {
+  ships: [
+    [0, 0, 0],
+    [2, 0, 19.999999999],
+    [10, 1, 1420],
+  ],
+  score: 87.4,
+  geEarned: 120,
+  geSpent: 20,
+  legendaryMap: { "4:3": 2, "21:3": 1 },
+};
+insert.run(
+  ids[0],
+  200.25,
+  4,
+  JSON.stringify({
+    ...compact,
+    inventory: { normal: { rarities: [3, 2, 1, 3] } },
+    virtue: { shiftCount: 0, resets: 2, lockedByEgg: [0, 0, 0, 0, 0] },
+    farms: [{ type: 2, eggId: 1 }],
+  }),
+);
+const packed = {
+  ...compact,
+  inventory: [9, [3, 2, 1, 3], 2],
+  virtue: [],
+  farms: [
+    [2, 1],
+    [2, 50],
+  ],
+  legendaryMap: { "21:3": 1, "4:3": 2 },
+};
+insert.run(ids[0], 300.1, 5, JSON.stringify({ ...packed, score: 1 }));
+insert.run(ids[0], 300.9, 5, JSON.stringify(packed));
+insert.run(
+  ids[0],
+  400,
+  5,
+  JSON.stringify({
+    inventory: [1, [1, 0, 0, 0], 0],
+    farms: [[2, 19]],
+    virtue: [0, 3, [0, 0, 0, 0, 0]],
+  }),
+);
+db.exec("UPDATE progress_snapshots SET pov_shifts=NULL WHERE saved_at=100");
+for (const file of migrations.filter((f) => f >= "0010")) migrate(file);
+const { restoreSnapshot } = await import("../src/server/history.js");
+const accounts = db.prepare("SELECT * FROM player_accounts ORDER BY eid").all();
+for (const [i, account] of accounts.entries()) {
+  const { id, ...fields } = account;
+  assert.ok(Number.isInteger(id));
+  assert.deepEqual(fields, { ...before.player_accounts[i] });
+}
+const history = db.prepare(
+  "SELECT * FROM progress_snapshots WHERE account_id=? ORDER BY saved_at",
+);
+const [legacy, v4, v5, empty] = history.all(accounts[0].id);
+assert.equal(legacy.legendaries, '{"21:3":1}');
+assert.equal(history.get(accounts[1].id).legendaries, legacy.legendaries);
+assert.deepEqual(projectChart(restoreSnapshot(legacy)), {
+  ...projectChart(JSON.parse(after.progress_snapshots[0].data)),
+  t: 100,
+  completion: 0.8,
+});
+assert.equal(legacy.is_home_only, 1);
+assert.equal(v4.saved_at, 200);
+assert.equal(v4.legendaries, '{"21:3":1,"4:3":2}');
+assert.equal(v4.base_eb, 1e40);
+assert.equal(v4.soul_eggs, 1e30);
+assert.equal(v4.pov_resets, 2);
+assert.equal(v4.is_home_only, 1);
+assert.deepEqual(projectChart(restoreSnapshot(v4)).ships, {
+  0: 0,
+  "Chicken Heavy": 2,
+  "Atreggies Henliner": 8,
+});
+assert.equal(v5.ship_stars, v4.ship_stars);
+assert.equal(v5.score_x10, 874);
+assert.equal(v5.legendaries, null);
+assert.equal(v5.is_home_only, 0);
+assert.equal(v5.pov_resets, 0);
+assert.equal(v5.te_4, 0);
+assert.equal(v5.inv_epic, 1);
+assert.equal(empty.legendaries, "{}");
+assert.equal(empty.pov_resets, 3);
+assert.equal(empty.is_home_only, 1);
+assert.equal(empty.ship_stars, null);
+assert.equal(empty.score_x10, null);
+assert.equal(empty.ge_earned, null);
+assert.throws(
+  () => db.prepare("SELECT rowid FROM progress_snapshots"),
+  /no such column/,
+);
+assert.throws(
+  () => db.prepare("UPDATE player_accounts SET eid=?").run(ids[0]),
+  /UNIQUE/,
+);
 assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
 const fk = db.prepare("PRAGMA foreign_key_list(progress_snapshots)").get();
 assert.equal(fk.table, "player_accounts");
@@ -168,14 +270,15 @@ assert.equal(fk.on_delete, "CASCADE");
 assert.throws(
   () =>
     db
-      .prepare(
-        "UPDATE progress_snapshots SET eid='EI9999999999999999' WHERE eid='EI0000000000000001'",
-      )
+      .prepare("UPDATE progress_snapshots SET account_id=-1 WHERE saved_at=200")
       .run(),
   /FOREIGN KEY/,
 );
 assert.throws(
-  () => db.prepare("UPDATE progress_snapshots SET data='invalid-json'").run(),
+  () =>
+    db
+      .prepare("UPDATE progress_snapshots SET legendaries='invalid-json'")
+      .run(),
   /CHECK constraint/,
 );
 assert.throws(
@@ -198,7 +301,7 @@ assert.throws(
   /CHECK constraint/,
 );
 assert.throws(
-  () => db.exec("UPDATE progress_snapshots SET snapshot_version=0"),
+  () => db.exec("UPDATE progress_snapshots SET is_home_only=2"),
   /CHECK constraint/,
 );
 
@@ -209,8 +312,8 @@ const plans = [
     "player_accounts_collection_due",
   ],
   [
-    "SELECT base_eb FROM progress_snapshots WHERE eid='EI0000000000000001' AND saved_at>=0 ORDER BY saved_at",
-    "sqlite_autoindex_progress_snapshots",
+    "SELECT base_eb FROM progress_snapshots WHERE account_id=1 AND saved_at>=0 ORDER BY saved_at",
+    "PRIMARY KEY",
   ],
 ];
 for (const [query, index] of plans)
@@ -225,16 +328,17 @@ for (const [query, index] of plans)
 // Delete only the parent: the database must remove history and isolate users.
 db.prepare("DELETE FROM player_accounts WHERE eid=?").run(ids[0]);
 for (const table of tables) {
+  const key = table === "player_accounts" ? "id" : "account_id";
   assert.equal(
     db
-      .prepare("SELECT COUNT(*) AS n FROM " + table + " WHERE eid=?")
-      .get(ids[0]).n,
+      .prepare("SELECT COUNT(*) AS n FROM " + table + " WHERE " + key + "=?")
+      .get(accounts[0].id).n,
     0,
   );
   assert.equal(
     db
-      .prepare("SELECT COUNT(*) AS n FROM " + table + " WHERE eid=?")
-      .get(ids[1]).n,
+      .prepare("SELECT COUNT(*) AS n FROM " + table + " WHERE " + key + "=?")
+      .get(accounts[1].id).n,
     1,
   );
 }

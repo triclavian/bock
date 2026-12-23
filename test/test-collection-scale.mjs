@@ -71,14 +71,14 @@ for (let tick = 0; tick < 100; tick++) {
 }
 assert.equal(visited.size, 3000);
 assert.equal((await collect()).processed, 0);
-assert.equal(
-  sql.prepare("SELECT COUNT(chart) n FROM progress_snapshots").get().n,
-  0,
-);
-const row = sql.prepare("SELECT * FROM progress_snapshots LIMIT 1").get();
+const row = sql
+  .prepare(
+    "SELECT p.*,a.eid FROM progress_snapshots p JOIN player_accounts a ON a.id=p.account_id LIMIT 1",
+  )
+  .get();
 const restored = restoreSnapshot(row);
 assert.equal(restored.ships.length, 10);
-assert.ok(row.data.length < JSON.stringify(restored).length);
+assert.ok(Number.isSafeInteger(row.ship_stars));
 const response = await worker.fetch(
   new Request("https://example.test/api/progress", {
     method: "POST",
@@ -105,8 +105,6 @@ assert.equal(
   1,
 );
 console.log(
-  "3,000 distinct collections with 3,000 unavailable or current accounts. Source bytes before and after",
-  JSON.stringify(restored).length,
-  row.data.length,
+  "3,000 distinct collections with 3,000 unavailable or current accounts.",
 );
 sql.close();

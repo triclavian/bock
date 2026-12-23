@@ -18,7 +18,7 @@ import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
 import ASSET_FILES from "../data/assets.json" with { type: "json" };
 import {
-  restoreSnapshot,
+  loadProgress,
   saveProgress,
   trackedAscensionShifts,
 } from "./history.js";
@@ -112,18 +112,14 @@ async function handleProgress(req, env) {
     if (!env?.DB)
       return json({ error: "Progress is temporarily unavailable." }, 503);
     // Only chart fields leave the server, never raw backup documents or other IDs.
-    const rows = await env.DB.prepare(
-      `SELECT saved_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,snapshot_version,data
-        FROM progress_snapshots WHERE eid=? AND saved_at<? AND saved_at>?
-        ORDER BY saved_at DESC LIMIT ${PROGRESS_PAGE_SIZE}`,
-    )
-      .bind(eid, before ?? Number.MAX_VALUE, after ?? 0)
-      .all();
-    const snapshots = (rows.results || []).map((row) => {
-      const chart = projectChart(restoreSnapshot(row));
-      chart.t = row.saved_at;
-      return chart;
-    });
+    const rows = await loadProgress(
+      env.DB,
+      eid,
+      before ?? Number.MAX_VALUE,
+      after ?? 0,
+      PROGRESS_PAGE_SIZE,
+    );
+    const snapshots = rows.map(projectChart);
     return json({
       snapshots,
       nextCursor:

@@ -1,7 +1,11 @@
 import { createProgressClient } from "../src/browser/progress-client.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { progressSnapshot } from "../src/server/history.js";
+import {
+  progressSnapshot,
+  restoreSnapshot,
+  saveProgress,
+} from "../src/server/history.js";
 import { progressDemo } from "../src/domain/progress-demo.js";
 import { ProgressData as P, CATALOG } from "../src/domain/index.js";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
@@ -201,8 +205,7 @@ const raw = JSON.parse(readFileSync("test/fixtures/pov.json", "utf8"));
 raw.eiUserId = "EI0000000000000001";
 raw.game.goldenEggsEarned = 1234;
 raw.game.goldenEggsSpent = 234;
-const snapshot = progressSnapshot(raw, raw.eiUserId);
-assert.equal(snapshot.version, 5);
+const snapshot = restoreSnapshot(progressSnapshot(raw, raw.eiUserId));
 const projection = P.fromSnapshot(snapshot);
 assert.deepEqual(projection.te, [...snapshot.virtue.lockedByEgg]);
 assert.equal(projection.geEarned, 1234);
@@ -228,17 +231,13 @@ for (const eid of [raw.eiUserId, "EI0000000000000002"]) {
       "INSERT INTO player_accounts(eid,created_at,updated_at) VALUES (?,0,0)",
     )
     .run(eid);
-  sql
-    .prepare(
-      `INSERT INTO progress_snapshots(eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,data) VALUES (?,100,100,'1','1',1,1,'1',1,?)`,
-    )
-    .run(
-      eid,
-      JSON.stringify({
-        ...snapshot,
-        privateFixture: "must never leave server",
-      }),
-    );
+  const sample = {
+    ...raw,
+    eiUserId: eid,
+    approxTime: 100.75,
+    privateFixture: "must never leave server",
+  };
+  assert.equal((await saveProgress(db, sample, eid)).status, "saved");
 }
 const worker = (await import("./helpers/worker.mjs")).default;
 const request = (body) =>
@@ -253,21 +252,7 @@ let body = await response.json();
 assert.equal(body.snapshots.length, 1);
 assert.equal(body.snapshots[0].t, 100);
 assert.equal(body.snapshots[0].povShifts, snapshot.virtue.shiftCount);
-sql
-  .prepare("UPDATE progress_snapshots SET chart=? WHERE eid=?")
-  .run(JSON.stringify({ v: 1, t: 100, povShifts: null }), raw.eiUserId);
-response = await worker.fetch(request({ eid: raw.eiUserId }), { DB: db });
-body = await response.json();
-assert.equal(body.snapshots[0].povShifts, snapshot.virtue.shiftCount);
-assert.equal(
-  JSON.parse(
-    sql
-      .prepare("SELECT chart FROM progress_snapshots WHERE eid=?")
-      .get(raw.eiUserId).chart,
-  ).v,
-  1,
-  "legacy charts gain shift counts on read without rewriting history",
-);
+assert.deepEqual(body.snapshots[0], { ...projection, t: 100, v: 2 });
 assert.ok(!JSON.stringify(body).includes("privateFixture"));
 assert.ok(!JSON.stringify(body).includes("EI0000000000000002"));
 response = await worker.fetch(request({ eid: raw.eiUserId, before: 100 }), {
@@ -293,14 +278,28 @@ assert.equal(
 );
 // Full pages use the final save timestamp as an exclusive keyset cursor.
 const insert = sql.prepare(
-  `INSERT INTO progress_snapshots(eid,saved_at,recorded_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,data) VALUES (?, ?,100,'1','1',1,1,'1',1,?)`,
+  `INSERT INTO progress_snapshots(account_id,saved_at,base_eb,soul_eggs,prophecy_eggs,truth_eggs,golden_eggs,prestiges,is_home_only,inv_common,inv_rare,inv_epic,legendaries)
+   SELECT id,?,1,1,1,1,1,1,0,3,2,1,? FROM player_accounts WHERE eid=?`,
 );
+const maps = new Map([
+  [101, '{"21:3":2}'],
+  [400, "{}"],
+  [450, '{"4:3":1,"8:2":2}'],
+]);
 for (let i = 101; i <= 601; i++)
-  insert.run(raw.eiUserId, i, JSON.stringify(snapshot));
+  insert.run(i, maps.get(i) ?? null, raw.eiUserId);
+insert.run(351, '{"7:3":99}', "EI0000000000000002");
 response = await worker.fetch(request({ eid: raw.eiUserId }), { DB: db });
 body = await response.json();
 assert.equal(body.snapshots.length, 250);
 assert.equal(body.nextCursor, 352);
+assert.deepEqual(body.snapshots.at(-1).legendaryMap, { "21:3": 2 });
+assert.equal(body.snapshots.at(-1).artifacts, 8);
+assert.deepEqual(body.snapshots.find((s) => s.t === 400).legendaryMap, {});
+assert.equal(body.snapshots.find((s) => s.t === 449).legendary, 0);
+assert.equal(body.snapshots[0].legendary, 3);
+assert.equal(body.snapshots[0].t4l, 1);
+assert.equal(body.snapshots[0].artifacts, 9);
 for (const cursor of [102, null]) {
   response = await worker.fetch(
     request({ eid: raw.eiUserId, before: body.nextCursor }),
@@ -308,6 +307,7 @@ for (const cursor of [102, null]) {
   );
   body = await response.json();
   assert.equal(body.nextCursor, cursor);
+  assert.deepEqual(body.snapshots[0].legendaryMap, { "21:3": 2 });
 }
 assert.deepEqual(
   body.snapshots.map((s) => s.t),
@@ -318,10 +318,12 @@ assert.equal(body.nextCursor, null);
 response = await worker.fetch(request({ eid: raw.eiUserId, after: 600 }), {
   DB: db,
 });
+body = await response.json();
 assert.deepEqual(
-  (await response.json()).snapshots.map((s) => s.t),
+  body.snapshots.map((s) => s.t),
   [601],
 );
+assert.deepEqual(body.snapshots[0].legendaryMap, { "4:3": 1, "8:2": 2 });
 assert.equal(
   (await worker.fetch(request({ eid: raw.eiUserId, after: -1 }), { DB: db }))
     .status,
@@ -335,14 +337,13 @@ assert.deepEqual(
   times(await client.load(raw.eiUserId)),
   Array.from({ length: 502 }, (_, i) => 100 + i),
 );
-for (let i = 602; i <= 852; i++)
-  insert.run(raw.eiUserId, i, JSON.stringify(snapshot));
+for (let i = 602; i <= 852; i++) insert.run(i, null, raw.eiUserId);
 assert.deepEqual(
   times(await client.load(raw.eiUserId)),
   Array.from({ length: 753 }, (_, i) => 100 + i),
 );
 assert.throws(
-  () => sql.exec("UPDATE progress_snapshots SET chart='invalid-json'"),
+  () => sql.exec("UPDATE progress_snapshots SET legendaries='invalid-json'"),
   /CHECK constraint/,
 );
 sql.close();

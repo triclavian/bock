@@ -13,7 +13,8 @@ import { sql } from "drizzle-orm";
 export const playerAccounts = sqliteTable(
   "player_accounts",
   {
-    eid: text("eid").primaryKey(),
+    id: integer("id").primaryKey(),
+    eid: text("eid").notNull().unique(),
     trackingEnabled: integer("tracking_enabled").notNull().default(1),
     communityContracts: integer("community_contracts").notNull().default(0),
     createdAt: integer("created_at").notNull(),
@@ -44,41 +45,51 @@ export const playerAccounts = sqliteTable(
   ],
 );
 
-// Hourly observations plus milestones. Large game values stay as text.
+// Migration 0010 uses WITHOUT ROWID for this composite primary key.
 export const progressSnapshots = sqliteTable(
   "progress_snapshots",
   {
-    eid: text("eid")
+    accountId: integer("account_id")
       .notNull()
-      .references(() => playerAccounts.eid, { onDelete: "cascade" }),
-    savedAt: real("saved_at").notNull(),
-    recordedAt: integer("recorded_at").notNull(),
-    baseEb: text("base_eb").notNull(),
-    soulEggs: text("soul_eggs").notNull(),
+      .references(() => playerAccounts.id, { onDelete: "cascade" }),
+    savedAt: integer("saved_at").notNull(),
+    baseEb: real("base_eb").notNull(),
+    soulEggs: real("soul_eggs").notNull(),
     prophecyEggs: integer("prophecy_eggs").notNull(),
     truthEggs: integer("truth_eggs").notNull(),
-    goldenEggs: text("golden_eggs").notNull(),
+    goldenEggs: integer("golden_eggs").notNull(),
     prestiges: integer("prestiges").notNull(),
     povShifts: integer("pov_shifts"),
-    snapshotVersion: integer("snapshot_version").notNull().default(1),
-    data: text("data").notNull(),
-    chart: text("chart"),
+    povResets: integer("pov_resets"),
+    isHomeOnly: integer("is_home_only").notNull(),
+    geEarned: integer("ge_earned"),
+    geSpent: integer("ge_spent"),
+    scoreX10: integer("score_x10"),
+    invCommon: integer("inv_common"),
+    invRare: integer("inv_rare"),
+    invEpic: integer("inv_epic"),
+    te0: integer("te_0"),
+    te1: integer("te_1"),
+    te2: integer("te_2"),
+    te3: integer("te_3"),
+    te4: integer("te_4"),
+    shipStars: integer("ship_stars"),
+    legendaries: text("legendaries"),
   },
   (table) => [
-    check(
-      "progress_snapshots_chart_json",
-      sql`${table.chart} IS NULL OR json_valid(${table.chart})`,
-    ),
-    primaryKey({ columns: [table.eid, table.savedAt] }),
-    check(
-      "progress_snapshots_time",
-      sql`${table.savedAt} > 0 AND ${table.recordedAt} >= 0`,
-    ),
+    primaryKey({ columns: [table.accountId, table.savedAt] }),
+    index("progress_snapshots_legendaries")
+      .on(table.accountId, table.savedAt)
+      .where(sql`${table.legendaries} IS NOT NULL`),
+    check("progress_snapshots_time", sql`${table.savedAt} > 0`),
     check(
       "progress_snapshots_counts",
       sql`${table.prophecyEggs} >= 0 AND ${table.truthEggs} >= 0 AND ${table.prestiges} >= 0 AND (${table.povShifts} IS NULL OR ${table.povShifts} >= 0)`,
     ),
-    check("progress_snapshots_version", sql`${table.snapshotVersion} >= 1`),
-    check("progress_snapshots_json", sql`json_valid(${table.data})`),
+    check("progress_snapshots_home", sql`${table.isHomeOnly} IN (0, 1)`),
+    check(
+      "progress_snapshots_legendaries_json",
+      sql`${table.legendaries} IS NULL OR json_valid(${table.legendaries})`,
+    ),
   ],
 );
