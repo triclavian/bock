@@ -253,6 +253,34 @@ export const artifactsGuides = [
     ],
   },
   {
+    slug: "legendary-luck",
+    category: "artifacts",
+    title: "Legendary Luck Calculator",
+    shortTitle: "Legendary Luck",
+    lead: "How many legendaries would you expect from your crafts and missions?",
+    summary:
+      "Compare your legendary collection with the odds from lifetime crafts and completed missions.",
+    icon: "afx_tungsten_ankh_3.png",
+    keywords: [
+      "luck",
+      "odds",
+      "T3L",
+      "T4L",
+      "crafting",
+      "ships",
+      "Ankh",
+      "percentile",
+    ],
+    tldr: [],
+    sections: [
+      {
+        id: "luck",
+        title: "Overall luck",
+        blocks: [{ type: "legendary-luck" }],
+      },
+    ],
+  },
+  {
     slug: "stones",
     category: "artifacts",
     title: "Stones & Socketing Guide",

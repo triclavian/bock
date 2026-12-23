@@ -828,6 +828,8 @@ function renderBlock(block, uiState) {
       return `<div class="g-diagram ${esc(block.name)}">${diagrams[block.name].join("")}</div>`;
     case "guide-link":
       return `<p>${guideLink(block.slug, block.text, block.sectionId)}</p>`;
+    case "legendary-luck":
+      return '<div id="legendary-luck"></div>';
     case "ship-loot":
       return '<div id="loot-explorer">Loading ship drops…</div>';
     case "soul-comparison":
