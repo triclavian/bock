@@ -62,7 +62,7 @@ function shipStars({ name, launchStars }) {
   return `<span class="ship-stars" role="img" aria-label="${launchStars} ${launchStars === 1 ? "star" : "stars"} at launch">${"★".repeat(filled)}<span>${"☆".repeat(max - filled)}</span></span>`;
 }
 
-export function shipRow(flight, index) {
+export function shipRow(flight, index, showDetails = false) {
   const icon = shipIcons.get(flight.name);
   const seconds = flight.durationSeconds;
   const { name, voyage, target, returnsAt, returned } = flight;
@@ -87,11 +87,12 @@ export function shipRow(flight, index) {
         ${shipFlightTip(flight, id)}
       </span>
       ${voyage ? `<span class="flight-voyage">${esc(voyage)}</span>` : ""}
-      ${target ? `<div class="ship-flight-meta">Target <b>${esc(target)}</b></div>` : ""}
+      ${showDetails ? `<div class="ship-flight-meta">${flight.virtue ? "Virtue" : "Home"} · Capacity <b>${flight.artifacts ?? "—"}</b> · Target <b>${esc(target || "None")}</b></div>` : target ? `<div class="ship-flight-meta">Target <b>${esc(target)}</b></div>` : ""}
     </div>
     ${timing}
     <strong class="ship-flight-ready"${returned ? "" : " hidden"}>Ready to collect</strong>
     ${!arrival && !returned ? '<span class="ship-flight-unknown">Return time unavailable</span>' : ""}
+    ${showDetails ? `<button class="view-flight" aria-haspopup="dialog" data-flight="${index}">Mission details</button>` : ""}
   </li>`;
 }
 

@@ -21,7 +21,7 @@ const durationNames = {
 };
 const validTime = (value) => Number.isFinite(value) && value >= 1e9;
 
-function targetName(mission) {
+export function targetName(mission) {
   const target = read(mission, "targetArtifact", "target_artifact", null);
   if (target == null || target === 10000 || target === "UNKNOWN") return null;
   const id =
@@ -104,6 +104,9 @@ export function savedShipFlights(db, savedAt, game) {
           ? mission.level
           : null;
       return {
+        ...(mission.missionIndex != null && {
+          missionIndex: mission.missionIndex,
+        }),
         name:
           ship?.name ||
           FUEL_SHIPS.find(({ id }) => id === mission.ship)?.name ||
