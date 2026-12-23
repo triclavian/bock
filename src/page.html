@@ -729,6 +729,39 @@
           </button>
         </div>
       </div>
+      <div class="completion-export" id="completion-export">
+        <input
+          type="text"
+          id="completion-card-name"
+          aria-label="Name on image"
+          placeholder="Name on image (optional)"
+          maxlength="32"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button
+          type="button"
+          class="completion-download"
+          id="completion-download"
+          title="Save your game completion card without your Egg ID"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+          </svg>
+          <span>Download PNG</span>
+        </button>
+        <div id="completion-export-status" role="status"></div>
+      </div>
       <div id="completion-breakdown"></div>
     </dialog>
     <dialog

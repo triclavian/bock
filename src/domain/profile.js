@@ -6,7 +6,11 @@ import {
   savedStoneCraftCounts,
   savedCraftCounts,
 } from "./crafting.js";
-import { completionProgress, completionShipProgress } from "./completion.js";
+import {
+  completedMissionCount,
+  completionProgress,
+  completionShipProgress,
+} from "./completion.js";
 import { savedFuelTanks } from "./fuel-tank.js";
 import { savedShipFlights } from "./ship-flights.js";
 import { henlinerContext } from "./ship-drops.js";
@@ -114,13 +118,21 @@ function normalize(raw) {
   const current =
     context.farms.find((f) => f.index === context.currentFarm) ??
     context.farms[0];
+  const craftCountsMap = savedCraftCounts(b);
+  const hasCraftStatus = Array.isArray(
+    read(db, "artifactStatus", "artifact_status", null),
+  );
   return {
     ...context,
     stonePool,
     stoneInventory,
     fuelTanks: savedFuelTanks(b),
     crafts: savedArtifactCrafting(b),
-    craftCounts: Object.fromEntries(savedCraftCounts(b)),
+    craftCounts: Object.fromEntries(craftCountsMap),
+    totalCrafts: hasCraftStatus
+      ? [...craftCountsMap.values()].reduce((n, x) => n + x, 0)
+      : null,
+    totalMissions: completedMissionCount(db),
     craftingLevel:
       craftingExperienceLevel(
         read(b.artifacts, "craftingXp", "crafting_xp", null),

@@ -57,6 +57,32 @@ function completionShipProgress(db, includeVirtue = false) {
   }
   return [...map.values()];
 }
+function completedMissionCount(db) {
+  if (Array.isArray(db?.lootGroups))
+    return db.lootGroups.reduce((n, g) => n + Math.max(0, numeric(g.count)), 0);
+  const archive = read(db, "missionArchive", "mission_archive", null),
+    active = read(db, "missionInfos", "mission_infos", null);
+  if (!Array.isArray(archive) && !Array.isArray(active)) return null;
+  const seen = new Set();
+  let count = 0;
+  for (const m of [...(archive || []), ...(active || [])]) {
+    const type = read(m, "type", "type", 0),
+      status = read(m, "status", "status", 0);
+    if (
+      (type !== 0 && type !== "STANDARD" && type !== 1 && type !== "VIRTUE") ||
+      !(typeof status === "string"
+        ? ["COMPLETE", "ARCHIVED"].includes(status)
+        : status >= 20 && status < 30)
+    )
+      continue;
+    const identifier = read(m, "identifier", "identifier", "");
+    const uid = identifier ? type + ":" + identifier : "";
+    if (uid && seen.has(uid)) continue;
+    if (uid) seen.add(uid);
+    count++;
+  }
+  return count;
+}
 function shipStarProgress(s, saved) {
   const thresholds = [0];
   for (const n of s.requirements) thresholds.push(thresholds.at(-1) + n);
@@ -72,10 +98,13 @@ function shipStarProgress(s, saved) {
         ? completionClamp((points - thresholds[stars]) / s.requirements[stars])
         : 0;
   return {
+    id: s.id,
     name: s.name,
     stars,
+    next,
     progress: stars + next,
     max: s.requirements.length,
+    launched: points > 0 || observed > 0,
   };
 }
 function prophecyCompletionTarget(now = Date.now() / 1000) {
@@ -135,7 +164,11 @@ function completionProgress(b, items, stoneInventory) {
         ...owned.filter((a) => a.tier === 4).map((a) => a.rarity),
       );
     return {
+      id: t.id,
       name: t.family,
+      image: t.image || null,
+      bestTier,
+      rarity,
       done: owned.some((a) => a.key === t.key),
       progress: (0.4 * bestTier) / 4 + (0.6 * rarity) / 3,
     };
@@ -156,7 +189,10 @@ function completionProgress(b, items, stoneInventory) {
     delivered = read(virtue, "eggsDelivered", "eggs_delivered", []),
     cap = POV_FACTS.thresholds.length;
   const te = POV_FACTS.eggs.map((egg, i) => ({
+    id: egg.id,
     name: egg.name,
+    enum: egg.enum,
+    cap,
     earned: Math.min(cap, Math.max(0, Math.floor(numeric(earned[i])))),
     pending: pendingTruthEggs(
       numeric(delivered[i]),
@@ -278,8 +314,16 @@ function completionProgress(b, items, stoneInventory) {
               s.free + s.slotted > 0,
           ),
       ),
-      tier = Math.max(1, ...tiers.map((t) => t.tier));
-    return { name: f.name, progress: (tier - 1) / 3, done: tier === 4 };
+      tier = Math.max(1, ...tiers.map((t) => t.tier)),
+      top = f.tiers.find((t) => t.tier === 4);
+    return {
+      id: f.id,
+      name: f.name,
+      image: top?.image || null,
+      tier,
+      progress: (tier - 1) / 3,
+      done: tier === 4,
+    };
   });
   add(
     "stones",
@@ -318,16 +362,36 @@ function completionProgress(b, items, stoneInventory) {
     score: complete ? 100 : Number(Math.min(99.9, raw).toFixed(1)),
     complete,
     rows,
+    artifactFamilies: familyProgress.map(
+      ({ id, name, image, bestTier, rarity, done }) => ({
+        id,
+        name,
+        image,
+        bestTier,
+        rarity,
+        done,
+      }),
+    ),
+    virtueEggs: te,
+    shipStars: Array.isArray(missions) ? shipProgress : null,
+    stoneTiers: stones.map(({ id, name, image, tier, done }) => ({
+      id,
+      name,
+      image,
+      tier,
+      done,
+    })),
     trophyLevels: Array.isArray(medals)
       ? levels.map((level, i) => (medals[i] == null ? null : level))
       : null,
     colleggtibleTiers: b.contracts
-      ? colleggtibles.map(({ name, tier }) => ({ name, tier }))
+      ? colleggtibles.map(({ id, name, tier }) => ({ id, name, tier }))
       : null,
   };
 }
 
 export {
+  completedMissionCount,
   completionShipProgress,
   shipStarProgress,
   prophecyCompletionTarget,
