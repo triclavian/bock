@@ -4,13 +4,14 @@ Game protocol definitions, artifact values, and community reference data come fr
 
 ## Read-only endpoints
 
-| Data                          | Endpoint                        | Routing                                                 |
-| ----------------------------- | ------------------------------- | ------------------------------------------------------- |
-| Cloud backup & inventories    | `/ei/bot_first_contact`         | Direct to Auxbrain                                      |
-| Live co-op status & buffs     | `/ei/coop_status_bot`           | Direct Auxbrain, or `egg-forwarder.carpet.workers.dev`  |
-| Public periodicals & events   | `/ei/get_periodicals`           | Direct to Auxbrain                                      |
-| Opt-in past contracts archive | `/ei_ctx/get_contracts_archive` | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
-| Contract defs & grade rules   | `/ei_ctx/get_contracts_info`    | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
+| Data                          | Endpoint                           | Routing                                                 |
+| ----------------------------- | ---------------------------------- | ------------------------------------------------------- |
+| Cloud backup & inventories    | `/ei/bot_first_contact`            | Direct to Auxbrain                                      |
+| Live co-op status & buffs     | `/ei/coop_status_bot`              | Direct Auxbrain, or `egg-forwarder.carpet.workers.dev`  |
+| Public periodicals & events   | `/ei/get_periodicals`              | Direct to Auxbrain                                      |
+| Opt-in past contracts archive | `/ei_ctx/get_contracts_archive`    | `egg-forwarder.carpet.workers.dev` (community opt-in)   |
+| Grade and season rewards      | `/ei_ctx/get_contract_player_info` | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
+| Contract defs & grade rules   | `/ei_ctx/get_contracts_info`       | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
 
 - All requests are read-only; the app never mutates game state or holds game credentials.
 - `AuthenticatedMessage` envelopes are decoded and zlib-inflated when `compressed` is set.
@@ -70,14 +71,14 @@ Both inputs are checksum-pinned. When refreshing the loot model, update the sour
 
 ## Hidden tools
 
-`/tools/contracts` (also `/tools`) and `/tools/rockets` use read-only projections of `POST /api/profile` with `tool` set to `contracts` or `rockets`. Neither updates tracking. The tools use the dashboard's remembered farm by default and keep a manually loaded farm in session storage for navigation.
+The unlisted, noindex pages at `/tools` share the dashboard’s remembered farm. A manually loaded farm persists for the tab session. The contract, rocket, inventory and egg reports use read-only projections of `POST /api/profile` with separate cache keys. They never enroll a farm in tracking. Consumption works without an account.
 
-Contract progress counts Prophecy Eggs at the rewarded goal for the accepted release, grade or legacy league. Replays count once. Only accounts with the dashboard's community connection enabled request the supplemental archive. Backup-only results may omit older runs. Refresh the bundled rewards with the existing contract facts script.
+- **Contracts** (`/tools/contracts`) counts each identifier once. Select a contract to see its attempts, grade or legacy league, rewards, rules and evaluation. The saved goal count and, for a matched non-replay, the amount at the last reward can establish PE credit. Missing or contradictory progress is marked unconfirmed. The farm total can help reconcile sources but cannot identify which contracts paid out.
+- **Season tracker** uses starting grade, saved CXP and the last rewarded milestone. When grade is unavailable the reward tiers are previews. The optional community connection supplies the full contract archive and player progress when available. Missing history falls back to the backup.
+- **Check teammates** reads a co-op on demand for a recorded attempt. The response must match the contract, co-op, player and any known grade. Archived matches additionally require a positive matching final contribution and a closed roster. Reused codes, expired rosters and anonymous responses can leave historical teammates unavailable. The tool excludes player, inventory and mission IDs.
+- **Rockets** (`/tools/rockets`) combines completed flights across Home and Virtue. Points include active launches. Select a ship or use **View all missions** for individual flights. Fueling, analyzing and aborted records are excluded from completion totals. Tier details show Home copies, lifetime crafts, next-craft odds where known, and expected consumption.
+- **Inventory** (`/tools/inventory`) groups copies by farm, rarity, equipped state and socketed stones. PNG export includes only the filtered stacks and excludes the player name and ID.
+- **Eggs laid** (`/tools/eggs-laid`) separates Home and Virtue production from recorded personal deliveries of contract eggs. Missing totals stay unknown. A co-op reward threshold is never counted as a personal delivery.
+- **Consumption** (`/tools/consumption`) separates immediate drops and full recursive yields from demotion rewards. Product filters show expected units per consumed item.
 
-Rocket history counts completed flights across Home and Virtue, with launch points including active missions. Collection progress counts distinct Home artifact tiers, combining discovery records with currently held copies.
-
-Open a contract row to see its released rules, goals and rewards by grade or league. When multiple runs are saved, the summary opens the result used for totals. Other attempts, including active replays, are selectable. The evaluation and teamwork sections depend on fields in the selected save.
-
-Open an active mission directly, select a ship, or use **View all missions** to browse individual records by ship, farm, voyage and status. The list includes fueling, analyzing and aborted records when present. These do not count as completed missions. The game may omit archived launch dates, fuel or logs.
-
-Both detail views include **API fields** for precise values from the selected projection. Player IDs, reported UUIDs, keys and raw mission identifiers are excluded. Detailed projections have separate cache keys and do not require additional requests when opening or switching records.
+Refresh the season and consumption tables with `node scripts/import-tool-facts.mjs /path/to/egg` against a [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg) checkout. It reads `periodicals/data/contractseasons.json` and `wasmegg/_common/consumption/consumption-data.json` offline. Contract releases use the existing contract facts import.

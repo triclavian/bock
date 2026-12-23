@@ -146,6 +146,7 @@ async function handleProfile(req, env) {
       trackProgress,
       guidesOnly,
       tool,
+      team,
     } = await readJsonBody(req);
     if (!validPlayerId(eid))
       return json(
@@ -159,13 +160,14 @@ async function handleProfile(req, env) {
       return json({ error: "Invalid tracking preference." }, 400);
     const limited = await limitProfileRequest(req, env, eid);
     if (limited) return limited;
-    if (tool === "contracts" || tool === "rockets")
+    if (["contracts", "rockets", "inventory", "eggs-laid"].includes(tool))
       return json(
         await loadTool(
           tool,
           eid,
           communityContracts === true,
           Number(env?.PROFILE_CACHE_TTL_SECONDS) === 0 ? 0 : 30_000,
+          team,
         ),
       );
     let tracking = { enabled: false, available: false },
@@ -361,7 +363,11 @@ export default {
         "cache-control": "public, max-age=3600",
         etag: GUIDE_LOOT_ETAG,
       });
-    if (/^\/tools(?:\/(?:contracts|rockets))?\/?$/.test(url.pathname))
+    if (
+      /^\/tools(?:\/(?:contracts|rockets|inventory|eggs-laid|consumption))?\/?$/.test(
+        url.pathname,
+      )
+    )
       return cachedResponse(req, TOOLS_PAGE, {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "private, no-cache",

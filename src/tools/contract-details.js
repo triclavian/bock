@@ -1,12 +1,10 @@
+import { equipmentRows } from "./inventory.js";
+import { FARM_FACTS } from "../domain/farm.js";
+import boosts from "../data/growth-boost-facts.json" with { type: "json" };
+import { number } from "./grid.js";
+import { assetUrl } from "../ui/asset-url.js";
 import { esc, displayNumber } from "../ui/display.js";
-import {
-  duration,
-  eggName,
-  exact,
-  group,
-  showDetails,
-  timestamp,
-} from "./details.js";
+import { duration, eggName, group, showDetails, timestamp } from "./details.js";
 
 const grades = ["Unset", "C", "B", "A", "AA", "AAA"];
 const leagues = ["Elite", "Standard"];
@@ -23,7 +21,7 @@ const rewards = [
   "Boost",
   "Boost tokens",
   "Artifact",
-  "Artifact case",
+  "artifacts in case",
   "Chickens",
   "Shell tickets",
   "Virtue gems",
@@ -49,11 +47,23 @@ const issues = [
   "Abandoned co-op",
   "Time cheat",
 ];
-const words = (s) => s?.replaceAll("_", " ");
+const words = (s) =>
+  s
+    ?.replaceAll("_", " ")
+    .replaceAll("-", " ")
+    .replace(/^afx /, "")
+    .replace(/^./, (c) => c.toUpperCase());
 
-function reward(g) {
+export function reward(g) {
+  const boost =
+    Object.hasOwn(FARM_FACTS.boosts, g.rewardSubType) &&
+    FARM_FACTS.boosts[g.rewardSubType];
+  if (boost)
+    return `${g.rewardAmount} × ${boost.value}× ${boost.type === "prism" ? "Tachyon Prism" : "Boost Beacon"} · ${duration(boosts.seconds[g.rewardSubType])}`;
   const kind =
-    rewards[g.rewardType] ||
+    (g.rewardType === 4 && g.rewardAmount === 1
+      ? "Prophecy Egg"
+      : rewards[g.rewardType]) ||
     (g.rewardType != null ? "Reward " + g.rewardType : "");
   const subtype =
     g.rewardSubType && g.rewardSubType !== "subtype"
@@ -90,7 +100,7 @@ export function goalDetails(set, achieved, length) {
         (g, i) => `<div>
     <b class="${achieved > i ? "earned" : ""}">${achieved > i ? '<span aria-label="Achieved">✓</span> ' : ""}Goal ${i + 1}</b>
     <span>${displayNumber(g.targetAmount)} eggs${g.targetSoulEggs > 0 ? `<small>Target SE · ${displayNumber(g.targetSoulEggs)}</small>` : ""}</span>
-    <b>${esc(reward(g))}</b>
+    <b>${rewardIcon(g)}${esc(reward(g))}</b>
   </div>`,
       )
       .join("") || "<p>No saved goals.</p>"
@@ -105,8 +115,7 @@ function result(r) {
     group("Your run", {
       Accepted: timestamp(r.timeAccepted),
       "Co-op": r.coop,
-      Grade: grades[r.grade] || leagues[r.league],
-      "Goals achieved": r.goalsAchieved,
+      Grade: grades[r.evaluation?.grade || r.grade] || leagues[r.league],
       "Peak population": r.maxFarmSizeReached,
       "Boosts used": r.boostsUsed,
       "Last uploaded": r.coopLastUploadedContribution,
@@ -121,13 +130,17 @@ function result(r) {
     }) +
     (e
       ? group("Evaluation", {
-          Score: e.cxp,
           "Score change": e.cxpChange,
-          Teamwork: e.teamworkScore,
-          "Completion time": duration(e.completionTime),
           "Original length": duration(e.originalLength),
           "Contribution ratio": e.contributionRatio,
-          "Completion %": e.completionPercent,
+          Completion:
+            e.completionPercent == null
+              ? null
+              : Math.round(
+                  e.completionPercent * (e.completionPercent > 1 ? 100 : 10000),
+                ) /
+                  100 +
+                "%",
           "Evaluated grade": grades[e.grade],
           "Grade performance": e.gradePerformance,
           "Co-op size": e.coopSize,
@@ -161,8 +174,9 @@ function result(r) {
   );
 }
 
-export function showContract(row) {
-  const { runs = [], selectedRun = 0 } = row;
+export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
+  const runs = row.runs || [],
+    selectedRun = initial;
   const picker =
     runs.length > 1
       ? `<label>Saved run<select id="attempt">${runs.map((r, i) => `<option ${i === selectedRun ? "selected" : ""}>${esc([r.active ? "Active" : "Archived", timestamp(r.timeAccepted), r.coop, "#" + (i + 1)].filter(Boolean).join(" · "))}</option>`).join("")}</select></label>`
@@ -172,35 +186,78 @@ export function showContract(row) {
     const r = runs[i];
     const def = r?.definition || row.definition || {};
     const sets = goalSets(def);
-    const grade = r?.evaluation?.grade || r?.grade;
+    const grade =
+      r?.evaluation?.grade ||
+      r?.grade ||
+      (!r ? grades.indexOf(row.grade) : null);
     const match = def.gradeSpecs?.length
       ? sets.findIndex((s) => s.grade === grade)
-      : (r?.league ?? 0);
+      : def.goalSets?.length
+        ? (r?.league ?? -1)
+        : 0;
     const selected =
       match >= 0 && match < sets.length ? match : sets.length - 1;
     const body = dialog.querySelector("#run");
-    body.innerHTML = `<div class="detail-intro">${esc([eggName(def.egg, def.customEggId), r ? (r.active ? "Active" : "Archived") : "Unplayed", words(def.seasonId)].filter(Boolean).join(" · "))}</div>
+    body.innerHTML = `<div class="detail-intro">${esc([eggName(def.egg, def.customEggId), r ? (r.active ? "Active" : "Archived") : "No saved run", words(def.seasonId)].filter(Boolean).join(" · "))}</div>
+      ${
+        r
+          ? `<div class="run-stats">${[
+              ["Goals", number(r.goalsAchieved) + " / " + number(r.total)],
+              ["Score", number(r.evaluation?.cxp)],
+              ["Teamwork", r.evaluation?.teamworkScore?.toFixed(3) ?? "—"],
+              ["Time", duration(r.evaluation?.completionTime) || "—"],
+            ]
+              .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`)
+              .join("")}</div>`
+          : ""
+      }
       ${def.description ? `<p>${esc(def.description)}</p>` : ""}
       <div class="detail-group">
         <div class="goal-heading"><h3>Goals &amp; rewards</h3>
         ${sets.length > 1 ? `<select aria-label="Grade or league">${sets.map((s, j) => `<option ${j === selected ? "selected" : ""}>${esc(s.label)}${r && j === match ? " · Your run" : ""}</option>`).join("")}</select>` : ""}</div>
+        ${r ? `<small>${esc(r.evidence || "")} ${r.pe && r.earned == null ? "· PE unconfirmed" : ""}</small>` : ""}
         <div id="goals"></div>
       </div>
-      ${result(r)}
-      ${group("Contract rules", {
-        Released: timestamp(def.startTime),
-        Expires: timestamp(def.expirationTime),
-        "Max co-op": def.maxCoopSize,
-        "Co-op allowed": def.coopAllowed,
-        "Max boosts": def.maxBoosts,
-        "Token interval": duration(def.minutesPerToken * 60),
-        "Chicken run cooldown": duration(def.chickenRunCooldownMinutes * 60),
-        "Max Soul Eggs": def.maxSoulEggs,
-        Leggacy: def.leggacy,
-        "CC only": def.ccOnly,
-        Shells: def.defaultShellIds?.filter(Boolean).join(", "),
-      })}
-      ${exact(r || def)}`;
+      ${teamPanel(r, loadTeam)}
+      ${r ? `<details open class="fold"><summary>Run &amp; evaluation</summary>${result(r)}</details>` : ""}
+      <details class="fold"><summary>Rules &amp; release</summary>${group(
+        "Contract rules",
+        {
+          Released: timestamp(def.startTime),
+          Expires: timestamp(def.expirationTime),
+          "Max co-op": def.maxCoopSize,
+          "Co-op allowed": def.coopAllowed,
+          "Max boosts": def.maxBoosts,
+          "Token interval": duration(def.minutesPerToken * 60),
+          "Chicken run cooldown": duration(def.chickenRunCooldownMinutes * 60),
+          "Max Soul Eggs": def.maxSoulEggs,
+          Leggacy: def.leggacy,
+          "CC only": def.ccOnly,
+          Shells: def.defaultShellIds?.filter(Boolean).join(", "),
+        },
+      )}</details>`;
+    const team = body.querySelector("[data-team]");
+    if (team)
+      team.onclick = async () => {
+        const outlet = body.querySelector(".teammates");
+        team.disabled = true;
+        outlet.textContent = "Checking the recorded run…";
+        try {
+          const members = await loadTeam({
+            id: row.id,
+            coop: r.coop,
+            timeAccepted: r.timeAccepted,
+            active: r.active,
+          });
+          outlet.innerHTML = members?.length
+            ? teamRows(members)
+            : "No matching roster could be verified for this run.";
+        } catch {
+          outlet.textContent = "Roster unavailable. Try again.";
+        } finally {
+          team.disabled = false;
+        }
+      };
     const goals = (j) => {
       body.querySelector("#goals").innerHTML = goalDetails(
         sets[j],
@@ -215,4 +272,36 @@ export function showContract(row) {
   render(selectedRun);
   const select = dialog.querySelector("#attempt");
   if (select) select.onchange = () => render(select.selectedIndex);
+}
+
+export function rewardIcon(g) {
+  const icon = {
+    6: "icon_piggy",
+    8: "icon_piggy",
+    4: "egg_of_prophecy",
+    2: "icon_golden_egg",
+  }[g.rewardType];
+  return icon
+    ? `<img width="20" height="20" alt="" src="${assetUrl("/assets/" + icon + ".png")}"> `
+    : "";
+}
+function teamPanel(r, load) {
+  if (!r) return "";
+  if (!r.coop || r.evaluation?.solo)
+    return '<p class="note">No co-op recorded.</p>';
+  return `<div class="detail-group"><div class="goal-heading"><h3>${esc(r.coop)}</h3>${load && r.timeAccepted ? `<button data-team>Check teammates</button>` : ""}</div><div class="teammates" role="status">${!r.timeAccepted ? "Run date missing. Roster unavailable." : ""}</div></div>`;
+}
+function teamRows(members) {
+  const total = members.every((m) => m.eggs != null)
+    ? members.reduce((n, m) => n + m.eggs, 0)
+    : null;
+  return (
+    `<small>${number(members.length)} members · Individual teamwork scores unavailable</small>` +
+    members
+      .map(
+        (m) =>
+          `<details class="player"><summary>${esc(m.name)}${m.own ? " · You" : ""}<b>${displayNumber(m.eggs)} eggs</b>${total ? `<progress aria-label="Share delivered" value="${m.eggs}" max="${total}"></progress>` : ""}</summary>${group("Contribution", { Share: total ? number((100 * m.eggs) / total) + "%" : null, "Eggs / hour": m.rate == null ? null : displayNumber(m.rate * 3600), Chickens: m.population, "Hab space": m.capacity, "Tokens held": m.tokens, "Tokens spent": m.spent, "Laying buff": m.deflector == null ? null : number((m.deflector - 1) * 100) + "%", "Prophecy Eggs": m.pe, "Soul Eggs": m.se, "Eggs of Truth": m.te, "Laying / hour": m.lay == null || m.population == null ? null : displayNumber(m.lay * m.population * 3600), "Shipping / hour": m.ship == null ? null : displayNumber(m.ship * 3600), Finalized: m.final })}${equipmentRows(m.equipment)}</details>`,
+      )
+      .join("")
+  );
 }

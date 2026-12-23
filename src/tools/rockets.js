@@ -1,15 +1,18 @@
-import { glowIcon } from "../ui/artifact-glow.js";
+import { tankLaunchCounts } from "../domain/fuel-planner.js";
+import { eggIcon } from "../ui/eggs.js";
+import { group, showDetails } from "./details.js";
+import { CATALOG, RARITIES } from "../domain/catalog.js";
+import { outcomes, equipmentRows, icon } from "./inventory.js";
 import { mountMissions } from "./missions.js";
-import { $, esc } from "../ui/display.js";
+import { $, esc, displayNumber } from "../ui/display.js";
 import { shipRow, updateShipCountdowns } from "../ui/ship-flights.js";
-import { assetUrl } from "../ui/asset-url.js";
 import { metric, number } from "./grid.js";
 
 function history(s, available) {
   const { stars, counts } = s;
   return `<div class="ship line">
     <b>${available ? `<button class="row-link" data-ship-log="${esc(s.name)}">${esc(s.name)}</button>` : esc(s.name)}</b>
-    <span class="level">${stars ? `${stars.stars}/${stars.max} ★` : "—"}</span>
+    <span class="level">${stars ? `${stars.stars}/${stars.max} ★<progress aria-label="Stars" max="${stars.max}" value="${stars.progress}"></progress>` : "—"}</span>
     ${counts.map((n, i) => `<span class="duration"><small>${["Short", "Standard", "Extended", "Tutorial"][i]}</small>${number(n)}</span>`).join("")}
     <strong class="total">${number(s.completed)}</strong>
     <span class="points"><small>Points</small>${number(s.points)}</span>
@@ -18,16 +21,16 @@ function history(s, available) {
 }
 
 function tile(t) {
-  const rarity = ["Common", "Rare", "Epic", "Legendary"][t.rarity] || "";
+  const rarity = RARITIES[t.rarity] || "";
   const info = t.quantity
     ? rarity + " · " + number(t.quantity) + " owned"
     : t.found
       ? "Discovered"
       : "Missing";
-  return `<div class="tier ${rarity}" title="${esc(t.family)} T${t.tier} · ${info}">
-    ${glowIcon(`<img width="30" height="30" loading="lazy" src="${esc(assetUrl(t.image))}" alt="T${t.tier} ${info}">`, t.rarity)}
+  return `<button data-tier="${esc(t.key)}" aria-label="${esc(t.family)} T${t.tier} · ${info}" class="tier ${rarity}" title="${esc(t.family)} T${t.tier} · ${info}">
+    ${icon(t, 30)}
     ${t.quantity ? number(t.quantity) : t.found ? "✓" : "—"}
-  </div>`;
+  </button>`;
 }
 
 export function rocketsView(data) {
@@ -61,13 +64,56 @@ export function rocketsView(data) {
     <p class="note">Counts and capacity cover completed flights. Stars and points include active launches.</p>
   </section>
   <section hidden id="mission-log"></section>
+  ${Object.entries(data.tanks || {})
+    .map(([k, t]) => (t ? tankView(t, k === "virtue") : ""))
+    .join("")}
+  ${data.loadouts?.length ? `<section><div class="bar"><h2>Equipped artifacts</h2><a class="inventory-link" href="/tools/inventory">Full inventory</a></div><div class="loadouts">${data.loadouts.map((l) => `<details class="fold"><summary>${esc(l.name)} · ${l.gear.length}</summary>${equipmentRows(l.gear)}</details>`).join("")}</div></section>` : ""}
   <section>
-    <div class="bar"><h2>Artifact collection</h2><span>Home farm</span></div>
+    <div class="bar"><h2>Artifact collection</h2><span>Home farm · ${data.craftingLevel ? "Level " + data.craftingLevel + " · " : ""}${number(data.craftingXp)} crafting XP</span></div>
     <p class="note">Copies owned · ✓ Previously found · — Missing · Best rarity &nbsp; <b class="Rare">Rare</b> / <b class="Epic">Epic</b> / <b class="Legendary">Legendary</b></p>
     <div class="collection">
     ${'<div class="family tier-labels"><span>Artifact</span><span>Tier 1</span><span>Tier 2</span><span>Tier 3</span><span>Tier 4</span></div>'.repeat(2)}
     ${[...families].map(([family, items]) => `<div class="family"><b>${esc(family)}</b>${items.map(tile).join("")}</div>`).join("")}</div>
   </section>`;
+  document.querySelector(".collection").onclick = (e) => {
+    const button = e.target.closest("[data-tier]");
+    if (!button) return;
+    const tier = tiers.find((t) => t.key === button.dataset.tier);
+    const variants = CATALOG.filter((a) => a.image === tier.image);
+    const base = variants.find((a) => !a.rarity);
+    if (!base) return;
+    const copies = (data.inventory || []).filter((x) => x.farm === "Home");
+    showDetails(
+      base.name,
+      tier.family + " · T" + tier.tier,
+      group("Collection", {
+        Discovered: tier.found,
+        Owned: tier.quantity,
+        "Lifetime crafts": tier.crafts,
+        "Recipe discovered": tier.recipeDiscovered,
+      }) +
+        `<div class="detail-group"><h3>Rarities</h3>` +
+        variants
+          .map((a) => {
+            const matching = copies.filter((x) => x.key === a.key);
+            const odds = tier.odds?.find((o) => o.rarity === a.rarity);
+            const n = matching.reduce((total, x) => total + x.quantity, 0);
+            return `<div class="product">${icon(a, 40)}<div><b class="${RARITIES[a.rarity]}">${RARITIES[a.rarity]}</b> · ${esc(a.effect)}<small>${a.slots} stone slot${a.slots === 1 ? "" : "s"}${odds ? " · Next craft " + Number(odds.percent.toPrecision(4)) + "%" : ""}</small></div><b>${number(n)} owned</b></div>`;
+          })
+          .join("") +
+        "</div>" +
+        outcomes(base.key),
+    );
+  };
   mountMissions(data);
   updateShipCountdowns();
+}
+
+function tankView(t, virtue) {
+  const counts = tankLaunchCounts(t, virtue);
+  return `<section><div class="bar"><h2>${virtue ? "Virtue" : "Home"} fuel tank</h2><b>${displayNumber(t.total)} / ${displayNumber(t.capacity)} eggs</b></div>
+ <div class="tank">${t.capacity ? `<progress value="${t.total}" max="${t.capacity}" aria-label="Tank fill"></progress>` : ""}
+ ${t.fuels.map((f) => `<div class="product"><img width="28" src="${eggIcon(f.egg)}" alt="">${esc(f.name)}<b>${displayNumber(f.amount)}${f.limit ? " / " + displayNumber(f.limit) : ""}</b></div>`).join("")}
+ <details class="fold"><summary>Launches from stored fuel</summary>
+ <div class="launch-grid"><b>Ship</b><b>Short</b><b>Standard</b><b>Extended</b>${counts.map((s) => `<span>${esc(s.name)}</span>${["short", "long", "epic"].map((id) => `<span>${number(s.voyages.find((v) => v.id === id)?.count)}</span>`).join("")}`).join("")}</div></details></div></section>`;
 }
