@@ -6,7 +6,6 @@ import {
   esc,
 } from "../ui/display.js";
 import { state } from "../browser/state.js";
-import { defaultCardName } from "./completion-png.js";
 
 import { earningsBonus } from "../domain/shared.js";
 
@@ -141,19 +140,10 @@ function colleggtibleDetails(tiers) {
   </details>`;
 }
 
-let syncedNameProfile = null;
 function renderCompletion() {
   const c = state.profile.completion;
   $("completion-value").textContent = c ? displayNumber(c.score) + "%" : "—";
-  const exportBar = $("completion-export");
-  if (exportBar) exportBar.classList.toggle("hidden", !c);
-  if (state.profile !== syncedNameProfile) {
-    syncedNameProfile = state.profile;
-    const input = $("completion-card-name");
-    if (input) input.value = defaultCardName(state.profile);
-    const status = $("completion-export-status");
-    if (status) status.textContent = "";
-  }
+  $("completion-download")?.classList.toggle("hidden", !c);
   $("completion-breakdown").innerHTML = c
     ? c.rows
         .map((r) => {

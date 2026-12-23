@@ -194,55 +194,153 @@
   color: var(--accent);
 }
 
-.completion-export {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 26px;
-  background: var(--soft);
-  border-bottom: 1px solid var(--line);
-}
-.completion-export input {
-  flex: 1 1 180px;
-  min-width: 0;
-  min-height: 36px;
-  padding: 6px 11px;
-  font-size: 13px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink);
-}
 .completion-download {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 8px 12px;
-  border: 0;
+  margin-top: 8px;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 8px;
-  background: var(--primary-tint);
-  color: var(--accent);
+  background: rgba(255, 255, 255, 0.12);
+  color: #e9e7ff;
   font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.completion-download:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+}
+.completion-export-dialog {
+  width: min(396px, 92vw);
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 18px 72px #12133138;
+}
+.completion-export-dialog::backdrop {
+  background: #14163266;
+}
+.completion-export-dialog h2 {
+  font-size: 21px;
+  letter-spacing: -0.4px;
+  line-height: 1.3;
+  margin: 0 0 14px;
+}
+.completion-export-dialog button {
+  margin-top: 0;
+}
+.completion-export-dialog label {
+  display: block;
+  font-size: 13.5px;
   font-weight: 650;
 }
-.completion-download:hover:not(:disabled) {
+.completion-export-field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.completion-export-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  font: inherit;
+  font-size: 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #ffffff;
+}
+.completion-export-clear {
+  border: 0;
+  background: none;
+  min-height: 0;
+  padding: 8px 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+  cursor: pointer;
+}
+.completion-export-clear:hover {
+  color: var(--ink);
+}
+.completion-export-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.completion-export-presets button {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 999px;
+  min-height: 0;
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.completion-export-presets button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.completion-export-presets button[aria-pressed="true"] {
+  background: var(--primary-tint);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.completion-export-error:not(:empty) {
+  color: #b53a30;
+  font-size: 13px;
+  margin-top: 10px;
+}
+.completion-export-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.completion-export-cancel,
+.completion-export-submit {
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.completion-export-cancel {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+.completion-export-cancel:hover:not(:disabled) {
+  background: var(--soft);
+}
+.completion-export-submit {
+  border: 1px solid var(--accent);
   background: var(--accent);
   color: #ffffff;
 }
-.completion-download:disabled {
-  opacity: 0.7;
+.completion-export-submit:hover:not(:disabled) {
+  background: #4846c4;
+  border-color: #4846c4;
+}
+.completion-export-submit:disabled {
+  opacity: 0.65;
   cursor: progress;
-}
-.completion-export [role="status"] {
-  flex-basis: 100%;
-  color: #b53a30;
-  font-size: 13px;
-}
-.completion-export [role="status"]:empty {
-  display: none;
 }
 
 @media (max-width: 650px) {
@@ -261,13 +359,9 @@
   .completion-heading-right > b {
     font-size: 25px;
   }
-  .completion-export {
-    padding: 10px 18px;
-    gap: 8px;
-  }
   .completion-download {
     font-size: 12px;
-    padding: 7px 10px;
+    padding: 5px 9px;
     gap: 5px;
   }
   .completion-row {
