@@ -71,6 +71,7 @@ export const reading = {
   "ship-loot": [artifacts, missions],
   "fuel-tank": [wasmegg("mission-planner", "Mission Planner"), missions],
   artifacts: [artifacts, sandbox],
+  "legendary-luck": [artifacts, missions],
   stones: [sandbox, wiki("Stones", "Stones")],
   crafting: [
     article(

@@ -34,6 +34,7 @@ import {
   markTrackingCollected,
 } from "./tracking.js";
 import { projectChart } from "./chart.js";
+import { legendaryLuck } from "../domain/legendary-luck.js";
 import { guideProfile } from "../domain/guide-profile.js";
 import { normalize } from "../domain/profile.js";
 import { fetchProfileBackup } from "./upstream.js";
@@ -248,11 +249,16 @@ async function handleProfile(req, env) {
       }
     }
     if (progressHistory.status === "unavailable") tracking.available = false;
-    if (guidesOnly === true)
+    if (guidesOnly === true) {
+      const profile = normalized ?? normalize(enriched);
       return json({
-        guide: guideProfile(normalized ?? normalize(enriched)),
+        guide: {
+          ...guideProfile(profile),
+          luck: legendaryLuck(profile, enriched),
+        },
         tracking,
       });
+    }
     return json({
       ...enriched,
       progressHistory,

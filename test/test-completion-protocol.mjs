@@ -45,7 +45,7 @@ const db = [
   ]),
   ...f(4, mission("flight", 0, 10, 1, 1)),
   ...f(4, [...mission("virtue-flight", 1, 10, 2, 1), ...double(6, 600)]),
-  ...f(5, mission("virtue", 1, 25, 2, 1)),
+  ...f(5, [...mission("virtue", 1, 25, 2, 1), ...v(13, 10000)]),
   ...f(5, mission("aborted", 0, 30, 2, 2)),
   ...f(4, mission("fuel", 0, 0, 2, 2)),
 ];
@@ -55,6 +55,16 @@ const backup = decodeBackup(
 assert.deepEqual(Array.from(backup.game.eggMedalLevel), [5, 4, 3, 2]);
 assert.equal(backup.game.epicResearch[0].level, 60);
 assert.equal(backup.artifactsDb.missionProgress.length, 1);
+assert.deepEqual(backup.artifactsDb.lootGroups, [
+  {
+    ship: 1,
+    durationType: 2,
+    level: 1,
+    capacity: null,
+    target: null,
+    count: 2,
+  },
+]);
 const ship = backup.artifactsDb.missionProgress[0];
 assert.equal(ship.ship, 1);
 assert.equal(ship.points, 3.2);

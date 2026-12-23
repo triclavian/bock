@@ -2676,3 +2676,92 @@ img[src^="/assets/icon_piggy.png"] {
 .socket-plan > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1px 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .socket-plan b { color: var(--ink); font-weight: 600; }
 .socket-plan span { margin-left: auto; }
+
+/* Legendary luck */
+#luck { padding:0; border:0; background:none; box-shadow:none; }
+#luck > .g-section-head {display:none}
+#legendary-luck {font-variant-numeric:tabular-nums}
+.luck-hero {background:linear-gradient(115deg,#17162e,#25234e 70%,#343072);border-radius:16px;color:#c5c3e3;padding:20px 24px;font-size:13px}
+.luck-meta,.luck-sources,.luck-numbers,.luck-table header,.luck-name {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.luck-meta {padding-bottom:14px;border-bottom:1px solid #ffffff24}
+.luck-meta strong,.luck-chart strong {font-size:15px;color:white}
+.luck-grid {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;margin-top:18px}
+.luck-numbers b {display:block;font-size:42px;letter-spacing:-1.5px;line-height:1.2;color:white}
+.luck-numbers div:first-child b {color:#ffda80}
+.luck-diff {padding:7px 13px;border-radius:10px;background:#ffffff0d;text-align:center}
+.luck-diff b {font-size:26px;color:inherit}
+.luck-hero .good {color:#86ebba}
+.luck-hero .bad {color:#ffa5ae}
+.luck-verdict {font-size:15px;margin:12px 0 20px;color:white}
+.luck-split {height:8px;background:#bdb8fa;border-radius:6px;overflow:hidden}
+.luck-split i {display:block;height:100%;background:#7770eb;border-right:1px solid #201f46}
+.luck-sources {margin-top:6px}
+.luck-sources b {color:white}
+.luck-chart {padding:13px 16px;background:#11112b55;border:1px solid #ffffff1c;border-radius:12px}
+.luck-chart svg {display:block;width:100%;margin-top:6px}
+#luck details {margin:10px 4px 18px;font-size:13px;color:var(--muted)}
+#luck details p {font-size:13px;margin:8px 0}
+#luck summary {cursor:pointer;font-weight:600}
+.luck-table,.luck-connect {background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.luck-connect {padding:24px}
+.luck-table header {padding:16px 20px;flex-wrap:wrap}
+.luck-table h2 {margin-right:auto}
+.luck-table h2 small {background:var(--soft);border-radius:12px;padding:3px 8px;font-size:12px;vertical-align:middle;color:var(--muted)}
+.luck-table select {font:inherit;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line-strong);background:white;border-radius:8px;padding:7px}
+.luck-table table {border-collapse:collapse;width:100%;font-size:15px}
+.luck-table th,.luck-table td {text-align:center;padding:11px 8px;border-top:1px solid var(--line)}
+.luck-table th:first-child {text-align:left;padding-left:20px}
+.luck-table thead th {color:var(--muted);background:#f9f9fc;font-size:12px;font-weight:600}
+.luck-table tbody th {font-size:14px}
+.luck-name {justify-content:flex-start}
+.luck-name img {width:42px;height:42px;padding:4px;border-radius:10px;background:var(--soft);filter:grayscale(1);opacity:.65}
+.luck-name .found {background:var(--gold-tint);border:1px solid #ebce89;filter:none;opacity:1}
+.luck-name small,.luck-detail {display:block;font-size:11px;color:var(--muted);font-weight:500}
+.luck-average {float:right;color:#e1dbff}
+.luck-average::before {content:"";display:inline-block;width:8px;height:10px;background:currentColor;border-radius:2px;margin-right:5px}
+.luck-detail {display:grid;grid-template-columns:1fr auto 1fr;gap:4px;white-space:nowrap}
+.luck-detail span:first-child {text-align:right}
+.luck-detail span:last-child {text-align:left}
+.luck-rank {color:var(--muted)}
+.luck-rank.good {color:var(--green)}
+.luck-rank.bad {color:var(--red)}
+.luck-rank span {font-size:12px;margin-left:6px}
+.luck-rank div {position:relative;height:5px;background:var(--soft);border-radius:6px;width:108px;margin:6px auto}
+.luck-rank div:before,.luck-rank i {content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1px;height:9px;background:var(--line-strong)}
+.luck-rank i {width:9px;border-radius:50%;background:currentColor}
+@container (max-width: 670px) {
+ .luck-grid {grid-template-columns:1fr;gap:14px;margin-top:12px}
+ .luck-hero {padding:14px}
+ .luck-meta {font-size:11px;padding-bottom:10px}
+ .luck-meta strong {display:none}
+ .luck-numbers b {font-size:32px}
+ .luck-diff b {font-size:20px}
+ .luck-verdict {margin:8px 0 12px;font-size:14px}
+ .luck-chart {padding:10px}
+ .luck-chart svg {max-height:140px}
+ .luck-table header {padding:12px}
+ .luck-table .g-segmented {order:3;width:100%}
+ .luck-table .g-segmented button {flex:1;padding:6px 2px;font-size:12px}
+ .luck-crafts,.luck-table thead span,.luck-table .luck-detail {display:none}
+ .luck-table th:first-child {padding-left:8px}
+ .luck-table th,.luck-table td {padding:10px 3px;font-size:13px}
+ .luck-table thead th {font-size:11px}
+ .luck-table tbody th {font-size:12px}
+ .luck-name {gap:5px}
+ .luck-name img {width:32px;height:32px;padding:2px}
+ .luck-rank div {width:58px}
+ .luck-rank span {font-size:10px;margin:0}
+}
+.luck-mobile {display:none}
+@container (max-width:670px) { .luck-mobile {display:inline} }
+@container (max-width: 340px) {
+ .luck-table thead th, .luck-table .g-segmented button {white-space:nowrap}
+ .luck-table .g-segmented button {flex:auto;font-size:11px}
+ .luck-table header {padding:10px 7px;gap:6px}
+ .luck-table h2 {font-size:16px}
+ .luck-table select {font-size:12px;padding:6px}
+ .luck-name img {width:26px;height:26px}
+ .luck-name small {font-size:10px}
+ .luck-rank span {display:block}
+ .luck-rank div {width:40px}
+}

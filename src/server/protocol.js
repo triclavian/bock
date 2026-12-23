@@ -337,6 +337,7 @@ function decodeBackup(bytes) {
     activeMissions = db[4] || [],
     missionInfos = [],
     flightIds = new Set(),
+    lootGroups = new Map(),
     missionMap = new Map(),
     allMissionMap = new Map(),
     missionIds = new Set();
@@ -381,6 +382,24 @@ function decodeBackup(bytes) {
     )
       continue;
     if (key) missionIds.add(key);
+    // Retain grouped loot opportunities only, without identifiers or times.
+    if (status >= 20) {
+      const level = first(m, 12),
+        capacity = first(m, 9, null),
+        rawTarget = first(m, 13, null),
+        target = rawTarget === 10000 ? null : rawTarget;
+      const group = [ship, durationType, level, capacity, target].join(":");
+      const row = lootGroups.get(group) ?? {
+        ship,
+        durationType,
+        level,
+        capacity,
+        target,
+        count: 0,
+      };
+      row.count++;
+      lootGroups.set(group, row);
+    }
     const points = missionPoints(durationType);
     const level = first(m, 12);
     for (const map of type === 0
@@ -466,6 +485,7 @@ function decodeBackup(bytes) {
     },
     artifactsDb: {
       artifactStatus: (db[12] || []).map(artifactStatus),
+      lootGroups: [...lootGroups.values()],
       missionProgress: [...missionMap.values()],
       allMissionProgress: [...allMissionMap.values()],
       missionInfos,

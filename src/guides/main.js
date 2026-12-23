@@ -1,5 +1,6 @@
 import { guideConnection } from "./connect.js";
 import { guideSetup, diamondDefaults } from "./diamond.js";
+import { mountLuck } from "./luck.js";
 import { mountLoot } from "./loot.js";
 import { mountComparison, readComparison } from "./comparison.js";
 import {
@@ -298,6 +299,8 @@ function render(scrollTo = null) {
     rootEl.innerHTML = renderSearchResults(uiState.query.trim(), matches);
   } else if (uiState.slug && GUIDE_MAP.has(uiState.slug)) {
     rootEl.innerHTML = renderGuide(GUIDE_MAP.get(uiState.slug), uiState);
+    const luck = rootEl.querySelector("#legendary-luck");
+    if (luck) mountLuck(luck, farm);
     const loot = rootEl.querySelector("#loot-explorer");
     if (loot) mountLoot(loot, farm?.loot);
     const panel = rootEl.querySelector("#soul-comparison");
@@ -307,7 +310,7 @@ function render(scrollTo = null) {
       !farm &&
       !(comparison && panel) &&
       rootEl.querySelector(
-        "#end-checker-widget,#loot-explorer,#soul-comparison,[data-permit-choice],[data-fuel-cap]",
+        "#legendary-luck,#end-checker-widget,#loot-explorer,#soul-comparison,[data-permit-choice],[data-fuel-cap]",
       )
     )
       restore();
