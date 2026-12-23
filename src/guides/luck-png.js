@@ -12,14 +12,14 @@ async function loadImage(url) {
   return image;
 }
 
-// Keep each tier distinct. Balance the rows so a seventh item doesn't
+// Keep each tier distinct. Balance the rows so a fifth item doesn't
 // get a whole row to itself, even for collections with many duplicates.
 export function collectionRows(rows) {
   const owned = rows
     .filter((r) => r.owned > 0)
     .sort((a, b) => b.owned - a.owned);
   const lines = [];
-  for (let n = Math.ceil(owned.length / 6); n > 0; n--) {
+  for (let n = Math.ceil(owned.length / 4); n > 0; n--) {
     lines.push(owned.splice(0, Math.ceil(owned.length / n)));
   }
   return lines;
@@ -27,7 +27,6 @@ export function collectionRows(rows) {
 
 export async function downloadLuck(summary) {
   const { ranked: rows, highlights } = summary;
-  const extra = highlights.length ? 124 : 0;
   const lines = collectionRows(rows),
     items = lines.flat();
   const icons = [
@@ -39,10 +38,26 @@ export async function downloadLuck(summary) {
     ).catch(() => null),
     ...icons.map((icon) => loadImage(assetUrl("/assets/" + icon))),
   ]);
+  const width = 720,
+    pad = 32,
+    inner = width - pad * 2;
+  const afterStats = summary.percentile ? 496 : 256;
+  const highlightH = 88,
+    highlightGap = 10;
+  const headerH =
+    afterStats +
+    (highlights.length
+      ? 16 +
+        highlights.length * highlightH +
+        (highlights.length - 1) * highlightGap
+      : 0) +
+    26;
+  const gridY = headerH + 74,
+    stride = 176,
+    gridH = items.length ? lines.length * stride : 148;
   const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  const stride = 186;
-  canvas.height = 480 + extra + Math.max(1, lines.length) * stride;
+  canvas.width = width;
+  canvas.height = gridY + gridH + 52;
   const ctx = canvas.getContext("2d");
   function box(x, y, w, h, r, fill) {
     ctx.fillStyle = fill;
@@ -58,171 +73,187 @@ export async function downloadLuck(summary) {
     color = white,
     weight = 600,
     align = "left",
-    limit = 1080,
+    limit = width,
   ) {
     ctx.font = `${weight} ${size}px system-ui, sans-serif`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.fillText(value, x, y, limit);
   }
-  const background = ctx.createLinearGradient(0, 0, 1080, 350);
+  const background = ctx.createLinearGradient(0, 0, width, headerH);
   background.addColorStop(0, "#15142c");
   background.addColorStop(1, "#373278");
-  box(0, 0, 1080, canvas.height, 0, "#f6f6fb");
-  box(0, 0, 1080, 344 + extra, 0, background);
-  if (logo) ctx.drawImage(logo, 42, 31, 54, 54);
-  label("Legendary Luck", logo ? 112 : 44, 71, 39, white, 750);
-  label(summary.meta, 1036, 65, 21, muted, 500, "right", 540);
-  box(44, 109, 992, 1, 0, "#ffffff30");
+  box(0, 0, width, canvas.height, 0, "#f6f6fb");
+  box(0, 0, width, headerH, 0, background);
+  if (logo) ctx.drawImage(logo, pad, 26, 54, 54);
+  const titleX = logo ? pad + 68 : pad;
+  label("Legendary Luck", titleX, 55, 33, white, 750);
+  label(summary.meta, titleX, 79, 17, muted, 500, "left", width - pad - titleX);
+  box(pad, 100, inner, 1, 0, "#ffffff30");
   const accent =
     summary.tone === "good"
       ? "#86ebba"
       : summary.tone === "bad"
         ? "#ffa5ae"
         : white;
-  for (const [x, title, value, color] of [
-    [44, "Owned", summary.owned, gold],
-    [204, "Expected", summary.expected, white],
-    [397, "Difference", summary.difference, accent],
+  for (const [x, align, title, value, color] of [
+    [pad, "left", "Owned", summary.owned, gold],
+    [width / 2, "center", "Expected", summary.expected, white],
+    [width - pad, "right", "Difference", summary.difference, accent],
   ]) {
-    label(title, x, 159, 22, muted);
-    label(value, x, 226, 54, color, 750, "left", 164);
+    label(title, x, 134, 20, muted, 600, align);
+    label(value, x, 192, 52, color, 750, align, 200);
   }
   if (summary.percentile) {
-    label(summary.verdict, 44, 275, 25, accent, 700, "left", 264);
-    label(summary.percentile, 555, 275, 24, white, 550, "right", 212);
+    label(summary.verdict, pad, 236, 24, accent, 700, "left", 380);
+    label(summary.percentile, width - pad, 236, 22, white, 550, "right", 240);
+    box(pad, 254, inner, 9, 4.5, "#bdb8fa");
+    if (summary.craft > 0)
+      box(pad, 254, (inner * summary.craft) / summary.mean, 9, 4.5, "#7770eb");
     label(
       "Crafting " + summary.craftLabel,
-      44,
-      318,
+      pad,
+      285,
       17,
       muted,
       600,
       "left",
-      136,
+      310,
     );
-    label("Ships " + summary.shipLabel, 555, 318, 17, muted, 600, "right", 108);
-    box(188, 306, 252, 9, 4, "#bdb8fa");
-    if (summary.craft > 0)
-      box(188, 306, (252 * summary.craft) / summary.mean, 9, 4, "#7770eb");
-    const w = 425 / summary.bins.length;
-    box(596, 130, 440, 189, 18, "#11112b65");
-    const marker = summary.bins.findIndex((b) => b.here);
-    const point = 604 + w * (marker + 0.5);
-    // Put the key opposite the marker even when the two counts coincide.
-    const keyX = point < 816 ? 846 : 614;
-    box(keyX, 148, 10, 14, 2, "#e1dbff");
     label(
-      "Expected " + summary.expected,
-      keyX + 16,
-      161,
+      "Ships " + summary.shipLabel,
+      width - pad,
+      285,
       17,
-      "#e1dbff",
+      muted,
       600,
-      "left",
-      154,
+      "right",
+      310,
     );
+    const chartY = 304,
+      chartH = 192,
+      plotX = pad + 14,
+      plotW = inner - 28;
+    const w = plotW / summary.bins.length;
+    box(pad, chartY, inner, chartH, 16, "#11112b65");
+    const marker = summary.bins.findIndex((b) => b.here);
+    const point = plotX + w * (marker + 0.5);
+    const keyText = "Expected " + summary.expected;
+    ctx.font = "600 17px system-ui, sans-serif";
+    const keyWidth = Math.min(200, ctx.measureText(keyText).width);
+    // Put the key opposite the marker even when the two counts coincide.
+    const keyX =
+      point < width / 2 ? width - pad - 16 - keyWidth - 16 : plotX + 6;
+    box(keyX, chartY + 18, 10, 14, 2, "#e1dbff");
+    label(keyText, keyX + 16, chartY + 31, 17, "#e1dbff", 600, "left", 200);
+    const youText = "You · " + summary.owned;
+    ctx.font = "700 19px system-ui, sans-serif";
+    const youHalf = Math.min(140, ctx.measureText(youText).width) / 2;
+    const youMin =
+      point < width / 2 ? plotX + youHalf : keyX + 16 + keyWidth + 16 + youHalf;
+    const youMax =
+      point < width / 2 ? keyX - 16 - youHalf : plotX + plotW - youHalf;
     label(
-      "You · " + summary.owned,
-      point < 816
-        ? Math.max(664, Math.min(780, point))
-        : Math.min(964, Math.max(850, point)),
-      162,
+      youText,
+      Math.max(youMin, Math.min(youMax, point)),
+      chartY + 32,
       19,
       gold,
       700,
       "center",
-      115,
+      140,
     );
+    const barBottom = chartY + 148;
     for (let i = 0; i < summary.bins.length; i++) {
       const b = summary.bins[i],
-        x = 604 + i * w,
-        h = Math.max(2, b.relative * 100);
+        x = plotX + i * w,
+        h = Math.max(2, b.relative * 94);
       if (b.here)
-        for (let y = 171; y < 276 - h; y += 6) box(point - 1, y, 2, 3, 0, gold);
+        for (let y = chartY + 41; y + 3 <= barBottom - h - 2; y += 6)
+          box(point - 1, y, 2, 3, 0, gold);
       box(
         x + 1,
-        276 - h,
-        w - 2,
+        barBottom - h,
+        Math.max(1, w - 2),
         h,
         2,
         b.here ? gold : b.expected ? "#e1dbff" : "#8984ef",
       );
-      if (b.tick) label(b.i, x + w / 2, 302, 16, muted, 500, "center");
+      if (b.tick) label(b.i, x + w / 2, chartY + 174, 16, muted, 500, "center");
     }
   } else {
-    label(summary.emptyMessage, 44, 293, 21, muted);
+    label(summary.emptyMessage, pad, 238, 20, muted, 500, "left", inner);
   }
   highlights.forEach((h, i) => {
-    const x = 44 + i * 504,
-      w = highlights.length === 1 ? 992 : 488;
-    box(x, 346, w, 98, 16, "#ffffff10");
-    box(x + 16, 363, 64, 64, 32, "#fff4db");
-    ctx.drawImage(images[icons.indexOf(h.icon)], x + 21, 368, 54, 54);
+    const hy = afterStats + 16 + i * (highlightH + highlightGap);
+    box(pad, hy, inner, highlightH, 16, "#ffffff10");
+    box(pad + 14, hy + 14, 60, 60, 30, "#fff4db");
+    ctx.drawImage(images[icons.indexOf(h.icon)], pad + 19, hy + 19, 50, 50);
     label(
       h.title.toUpperCase() + "  ·  " + h.percentile + " percentile",
-      x + 96,
-      372,
-      15,
+      pad + 88,
+      hy + 25,
+      14,
       muted,
       750,
+      "left",
+      inner - 230,
     );
-    label(h.name, x + 96, 403, 24, white, 750, "left", w - 244);
-    label(h.comparison, x + 96, 429, 18, muted, 500);
+    label(h.name, pad + 88, hy + 53, 22, white, 750, "left", inner - 230);
+    label(h.comparison, pad + 88, hy + 76, 16, muted, 500, "left", inner - 230);
     label(
       h.gap,
-      x + w - 16,
-      402,
-      21,
+      pad + inner - 16,
+      hy + 52,
+      20,
       h.ahead ? "#86ebba" : "#ffa5ae",
       700,
       "right",
-      124,
+      130,
     );
   });
-  ctx.translate(0, extra);
-  label("My collection", 44, 400, 31, ink, 750);
+  label("My collection", pad, headerH + 52, 28, ink, 750);
   label(
     `${items.length} of ${rows.length} artifacts`,
-    1036,
-    398,
-    22,
+    width - pad,
+    headerH + 50,
+    19,
     "#595974",
     600,
     "right",
   );
 
   lines.forEach((line, j) => {
-    const width = Math.min(214, 1000 / line.length),
-      y = 428 + j * stride;
+    const cardW = Math.min(222, (inner + 10) / line.length),
+      y = gridY + j * stride;
     line.forEach((item, i) => {
-      const center = 540 + (i - (line.length - 1) / 2) * width;
-      box(center - width / 2 + 5, y, width - 10, stride - 14, 18, "#e5e5f0");
-      box(center - width / 2 + 6, y + 1, width - 12, stride - 17, 17, white);
-      box(center - 44, y + 10, 88, 88, 44, "#fff4db");
+      const center = width / 2 + (i - (line.length - 1) / 2) * cardW;
+      box(center - cardW / 2 + 5, y, cardW - 10, stride - 12, 18, "#e5e5f0");
+      box(center - cardW / 2 + 6, y + 1, cardW - 12, stride - 15, 17, white);
+      box(center - 41, y + 10, 82, 82, 41, "#fff4db");
       ctx.drawImage(
         images[icons.indexOf(item.icon)],
-        center - 38,
+        center - 35,
         y + 16,
-        76,
-        76,
+        70,
+        70,
       );
-      const badge = item.owned > 99 ? 64 : item.owned > 9 ? 52 : 42;
-      box(center + 65 - badge, y + 9, badge, 30, 15, "#252342");
+      const badge = item.owned > 99 ? 60 : item.owned > 9 ? 48 : 40;
+      box(center + 62 - badge, y + 8, badge, 28, 14, "#252342");
       label(
         "×" + item.owned,
-        center + 65 - badge / 2,
-        y + 31,
-        18,
+        center + 62 - badge / 2,
+        y + 28,
+        17,
         gold,
         750,
         "center",
         badge - 6,
       );
-      label(item.name, center, y + 121, 19, ink, 700, "center", width - 22);
+      label(item.name, center, y + 114, 18, ink, 700, "center", cardW - 22);
       const tier = "T" + item.tier + "L";
       if (item.excluded || item.percentile == null) {
-        label(tier, center, y + 148, 16, "#906009", 700, "center");
+        label(tier, center, y + 140, 15, "#906009", 700, "center");
         return;
       }
       const color =
@@ -231,33 +262,34 @@ export async function downloadLuck(summary) {
           : item.tone === "bad"
             ? "#b53a30"
             : "#60607a";
-      label(tier, center - 10, y + 143, 16, "#906009", 700, "right");
-      label("·", center, y + 143, 16, "#85859b", 600, "center");
-      label(item.percentile, center + 10, y + 143, 16, color, 700);
-      box(center - 50, y + 155, 100, 4, 2, "#e4e4ef");
-      box(center - 1, y + 152, 2, 10, 1, "#b4b4ca");
-      box(center - 55 + item.rank, y + 152, 10, 10, 5, color);
+      label(tier, center - 9, y + 135, 15, "#906009", 700, "right");
+      label("·", center, y + 135, 15, "#85859b", 600, "center");
+      label(item.percentile, center + 9, y + 135, 15, color, 700);
+      box(center - 48, y + 147, 96, 4, 2, "#e4e4ef");
+      box(center - 1, y + 144, 2, 10, 1, "#b4b4ca");
+      box(center - 53 + item.rank * 0.96, y + 144, 10, 10, 5, color);
     });
   });
   if (!items.length) {
-    box(44, 428, 992, 150, 18, white);
+    box(pad, gridY, inner, 136, 18, "#e5e5f0");
+    box(pad + 1, gridY + 1, inner - 2, 133, 17, white);
     label(
       "Still hunting for my first legendary",
-      540,
-      512,
-      29,
+      width / 2,
+      gridY + 76,
+      24,
       ink,
       650,
       "center",
+      inner - 32,
     );
   }
-  ctx.translate(0, -extra);
-  label("The Bock Stops Here", 44, canvas.height - 23, 19, "#514fc0", 750);
+  label("The Bock Stops Here", pad, canvas.height - 20, 18, "#514fc0", 750);
   label(
     "bock.triclavian.workers.dev",
-    1036,
-    canvas.height - 23,
-    18,
+    width - pad,
+    canvas.height - 20,
+    17,
     "#61617b",
     500,
     "right",

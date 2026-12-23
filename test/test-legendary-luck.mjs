@@ -139,10 +139,10 @@ test("PNG gallery preserves every variant and count across collection sizes", ()
     const rows = luck.rows.map((r, i) => ({ ...r, owned: i < n ? 1 : 0 }));
     if (n) rows[n - 1].owned = 201 - n;
     const lines = collectionRows(rows);
-    assert.equal(lines.length, Math.ceil(n / 6));
+    assert.equal(lines.length, Math.ceil(n / 4));
     assert.ok(
       lines.every(
-        (line) => line.length <= 6 && line.length >= lines[0].length - 1,
+        (line) => line.length <= 4 && line.length >= lines[0].length - 1,
       ),
     );
     assert.equal(new Set(lines.flat()).size, n);
