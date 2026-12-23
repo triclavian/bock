@@ -1,3 +1,4 @@
+import { mountArtifactGlow } from "../browser/artifact-glow.js";
 import { $ } from "../ui/display.js";
 import { validPlayerId } from "../domain/shared.js";
 import { mountTooltipBounds } from "../browser/tooltip-bounds.js";
@@ -11,6 +12,7 @@ $(tool).setAttribute("aria-current", "page");
 $("title").textContent = rockets ? "Rockets tracker" : "Past contracts";
 document.title = $("title").textContent + " · The Bock Stops Here";
 mountTooltipBounds(document);
+if (rockets) mountArtifactGlow(document.defaultView);
 if (rockets)
   setInterval(() => {
     if ($("ship-flights")) updateShipCountdowns();

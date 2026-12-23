@@ -1,3 +1,4 @@
+import { gearIcon } from "./artifact-glow.js";
 import { enlightenmentTrophies } from "../domain/enlightenment-planner.js";
 import { nahPlan } from "../domain/enlightenment-capacity.js";
 import { guideProfile } from "../domain/guide-profile.js";
@@ -37,7 +38,7 @@ function gearBadge(gusset) {
     return `<img alt="" width="40" height="40" src="${assetUrl("/assets/icon_trophy_diamond.png")}">`;
   const icon = (name, size) =>
     `<img alt="" width="${size}" height="${size}" src="${assetUrl("/assets/afx_" + name + ".png")}">`;
-  return `<div class="goal-gear" aria-hidden="true">${icon("ornate_gusset_" + gusset.code[1], 40)}<div>${gusset.stones.map((code) => icon("clarity_stone_" + code[1], 16)).join("")}</div></div>`;
+  return `<div class="goal-gear" aria-hidden="true">${gearIcon(icon("ornate_gusset_" + gusset.code[1], 40), gusset.code)}<div>${gusset.stones.map((code) => icon("clarity_stone_" + code[1], 16)).join("")}</div></div>`;
 }
 
 function eta(minutes, now) {
