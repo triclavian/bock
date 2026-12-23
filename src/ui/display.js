@@ -117,6 +117,7 @@ const STONE_CODES = {
   40: "CL",
 };
 function image(x, stone = false) {
+  const glow = !stone && x.image && [1, 2, 3].includes(x.rarity);
   const code = (stone ? STONE_CODES : ART_CODES)[x.id] || "AF";
   return (
     '<span class="' +
@@ -131,6 +132,9 @@ function image(x, stone = false) {
         code +
         "</span>"
       : '<span class="' + (stone ? "" : "initials") + '">' + code + "</span>") +
+    (glow
+      ? `<artifact-glow aria-hidden="true" data-rarity="${x.rarity}"></artifact-glow>`
+      : "") +
     "</span>"
   );
 }
