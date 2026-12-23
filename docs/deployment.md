@@ -17,7 +17,8 @@ Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). T
 
 ## Recovery
 
-- Migration 0010 rebuilds both tables in one transaction. Check available space for the temporary copy and verify a backup before deploying. Schedule the upgrade outside the nightly collection window.
+- Migration 0010 rebuilds both tables. `ops/schema.mjs` submits the statements together in one [D1 REST batch](https://developers.cloudflare.com/api/d1/methods/query/). Check available space for the temporary copy and verify a backup before deploying. Schedule the upgrade outside the nightly collection window.
+- Progress reads and writes may fail between the schema change and the rollout of both Workers. If deployment stops, check `bock_migrations` and the live table definitions before retrying.
 - After 0010, both Workers need the integer account keys and typed snapshot columns. A rollback to a pre-0010 bundle would break progress reads and writes. Deploy a compatible fix to both Workers.
 - **Schema fix:** Never modify applied migrations in `drizzle/`; create a new forward migration instead. Verify a D1 backup before any destructive database operation.
 

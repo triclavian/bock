@@ -37,13 +37,17 @@ export async function trackedAscensionShifts(db, eid, profile) {
 const SHIP_COUNT = 11;
 function packShips(ships) {
   if (!ships) return null;
-  const slots = Array(SHIP_COUNT).fill(15);
+  const slots = Array(SHIP_COUNT).fill(null);
   for (const row of ships) {
     const id = Number(row.ship);
+    // Match the backfill when multiple observations describe the same ship.
     if (Number.isInteger(id) && id >= 0 && id < SHIP_COUNT)
-      slots[id] = Math.min(8, ProgressData.shipStars(row));
+      slots[id] = Math.min(
+        8,
+        Math.max(slots[id] ?? 0, ProgressData.shipStars(row)),
+      );
   }
-  return slots.reduceRight((value, stars) => value * 16 + stars, 0);
+  return slots.reduceRight((value, stars) => value * 16 + (stars ?? 15), 0);
 }
 
 function unpackShips(value) {

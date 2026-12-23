@@ -64,9 +64,12 @@ for (const virtue of [initial, null]) {
   sample.artifactsDb = {
     missionProgress: [
       { ship: 1, level: 1, points: 10.799999999999999 },
+      { ship: 2, level: 1, points: 0 },
       { ship: 2, level: 0, points: 20 - 1e-9 },
+      { ship: 2, level: 1, points: 0 },
       { ship: 9, level: 0, points: 0 },
       { ship: 10, level: 8, points: 0 },
+      { ship: 10, level: 0, points: 0 },
     ],
   };
   assert.equal((await saveProgress(db, sample, eid)).status, "saved");
