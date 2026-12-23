@@ -127,3 +127,37 @@ assert.ok(p.completion.score > 0);
 console.log(
   "Completion protobuf checks pass: packed/unpacked trophies, current research caps, anonymous ship aggregates, mission deduplication, home-only stars, and excluding fueled/aborted missions.",
 );
+
+// Missing targets can occur on modern missions too. Do not combine them
+// with pre-targeting flights that otherwise have the same group key.
+const historicalFlights = [
+  [Date.UTC(2022, 4, 1), null],
+  [Date.UTC(2026, 4, 1), null],
+  [Date.UTC(2022, 4, 1), 10000],
+  [null, null],
+].flatMap(([date, target]) =>
+  f(5, [
+    ...v(1, 9),
+    ...v(2, 25),
+    ...v(3, 2),
+    ...v(12, 7),
+    ...(date === null ? [] : double(8, date / 1000)),
+    ...(target === null ? [] : v(13, target)),
+  ]),
+);
+const history = decodeBackup(
+  new Uint8Array(
+    f(1, [
+      ...double(3, 1800000000),
+      ...f(7, game),
+      ...f(15, historicalFlights),
+    ]),
+  ),
+);
+assert.deepEqual(
+  history.artifactsDb.lootGroups.map((g) => [!!g.legacy, g.count]),
+  [
+    [true, 1],
+    [false, 3],
+  ],
+);

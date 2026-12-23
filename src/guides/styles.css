@@ -2681,6 +2681,8 @@ img[src^="/assets/icon_piggy.png"] {
 #luck { padding:0; border:0; background:none; box-shadow:none; }
 #luck > .g-section-head {display:none}
 #legendary-luck {font-variant-numeric:tabular-nums}
+.luck-mode {margin-bottom:10px}
+.luck-types {grid-column:2;margin-top:-6px;color:#cbc9ef;font-size:clamp(11px,3.45cqi,14px)}
 .luck-hero {background:linear-gradient(115deg,#17162e,#25234e 70%,#343072);border-radius:16px;color:#c5c3e3;padding:20px 24px;font-size:13px}
 .luck-meta,.luck-sources,.luck-verdict,.luck-empty,.luck-table header,.luck-name {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .luck-meta {padding-bottom:14px;border-bottom:1px solid #ffffff24}

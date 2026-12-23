@@ -1,6 +1,9 @@
 import { comparisonBars, tickStride } from "./luck-chart.js";
 import { downloadLuck } from "./luck-png.js";
-import { distribution } from "../domain/legendary-distribution.js";
+import {
+  distribution,
+  distinctDistribution,
+} from "../domain/legendary-distribution.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { esc } from "./render.js";
 
@@ -20,7 +23,10 @@ function ordinal(rank) {
 function histogramBins(mean, count, dist) {
   const spread = Math.sqrt(mean) * 3;
   const low = Math.max(0, Math.floor(Math.min(mean - spread, count - 2)));
-  const high = Math.ceil(Math.max(mean + spread, count + 2, 6));
+  const high = Math.min(
+    Math.ceil(Math.max(mean + spread, count + 2, 6)),
+    Math.max(count, dist.max ?? Infinity),
+  );
   const step = Math.ceil((high - low + 1) / 52);
   const bins = [];
   for (let i = low; i <= high; i += step) {
@@ -97,9 +103,29 @@ function highlights(rows) {
   });
 }
 
+// For distinct tiers a duplicate shortfall cannot be a miss.
+function tierHighlights(rows) {
+  const choices = rows
+    .filter((r) => r.mean > 0)
+    .sort((a, b) => a.mean - b.mean);
+  const found = choices.find((r) => r.owned > 0);
+  const missing = choices.findLast((r) => !r.owned);
+  return [found, missing].filter(Boolean).map((r) => {
+    const chance = -100 * Math.expm1(-r.mean);
+    return {
+      name: `T${r.tier}L ${r.name}`,
+      icon: r.icon,
+      ahead: r.owned > 0,
+      title: r.owned ? "Rarest find" : "Biggest miss",
+      comparison: "Chance to find at least one",
+      gap: chance > 99.9 ? ">99.9%" : fmt(chance) + "%",
+    };
+  });
+}
+
 function highlightCards(items) {
   if (!items.length) return "";
-  return `<div class="luck-highlights">${items.map((h) => `<div><img alt="" src="${assetUrl("/assets/" + esc(h.icon))}"><div><small>${h.title} · ${h.percentile}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
+  return `<div class="luck-highlights">${items.map((h) => `<div><img alt="" src="${assetUrl("/assets/" + esc(h.icon))}"><div><small>${h.title}${h.percentile ? " · " + h.percentile : ""}</small><strong>${esc(h.name)}</strong><span>${esc(h.comparison)}</span></div><b class="${h.ahead ? "good" : "bad"}">${h.gap}</b></div>`).join("")}</div>`;
 }
 
 // Use the unrounded percentile and shortfall. Rare drops remain opt-in.
@@ -125,7 +151,11 @@ function likelyDemoted(r) {
   );
 }
 
-export function luckSummary({ rows, missions, level }, excluded = new Set()) {
+export function luckSummary(
+  { rows, missions, level },
+  excluded = new Set(),
+  distinct = false,
+) {
   // Indices refer to the immutable farm snapshot, independent of table order.
   const ranked = rows.map((r, index) => {
     const mean = r.craft + r.ships;
@@ -142,12 +172,18 @@ export function luckSummary({ rows, missions, level }, excluded = new Set()) {
   });
   const included = ranked.filter((r) => !r.excluded);
   const sum = (key) => included.reduce((a, r) => a + r[key], 0);
-  const owned = sum("owned"),
-    craft = sum("craft"),
-    ships = sum("ships"),
-    mean = craft + ships;
-  const dist = distribution(mean, owned),
-    rank = dist?.rank;
+  const copies = sum("owned");
+  const owned = distinct ? included.filter((r) => r.owned > 0).length : copies;
+  const craft = sum("craft"),
+    ships = sum("ships");
+  const dist = distinct
+    ? distinctDistribution(
+        included.map((r) => r.mean),
+        owned,
+      )
+    : distribution(craft + ships, owned);
+  const mean = distinct ? (dist?.expected ?? 0) : craft + ships;
+  const rank = dist?.rank;
   const verdict =
     rank >= 70
       ? "Ahead of the odds"
@@ -156,7 +192,9 @@ export function luckSummary({ rows, missions, level }, excluded = new Set()) {
         : "Right on the curve";
   return {
     ranked,
-    highlights: highlights(included),
+    distinct,
+    copies,
+    highlights: distinct ? tierHighlights(included) : highlights(included),
     excludedCount: rows.length - included.length,
     emptyMessage:
       !included.length && rows.length
@@ -202,14 +240,14 @@ function comparison(summary) {
  <div class="luck-bar"><i style="width:${100 * ownedWidth}%"></i>${gap(ownedWidth)}</div>
  <div>Expected<b>${expected}</b></div>
  <div class="luck-bar"><i class="luck-split" style="width:${100 * expectedWidth}%"><i style="width:${100 * craftShare}%"></i></i>${gap(expectedWidth)}</div>
- <div class="luck-sources"><span>Crafting <b>${summary.craftLabel}</b></span><span>Ships <b>${summary.shipLabel}</b></span></div>
+ ${summary.distinct ? `<div class="luck-types">Each tier counts once · ${summary.copies} ${summary.copies === 1 ? "copy" : "copies"}</div>` : `<div class="luck-sources"><span>Crafting <b>${summary.craftLabel}</b></span><span>Ships <b>${summary.shipLabel}</b></span></div>`}
  </div>`;
 }
 
 function overview(summary) {
   const { percentile } = summary;
   return `<div class="luck-hero">
- <div class="luck-meta"><strong>Overall luck</strong><span>${summary.meta}</span></div>
+ <div class="luck-meta"><strong>${summary.distinct ? "Distinct tiers" : "All copies"}</strong><span>${summary.meta}</span></div>
  <div class="luck-grid"><div class="luck-comparison">${comparison(summary)}
  </div><div class="luck-chart">${percentile ? `<strong>Luck distribution</strong><span class="luck-average">Expected ${summary.expected}</span>${histogram(summary)}` : summary.emptyMessage}</div></div>${highlightCards(summary.highlights)}</div>`;
 }
@@ -228,11 +266,13 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
       document.getElementById("guide-connect").click();
     return;
   }
-  const excluded = new Map();
+  const selections = { distinct: new Map(), copies: new Map() };
   farm.luck.rows.forEach((r, i) => {
-    if (likelyDemoted(r)) excluded.set(i, "auto");
+    if (likelyDemoted(r)) selections.copies.set(i, "auto");
   });
-  let summary = luckSummary(farm.luck, excluded);
+  let mode = "distinct";
+  let excluded = selections[mode];
+  let summary = luckSummary(farm.luck, excluded, mode === "distinct");
   let exportName =
     farm.name && farm.name !== "Your farm" ? String(farm.name).trim() : "";
   const filters = {
@@ -248,13 +288,17 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     "Most crafts": (a, b) => b.crafts - a.crafts,
   };
 
-  root.innerHTML = `<div class="luck-overview">${overview(summary)}</div>
+  root.innerHTML = `<div class="luck-mode g-segmented" role="group" aria-label="Overall luck">
+ <button type="button" data-mode="distinct" aria-pressed="true">Distinct tiers</button>
+ <button type="button" data-mode="copies" aria-pressed="false">All copies</button></div>
+ <div class="luck-overview">${overview(summary)}</div>
  <div class="luck-notice"><span role="status"></span><button type="button">Reset</button></div>
  <div class="luck-actions"><button type="button" class="luck-download" aria-haspopup="dialog" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
  <details><summary>How the odds work</summary>
- <p>Expected counts add up each craft’s odds and the Ship Loot Explorer rates for completed missions. We weight each crafting level’s multiplier by XP earned there and apply the repeat bonus for each recipe. Mission estimates use saved capacity when available and account for targeted loot.</p>
- <p>Owned counts include duplicates and Virtue inventory. Consumed or demoted copies are missing. We automatically exclude common artifacts below the 5th percentile when you own at least 3 fewer than expected. They stay in your collection.</p>
- <p>Biggest win and biggest miss use artifact percentiles. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. It uses a Poisson model. Past misses don’t guarantee a drop.</p></details><div role="status"></div></div>
+ <p>Expected counts combine each craft’s odds with completed missions. Crafting uses XP at each level and the repeat bonus for each recipe. Ship estimates use saved capacity when available and wasmegg drop logs to account for fewer off-target legendaries. Older extended Henerprise missions use historical rates when identifiable.</p>
+ <p>The Distinct tiers score counts each legendary once. T3 and T4 Ankhs count separately. Both views include Virtue inventory.</p>
+ <p>The All copies score compares your current inventory with lifetime odds. Demoting or consuming duplicates can lower your score. Only this view automatically excludes common artifacts below the 5th percentile with at least 3 fewer copies than expected.</p>
+ <p>The table always shows copy counts. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. We use a Poisson model for copies and combine first-copy probabilities for distinct tiers.</p></details><div role="status"></div></div>
  <dialog class="luck-export-dialog" aria-labelledby="luck-export-title">
  <form class="luck-export-form">
  <h2 id="luck-export-title">Download PNG</h2>
@@ -340,7 +384,7 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     }
   };
   const select = root.querySelector("select"),
-    buttons = root.querySelectorAll(".g-segmented button");
+    buttons = root.querySelectorAll(".luck-table .g-segmented button");
   let filter = "All";
   const table = root.querySelector("tbody"),
     banner = root.querySelector(".luck-notice"),
@@ -352,6 +396,11 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     ).length;
     // Keep the hint below the table unless we changed the selection on load.
     if (!auto && banner !== root.lastElementChild) root.append(banner);
+    if (
+      auto &&
+      banner.previousElementSibling !== root.querySelector(".luck-overview")
+    )
+      root.querySelector(".luck-overview").after(banner);
     const count = summary.excludedCount;
     let message = "Tap an artifact row to exclude it from overall luck.";
     if (count) {
@@ -370,10 +419,19 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     }
   }
   function recalculate() {
-    summary = luckSummary(farm.luck, excluded);
+    summary = luckSummary(farm.luck, excluded, mode === "distinct");
     root.querySelector(".luck-overview").innerHTML = overview(summary);
     updateSelection();
   }
+  const modes = root.querySelectorAll(".luck-mode button");
+  for (const button of modes)
+    button.onclick = () => {
+      mode = button.dataset.mode;
+      excluded = selections[mode];
+      for (const toggle of modes)
+        toggle.setAttribute("aria-pressed", String(toggle === button));
+      recalculate();
+    };
   table.onclick = (event) => {
     const row = event.target.closest("tr[data-index]");
     if (!row) return;

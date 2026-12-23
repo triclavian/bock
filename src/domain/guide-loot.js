@@ -155,6 +155,26 @@ export function tierDropRate(constants, voyage, stars, artifact, tier, target) {
   return Math.min(1, sum);
 }
 
+// Reserve slots for the selected family first. The base rates already
+// reserve some slots for the target, so scale by the ratio of remaining shares.
+export function offTargetScale(model, voyage, stars, target) {
+  if (target == null || !voyage.t) return null;
+  const family = model.artifacts.find(
+    (a) => a.id === target || a.fragId === target,
+  );
+  if (!family) return null;
+  const constants = model.constants ?? DEFAULT_CONSTANTS;
+  let base = 0,
+    focused = 0;
+  for (let i = 0; i < family.tiers.length; i++) {
+    // Fragment and whole stone targets have separate loot pools.
+    if (family.stone && (i === 0) !== (target === family.fragId)) continue;
+    base += tierDropRate(constants, voyage, stars, family, i + 1, false);
+    focused += tierDropRate(constants, voyage, stars, family, i + 1, true);
+  }
+  return focused > base && base < 1 ? Math.max(0, 1 - focused) / (1 - base) : 1;
+}
+
 export function missionAt(data, state) {
   const { stars } = state;
   const ship = data.ships[state.ship];
