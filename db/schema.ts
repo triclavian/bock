@@ -93,3 +93,14 @@ export const progressSnapshots = sqliteTable(
     ),
   ],
 );
+
+// One shared, rounded report. Never store a sequence of account-level changes.
+export const communityStats = sqliteTable(
+  "community_stats",
+  {
+    id: integer("id").primaryKey(),
+    day: text("day").notNull(),
+    report: text("report").notNull(),
+  },
+  (table) => [check("community_stats_singleton", sql`${table.id} = 1`)],
+);

@@ -8,6 +8,7 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 | -------------------- | --------------------------------------------------------------- |
 | `player_accounts`    | Opted-in Egg IDs, community lookup preference, collector leases |
 | `progress_snapshots` | Changed hourly saves and immediate milestones                   |
+| `community_stats`    | One rounded daily report shared by all visitors                 |
 
 - `progress_snapshots` uses `(account_id, saved_at)` as its `WITHOUT ROWID` primary key. The account ID references `player_accounts.id` with `ON DELETE CASCADE`.
 - Routine inserts require `tracking_enabled = 1`. Opt-out deletes the `player_accounts` row, removing all associated history atomically.
@@ -25,6 +26,12 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 - `legendaries` stores a sorted JSON map on the first save and whenever counts change. An empty map records a known empty inventory, JSON `null` preserves unknown legacy data, and SQL `NULL` repeats the previous value. A partial index locates the last change at or before the oldest row on a page, even for incremental refreshes. The server carries the map forward and derives inventory totals and unique tier-four counts before projecting charts.
 - Normal profile loads combine daily collection and community preference updates. Within an hour, an unchanged preference and a completed collection need no account write. Snapshot sampling runs independently.
 - The collector claims one row atomically from indexed ranges for never-collected accounts, previous collection days, due retries and finally expired leases. It checks the lease token again on insert so an in-flight lookup cannot write after an opt-out and re-enrollment. `test/test-collection-scale.mjs` checks the actual query plan and exercises 6,000 accounts.
+
+## Community stats
+
+The first `GET /api/community-stats` each Chicago day replaces a single cached report. A conditional write makes concurrent readers use the same result. The tracked count includes all enabled accounts, rounded to tens and hidden below ten. Each distribution uses one latest save per enabled account with known data. Legendary totals count copies from the last inventory change, excluding unknown inventories.
+
+The query returns separate cumulative counts at fixed thresholds. The Worker requires 50 observations per metric, combines adjacent ranges until each has at least ten farms and hides binary shares if either side has fewer than ten. Only the rounded report is stored and served. No per-farm values or filters are available.
 
 ## Migrations
 

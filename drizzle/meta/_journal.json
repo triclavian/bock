@@ -78,6 +78,13 @@
       "when": 1797998273373,
       "tag": "0010_typed_progress_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798019860402,
+      "tag": "0011_community_stats",
+      "breakpoints": true
     }
   ]
 }

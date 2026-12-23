@@ -1,0 +1,410 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "7a5c1a79-d9d2-4c10-bdb0-dc99f099787e",
+  "prevId": "4358d69b-cc82-4c58-bcc8-f3c8d7addba6",
+  "tables": {
+    "community_stats": {
+      "name": "community_stats",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "day": {
+          "name": "day",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "report": {
+          "name": "report",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "community_stats_singleton": {
+          "name": "community_stats_singleton",
+          "value": "\"community_stats\".\"id\" = 1"
+        }
+      }
+    },
+    "player_accounts": {
+      "name": "player_accounts",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "eid": {
+          "name": "eid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tracking_enabled": {
+          "name": "tracking_enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "community_contracts": {
+          "name": "community_contracts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_collected_at": {
+          "name": "last_collected_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_collected_day": {
+          "name": "last_collected_day",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "next_attempt_at": {
+          "name": "next_attempt_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "lease_until": {
+          "name": "lease_until",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "player_accounts_eid_unique": {
+          "name": "player_accounts_eid_unique",
+          "columns": [
+            "eid"
+          ],
+          "isUnique": true
+        },
+        "player_accounts_collection_due": {
+          "name": "player_accounts_collection_due",
+          "columns": [
+            "tracking_enabled",
+            "lease_until",
+            "next_attempt_at",
+            "last_collected_day"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "player_accounts_eid": {
+          "name": "player_accounts_eid",
+          "value": "length(\"player_accounts\".\"eid\") = 18 AND substr(\"player_accounts\".\"eid\", 1, 2) = 'EI' AND substr(\"player_accounts\".\"eid\", 3) NOT GLOB '*[^0-9]*'"
+        },
+        "player_accounts_tracking": {
+          "name": "player_accounts_tracking",
+          "value": "\"player_accounts\".\"tracking_enabled\" IN (0, 1)"
+        },
+        "player_accounts_community": {
+          "name": "player_accounts_community",
+          "value": "\"player_accounts\".\"community_contracts\" IN (0, 1)"
+        }
+      }
+    },
+    "progress_snapshots": {
+      "name": "progress_snapshots",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "base_eb": {
+          "name": "base_eb",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "soul_eggs": {
+          "name": "soul_eggs",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prophecy_eggs": {
+          "name": "prophecy_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "truth_eggs": {
+          "name": "truth_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "golden_eggs": {
+          "name": "golden_eggs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prestiges": {
+          "name": "prestiges",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pov_shifts": {
+          "name": "pov_shifts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pov_resets": {
+          "name": "pov_resets",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "is_home_only": {
+          "name": "is_home_only",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ge_earned": {
+          "name": "ge_earned",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ge_spent": {
+          "name": "ge_spent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "score_x10": {
+          "name": "score_x10",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "inv_common": {
+          "name": "inv_common",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "inv_rare": {
+          "name": "inv_rare",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "inv_epic": {
+          "name": "inv_epic",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "te_0": {
+          "name": "te_0",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "te_1": {
+          "name": "te_1",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "te_2": {
+          "name": "te_2",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "te_3": {
+          "name": "te_3",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "te_4": {
+          "name": "te_4",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ship_stars": {
+          "name": "ship_stars",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "legendaries": {
+          "name": "legendaries",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "progress_snapshots_legendaries": {
+          "name": "progress_snapshots_legendaries",
+          "columns": [
+            "account_id",
+            "saved_at"
+          ],
+          "isUnique": false,
+          "where": "\"progress_snapshots\".\"legendaries\" IS NOT NULL"
+        }
+      },
+      "foreignKeys": {
+        "progress_snapshots_account_id_player_accounts_id_fk": {
+          "name": "progress_snapshots_account_id_player_accounts_id_fk",
+          "tableFrom": "progress_snapshots",
+          "tableTo": "player_accounts",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "progress_snapshots_account_id_saved_at_pk": {
+          "columns": [
+            "account_id",
+            "saved_at"
+          ],
+          "name": "progress_snapshots_account_id_saved_at_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "progress_snapshots_time": {
+          "name": "progress_snapshots_time",
+          "value": "\"progress_snapshots\".\"saved_at\" > 0"
+        },
+        "progress_snapshots_counts": {
+          "name": "progress_snapshots_counts",
+          "value": "\"progress_snapshots\".\"prophecy_eggs\" >= 0 AND \"progress_snapshots\".\"truth_eggs\" >= 0 AND \"progress_snapshots\".\"prestiges\" >= 0 AND (\"progress_snapshots\".\"pov_shifts\" IS NULL OR \"progress_snapshots\".\"pov_shifts\" >= 0)"
+        },
+        "progress_snapshots_home": {
+          "name": "progress_snapshots_home",
+          "value": "\"progress_snapshots\".\"is_home_only\" IN (0, 1)"
+        },
+        "progress_snapshots_legendaries_json": {
+          "name": "progress_snapshots_legendaries_json",
+          "value": "\"progress_snapshots\".\"legendaries\" IS NULL OR json_valid(\"progress_snapshots\".\"legendaries\")"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

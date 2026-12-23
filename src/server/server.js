@@ -1,3 +1,4 @@
+import { handleCommunityStats } from "./community-stats.js";
 import { limitProfileRequest } from "./profile-access.js";
 import {
   PAGE,
@@ -317,6 +318,7 @@ function isGuidesRoute(pathname) {
 }
 
 const routes = new Map([
+  ["/api/community-stats", handleCommunityStats],
   ["/api/tracking", handleTracking],
   ["/api/progress", handleProgress],
   ["/api/profile", handleProfile],
