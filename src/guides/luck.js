@@ -322,7 +322,7 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
  <div class="luck-export-presets" role="group" aria-label="Fun names">${FUN_NAMES.map((n) => `<button type="button">${esc(n)}</button>`).join("")}</div>
  <div class="luck-export-misses">
  <label for="luck-misses">Missing legendaries</label>
- <select id="luck-misses"><option value="10">10+ crafts</option><option value="1">Any crafts</option><option value="0">Hide</option></select>
+ <select id="luck-misses">${[10, 25, 50, 75, 100, 1].map((n) => `<option value="${n}"></option>`).join("")}<option value="0">Hide</option></select>
  </div>
  <div class="luck-export-error" role="alert"></div>
  <div class="farm-actions"><button type="button" class="g-bock-btn luck-export-cancel">Cancel</button><button type="submit" class="g-bock-btn luck-export-submit">Download PNG</button></div>
@@ -367,9 +367,13 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     nameInput.value = exportName;
     const missing = craftMisses(summary.ranked, 1);
     misses.parentElement.hidden = !missing.length;
-    const longRuns = missing.filter((r) => r.crafts >= 10).length;
-    misses.options[0].textContent = `10+ crafts (${longRuns})`;
-    misses.options[1].textContent = `Any crafts (${missing.length})`;
+    for (const option of misses.options) {
+      const minimum = Number(option.value);
+      if (!minimum) continue;
+      const label = minimum === 1 ? "Any crafts" : `${minimum}+ crafts`;
+      const count = missing.filter((r) => r.crafts >= minimum).length;
+      option.textContent = `${label} (${count})`;
+    }
     exportError.textContent = "";
     syncExportName();
     dialog.showModal();
