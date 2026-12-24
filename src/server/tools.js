@@ -4,7 +4,7 @@ import {
   rocketReport,
   seasonReport,
   prophecySources,
-  inventoryReport,
+  inventoryTool,
   gearSummary,
   savedRuns,
 } from "../domain/tools.js";
@@ -178,7 +178,14 @@ export function eggReport(stats, rows) {
   ];
 }
 
-export async function loadTool(tool, eid, community, ttl, team) {
+export async function loadTool(
+  tool,
+  eid,
+  community,
+  ttl,
+  team,
+  tracked = false,
+) {
   const backup = await cachedBackup(
     tool + ":" + eid,
     () => fetchDecodedBackup(eid, tool),
@@ -188,8 +195,7 @@ export async function loadTool(tool, eid, community, ttl, team) {
     name: clean(backup.userName),
     savedAt: backup.approxTime || null,
   };
-  if (tool === "inventory")
-    return { ...farm, items: inventoryReport(backup.artifactsDb) };
+  if (tool === "inventory") return { ...farm, ...inventoryTool(backup) };
   if (tool === "rockets") {
     for (const m of backup.artifactsDb.missions)
       if (m.missionLog) m.missionLog = clean(m.missionLog);
@@ -205,35 +211,41 @@ export async function loadTool(tool, eid, community, ttl, team) {
   const read = async (path) =>
     wire(
       await gameMessage(path, basicInfo(eid), {
-        community: true,
+        community,
         authenticated: path === "get_contract_player_info",
       }),
     );
   // The current release may not be in the bundled history yet. Ask the
   // game for active definitions, then apply the same exact-release rules.
   const current =
-    !team && contracts.length
+    !team && (contracts.length || tool === "contracts")
       ? cachedBackup(
           "tool-live:" + eid,
-          async () =>
-            (nested(wire(await periodicals(eid)), 3)[1] || []).map(
-              decodeContract,
-            ),
+          async () => {
+            const response = wire(await periodicals(eid));
+            return {
+              releases: (nested(response, 3)[1] || []).map(decodeContract),
+              player: decodePlayer(nested(response, 7)),
+            };
+          },
           ttl,
-        ).catch(() => [])
-      : [];
+        ).catch(() => null)
+      : null;
+  // Progress tracking never grants permission to send an ID to a third party.
+  // Use the game's own endpoints unless the dashboard connection is enabled.
+  const route = community ? "community:" : "direct:";
   const progress =
-    community && tool === "contracts" && !team
+    (tracked || community) && tool === "contracts" && !team
       ? cachedBackup(
-          "tool-player:" + eid,
+          "tool-player:" + route + eid,
           async () => decodePlayer(await read("get_contract_player_info")),
           ttl,
         ).catch(() => null)
       : null;
-  if (community) {
+  if (tracked || community) {
     try {
       const extra = await cachedBackup(
-        "tool-archive:" + eid,
+        "tool-archive:" + route + eid,
         async () =>
           ((await read("get_contracts_archive"))[1] || []).map((x) =>
             decodeLocalContract(x, true),
@@ -249,17 +261,25 @@ export async function loadTool(tool, eid, community, ttl, team) {
   }
   if (team && tool === "contracts")
     return { members: await lookupTeam(backup, archive, team) };
+  const feed = await current;
   const live = await progress;
-  const info = live
-    ? { ...player, ...live, seasons: [...player.seasons, ...live.seasons] }
-    : player;
+  const info = {
+    ...player,
+    ...feed?.player,
+    ...live,
+    seasons: [
+      ...(player?.seasons || []),
+      ...(feed?.player.seasons || []),
+      ...(live?.seasons || []),
+    ],
+  };
   for (const local of [...archive, ...contracts]) {
     local.coopIdentifier = clean(local.coopIdentifier);
     if (local.evaluation)
       local.evaluation.notes = local.evaluation.notes.map(clean);
   }
   const releases = [...definitions];
-  for (const def of await current) {
+  for (const def of feed?.releases || []) {
     if (
       contracts.some((r) => r.contractIdentifier === def.identifier) &&
       !definitions.some(

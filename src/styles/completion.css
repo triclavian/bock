@@ -368,3 +368,17 @@
     padding: 14px 0;
   }
 }
+
+.inventory-export label:has(select), .inventory-export label:has(input) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  gap: 8px;
+}
+.inventory-export label:has(input) { justify-content: flex-start; }
+.inventory-export input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
+.inventory-export select { font-size: 14px; width: 65%; padding: 6px; }
+.inventory-export small { display: block; margin-top: 12px; color: var(--muted); }
+.inventory-export [hidden] { display: none !important; }
+.inventory-export .completion-export-actions { flex-wrap: wrap; }

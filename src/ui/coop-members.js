@@ -70,7 +70,7 @@ const columns = [
   { key: "ship", label: "Shipping / h", value: (m) => memberRates(m).shipping },
   { key: "eb", label: "EB", value: (m) => m.eb },
 ];
-function gearCards(items, slots) {
+export function gearCards(items, slots = items.length) {
   return (
     '<div class="member-loadout">' +
     Array.from({ length: Math.max(items.length, slots) }, (_, i) => {

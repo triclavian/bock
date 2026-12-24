@@ -35,7 +35,7 @@ nav a[aria-current] {
 .heading,
 .bar,
 #account,
-form {
+#load {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -67,7 +67,7 @@ small,
   color: var(--accent);
 }
 #message:not(:empty),
-form,
+#load,
 .empty {
   padding: 18px;
 }
@@ -79,7 +79,7 @@ form,
 }
 section,
 .metrics,
-form {
+#load {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -560,20 +560,15 @@ b {
 }
 .row-link:hover,
 .row-link:focus-visible,
-.view-flight,
-.view-log {
+.view-flight {
   color: var(--accent);
 }
 .view-flight,
-.view-log,
 #mission-log button:not(.line),
 .detail button {
   font-size: 13px;
   font-weight: 600;
   padding: 7px 10px;
-}
-.view-log {
-  margin-left: 10px;
 }
 .view-flight {
   background: var(--primary-tint);
@@ -863,8 +858,7 @@ summary {
   margin: 12px auto;
   color: var(--accent);
 }
-.run-stats,
-.launch-grid {
+.run-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
@@ -984,16 +978,6 @@ summary {
   font-size: inherit;
   min-height: 40px;
 }
-.tank {
-  padding: 0 18px;
-}
-.launch-grid {
-  grid-template-columns: 1.6fr repeat(3, 1fr);
-  text-align: right;
-}
-.launch-grid :nth-child(4n + 1) {
-  text-align: left;
-}
 #mission-log .filters {
   grid-template-columns: repeat(5, 1fr);
 }
@@ -1059,11 +1043,6 @@ summary {
   .yield-line button {
     font-size: 12px;
   }
-  .launch-grid {
-    font-size: 11px;
-    gap: 6px;
-    overflow-wrap: anywhere;
-  }
   #mission-log .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1103,12 +1082,6 @@ summary {
   color: var(--accent);
   font-weight: 600;
 }
-.loadouts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: 0 20px;
-  padding: 0 16px 12px;
-}
 .equipment > :last-child {
   display: flex;
   flex-wrap: wrap;
@@ -1140,8 +1113,6 @@ button.yield-line .item small {
   }
 }
 
-.connection,
-.connection label,
 .ship-name,
 .detail-intro,
 .pe-target,
@@ -1151,20 +1122,6 @@ button.yield-line .item small {
   display: flex;
   align-items: center;
   gap: 9px;
-}
-.connection {
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-.connection label {
-  font-weight: 600;
-  cursor: pointer;
-}
-.connection input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 .source-list {
   display: flex;
@@ -1340,8 +1297,7 @@ button.yield-line .item small {
   }
 }
 
-.season-links,
-.png-actions {
+.season-links {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1352,8 +1308,7 @@ button.yield-line .item small {
   font-size: 13px;
   color: var(--muted);
 }
-.season-links button,
-.png-actions button {
+.season-links button {
   font-size: 13px;
   padding: 7px 10px;
 }
@@ -1385,10 +1340,148 @@ button.yield-line .item small {
   .season-links {
     padding: 0 12px 12px;
   }
-  .png-actions {
-    width: 100%;
+}
+
+.season-overview {
+  padding: 0 20px 8px;
+}
+.delivery-track,
+.season-overview {
+  font-weight: 600;
+  font-size: 13px;
+}
+.delivery-track > div:first-child,
+.season-overview > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.delivery-track span,
+.season-overview span {
+  color: var(--muted);
+}
+.reward-track {
+  position: relative;
+  height: 12px;
+  background: var(--soft);
+  margin: 18px 16px 20px;
+  border-radius: 8px;
+}
+.reward-track .confirmed,
+.reward-track .projected {
+  position: absolute;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.reward-track .projected {
+  background: repeating-linear-gradient(
+    120deg,
+    var(--accent) 0 4px,
+    transparent 4px 7px
+  );
+  opacity: 0.36;
+}
+.track-prize {
+  position: absolute;
+  top: calc(50% - var(--lift));
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.track-prize img {
+  width: 24px;
+  height: 24px;
+}
+.track-prize::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  height: max(0px, var(--lift) - 10px);
+  border-left: 2px solid var(--muted);
+}
+.track-prize.claimed {
+  border-color: var(--truth-deep);
+}
+.track-prize.claimed::after {
+  content: "✓";
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  background: var(--truth-deep);
+  color: var(--panel);
+  font-size: 11px;
+  border-radius: 50%;
+  width: 15px;
+  text-align: center;
+}
+.detail:has(.member-loadout) {
+  width: min(940px, 94vw);
+}
+.player .member-loadout {
+  margin-block: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+}
+@media (max-width: 480px) {
+  .player .member-loadout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
-  .png-actions button {
-    flex: 1 1 auto;
+  .player .member-loadout .artifact {
+    padding: 8px;
   }
+  .player .artifact-header > div:last-child {
+    flex: 1;
+  }
+  .player .stone-box {
+    flex-wrap: wrap;
+  }
+}
+.inventory-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.inventory-bar select,
+.inventory-bar button {
+  font-size: 14px;
+  min-width: 0;
+  padding-inline: 9px;
+}
+.inventory-bar button {
+  margin-left: auto;
+}
+#inventory-grid h3 {
+  grid-column: 1/-1;
+  font-size: 15px;
+  margin: 10px 0 2px;
+}
+
+@media (max-width: 420px) {
+  .inventory-bar {
+    gap: 5px;
+  }
+  .inventory-bar select,
+  .inventory-bar button {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+}
+.egg-table h3 {
+  font-size: 16px;
+}
+.egg-table + .egg-table {
+  border-top: 1px solid var(--line);
+}
+
+.note summary {
+  cursor: pointer;
+  color: var(--accent);
 }

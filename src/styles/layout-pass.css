@@ -899,10 +899,10 @@ abbr.art-grade {
   background: #ffffff;
 }
 .inventory-hub .inventory-tools {
-  grid-template-columns: minmax(190px, 2fr) repeat(5, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(190px, 2fr) repeat(5, minmax(0, 1fr)) auto auto;
   align-items: center;
 }
-.inventory-hub #clear-inventory-filters {
+.inventory-hub :is(#save-inventory, #clear-inventory-filters) {
   white-space: nowrap;
   color: var(--accent);
   font-weight: 600;

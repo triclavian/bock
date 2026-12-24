@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import worker from "./helpers/worker.mjs";
-import { contractReport, rocketReport } from "../src/domain/tools.js";
+import {
+  contractReport,
+  rocketReport,
+  inventoryTool,
+} from "../src/domain/tools.js";
 import {
   decodeBackup,
   decodeLocalContract,
@@ -93,17 +97,19 @@ test("rocket totals separate in-flight points and deduplicate completed flights 
     ...inventory(3),
     ...field(12, [...field(1, int(1, 23)), ...int(6, 1)]),
   ];
-  const result = rocketReport(
-    decodeBackup(Uint8Array.from(field(1, field(15, db)))),
-  );
+  const backup = decodeBackup(Uint8Array.from(field(1, field(15, db))));
+  const result = rocketReport(backup);
+  const collection = inventoryTool(backup);
+  for (const key of ["tanks", "tiers", "inventory", "loadouts"])
+    assert.ok(!(key in result));
   assert.equal(result.flights.length, 1);
   const ship = result.ships.at(-1);
   assert.equal(ship.completed, 1);
   assert.equal(ship.capacity, 130);
   assert.equal(ship.points, 3.6);
   assert.deepEqual(ship.counts, [0, 0, 1, 0]);
-  assert.equal(result.tiers.filter((t) => t.found).length, 2);
-  const tier = result.tiers.find((t) => t.quantity);
+  assert.equal(collection.tiers.filter((t) => t.found).length, 2);
+  const tier = collection.tiers.find((t) => t.quantity);
   assert.equal(tier.quantity, 4);
   assert.equal(tier.rarity, 3);
 });
@@ -140,7 +146,10 @@ test("only opted-in contract lookups read the archive, with a backup fallback", 
       return new Response(
         Buffer.from(field(1, field(18, eid))).toString("base64"),
       );
-    if (url.endsWith("/get_contract_player_info"))
+    if (
+      url.endsWith("/get_contract_player_info") ||
+      url.endsWith("/get_periodicals")
+    )
       return new Response(Buffer.from(field(1, [])).toString("base64"));
     assert.equal(
       url,
@@ -670,14 +679,14 @@ test("Tool grids, loadouts, tier and item details use the shared animated rarity
   sample.innerHTML = equipmentRows(items);
   assert.deepEqual(glows(sample), [1, 2, 3]);
   inventoryView({ items });
-  assert.deepEqual(glows(doc), [1, 2, 3]);
+  assert.deepEqual(glows(doc), [3, 2, 1]);
   const rarity = doc.querySelector("#rarity");
   rarity.value = "shiny";
   rarity.dispatchEvent(new window.Event("input"));
   assert.equal(doc.querySelectorAll("[data-stack]").length, 3);
   rarity.value = "";
   rarity.dispatchEvent(new window.Event("input"));
-  doc.querySelector('[data-stack="3"]').click();
+  doc.querySelector('[data-stack="0"]').click();
   assert.deepEqual(glows(doc.querySelector("dialog")), [3]);
   consumptionView();
   const candidate = doc.querySelector('[data-key="23:3:2"]');
@@ -704,7 +713,9 @@ test("Tool grids, loadouts, tier and item details use the shared animated rarity
   const data = rocketReport(backup);
   assert.doesNotMatch(JSON.stringify(data), /private-id/);
   rocketsView(data);
-  assert.deepEqual(glows(doc.querySelector(".loadouts")), [3]);
+  assert.equal(doc.querySelector("#mission-log").hidden, false);
+  assert.ok(!doc.querySelector(".loadouts, .collection, #hide-log, .tank"));
+  inventoryView(inventoryTool(backup));
   assert.deepEqual(glows(doc.querySelector(".collection")), [3]);
   doc.querySelector(".tier.Legendary").click();
   assert.deepEqual(glows(doc.querySelector("dialog")), [1, 2, 3]);
@@ -857,7 +868,7 @@ test("Every published goal and milestone uses versioned artwork and all tools us
 
 test("Virtue collection and tier dialog use only Virtue copies and animate their rarity", async (t) => {
   const { Window } = await import("happy-dom");
-  const { rocketsView } = await import("../src/tools/rockets.js");
+  const { inventoryView } = await import("../src/tools/inventory.js");
   const win = new Window();
   const doc = win.document;
   globalThis.document = doc;
@@ -881,15 +892,15 @@ test("Virtue collection and tier dialog use only Virtue copies and animate their
     inventoryItems: [item(2, 2)],
     artifactStatus: [{ spec, count: 0, recipeDiscovered: false }],
   };
-  const data = rocketReport(backup);
-  rocketsView(data);
+  const data = inventoryTool(backup);
+  inventoryView(data);
   const home = data.tiers.find((x) => x.key === "23:3:0");
   const virtue = data.virtueTiers.find((x) => x.key === "23:3:0");
   assert.equal(virtue.crafts, 42);
   assert.equal(virtue.recipeDiscovered, false);
   assert.ok(home.odds?.length);
   assert.deepEqual(virtue.odds, home.odds);
-  const select = doc.getElementById("collection-farm");
+  const select = doc.getElementById("farm-filter");
   select.value = "Virtue";
   select.dispatchEvent(new win.Event("change"));
   const tile = doc.querySelector(".collection .Epic");
@@ -922,11 +933,21 @@ test("Opening a run automatically loads its team and shows delivery progress", a
       name: "Test",
       runs: [{ timeAccepted: 30, active: true, coop: "group", definition }],
     },
-    async () => [{ name: "Member", eggs: 45 }],
+    async () => [
+      { name: "Member", eggs: 45, equipment: [{ key: "23:3:3", stones: [] }] },
+    ],
   );
   await Promise.resolve();
   assert.match(doc.querySelector(".teammates").textContent, /Member/);
   assert.match(doc.querySelector("#goals").textContent, /45% delivered/);
+  assert.equal(
+    doc.querySelector(".reward-track .confirmed").style.width,
+    "45%",
+  );
+  assert.equal(
+    doc.querySelectorAll(".member-loadout .artifact.rarity-3").length,
+    1,
+  );
 });
 
 test("Season PE links open the paying season and the backup view prioritizes personal deliveries", async (t) => {
@@ -981,4 +1002,147 @@ test("Season PE links open the paying season and the backup view prioritizes per
   doc.querySelector("[data-season]").click();
   assert.equal(doc.getElementById("season").selectedIndex, 1);
   assert.match(doc.querySelector(".milestone").textContent, /Awarded/);
+});
+
+test("Tracked tools recover two season PE from game records when the backup has no CPI", async (t) => {
+  const eid = "EI" + "1".repeat(16);
+  const season = (id, score, awarded) =>
+    field(15, [
+      ...field(1, id),
+      ...int(3, 5),
+      ...dbl(4, score),
+      ...(awarded == null ? [] : dbl(5, awarded)),
+    ]);
+  const responses = {
+    bot_first_contact: field(1, [...field(18, eid), ...field(7, int(23, 2))]),
+    get_periodicals: field(
+      1,
+      field(7, [
+        ...season("spring_2026", 450000, 400000),
+        ...season("summer_2026", 510000, 250000),
+      ]),
+    ),
+    get_contract_player_info: field(1, [
+      ...season("spring_2026", 450000, 400000),
+      ...season("fall_2026", 500000),
+    ]),
+    get_contracts_archive: field(1, []),
+  };
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    calls.push(url);
+    return new Response(
+      Buffer.from(responses[url.split("/").at(-1)]).toString("base64"),
+    );
+  });
+  const DB = {
+    prepare: () => ({
+      bind: () => ({ first: async () => ({ tracking_enabled: 1 }) }),
+    }),
+  };
+  const result = await worker.fetch(
+    new Request("https://example.test/api/profile", {
+      method: "POST",
+      body: JSON.stringify({ eid, tool: "contracts" }),
+    }),
+    { DB },
+  );
+  const data = await result.json();
+  assert.equal(data.prophecy.awarded, 2);
+  assert.equal(data.source, "archive");
+  assert.equal(data.seasons.filter((s) => s.id === "spring_2026").length, 1);
+  assert.ok(
+    calls.includes("https://www.auxbrain.com/ei_ctx/get_contract_player_info"),
+  );
+  assert.ok(calls.every((url) => new URL(url).hostname === "www.auxbrain.com"));
+  assert.ok(!JSON.stringify(data).includes(eid));
+});
+
+test("Egg tables join legacy and custom deliveries, keep zeroes, and show precise peaks", async (t) => {
+  const { Window } = await import("happy-dom");
+  const { productionRows, eggsView } = await import("../src/tools/eggs.js");
+  const win = new Window(),
+    doc = win.document;
+  globalThis.document = doc;
+  t.after(() => {
+    delete globalThis.document;
+    win.close();
+  });
+  doc.body.innerHTML = '<div id="report"></div>';
+  const eggs = [
+    { egg: 1, total: 0, peak: 10220000000 },
+    { egg: 100, total: 10, peak: 30, runs: [{ name: "First" }] },
+    {
+      egg: 200,
+      custom: "chocolate",
+      total: 15,
+      peak: 20,
+      runs: [{ name: "Second" }],
+    },
+  ];
+  const rows = productionRows(eggs);
+  const chocolate = rows.filter((x) => x.name === "Chocolate");
+  assert.equal(chocolate.length, 1);
+  assert.equal(chocolate[0].total, 25);
+  assert.equal(chocolate[0].peak, 30);
+  assert.equal(chocolate[0].runs.length, 2);
+  assert.equal(rows.filter((x) => x.total != null).length, 2);
+  eggsView({ eggs });
+  assert.equal(doc.querySelectorAll(".egg-table").length, 3);
+  assert.match(doc.querySelector(".egg-table").textContent, /10\.22 B/);
+  assert.equal(doc.querySelectorAll(".metrics img").length, 0);
+  assert.match(
+    doc.querySelector(".egg-table:last-child").textContent,
+    /Eggs delivered/,
+  );
+});
+
+test("PNG export keeps 500 different stone arrangements and bounds larger collections by page", async (t) => {
+  const { Window } = await import("happy-dom");
+  const { exportStacks, openInventoryExport, catalog } =
+    await import("../src/ui/inventory-export.js");
+  const win = new Window(),
+    doc = win.document;
+  globalThis.document = doc;
+  t.after(() => {
+    delete globalThis.document;
+    win.close();
+  });
+  const keys = [...catalog.values()]
+    .filter((a) => a.kind === "Stone")
+    .map((a) => a.key);
+  const items = [];
+  for (const a of keys)
+    for (const b of keys)
+      for (const c of keys) {
+        if (items.length < 501 && a <= b && b <= c)
+          items.push({
+            key: "23:3:3",
+            farm: "Home",
+            stones: [a, b, c],
+            equipped: false,
+            quantity: 1,
+          });
+      }
+  assert.equal(exportStacks(items.slice(0, 500), 3, true).length, 500);
+  assert.equal(exportStacks(items, 3, false)[0].quantity, 501);
+  assert.equal(
+    exportStacks(
+      [items[1], { ...items[1], stones: items[1].stones.toReversed() }],
+      3,
+      true,
+    )[0].quantity,
+    2,
+  );
+  openInventoryExport(items, { name: "Farm name" });
+  const name = doc.querySelector("#inventory-name");
+  assert.equal(name.value, "Farm name");
+  doc.querySelector(".completion-export-presets button:nth-child(2)").click();
+  assert.equal(name.value, "Pluck Norris");
+  doc.querySelector(".completion-export-clear").click();
+  assert.equal(name.value, "");
+  assert.equal(doc.querySelector("#export-page").options.length, 2);
+  doc.querySelector("#export-sockets").click();
+  assert.equal(doc.querySelector("#export-page").options.length, 1);
+  assert.match(doc.querySelector("small").textContent, /501 items · 1 stack/);
 });

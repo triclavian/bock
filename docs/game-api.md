@@ -4,14 +4,14 @@ Game protocol definitions, artifact values, and community reference data come fr
 
 ## Read-only endpoints
 
-| Data                          | Endpoint                           | Routing                                                 |
-| ----------------------------- | ---------------------------------- | ------------------------------------------------------- |
-| Cloud backup & inventories    | `/ei/bot_first_contact`            | Direct to Auxbrain                                      |
-| Live co-op status & buffs     | `/ei/coop_status_bot`              | Direct Auxbrain, or `egg-forwarder.carpet.workers.dev`  |
-| Public periodicals & events   | `/ei/get_periodicals`              | Direct to Auxbrain                                      |
-| Opt-in past contracts archive | `/ei_ctx/get_contracts_archive`    | `egg-forwarder.carpet.workers.dev` (community opt-in)   |
-| Grade and season rewards      | `/ei_ctx/get_contract_player_info` | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
-| Contract defs & grade rules   | `/ei_ctx/get_contracts_info`       | `egg-auth-worker.carpet.workers.dev` (community opt-in) |
+| Data                        | Endpoint                           | Routing                                                                      |
+| --------------------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
+| Cloud backup & inventories  | `/ei/bot_first_contact`            | Direct to Auxbrain                                                           |
+| Live co-op status & buffs   | `/ei/coop_status_bot`              | Direct Auxbrain, or `egg-forwarder.carpet.workers.dev`                       |
+| Public periodicals & events | `/ei/get_periodicals`              | Direct to Auxbrain                                                           |
+| Past contracts archive      | `/ei_ctx/get_contracts_archive`    | Auxbrain for tracked farms, or the dashboard’s selected community connection |
+| Grade and season rewards    | `/ei_ctx/get_contract_player_info` | Auxbrain for tracked farms, or the dashboard’s selected community connection |
+| Contract defs & grade rules | `/ei_ctx/get_contracts_info`       | `egg-auth-worker.carpet.workers.dev` (community opt-in)                      |
 
 - All requests are read-only; the app never mutates game state or holds game credentials.
 - `AuthenticatedMessage` envelopes are decoded and zlib-inflated when `compressed` is set.
@@ -74,11 +74,11 @@ Both inputs are checksum-pinned. When refreshing the loot model, update the sour
 The unlisted, noindex pages at `/tools` share the dashboard’s remembered farm. A manually loaded farm persists for the tab session. The contract, rocket, inventory and egg reports use read-only projections of `POST /api/profile` with separate cache keys. They never enroll a farm in tracking. Consumption works without an account.
 
 - **Contracts** (`/tools/contracts`) counts each identifier once. Select a contract to see its attempts, grade or legacy league, rewards, rules and evaluation. The saved goal count and, for a matched non-replay, the amount at the last reward can establish PE credit. Missing or contradictory progress is marked unconfirmed. Current releases can also come from the game’s read-only periodicals feed while the bundled history catches up. The farm total can help reconcile sources but cannot identify which contracts paid out.
-- **Season tracker** uses starting grade, saved CXP and the last rewarded milestone. Without a starting grade, the grade selector shows reward thresholds only. The optional community connection on the contracts and eggs pages shares the dashboard preference and supplies the contract archive and season progress when available. Missing history falls back to the backup.
+- **Season tracker** uses starting grade, saved CXP and the last rewarded milestone. Without a starting grade, the grade selector shows reward thresholds only. The direct periodicals feed can also supply player records. For tracked farms, Bock requests the archive and player info directly from the game. Only an explicit dashboard community connection routes these requests through a third party. Missing records fall back to the backup. When the award field is absent, milestones determined from the season score are labeled by score. A recorded award always takes precedence. The current pace projection assumes 13 contracts and skips expired unplayed releases.
 - **Teammates** load automatically when opening a saved co-op attempt. The tool uses the dashboard’s public reader directly with the game. Contract, co-op and known grade must match. When the game masks member IDs, the reported time remaining must match the saved deadline within 30 seconds. Archived rosters must be closed. A unique exact contribution identifies the farm in masked archives. For masked active runs the tool looks for a unique name. Ambiguous identities remain unlabeled. Reused codes and expired rosters may be unavailable. Responses exclude player, inventory and mission IDs.
-- **Rockets** (`/tools/rockets`) combines completed flights across Home and Virtue. Points include active launches. Select a ship or use **View all missions** for individual flights. Fueling, analyzing and aborted records are excluded from completion totals. Switch the collection between Home and Virtue to see copies, equipped stones, crafts, next-craft odds where known, and expected consumption.
-- **Inventory** (`/tools/inventory`) groups copies by farm, rarity, equipped state and socketed stones. PNG export groups filtered stacks by rarity and item type, marks equipment and sockets and excludes the player name and ID.
-- **Eggs laid** (`/tools/eggs-laid`) separates Home and Virtue production from recorded personal deliveries of contract eggs. Missing totals stay unknown. A co-op reward threshold is never counted as a personal delivery.
+- **Rockets** (`/tools/rockets`) combines completed flights across Home and Virtue. Points include active launches. Individual flights appear below the totals. Select a ship to filter them. Fueling, analyzing and aborted records are excluded from completion totals.
+- **Inventory** (`/tools/inventory`) shows the Home or Virtue collection, with craft odds and socket details by tier. Items & stones groups copies by rarity, equipped state and sockets. Save PNG includes the selected farm or filtered items. The dashboard uses the same exporter for filtered artifacts. A name is optional. Hiding sockets combines matching item types. Each part includes up to 500 stacks.
+- **Eggs laid** (`/tools/eggs-laid`) separates Home and Virtue production from recorded personal deliveries of contract eggs. Legacy and custom versions of the same contract egg share a row. Missing totals stay unknown. A co-op reward threshold is never counted as a personal delivery.
 - **Consumption** (`/tools/consumption`) separates immediate drops and full recursive yields from demotion rewards. Product filters show expected units per consumed item.
 
 Refresh the season and consumption tables with `node scripts/import-tool-facts.mjs /path/to/egg` against a [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg) checkout. It reads `periodicals/data/contractseasons.json` and `wasmegg/_common/consumption/consumption-data.json` offline. Contract releases use the existing contract facts import.

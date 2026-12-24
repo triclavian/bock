@@ -71,11 +71,8 @@ export function featuredArtifacts(families) {
   return [...legendaries, ...shinies.slice(0, 8 - legendaries.length)];
 }
 
-export function defaultCardName(profile) {
-  const raw = typeof profile?.name === "string" ? profile.name.trim() : "";
-  return raw && raw !== "Your farm" ? raw : "";
-}
-
+export { defaultCardName } from "./export-name.js";
+import { defaultCardName, bindExportName } from "./export-name.js";
 export function completionCardData(profile, options = {}) {
   const c = profile?.completion;
   if (!c) return null;
@@ -1169,13 +1166,7 @@ export function mountCompletionExport(
   let lastProfile = null;
   let exportName = "";
 
-  function syncExportName() {
-    const val = nameInput.value.trim();
-    clearName.hidden = !nameInput.value;
-    presets.forEach((chip) =>
-      chip.setAttribute("aria-pressed", String(chip.textContent === val)),
-    );
-  }
+  const syncExportName = bindExportName(nameInput, clearName, presets);
   function setExportBusy(busy) {
     nameInput.disabled = busy;
     clearName.disabled = busy;
@@ -1199,18 +1190,6 @@ export function mountCompletionExport(
     nameInput.focus();
     nameInput.select();
   };
-  nameInput.oninput = syncExportName;
-  clearName.onclick = () => {
-    nameInput.value = "";
-    syncExportName();
-    nameInput.focus();
-  };
-  presets.forEach((chip) => {
-    chip.onclick = () => {
-      nameInput.value = chip.textContent;
-      syncExportName();
-    };
-  });
   exportCancel.onclick = () => dialog.close();
   dialog.onclick = (event) => {
     if (event.target === dialog && !exportSubmit.disabled) dialog.close();

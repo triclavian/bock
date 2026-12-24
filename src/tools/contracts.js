@@ -60,15 +60,19 @@ export function contractsView(
         account.awarded -
         earned
       : null;
-  const hasSeasons = seasons?.some((s) => s.grade && s.score != null);
+  const hasSeasons = seasons?.some(
+    (s) => s.grade && (s.score != null || s.lastReward != null),
+  );
   const scored = played.some((r) => r.score != null);
   const paid = (seasons || [])
     .map((s, i) => {
       const count = s.goals
-        .filter((g) => g.rewardType === 4 && s.lastReward >= g.score)
+        .filter(
+          (g) => g.rewardType === 4 && (s.lastReward ?? s.score) >= g.score,
+        )
         .reduce((n, g) => n + g.rewardAmount, 0);
       return count
-        ? `<button data-season="${i}">${esc(s.name)} · ${number(count)} PE</button>`
+        ? `<button data-season="${i}">${esc(s.name)} · ${number(count)} PE${s.lastReward == null ? " (by score)" : ""}</button>`
         : "";
     })
     .join("");
@@ -85,7 +89,7 @@ export function contractsView(
                   ? "Overcount"
                   : hasSeasons
                     ? "Unattributed"
-                    : "Awaiting records",
+                    : "Source unknown",
                 Math.abs(balance),
                 null,
               ],
@@ -105,7 +109,7 @@ export function contractsView(
     ${metric("Completed", complete, rows.length)}
     ${metric("Attempted", played.length, rows.length)}
   </div>
-  ${account ? `<section class="source-panel"><div class="bar"><h2>Prophecy Eggs · ${number(account.total)}</h2><span>${totalScore != null ? number(totalScore) + " lifetime CXP" : ""}</span></div><div class="source-list">${sources.map(([label, n, img]) => `<div>${img ? `<img width="34" height="34" alt="" src="${assetUrl("/assets/" + img + ".png")}">` : ""}<span><small>${label}</small><b>${number(n)}</b></span></div>`).join("")}</div>${paid ? `<div class="season-links"><span>Season awards</span>${paid}</div>` : !hasSeasons ? `<p class="note">${source === "backup" ? "Enable Community tracker above to check season awards and scores." : "No season records returned."}</p>` : ""}</section>` : ""}
+  ${account ? `<section class="source-panel"><div class="bar"><h2>Prophecy Eggs · ${number(account.total)}</h2><span>${totalScore != null ? number(totalScore) + " lifetime CXP" : ""}</span></div><div class="source-list">${sources.map(([label, n, img]) => `<div>${img ? `<img width="34" height="34" alt="" src="${assetUrl("/assets/" + img + ".png")}">` : ""}<span><small>${label}</small><b>${number(n)}</b></span></div>`).join("")}</div>${paid ? `<div class="season-links"><span>Season awards</span>${paid}</div>` : !hasSeasons ? `<p class="note">Season records unavailable. Unmatched PE may include season rewards.</p>` : ""}</section>` : ""}
   <section id="seasons"></section>
   <section class="${scored ? "" : "backup-history"}">
     <div class="bar"><h2>Contract history</h2><button id="copy">Copy results</button><span id="count" aria-live="polite"></span></div>

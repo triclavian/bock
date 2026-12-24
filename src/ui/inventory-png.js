@@ -1,9 +1,22 @@
 import { gearCode, RARITIES } from "../domain/catalog.js";
-import { assetUrl } from "../ui/asset-url.js";
-import { number } from "./grid.js";
+import { assetUrl } from "./asset-url.js";
+const number = (n) => n.toLocaleString();
+export function groupTitle(a) {
+  return a.kind === "Artifact"
+    ? RARITIES[a.rarity] + " artifacts"
+    : a.kind === "Stone"
+      ? "Loose stones"
+      : a.kind === "Fragment"
+        ? "Stone fragments"
+        : "Ingredients";
+}
 
 // Each loadout keeps its own tile. Pool images across rarities and sockets.
-export async function inventoryPng(items, catalog) {
+export async function inventoryPng(
+  items,
+  catalog,
+  { name = "", square = false, page = "", details = true } = {},
+) {
   const images = new Map();
   function preload(path) {
     if (images.has(path)) return;
@@ -15,14 +28,7 @@ export async function inventoryPng(items, catalog) {
   const groups = new Map();
   for (const item of items) {
     const a = catalog.get(item.key);
-    const sectionTitle =
-      a.kind === "Artifact"
-        ? RARITIES[a.rarity] + " artifacts"
-        : a.kind === "Stone"
-          ? "Loose stones"
-          : a.kind === "Fragment"
-            ? "Stone fragments"
-            : "Ingredients";
+    const sectionTitle = groupTitle(a);
     if (!groups.has(sectionTitle)) groups.set(sectionTitle, []);
     groups.get(sectionTitle).push(item);
     for (const key of [item.key, ...item.stones])
@@ -34,25 +40,39 @@ export async function inventoryPng(items, catalog) {
       catalog.get(b[0].key).rarity - catalog.get(a[0].key).rarity,
   );
   const compact = items.length <= 4;
-  const cols = Math.max(
+  let cols = Math.max(
     3,
-    Math.min(items.length, Math.ceil(Math.sqrt(items.length * 0.65)), 7),
+    Math.min(
+      items.length,
+      Math.ceil(Math.sqrt(items.length * (square ? 1 : 0.59))),
+    ),
   );
-  const step = 148,
-    pad = 26,
+  const step = 148;
+  const rowsHeight = () =>
+    sections.reduce(
+      (sum, [, list]) => sum + 62 + Math.ceil(list.length / cols) * step,
+      132,
+    );
+  // Section breaks can make a mixed inventory much taller than one rarity.
+  while (
+    !compact &&
+    cols < items.length &&
+    cols * step < (square ? 0.95 : 0.53) * rowsHeight()
+  )
+    cols++;
+  const pad = 26,
     width = compact ? 620 : cols * step + pad * 2 - 10;
-  const height = compact
-    ? 122 + items.length * step
-    : 132 +
-      sections.reduce(
-        (sum, [, list]) => sum + 62 + Math.ceil(list.length / cols) * step,
-        0,
-      );
+  const height = compact ? 122 + items.length * step : rowsHeight();
   const canvas = document.createElement("canvas");
   // Keep the bitmap below mobile canvas limits even with many socket layouts.
-  const scale = Math.min(2, 16380 / height, Math.sqrt(9e6 / (width * height)));
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
+  const scale = Math.min(
+    2,
+    4096 / height,
+    4096 / width,
+    Math.sqrt(6e6 / (width * height)),
+  );
+  canvas.width = Math.floor(width * scale);
+  canvas.height = Math.floor(height * scale);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw Error();
   ctx.scale(scale, scale);
@@ -113,15 +133,31 @@ export async function inventoryPng(items, catalog) {
   }
   box(0, 0, width, height, 0, color("panel"));
   ctx.drawImage(images.get("/favicon.svg"), pad, 24, 64, 64);
-  label(items[0].farm + " inventory", pad + 80, 54, 34, "ink");
+  const inventoryTitle = items[0].farm + " inventory";
+  const space = width - pad * 2 - 80;
+  label(
+    name || inventoryTitle,
+    pad + 80,
+    54,
+    Math.min(42, Math.max(34, width / 50)),
+    "ink",
+    "left",
+    space,
+  );
   const count = (list) =>
     number(list.reduce((sum, item) => sum + item.quantity, 0));
   label(
-    "Bock  ·  " + count(items) + (count(items) === "1" ? " item" : " items"),
+    "Bock  ·  " +
+      (name ? inventoryTitle + "  ·  " : "") +
+      count(items) +
+      (count(items) === "1" ? " item" : " items") +
+      page,
     pad + 80,
     82,
-    20,
+    Math.min(24, Math.max(20, width / 95)),
     "accent",
+    "left",
+    space,
   );
   let y = 105;
   if (compact) {
@@ -148,7 +184,7 @@ export async function inventoryPng(items, catalog) {
         label("T" + stone.tier, offset + 36, y + 122, 17, "ink");
         offset += 82;
       }
-      if (a.slots > sockets.length)
+      if (details && a.slots > sockets.length)
         label(
           a.slots - sockets.length + " empty",
           offset,

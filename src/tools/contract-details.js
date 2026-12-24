@@ -1,6 +1,7 @@
 import { eggIcon } from "../ui/eggs.js";
 import versions from "../../build/asset-versions.js";
-import { equipmentRows } from "./inventory.js";
+import { gearCards } from "../ui/coop-members.js";
+import { catalogMap } from "../domain/catalog.js";
 import { FARM_FACTS } from "../domain/farm.js";
 import boosts from "../data/growth-boost-facts.json" with { type: "json" };
 import { number } from "./grid.js";
@@ -130,20 +131,63 @@ function goalSets(def) {
     }));
   return [{ goals: def.goals || [], label: "Goals" }];
 }
+// Keep markers at their exact thresholds. Stagger close rewards on narrow screens.
+export function rewardTrack(goals, field, amount, awarded, projection = null) {
+  const target = goals.at(-1)?.[field];
+  if (!(target > 0) || goals.some((g) => !(g[field] > 0))) return "";
+  const percent = (value) => Math.min(100, Math.max(0, (value / target) * 100));
+  const lanes = [];
+  const markers = goals
+    .map((g, i) => {
+      const pos = percent(g[field]);
+      let lane = lanes.findIndex((prev) => pos - prev >= 13);
+      if (lane < 0) lane = lanes.length;
+      lanes[lane] = pos;
+      const label =
+        reward(g) +
+        " · " +
+        (field === "score"
+          ? number(g.score) + " CXP"
+          : displayNumber(g.targetAmount) + " eggs");
+      return `<span class="track-prize ${i < awarded ? "claimed" : ""}" style="left:${pos}%;--lift:${lane * 34}px" title="${esc(label)}" role="img" aria-label="${esc(label)}">${rewardIcon(g)}</span>`;
+    })
+    .join("");
+  return `<div class="reward-track" style="margin-top:${18 + (lanes.length - 1) * 34}px">
+    ${projection > amount ? `<span class="projected" style="width:${percent(projection)}%"></span>` : ""}
+    ${amount != null ? `<span class="confirmed" style="width:${percent(amount)}%"></span>` : ""}${markers}</div>`;
+}
+
+function deliveryTrack(goals, achieved, delivered) {
+  const minimum = achieved > 0 ? goals[achieved - 1]?.targetAmount : null;
+  const value = delivered ?? minimum;
+  const track = rewardTrack(goals, "targetAmount", value, achieved);
+  if (!track) return "";
+  const percent =
+    delivered == null
+      ? ""
+      : " · " +
+        number(Math.min(100, (delivered / goals.at(-1).targetAmount) * 100)) +
+        "% delivered";
+  return `<div class="delivery-track"><div>${value != null ? (delivered == null ? "At least " : "") + displayNumber(value) + (percent || " delivered") : "Delivery goals"}<span>${displayNumber(goals.at(-1).targetAmount)} eggs</span></div>${track}</div>`;
+}
+
 export function goalDetails(set, achieved, length, egg, delivered) {
   const { goals, modifiers } = set;
-  return `<div class="goal-list">${
-    goals
-      .map(
-        (g, i) => `<div>
+  return (
+    deliveryTrack(goals, achieved, delivered) +
+    `<div class="goal-list">${
+      goals
+        .map(
+          (g, i) => `<div>
     <b class="${achieved > i ? "earned" : ""}">${achieved > i ? '<span aria-label="Achieved">✓</span> ' : ""}Goal ${i + 1}</b>
-    <span>${egg ? `<img width="22" height="22" src="${esc(egg)}" alt="">` : ""} ${displayNumber(g.targetAmount)} eggs${delivered != null && g.targetAmount > 0 ? `<progress max="${g.targetAmount}" value="${delivered}" aria-label="Goal ${i + 1} delivery"></progress><small>${number(Math.min(100, (delivered * 100) / g.targetAmount))}% delivered</small>` : ""}${g.targetSoulEggs > 0 ? `<small>Target SE · ${displayNumber(g.targetSoulEggs)}</small>` : ""}</span>
+    <span>${egg ? `<img width="22" height="22" src="${esc(egg)}" alt="">` : ""} ${displayNumber(g.targetAmount)} eggs${g.targetSoulEggs > 0 ? `<small>Target SE · ${displayNumber(g.targetSoulEggs)}</small>` : ""}</span>
     <b class="prize">${rewardIcon(g)}<span>${esc(reward(g))}</span></b>
   </div>`,
-      )
-      .join("") || "<p>No saved goals.</p>"
-  }</div>
-  <small>${esc([duration(set.lengthSeconds || length), ...(modifiers || []).map((m) => (dimensions[m.dimension] || m.description || "Modifier " + m.dimension) + " ×" + m.value)].filter(Boolean).join(" · "))}</small>`;
+        )
+        .join("") || "<p>No saved goals.</p>"
+    }</div>
+  <small>${esc([duration(set.lengthSeconds || length), ...(modifiers || []).map((m) => (dimensions[m.dimension] || m.description || "Modifier " + m.dimension) + " ×" + m.value)].filter(Boolean).join(" · "))}</small>`
+  );
 }
 
 function result(r) {
@@ -289,7 +333,13 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
           Shells: def.defaultShellIds?.filter(Boolean).join(", "),
         },
       )}</details>`;
-    let delivered = null;
+    let delivered =
+      r &&
+      (r.evaluation?.solo || def.maxCoopSize === 1) &&
+      !r.pointsReplay &&
+      !r.evaluation?.replay
+        ? (r.coopLastUploadedContribution ?? null)
+        : null;
     const team = body.querySelector("[data-team]");
     if (team) {
       team.onclick = async () => {
@@ -305,11 +355,7 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
             active: r.active,
           });
           if (!outlet.isConnected) return;
-          if (
-            r.active &&
-            members?.length &&
-            members.every((m) => m.eggs != null)
-          ) {
+          if (members?.length && members.every((m) => m.eggs != null)) {
             delivered = members.reduce((n, m) => n + m.eggs, 0);
             goals(body.querySelector("select")?.selectedIndex ?? selected);
           }
@@ -380,16 +426,30 @@ function teamPanel(r, load) {
     : null;
   return `<div class="detail-group"><div class="goal-heading"><h3>Teammates · ${esc(r.coop)}</h3>${link ? `<a class="inventory-link" target="_blank" rel="noreferrer" href="${esc(link)}">Co-op tracker ↗</a>` : ""}${load && r.timeAccepted ? `<button data-team hidden>Retry</button>` : ""}</div><div class="teammates" role="status">${!r.timeAccepted ? "Run date missing. Roster unavailable." : ""}</div></div>`;
 }
+function memberGear(equipment = []) {
+  if (!equipment.length) return "";
+  return gearCards(
+    equipment.map(({ key, stones = [] }) => {
+      const artifact = catalogMap.get(key);
+      return (
+        artifact && {
+          ...artifact,
+          stones: stones.map((k) => catalogMap.get(k)).filter(Boolean),
+        }
+      );
+    }),
+  );
+}
 function teamRows(members) {
   const total = members.every((m) => m.eggs != null)
     ? members.reduce((n, m) => n + m.eggs, 0)
     : null;
   return (
-    `<small>${number(members.length)} members${total ? " · " + displayNumber(total) + " eggs delivered" : ""}</small>` +
+    `<small>${number(members.length)} member${members.length === 1 ? "" : "s"}${total ? " · " + displayNumber(total) + " eggs delivered" : ""}</small>` +
     members
       .map(
         (m) =>
-          `<details class="player"><summary>${esc(m.name)}${m.own ? " · You" : ""}<b>${displayNumber(m.eggs)} eggs${total ? " · " + number((100 * m.eggs) / total) + "%" : ""}</b><small>${[m.rate == null ? "" : displayNumber(m.rate * 3600) + "/h", m.population == null ? "" : displayNumber(m.population) + " chickens", m.spent == null ? "" : number(m.spent) + " tokens spent"].filter(Boolean).join(" · ")}</small>${total ? `<progress aria-label="Share delivered" value="${m.eggs}" max="${total}"></progress>` : ""}</summary>${group("Contribution", { Share: total ? number((100 * m.eggs) / total) + "%" : null, "Eggs / hour": m.rate == null ? null : displayNumber(m.rate * 3600), Chickens: m.population, "Hab space": m.capacity, "Tokens held": m.tokens, "Tokens spent": m.spent, "Laying buff": m.deflector == null ? null : number((m.deflector - 1) * 100) + "%", "Prophecy Eggs": m.pe, "Soul Eggs": m.se, "Eggs of Truth": m.te, "Laying / hour": m.lay == null || m.population == null ? null : displayNumber(m.lay * m.population * 3600), "Shipping / hour": m.ship == null ? null : displayNumber(m.ship * 3600), Finalized: m.final })}${equipmentRows(m.equipment)}</details>`,
+          `<details class="player"><summary>${esc(m.name)}${m.own ? " · You" : ""}<b>${displayNumber(m.eggs)} eggs${total ? " · " + number((100 * m.eggs) / total) + "%" : ""}</b><small>${[m.rate == null ? "" : displayNumber(m.rate * 3600) + "/h", m.population == null ? "" : displayNumber(m.population) + " chickens", m.spent == null ? "" : number(m.spent) + " tokens spent"].filter(Boolean).join(" · ")}</small>${total ? `<progress aria-label="Share delivered" value="${m.eggs}" max="${total}"></progress>` : ""}</summary>${group("Contribution", { Share: total ? number((100 * m.eggs) / total) + "%" : null, "Eggs / hour": m.rate == null ? null : displayNumber(m.rate * 3600), Chickens: m.population, "Hab space": m.capacity, "Tokens held": m.tokens, "Tokens spent": m.spent, "Laying buff": m.deflector == null ? null : number((m.deflector - 1) * 100) + "%", "Prophecy Eggs": m.pe, "Soul Eggs": m.se, "Eggs of Truth": m.te, "Laying / hour": m.lay == null || m.population == null ? null : displayNumber(m.lay * m.population * 3600), "Shipping / hour": m.ship == null ? null : displayNumber(m.ship * 3600), Finalized: m.final })}${memberGear(m.equipment)}</details>`,
       )
       .join("")
   );

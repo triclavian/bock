@@ -8,7 +8,7 @@ import { CATALOG } from "./catalog.js";
 import { COMPLETION_FACTS, shipStarProgress } from "./completion.js";
 import { FUEL_SHIPS } from "./fuel-planner.js";
 import { savedShipFlights } from "./ship-flights.js";
-import { savedFuelTanks } from "./fuel-tank.js";
+
 import seasonFacts from "../data/season-facts.json" with { type: "json" };
 
 function hasGoals(def) {
@@ -352,37 +352,6 @@ export function gearSummary(artifact) {
   return { key: specKey(artifact.spec), stones: artifact.stones.map(specKey) };
 }
 
-function equippedSets({ artifactsDb: db, farms, contracts }) {
-  const sets = [];
-  function add(name, source, set) {
-    if (!set) return;
-    const gear = [];
-    for (const slot of set.slots) {
-      if (!slot.occupied) continue;
-      const item = source.inventoryItems.find((i) => i.itemId === slot.itemId);
-      if (item) gear.push(gearSummary(item.artifact));
-    }
-    if (gear.length) sets.push({ name, gear });
-  }
-  farms.forEach((farm, i) => {
-    if (farm.farmType === 2 && farm.eggType < 50)
-      add("Home", db, db.activeArtifactSets[i]);
-    if (farm.farmType === 3) {
-      const active = contracts.contracts.find(
-        (c) => c.contractIdentifier === farm.contractId,
-      );
-      if (active)
-        add(
-          active.contract.name || farm.contractId,
-          db,
-          db.activeArtifactSets[i],
-        );
-    }
-  });
-  add("Virtue", db.virtueAfxDb, db.virtueAfxDb?.activeArtifacts);
-  return sets;
-}
-
 export function inventoryReport(db) {
   function items(farm, source) {
     if (!source) return [];
@@ -399,6 +368,7 @@ export function inventoryReport(db) {
         ...gearSummary(artifact),
         equipped: equipped.has(itemId),
       };
+      item.stones.sort();
       const id = JSON.stringify(item);
       if (!groups.has(id)) groups.set(id, { ...item, quantity: 0 });
       groups.get(id).quantity += quantity;
@@ -480,15 +450,19 @@ export function rocketReport(backup) {
     };
   });
   return {
-    tanks: savedFuelTanks(backup),
-    inventory: inventoryReport(db),
-    loadouts: equippedSets(backup),
-    craftingLevel:
-      craftingExperienceLevel(backup.artifacts?.craftingXp)?.level ?? null,
-    craftingXp: backup.artifacts?.craftingXp ?? null,
     missions: db.missions || [],
     flights: savedShipFlights(db, approxTime, game),
     ships,
+  };
+}
+
+export function inventoryTool(backup) {
+  const db = backup.artifactsDb;
+  return {
+    items: inventoryReport(db),
+    craftingLevel:
+      craftingExperienceLevel(backup.artifacts?.craftingXp)?.level ?? null,
+    craftingXp: backup.artifacts?.craftingXp ?? null,
     tiers: collection(db, backup.artifacts?.craftingXp, db.artifactStatus),
     virtueTiers: db.virtueAfxDb
       ? collection(
@@ -515,7 +489,9 @@ export function prophecySources(game, seasons) {
       : Math.min(24, Math.floor(game.dailyGifts / 28));
   const awarded = seasons
     .flatMap((s) =>
-      s.goals.filter((g) => g.rewardType === 4 && s.lastReward >= g.score),
+      s.goals.filter(
+        (g) => g.rewardType === 4 && (s.lastReward ?? s.score) >= g.score,
+      ),
     )
     .reduce((sum, g) => sum + g.rewardAmount, 0);
   return { total: game.eggsOfProphecy ?? null, calendar, trophies, awarded };
