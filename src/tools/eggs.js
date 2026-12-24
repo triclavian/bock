@@ -1,11 +1,24 @@
-import { $, esc, EGG_SUFFIXES } from "../ui/display.js";
+import { $, esc, EGG_SUFFIXES, displayNumber } from "../ui/display.js";
 import { FARM_FACTS } from "../domain/farm.js";
+import { realWorldEggStats } from "../domain/fun-stats.js";
 import { eggName, showDetails, timestamp, group } from "./details.js";
 import { eggIcon } from "../ui/eggs.js";
 import { metric, number } from "./grid.js";
 
+const LIGHT_YEAR_M = 9.4607304725808e15;
+const formatMass = (kg) =>
+  kg >= 1000 ? displayNumber(kg / 1000) + " t" : displayNumber(kg) + " kg";
+const formatLength = (m) =>
+  m >= LIGHT_YEAR_M * 0.1
+    ? displayNumber(m / LIGHT_YEAR_M) + " ly"
+    : m >= 1000
+      ? displayNumber(m / 1000) + " km"
+      : displayNumber(m) + " m";
+const formatRatio = (comp) =>
+  comp ? `${displayNumber(comp.ratio)}× ${comp.label}` : "";
+
 function fmt(n) {
-  if (n == null) return "—";
+  if (n == null || !Number.isFinite(n)) return "—";
   if (n < 1e6) return number(n);
   let tier = Math.floor(Math.log10(n) / 3);
   let value = +(n / 10 ** (tier * 3)).toFixed(2);
@@ -73,9 +86,15 @@ export function eggsView({ eggs, source }) {
       ? `<img loading="lazy" alt="" width="${size}" height="${size}" src="${esc(url)}">`
       : "<span></span>";
   };
+  const allEggs = items.reduce((n, x) => n + (x.total ?? 0), 0);
+  const fun = realWorldEggStats(allEggs);
+  const funStrip = fun
+    ? `<section class="eggs-fun"><div><span>Total mass</span><strong>${esc(formatMass(fun.massKg))}</strong>${fun.massComparison ? `<small class="fun-sub">${esc(formatRatio(fun.massComparison))}</small>` : ""}</div><div><span>End-to-end length</span><strong>${esc(formatLength(fun.lengthM))}</strong>${fun.lengthComparison ? `<small class="fun-sub">${esc(formatRatio(fun.lengthComparison))}</small>` : ""}</div><div><span>World egg supply</span><strong>${esc(displayNumber(fun.worldYears))} yr</strong><small class="fun-sub">at ~1.6 T eggs / year</small></div></section>`
+    : "";
   const missing = items.filter((i) => i.total == null);
   $("report").innerHTML =
     `<div class="metrics">${farms.map((farm, i) => metric(["Home eggs laid", "Virtue eggs laid", "Contract deliveries"][i], fmt(total(farm)))).join("")}${metric("Egg types recorded", items.length - missing.length, items.length)}</div>
+ ${funStrip}
  <section><div class="bar"><h2>Production by egg</h2><button id="copy">Copy totals</button></div>
  <div class="filters egg-filters"><input type="search" id="search" placeholder="Search eggs" aria-label="Search eggs"><select id="farm-filter" aria-label="Farm"><option value="">All farms</option>${farms.map((f) => `<option>${f}</option>`).join("")}</select><select id="order" aria-label="Sort eggs"><option>Egg order</option><option>Most eggs</option><option>Peak population</option></select></div>
  <div id="egg-list"></div></section>`;
@@ -153,11 +172,14 @@ export function eggsView({ eggs, source }) {
           "Saved runs": x.runs.length || null,
         }) +
         x.runs
+          .toSorted(
+            (left, right) => (right.accepted || 0) - (left.accepted || 0),
+          )
           .map((r) =>
             group(r.name, {
               Accepted: timestamp(r.accepted),
-              "Eggs delivered": number(r.amount),
-              "Peak chickens": number(r.peak),
+              "Eggs delivered": r.amount == null ? null : fmt(r.amount),
+              "Peak chickens": r.peak == null ? null : fmt(r.peak),
             }),
           )
           .join(""),

@@ -47,7 +47,10 @@ export function wasmeggProgress({
   return {
     eggs,
     enlightenment,
-    legacy: enlightenment.peak >= legacyNAH && !enlightenment.met,
+    legacy:
+      enlightenment.peak != null &&
+      enlightenment.peak >= legacyNAH &&
+      !enlightenment.met,
     full: eggs.filter((e) => e.met).length,
     distinct,
     missing,

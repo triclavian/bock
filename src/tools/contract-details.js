@@ -2,6 +2,7 @@ import { eggIcon } from "../ui/eggs.js";
 import versions from "../../build/asset-versions.js";
 import { gearCards } from "../ui/coop-members.js";
 import { catalogMap } from "../domain/catalog.js";
+import { BOOST_MAP } from "../domain/boosts.js";
 import { FARM_FACTS } from "../domain/farm.js";
 import boosts from "../data/growth-boost-facts.json" with { type: "json" };
 import { number } from "./grid.js";
@@ -72,23 +73,6 @@ const names = new Map(
     afx_mission_time: "FTL Drive Upgrades",
     afx_mission_capacity: "Zero-G Quantum Containment",
     epic_egg_laying: "Epic Comfy Nests",
-    jimbos_orange_big: "50× Bird Feed · 2h",
-    jimbos_orange: "50× Bird Feed · 10m",
-    jimbos_purple: "10× Bird Feed · 30m",
-    jimbos_purple_v2: "10× Bird Feed · 15m",
-    jimbos_purple_big: "10× Bird Feed · 3h",
-    soul_beacon_blue_v2: "5× Soul Beacon · 30m",
-    soul_mirror_blue: "Soul Mirror · 10m",
-    quantum_bulb: "Quantum Warming Bulb",
-    subsidy_application: "Subsidy Application",
-    blank_check: "Blank Check · +100%",
-    money_printer: "Money Printer · +500%",
-    soul_mirror_orange: "Soul Mirror · 1d",
-    soul_mirror_purple: "Soul Mirror · 1h",
-    soul_beacon_purple: "50× Soul Beacon · 30m",
-    soul_beacon_purple_v2: "50× Soul Beacon · 20m",
-    soul_beacon_orange: "500× Soul Beacon · 10m",
-    dilithium_bulb: "Dilithium Warming Bulb",
   }),
 );
 export function reward(g) {
@@ -98,6 +82,11 @@ export function reward(g) {
   if (boost)
     return `${g.rewardAmount} × ${boost.value}× ${boost.type === "prism" ? "Tachyon Prism" : "Boost Beacon"} · ${duration(boosts.seconds[g.rewardSubType])}`;
   const id = g.rewardSubType;
+  if (id && g.rewardType === 9 && BOOST_MAP.has(id))
+    return (
+      (g.rewardAmount != null ? g.rewardAmount + " × " : "") +
+      BOOST_MAP.get(id).name
+    );
   if (id && [5, 9].includes(g.rewardType))
     return (
       (g.rewardAmount != null ? g.rewardAmount + " × " : "") +

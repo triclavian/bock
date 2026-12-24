@@ -48,10 +48,12 @@ export function outcomes(key) {
       "Full consumption": payout(f.full),
     }) +
     Object.entries(f.products)
-      .map(
-        ([k, n]) =>
-          `<div class="product">${icon(catalog.get(k), 28)}${esc(title(catalog.get(k)))}<b>× ${precise(n)}</b></div>`,
-      )
+      .map(([k, n]) => {
+        const a = catalog.get(k);
+        return a
+          ? `<div class="product">${icon(a, 28)}${esc(title(a))}<b>× ${precise(n)}</b></div>`
+          : "";
+      })
       .join("")
   );
 }
@@ -62,7 +64,7 @@ export function itemDetails(item) {
     a.name,
     [gearCode(a), RARITIES[a.rarity], item.farm].filter(Boolean).join(" · "),
     `<div class="product">${icon(a, 56)}<strong>${esc(a.effect || a.kind)}</strong></div>` +
-      group("Inventory", {
+      group(item.quantity == null ? "Item" : "Inventory", {
         Copies: item.quantity,
         Equipped: item.equipped,
         "Stone slots": a.slots || null,
@@ -121,6 +123,7 @@ function mountCollection(data) {
     const button = e.target.closest("[data-tier]");
     if (!button) return;
     const tier = tiers.find((t) => t.key === button.dataset.tier);
+    if (!tier) return;
     const variants = CATALOG.filter((a) => a.image === tier.image);
     const base = variants.find((a) => !a.rarity);
     if (!base) return;
@@ -167,7 +170,7 @@ export function inventoryView(data) {
     : "";
   const supported = items.filter((x) => catalog.has(x.key));
   $("report").innerHTML =
-    `<div class="inventory-bar"><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select>${collection ? `<select id="inventory-mode" aria-label="Inventory view"><option>Collection</option><option>Items &amp; stones</option></select>` : ""}<button id="download" aria-haspopup="dialog">Save PNG</button></div><div id="totals" class="metrics"></div>${collection}<section id="items-view">
+    `<div class="inventory-bar"><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select>${collection ? `<select id="inventory-mode" aria-label="Inventory view"><option>Collection</option><option>Items &amp; stones</option></select>` : ""}<a class="inventory-link" href="/guides/legendary-luck">Legendary luck ›</a><button id="download" aria-haspopup="dialog">Save PNG</button></div><div id="totals" class="metrics"></div>${collection}<section id="items-view">
  <div class="bar"><h2>Items &amp; stones</h2></div>
  <div class="filters"><input type="search" id="search" aria-label="Search inventory" placeholder="Item, tier or effect">
  <select id="kind" aria-label="Item type"><option value="">All types</option><option>Artifact</option><option>Stone</option><option>Fragment</option><option>Material</option></select>
@@ -337,7 +340,9 @@ function productsView(f, filter) {
     rows
       .map(([key, n]) => {
         const a = catalog.get(key);
-        return `<span class="yield-product" title="${esc(title(a))}">${icon(a, 24)}<span aria-label="${esc(title(a))}">×${precise(n)}</span></span>`;
+        return a
+          ? `<span class="yield-product" title="${esc(title(a))}">${icon(a, 24)}<span aria-label="${esc(title(a))}">×${precise(n)}</span></span>`
+          : "";
       })
       .join("")
   );
@@ -347,7 +352,9 @@ export function consumptionView() {
     ...new Set(
       Object.values(facts).flatMap((f) => Object.keys(f.products || {})),
     ),
-  ].sort((a, b) => title(catalog.get(a)).localeCompare(title(catalog.get(b))));
+  ]
+    .filter((k) => catalog.has(k))
+    .sort((a, b) => title(catalog.get(a)).localeCompare(title(catalog.get(b))));
   $("report").innerHTML =
     `<section><div class="bar"><h2>Expected yields</h2><span id="count" role="status"></span></div>
  <div class="filters"><input type="search" placeholder="Search items" aria-label="Search items" id="search">

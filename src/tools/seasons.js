@@ -14,18 +14,20 @@ export function mountSeasons(seasons, rows, loadTeam) {
     section.hidden = true;
     return;
   }
-  section.innerHTML = `<div class="bar"><h2>Season tracker</h2><select id="season" aria-label="Season">${seasons.map((s) => `<option>${esc(s.name)}${s.current ? " · Current" : s.goals.some((g) => g.rewardType === 4 && (s.lastReward ?? s.score) >= g.score) ? (s.lastReward == null ? " · PE by score" : " · PE earned") : ""}</option>`).join("")}</select></div><div id="season-body"></div>`;
+  section.innerHTML = `<div class="bar"><h2>Season tracker</h2><select id="season" aria-label="Season">${seasons.map((s) => `<option>${esc(s.name)}${s.current ? " · Current" : s.goals.some((g) => g.rewardType === 4 && (s.lastReward ?? s.score) >= g.score) ? " · PE earned" : ""}</option>`).join("")}</select></div><div id="season-body"></div>`;
   function render(preview = 5) {
     const s = seasons[$("season").selectedIndex];
     const goals = s.previews?.[preview] || s.goals;
+    const threshold = s.lastReward ?? s.score;
     const reached = Math.max(s.lastReward ?? 0, s.score ?? 0);
     const next = goals.find((g) => g.score > reached);
     const milestone = goals.find(
       (g) => g.rewardType === 4 && g.score > reached,
     );
-    const awards = s.previews
-      ? []
-      : goals.filter((g) => g.score <= (s.lastReward ?? s.score));
+    const awards =
+      s.previews || threshold == null
+        ? []
+        : goals.filter((g) => g.score <= threshold);
     const entries = s.entries.toSorted(
       (a, b) => (b.score ?? -1) - (a.score ?? -1),
     );

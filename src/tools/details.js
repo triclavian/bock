@@ -32,6 +32,22 @@ export function duration(seconds) {
   );
 }
 
+export function flightTime(seconds) {
+  if (seconds == null || !Number.isFinite(seconds)) return "—";
+  if (Math.round(Math.abs(seconds)) === 0) return "0s";
+  if (Math.abs(seconds) < 86400) return duration(seconds);
+  const sign = seconds < 0 ? "−" : "";
+  const hours = Math.round(Math.abs(seconds) / 3600);
+  if (hours < 365 * 24) {
+    const days = Math.floor(hours / 24);
+    const remH = hours % 24;
+    return sign + days + "d" + (remH ? " " + remH + "h" : "");
+  }
+  const years = Math.floor(hours / (365 * 24));
+  const remDays = Math.floor((hours % (365 * 24)) / 24);
+  return sign + years + "y" + (remDays ? " " + remDays + "d" : "");
+}
+
 const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 5 });
 function value(v) {
   if (typeof v === "boolean") return v ? "Yes" : "No";

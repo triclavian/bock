@@ -1451,7 +1451,7 @@ test("Profile shows account counters, crafting spend and both farms without priv
     awards[0].getAttribute("href"),
     "/tools/contracts?season=spring_2026",
   );
-  assert.equal(awards[1].textContent, "Fall · 1 PE (by score)");
+  assert.equal(awards[1].textContent, "Fall · 1 PE");
   document.getElementById("all-crafts").click();
   assert.match(document.querySelector("dialog").textContent, /T2 Puzzle cube/);
 });

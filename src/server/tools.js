@@ -281,7 +281,8 @@ export async function loadTool(
           ttl,
         ).catch(() => null)
       : null;
-  if (history || tracked || community) {
+  const allArchive = [...archive];
+  if (history || tool === "eggs-laid" || tracked || community) {
     try {
       const extra = await cachedBackup(
         "tool-archive:" + route + eid,
@@ -291,14 +292,14 @@ export async function loadTool(
           ),
         ttl,
       );
-      archive.push(...extra);
+      allArchive.push(...extra);
       coverage.archive = extra.length;
       source = "archive";
     } catch {
       source = "unavailable";
     }
   }
-  if (team && tool === "contracts") return lookupTeam(backup, archive, team);
+  if (team && tool === "contracts") return lookupTeam(backup, allArchive, team);
   const feed = await current;
   const live = await progress;
   const info = {
@@ -307,19 +308,28 @@ export async function loadTool(
     ...live,
     seasons: [
       ...(player?.seasons || []),
-      ...(feed?.player.seasons || []),
+      ...(feed?.player?.seasons || []),
       ...(live?.seasons || []),
     ],
   };
-  for (const local of [...archive, ...contracts]) {
-    local.coopIdentifier = clean(local.coopIdentifier);
-    if (local.evaluation)
-      local.evaluation.notes = local.evaluation.notes.map(clean);
-  }
+  const sanitize = (list) =>
+    list.map((local) => ({
+      ...local,
+      coopIdentifier: clean(local.coopIdentifier),
+      ...(local.evaluation && {
+        evaluation: {
+          ...local.evaluation,
+          notes: local.evaluation.notes.map(clean),
+        },
+      }),
+    }));
+  const cleanArchive = sanitize(allArchive);
+  const cleanContracts = sanitize(contracts);
   const releases = [...definitions];
+  const allRuns = [...cleanContracts, ...cleanArchive];
   for (const def of feed?.releases || []) {
     if (
-      contracts.some((r) => r.contractIdentifier === def.identifier) &&
+      allRuns.some((r) => r.contractIdentifier === def.identifier) &&
       !definitions.some(
         (d) => d.identifier === def.identifier && d.startTime === def.startTime,
       )
@@ -328,8 +338,8 @@ export async function loadTool(
   }
   const rows = contractReport(
     releases,
-    archive,
-    contracts,
+    cleanArchive,
+    cleanContracts,
     undefined,
     info?.grade,
   );

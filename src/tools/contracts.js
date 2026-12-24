@@ -1,3 +1,4 @@
+import { contractHeatmap } from "../domain/tools.js";
 import { mountSeasons } from "./seasons.js";
 import { showContract } from "./contract-details.js";
 import { $, esc, displayNumber } from "../ui/display.js";
@@ -11,6 +12,20 @@ const date = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
   year: "numeric",
 });
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 const attempt = (r) => r.runs?.[r.selectedRun ?? 0];
 const season = (r) =>
   attempt(r)?.evaluation?.seasonId ||
@@ -18,8 +33,25 @@ const season = (r) =>
   r.definition?.seasonId;
 const seasonName = (s) =>
   s?.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()) || "";
+const monthKey = (ts) => {
+  if (!(Number.isFinite(ts) && ts > 0)) return null;
+  const d = new Date(ts * 1000);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+};
+const heatLevel = (cell) => {
+  const ratio = cell.completed / cell.total;
+  return ratio === 0
+    ? 0
+    : ratio < 0.5
+      ? 1
+      : ratio < 0.75
+        ? 2
+        : ratio < 1
+          ? 3
+          : 4;
+};
 // Keep account totals on the best evidence. A co-op, season or status
-// filter may instead select a different attempt for display and export.
+// filter may instead select a different attempt for display.
 export function matchingRun(row, query, status, period) {
   const named =
     !query || (row.name + " " + row.id).toLowerCase().includes(query);
@@ -93,6 +125,61 @@ function contractLine(r, index, scored) {
   </div>`;
 }
 
+function renderHeatmap(section, heatmap, onSelect) {
+  if (!heatmap.total) {
+    section.hidden = true;
+    return;
+  }
+  const legend = `<div class="heatmap-legend" aria-hidden="true"><span>0%</span>${[0, 1, 2, 3, 4].map((l) => `<i class="heat-swatch level-${l}"></i>`).join("")}<span>100%</span></div>`;
+  const header = `<div class="heatmap-row heatmap-head"><span></span>${MONTHS.map((m) => `<span>${m}</span>`).join("")}<span>Year</span></div>`;
+  const body = heatmap.years
+    .map(
+      (y) =>
+        `<div class="heatmap-row"><span class="heatmap-year">${y.year}</span>${y.months
+          .map((cell) => {
+            if (!cell) return '<span class="heat-cell empty"></span>';
+            const level = heatLevel(cell);
+            const title = `${MONTHS[cell.month]} ${cell.year}: ${cell.completed}/${cell.total} complete`;
+            return `<button type="button" class="heat-cell level-${level}" data-month="${cell.key}" aria-pressed="false" title="${esc(title)}" aria-label="${esc(title)}"><span>${cell.completed}/${cell.total}</span></button>`;
+          })
+          .join(
+            "",
+          )}<span class="heatmap-total">${y.completed}/${y.total}</span></div>`,
+    )
+    .join("");
+  section.innerHTML = `<div class="bar"><h2>Completion heatmap</h2><span id="heatmap-filter" hidden></span><button type="button" id="heatmap-clear" hidden>Clear</button>${legend}</div><div class="heatmap-grid">${header}${body}</div>`;
+  let selected = null;
+  function sync() {
+    for (const btn of section.querySelectorAll("[data-month]")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.month === selected));
+    }
+    const badge = $("heatmap-filter");
+    const clear = $("heatmap-clear");
+    if (selected) {
+      const [yy, mm] = selected.split("-");
+      badge.textContent = `${MONTHS[Number(mm) - 1]} ${yy}`;
+      badge.hidden = false;
+      clear.hidden = false;
+    } else {
+      badge.hidden = true;
+      clear.hidden = true;
+    }
+  }
+  section.onclick = (e) => {
+    if (e.target.closest("#heatmap-clear")) {
+      selected = null;
+      sync();
+      onSelect(null);
+      return;
+    }
+    const btn = e.target.closest("[data-month]");
+    if (!btn) return;
+    selected = selected === btn.dataset.month ? null : btn.dataset.month;
+    sync();
+    onSelect(selected);
+  };
+}
+
 export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
   const played = rows.filter((r) => r.status !== "Unplayed");
   const pe = rows.filter((r) => r.pe > 0);
@@ -100,6 +187,7 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
   const available = sum("pe"),
     earned = sum("earned");
   const complete = rows.filter((r) => r.status === "Complete").length;
+  const unconfirmed = pe.filter((r) => r.earned == null).length;
   const scored = played.some(
     (r) =>
       r.score != null ||
@@ -111,6 +199,12 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
       : source === "unavailable"
         ? "Archive unavailable · backup only. Older runs may be missing."
         : "Backup only";
+  const coverageNote = coverage
+    ? ` · Saved runs · ${coverage.active} active · ${coverage.backup} past${coverage.archive != null ? " · " + coverage.archive + " in archive" : ""}`
+    : "";
+  const unconfirmedNote = unconfirmed
+    ? ` · ? = unconfirmed (${unconfirmed} ${unconfirmed === 1 ? "contract" : "contracts"})`
+    : "";
   $("report").innerHTML = `<div class="metrics">
     ${metric("Contract PE", earned, available, prophecy)}
     ${metric("PE contracts", pe.filter((r) => r.pe === r.earned).length, pe.length)}
@@ -118,20 +212,26 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
     ${metric("Attempted", played.length, rows.length)}
   </div>
   <section id="seasons"></section>
+  <section id="contract-heatmap"></section>
   <section class="${scored ? "" : "backup-history"}">
-    <div class="bar"><h2>Contract history</h2><button id="copy">Copy results</button><span id="count" aria-live="polite"></span></div>
+    <div class="bar"><h2>Contract history</h2><span id="count" aria-live="polite"></span></div>
     <div class="filters history-filters">
       <input id="search" aria-label="Search contracts" type="search" placeholder="Name, ID or co-op">
       <select id="status" aria-label="Contract status"><option value="">All statuses</option><option value="played">Played</option><option>Complete</option><option>Partial</option><option>Active</option><option value="Unplayed">No record</option><option value="replay">Multiple runs</option><option>Unknown</option></select>
       <select id="reward" aria-label="Prophecy Eggs"><option value="">All rewards</option><option value="pe">With PE</option><option value="missing">Confirmed missing PE</option><option value="unknown">Unconfirmed PE</option><option value="earned">PE earned</option></select>
       <select id="period" aria-label="Filter by season"><option value="">All seasons</option>${(seasons || []).map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
-      <select id="order" aria-label="Sort contracts"><option>Newest first</option><option>Oldest first</option><option>Name A–Z</option>${scored ? "<option>Highest score</option><option>Best teamwork</option><option>Most tokens sent</option>" : ""}<option value="delivered">Most delivered</option></select>
+      <select id="order" aria-label="Sort contracts"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option>${scored ? '<option value="score">Highest score</option><option value="teamwork">Best teamwork</option><option value="tokens">Most tokens sent</option>' : ""}<option value="delivered">Most delivered</option></select>
     </div>
-    <p class="note">${note} ${coverage ? ` · Saved runs · ${coverage.active} active · ${coverage.backup} past${coverage.archive != null ? " · " + coverage.archive + " in archive" : ""}` : ""} · ? = unconfirmed (${pe.filter((r) => r.earned == null).length} contracts).</p>
+    <p class="note">${note}${coverageNote}${unconfirmedNote}.</p>
     <div class="contract columns"><span>Contract</span><span class="date">Date</span><span class="grade">Grade</span><span class="score">${scored ? "CXP" : "Delivered"}</span><span class="team-score">${scored ? "Teamwork" : "Boosts"}</span><span class="token-score">Tokens ↑ ↓</span><span>Goals</span><span>PE</span><span>Status</span></div>
     <div id="results"></div><button class="more" id="more"></button>
   </section>`;
   mountSeasons(seasons, rows, loadTeam);
+  let selectedMonth = null;
+  renderHeatmap($("contract-heatmap"), contractHeatmap(rows), (month) => {
+    selectedMonth = month;
+    filter();
+  });
   const requested = new URLSearchParams(document.location.search).get("season");
   const index = requested && seasons?.findIndex((s) => s.id === requested);
   if (requested && index >= 0) {
@@ -150,6 +250,7 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
       .filter(
         (r) =>
           r &&
+          (!selectedMonth || monthKey(r.originalDate) === selectedMonth) &&
           (!reward ||
             (r.pe > 0 &&
               (reward === "pe" ||
@@ -158,73 +259,32 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
                 (reward === "earned" && r.earned === r.pe)))),
       );
     matches.sort((a, b) => (b.date ?? 0) - (a.date ?? 0));
-    if ($("order").value === "delivered") {
-      const delivered = (r) => attempt(r)?.coopLastUploadedContribution ?? -1;
-      matches.sort((a, b) => delivered(b) - delivered(a));
-    } else
-      switch ($("order").selectedIndex) {
-        case 1:
-          matches.sort((a, b) => (a.date ?? Infinity) - (b.date ?? Infinity));
-          break;
-        case 2:
-          matches.sort((a, b) => a.name.localeCompare(b.name));
-          break;
-        case 4:
-        case 5: {
-          const key =
-            $("order").selectedIndex === 4 ? "teamworkScore" : "giftTokensSent";
-          const score = (r) => attempt(r)?.evaluation?.[key] ?? -1;
-          matches.sort((a, b) => score(b) - score(a));
-          break;
-        }
-        case 3:
-          matches.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-          break;
+    switch ($("order").value) {
+      case "oldest":
+        matches.sort((a, b) => (a.date ?? Infinity) - (b.date ?? Infinity));
+        break;
+      case "name":
+        matches.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      case "score":
+        matches.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+        break;
+      case "teamwork": {
+        const score = (r) => attempt(r)?.evaluation?.teamworkScore ?? -1;
+        matches.sort((a, b) => score(b) - score(a));
+        break;
       }
-    $("copy").disabled = !matches.length;
-    $("copy").textContent = "Copy results";
-    $("copy").onclick = async () => {
-      const button = $("copy");
-      const lines = matches.map((r) => {
-        const e = attempt(r)?.evaluation;
-        return [
-          r.name,
-          r.id,
-          attempt(r)?.coop,
-          r.date ? new Date(r.date * 1000).toISOString().slice(0, 10) : "",
-          seasonName(season(r)),
-          r.grade,
-          r.score,
-          e?.teamworkScore,
-          e?.giftTokensSent,
-          e?.giftTokensReceived,
-          attempt(r)?.coopLastUploadedContribution,
-          attempt(r)?.boostsUsed,
-          r.achieved,
-          r.total,
-          r.earned,
-          r.pe,
-          r.status,
-        ]
-          .map((v) =>
-            String(v ?? "")
-              .replace(/[\t\r\n]+/g, " ")
-              .replace(/^([=+@-])/, "'$1"),
-          )
-          .join("\t");
-      });
-      try {
-        await navigator.clipboard.writeText(
-          [
-            "Name\tID\tCo-op\tDate (UTC)\tSeason\tGrade\tCXP\tTeamwork\tTokens sent\tTokens received\tDelivered\tBoosts\tGoals met\tGoals\tPE earned\tPE available\tStatus",
-            ...lines,
-          ].join("\n"),
-        );
-        button.textContent = "Copied";
-      } catch {
-        button.textContent = "Clipboard unavailable";
+      case "tokens": {
+        const sent = (r) => attempt(r)?.evaluation?.giftTokensSent ?? -1;
+        matches.sort((a, b) => sent(b) - sent(a));
+        break;
       }
-    };
+      case "delivered": {
+        const delivered = (r) => attempt(r)?.coopLastUploadedContribution ?? -1;
+        matches.sort((a, b) => delivered(b) - delivered(a));
+        break;
+      }
+    }
     $("results").onclick = (e) => {
       const button = e.target.closest("[data-contract]");
       if (button) showContract(matches[button.dataset.contract], loadTeam);

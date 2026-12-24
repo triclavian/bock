@@ -62,7 +62,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
     id,
     name,
     max,
-    level: Math.min(max, level(id)),
+    level: Math.max(0, Math.min(max, level(id))),
   }));
   const se = g.soulEggsD,
     pe = g.eggsOfProphecy,
@@ -87,6 +87,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
   const best = evaluated.toSorted(
     (a, b) => b.evaluation.cxp - a.evaluation.cxp,
   )[0];
+  const bestRow = best ? rows.find((r) => r.runs?.includes(best)) : null;
   const current = seasons.find((s) => s.current);
   const recorded = (values) =>
     values.filter((n, i) => n != null && i !== 19 && i < 25);
@@ -128,7 +129,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
       nextGift: g.nextGift,
       medals,
       eggPeaks: peaks.slice(0, 19),
-      trophies: prophecy.trophies != null ? sum(medals) : null,
+      trophies: prophecy.trophies != null ? sum(medals.slice(0, 19)) : null,
       peak: populations.length ? Math.max(...populations) : null,
       laid: known.length ? sum(known) : null,
     },
@@ -162,6 +163,9 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
       slots: ships.every((s) => s.capacity != null)
         ? sum(ships.map((s) => s.capacity))
         : null,
+      flightSeconds: ships.every((s) => s.flightSeconds != null)
+        ? sum(ships.map((s) => s.flightSeconds))
+        : null,
     },
     contracts: {
       grade: player.grade ?? null,
@@ -171,7 +175,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
       played: rows.filter((r) => r.runs).length,
       completed: rows.filter((r) => r.status === "Complete").length,
       best: best?.evaluation.cxp,
-      bestName: best?.definition.name,
+      bestName: best?.definition?.name || bestRow?.name || null,
       recorded: evaluated.length
         ? sum(evaluated.map((r) => r.evaluation.cxp))
         : null,

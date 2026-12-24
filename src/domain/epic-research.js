@@ -26,7 +26,9 @@ const prices = {
 };
 
 export function researchCost({ id, level, max }, target, sale) {
-  const [first, last] = prices[id];
+  const range = prices[id];
+  if (!range) return 0;
+  const [first, last] = range;
   let cost = 0;
   for (let i = level; i < Math.min(target, max); i++) {
     // Each purchase rounds down its base price and then its discount.
@@ -34,4 +36,11 @@ export function researchCost({ id, level, max }, target, sale) {
     cost += sale ? price - Math.floor((price * 35) / 100) : price;
   }
   return cost;
+}
+
+export function researchSpent(items, sale = false) {
+  return items.reduce(
+    (sum, r) => sum + researchCost({ ...r, level: 0 }, r.level, sale),
+    0,
+  );
 }
