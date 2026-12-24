@@ -1,3 +1,4 @@
+import { openInventoryExport } from "./inventory-export.js";
 import { stoneChanges } from "../domain/plan-effort.js";
 import { CRAFTING_FACTS, nextCraftCost } from "../domain/crafting.js";
 import { stoneSettingCost } from "../domain/stone-setting.js";
@@ -653,11 +654,10 @@ function renderInventory() {
     searched.filter((a) => rarityMatch(a, rar) && tierMatch(a, tier)),
     slotMatch,
   );
-  const items = combineInventory(
-    searched.filter(
-      (a) => rarityMatch(a, rar) && tierMatch(a, tier) && slotMatch(a, slot),
-    ),
+  const filtered = searched.filter(
+    (a) => rarityMatch(a, rar) && tierMatch(a, tier) && slotMatch(a, slot),
   );
+  const items = combineInventory(filtered);
   const craftDomain = isPov(chosenFarm()) ? "virtue" : "normal";
   const crafts =
     rar === "all" && slot === "all"
@@ -691,6 +691,23 @@ function renderInventory() {
             : 0;
     return diff || a.family.localeCompare(b.family);
   });
+  const save = $("save-inventory");
+  if (save) {
+    save.disabled = !arrangements;
+    save.onclick = () => {
+      const equipped = new Set(
+        state.profile.farms?.flatMap((f) => f.equippedIds || []) || [],
+      );
+      const stacks = filtered.map((a) => ({
+        key: a.key,
+        farm: craftDomain === "virtue" ? "Virtue" : "Home",
+        quantity: a.quantity,
+        equipped: equipped.has(a.uid),
+        stones: a.stones.map((stone) => stone.key),
+      }));
+      openInventoryExport(stacks, state.profile);
+    };
+  }
   const shown = ownedCount(items),
     total = ownedCount(all);
   $("inventory-count").textContent =

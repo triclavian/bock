@@ -1,11 +1,9 @@
-import { inventoryPng } from "./inventory-png.js";
 import {
-  CATALOG,
-  STONE_FAMILIES,
-  materialNames,
-  RARITIES,
-  gearCode,
-} from "../domain/catalog.js";
+  catalog,
+  openInventoryExport,
+  groupTitle,
+} from "../ui/inventory-export.js";
+import { CATALOG, RARITIES, gearCode } from "../domain/catalog.js";
 import facts from "../data/consumption-facts.json" with { type: "json" };
 import { assetUrl } from "../ui/asset-url.js";
 import { glowIcon } from "../ui/artifact-glow.js";
@@ -13,35 +11,6 @@ import { $, esc } from "../ui/display.js";
 import { group, showDetails } from "./details.js";
 import { metric, number } from "./grid.js";
 
-const catalog = new Map(
-  CATALOG.map((a) => [a.key, { ...a, kind: a.type ? "Stone" : "Artifact" }]),
-);
-for (const f of STONE_FAMILIES) {
-  const t = f.tiers[0];
-  catalog.set(t.key, {
-    ...t,
-    rarity: 0,
-    name: f.name + " fragment",
-    kind: "Fragment",
-  });
-}
-for (const [id, name] of Object.entries(materialNames))
-  for (let tier = 1; tier <= 3; tier++) {
-    const key = [id, tier - 1, 0].join(":");
-    catalog.set(key, {
-      key,
-      tier,
-      name,
-      rarity: 0,
-      kind: "Material",
-      image:
-        "/assets/afx_" +
-        name.toLowerCase().replaceAll(" ", "_") +
-        "_" +
-        tier +
-        ".png",
-    });
-  }
 export const icon = (a, size = 36) =>
   glowIcon(
     `<img loading="lazy" width="${size}" height="${size}" alt="" src="${esc(assetUrl(a.image))}">`,
@@ -110,30 +79,102 @@ export function itemDetails(item) {
   );
 }
 
-async function pngBlob(items) {
-  const canvas = await inventoryPng(items, catalog);
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve));
-  if (!blob) throw Error();
-  return blob;
-}
-async function download(items) {
-  const blob = await pngBlob(items);
-  const a = document.createElement("a");
-  a.download = "bock-" + items[0].farm.toLowerCase() + "-inventory.png";
-  a.href = URL.createObjectURL(blob);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+function tile(t) {
+  const rarity = RARITIES[t.rarity] || "";
+  const info = t.quantity
+    ? rarity + " · " + number(t.quantity) + " owned"
+    : t.found
+      ? "Discovered"
+      : "Missing";
+  return `<button data-tier="${esc(t.key)}" aria-label="${esc(t.family)} T${t.tier} · ${info}" class="tier ${rarity}" title="${esc(t.family)} T${t.tier} · ${info}">
+    ${icon(t, 30)}
+    ${t.quantity ? number(t.quantity) : t.found ? "✓" : "—"}
+  </button>`;
 }
 
-export function inventoryView({ items }) {
+function mountCollection(data) {
+  const selector = $("farm-filter");
+  let tiers;
+  function renderCollection() {
+    tiers = selector.value === "Virtue" ? data.virtueTiers : data.tiers;
+    if (!tiers?.length) {
+      $("collection-totals").textContent =
+        "No collection records for this farm.";
+      document.querySelector(".collection").replaceChildren();
+      return;
+    }
+    const families = new Map();
+    for (const t of tiers) {
+      if (!families.has(t.family)) families.set(t.family, []);
+      families.get(t.family).push(t);
+    }
+    const owned = tiers.filter((t) => t.quantity).length;
+    const found = tiers.filter((t) => t.found).length;
+    $("collection-totals").innerHTML =
+      `<b>${selector.value} · ${owned}/${tiers.length} tiers owned</b> · ${found} discovered · ${number(tiers.reduce((n, t) => n + t.quantity, 0))} artifacts<progress aria-label="Tiers owned" value="${owned}" max="${tiers.length}"></progress>`;
+    document.querySelector(".collection").innerHTML = `
+    ${'<div class="family tier-labels"><span>Artifact</span><span>Tier 1</span><span>Tier 2</span><span>Tier 3</span><span>Tier 4</span></div>'.repeat(2)}
+    ${[...families].map(([family, items]) => `<div class="family"><b>${esc(family)}</b>${items.map(tile).join("")}</div>`).join("")}`;
+  }
+
+  document.querySelector(".collection").onclick = (e) => {
+    const button = e.target.closest("[data-tier]");
+    if (!button) return;
+    const tier = tiers.find((t) => t.key === button.dataset.tier);
+    const variants = CATALOG.filter((a) => a.image === tier.image);
+    const base = variants.find((a) => !a.rarity);
+    if (!base) return;
+    const copies = (data.items || []).filter((x) => x.farm === selector.value);
+    showDetails(
+      base.name,
+      selector.value + " · " + tier.family + " · T" + tier.tier,
+      group("Collection", {
+        Discovered: tier.found,
+        Owned: tier.quantity,
+        "Lifetime crafts": tier.crafts,
+        "Recipe discovered": tier.recipeDiscovered,
+      }) +
+        `<div class="detail-group"><h3>Rarities</h3>` +
+        variants
+          .map((a) => {
+            const matching = copies.filter((x) => x.key === a.key);
+            const odds = tier.odds?.find((o) => o.rarity === a.rarity);
+            const n = matching.reduce((total, x) => total + x.quantity, 0);
+            return `<div class="product">${icon(a, 40)}<div><b class="${RARITIES[a.rarity]}">${RARITIES[a.rarity]}</b> · ${esc(a.effect)}<small>${a.slots} stone slot${a.slots === 1 ? "" : "s"}${odds ? " · Next craft " + Number(odds.percent.toPrecision(4)) + "%" : ""}</small></div><b>${number(n)} owned</b></div>`;
+          })
+          .join("") +
+        "</div>" +
+        equipmentRows(
+          copies.filter(
+            (x) => x.stones.length && variants.some((a) => a.key === x.key),
+          ),
+        ) +
+        outcomes(base.key),
+    );
+  };
+  return renderCollection;
+}
+
+export function inventoryView(data) {
+  const { items } = data;
+  const collection = data.tiers?.length
+    ? `  <section id="collection-view">
+    <div class="bar"><h2>Artifact collection</h2><span>${data.craftingLevel ? "Level " + data.craftingLevel + " · " : ""}${number(data.craftingXp)} crafting XP</span></div>
+    <div id="collection-totals" aria-live="polite"></div>
+    <p class="note">Copies owned · ✓ Previously found · — Missing · Best rarity &nbsp; <b class="Rare">Rare</b> / <b class="Epic">Epic</b> / <b class="Legendary">Legendary</b></p>
+    <div class="collection"></div>
+  </section>`
+    : "";
   const supported = items.filter((x) => catalog.has(x.key));
-  $("report").innerHTML = `<div id="totals" class="metrics"></div><section>
- <div class="bar"><h2>Inventory</h2><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select><div class="png-actions"><button id="copy-png" hidden>Copy PNG</button><button id="download">Save visible PNG</button></div></div>
+  $("report").innerHTML =
+    `<div class="inventory-bar"><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select>${collection ? `<select id="inventory-mode" aria-label="Inventory view"><option>Collection</option><option>Items &amp; stones</option></select>` : ""}<button id="download" aria-haspopup="dialog">Save PNG</button></div><div id="totals" class="metrics"></div>${collection}<section id="items-view">
+ <div class="bar"><h2>Items &amp; stones</h2></div>
  <div class="filters"><input type="search" id="search" aria-label="Search inventory" placeholder="Item, tier or effect">
  <select id="kind" aria-label="Item type"><option value="">All types</option><option>Artifact</option><option>Stone</option><option>Fragment</option><option>Material</option></select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option><option value="shiny">Rare or better</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
- <select id="order" aria-label="Inventory order"><option>Catalog order</option><option>Rarest first</option><option>Most copies</option><option>Equipped only</option></select></div>
- <p class="note" id="inventory-note" role="status"></p><div id="inventory-grid"></div></section>`;
+ <select id="order" aria-label="Inventory order"><option>By rarity</option><option>Catalog order</option><option>Most copies</option><option>Equipped only</option></select></div>
+ <p class="note" id="inventory-note" role="status"></p><div id="inventory-grid"></div><button id="show-more" class="more">Show more items</button></section>`;
+  const renderCollection = collection ? mountCollection(data) : null;
   let visible;
   const order = new Map([...catalog.keys()].map((key, i) => [key, i]));
   function render() {
@@ -158,6 +199,17 @@ export function inventoryView({ items }) {
         "Materials & fragments",
         sum((a) => ["Material", "Fragment"].includes(a.kind)),
       );
+    const overview = renderCollection && !$("inventory-mode").selectedIndex;
+    $("items-view").hidden = !!overview;
+    if (renderCollection) {
+      $("collection-view").hidden = !overview;
+      if (overview) {
+        renderCollection();
+        visible = stored;
+        $("download").disabled = !visible.length;
+        return;
+      }
+    }
     const sort = $("order").selectedIndex;
     visible = stored
       .filter((x) => {
@@ -175,14 +227,15 @@ export function inventoryView({ items }) {
       })
       .sort(
         (a, b) =>
-          (sort === 1
-            ? catalog.get(b.key).rarity - catalog.get(a.key).rarity
+          (sort === 0 || sort === 3
+            ? catalog.get(b.key).rarity - catalog.get(a.key).rarity ||
+              catalog.get(b.key).tier - catalog.get(a.key).tier
             : sort === 2
               ? b.quantity - a.quantity
               : 0) || order.get(a.key) - order.get(b.key),
       );
-    $("copy-png").disabled = $("download").disabled = !visible.length;
-    $("copy-png").textContent = "Copy PNG";
+    $("download").disabled = !visible.length;
+
     const unknown = items.filter(
       (i) => i.farm === farm && !catalog.has(i.key),
     ).length;
@@ -191,60 +244,58 @@ export function inventoryView({ items }) {
       (visible.length === 1 ? " stack" : " stacks") +
       " · " +
       number(visible.reduce((n, x) => n + x.quantity * x.stones.length, 0)) +
-      " slotted stones · ✓ Equipped · Anonymous PNG" +
+      " slotted stones · ✓ Equipped" +
       (unknown ? " · " + unknown + " unsupported stacks" : "");
-    $("inventory-grid").innerHTML =
-      visible
-        .map((x, i) => {
-          const a = catalog.get(x.key);
-          return `<button data-stack="${i}" aria-label="${esc(title(a))}, ${RARITIES[a.rarity]}, ${number(x.quantity)}"><span class="${RARITIES[a.rarity]}">${gearCode(a)}${x.equipped ? " ✓" : ""}</span>${icon(a, 50)}<b>×${number(x.quantity)}</b><span>${x.stones
-            .map((k) => catalog.get(k))
-            .filter(Boolean)
-            .map((t) => icon(t, 18))
-            .join("")}</span><small>${esc(a.name)}</small></button>`;
-        })
-        .join("") || '<p class="empty">No matching items.</p>';
+    const groups = new Map();
+    visible.forEach((x, i) => {
+      const label =
+        sort === 0 || sort === 3 ? groupTitle(catalog.get(x.key)) : "";
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(i);
+    });
+    let remaining = 72;
+    function display() {
+      let left = remaining;
+      $("inventory-grid").innerHTML =
+        [...groups]
+          .map(([label, indices]) => {
+            if (left <= 0) return "";
+            const batch = indices.slice(0, left);
+            left -= batch.length;
+            return (
+              (label
+                ? `<h3>${label} · ${number(indices.reduce((n, i) => n + visible[i].quantity, 0))}</h3>`
+                : "") +
+              batch
+                .map((i) => {
+                  const x = visible[i];
+                  const a = catalog.get(x.key);
+                  return `<button data-stack="${i}" aria-label="${esc(title(a))}, ${RARITIES[a.rarity]}, ${number(x.quantity)}"><span class="${RARITIES[a.rarity]}">${gearCode(a)}${x.equipped ? " ✓" : ""}</span>${icon(a, 50)}<b>×${number(x.quantity)}</b><span>${x.stones
+                    .map((k) => catalog.get(k))
+                    .filter(Boolean)
+                    .map((t) => icon(t, 18))
+                    .join("")}</span><small>${esc(a.name)}</small></button>`;
+                })
+                .join("")
+            );
+          })
+          .join("") || '<p class="empty">No matching items.</p>';
+      $("show-more").hidden = remaining >= visible.length;
+    }
+    $("show-more").onclick = () => {
+      remaining += 72;
+      display();
+    };
+    display();
   }
   $("inventory-grid").onclick = (e) => {
     const b = e.target.closest("[data-stack]");
     if (b) itemDetails(visible[b.dataset.stack]);
   };
-  const copy = $("copy-png");
-  if (globalThis.ClipboardItem && globalThis.navigator?.clipboard?.write) {
-    copy.hidden = false;
-    copy.onclick = async () => {
-      const selection = visible;
-      copy.disabled = true;
-      copy.textContent = "Copying…";
-      try {
-        // Start the clipboard write in the tap event, even if images are loading.
-        await navigator.clipboard.write([
-          new ClipboardItem({ "image/png": pngBlob(selection) }),
-        ]);
-        if (selection === visible) copy.textContent = "Copied";
-      } catch {
-        if (selection === visible) copy.textContent = "Copy failed";
-      } finally {
-        if (selection === visible) copy.disabled = false;
-      }
-    };
-  }
-  $("download").onclick = async () => {
-    const button = $("download");
-    button.disabled = true;
-    button.textContent = "Drawing…";
-    try {
-      await download(visible);
-    } catch {
-      if (button.isConnected)
-        $("inventory-note").textContent =
-          "PNG unavailable. Try fewer items or check that images loaded.";
-    } finally {
-      button.textContent = "Save visible PNG";
-      button.disabled = !visible.length;
-    }
-  };
-  for (const id of ["search", "farm-filter", "order", "kind", "rarity"])
+  $("download").onclick = () => openInventoryExport(visible, data);
+  $("farm-filter").onchange = render;
+  if (renderCollection) $("inventory-mode").onchange = render;
+  for (const id of ["search", "order", "kind", "rarity"])
     $(id).oninput = render;
   render();
 }
@@ -276,7 +327,7 @@ export function consumptionView() {
  <select id="product" aria-label="Find sources"><option value="">All products</option>${products.map((k) => `<option value="${k}">Yields ${esc(title(catalog.get(k)))}</option>`).join("")}</select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Order"><option>Catalog order</option><option>Highest GE</option><option>Highest piggy</option><option>Demotion GE</option></select></div>
- <p class="note">Wasmegg sample averages per item. Full yields include consuming the resulting stones and fragments. GE = Golden Eggs. Demotion keeps a common copy.</p>
+ <p class="note">Average rewards per item. Full yields include consuming the resulting stones and fragments. GE = Golden Eggs. Demotion keeps a common copy.</p>
  <div class="yield-line columns"><span>Item</span><span id="output">Direct</span><span>Full yield</span></div><div id="yields"></div></section>`;
   let visible;
   function render() {

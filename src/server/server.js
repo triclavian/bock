@@ -170,6 +170,10 @@ async function handleProfile(req, env) {
           communityContracts === true,
           Number(env?.PROFILE_CACHE_TTL_SECONDS) === 0 ? 0 : 30_000,
           team,
+          ["contracts", "eggs-laid"].includes(tool) &&
+            !communityContracts &&
+            (await trackingSettings(env?.DB, eid).catch(() => null))
+              ?.enabled === true,
         ),
       );
     let tracking = { enabled: false, available: false },

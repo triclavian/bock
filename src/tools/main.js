@@ -13,7 +13,7 @@ $(tool).setAttribute("aria-current", "page");
 $("title").textContent = {
   contracts: "Past contracts",
   rockets: "Rockets tracker",
-  inventory: "Inventory visualizer",
+  inventory: "Inventory",
   "eggs-laid": "Eggs laid",
   consumption: "Consumption sheet",
 }[tool];
@@ -34,7 +34,7 @@ function stored(storage, key) {
 }
 
 let current;
-async function load(eid, preference) {
+async function load(eid) {
   if (!validPlayerId(eid)) {
     $("message").textContent = "Enter EI followed by 16 digits.";
     return;
@@ -45,7 +45,7 @@ async function load(eid, preference) {
   try {
     const communityContracts =
       ["contracts", "eggs-laid"].includes(tool) &&
-      (preference ?? stored("localStorage", "egg-forge-community-eid") === eid);
+      stored("localStorage", "egg-forge-community-eid") === eid;
     const res = await fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -89,21 +89,6 @@ async function load(eid, preference) {
         if (members?.length) rosters.set(key, members);
         return members;
       });
-    }
-    if (["contracts", "eggs-laid"].includes(tool)) {
-      $("report").insertAdjacentHTML(
-        "afterbegin",
-        `<div class="connection"><label><input id="community" type="checkbox" ${communityContracts ? "checked" : ""}> Community tracker</label><small>${tool === "contracts" ? "Adds season PE, CXP, teamwork and older contracts." : "Adds archived deliveries."} Shares your Egg ID and co-op codes with the community tracker. Applies across Bock for this farm.</small></div>`,
-      );
-      $("community").onchange = () => {
-        const enabled = $("community").checked;
-        try {
-          if (enabled) localStorage.setItem("egg-forge-community-eid", eid);
-          else if (stored("localStorage", "egg-forge-community-eid") === eid)
-            localStorage.removeItem("egg-forge-community-eid");
-        } catch {}
-        load(eid, enabled);
-      };
     }
     current = eid;
     try {

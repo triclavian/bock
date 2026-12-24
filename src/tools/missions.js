@@ -103,7 +103,7 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
       .sort()
       .map((x) => `<option>${esc(x)}</option>`)
       .join("");
-  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Individual missions</h2><button id="hide-log">Hide</button></div>
+  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Individual missions</h2></div>
   <div class="filters">
     <select id="ship-filter" aria-label="Ship">${options("ships", ordered.map(name))}</select>
     <select id="farm-filter" aria-label="Farm">${options("farms", ordered.map(farm))}</select>
@@ -181,21 +181,16 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
       page = 0;
       render();
     };
-  let trigger;
+  render();
   for (const button of document.querySelectorAll("[data-ship-log]")) {
     button.onclick = () => {
-      trigger = button;
       for (const filter of filters) filter.selectedIndex = 0;
       $("ship-filter").value = button.dataset.shipLog;
       page = 0;
       render();
-      log.hidden = false;
+
       $("log-title").focus({ preventScroll: true });
       log.scrollIntoView({ block: "start" });
     };
   }
-  $("hide-log").onclick = () => {
-    log.hidden = true;
-    trigger.focus();
-  };
 }

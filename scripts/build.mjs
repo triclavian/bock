@@ -115,6 +115,8 @@ export async function buildSite() {
     "artifact-glow.css",
     "theme.css",
     "stats-and-tooltips.css",
+    "coop-members.css",
+    "completion.css",
     "ships.css",
   ].map((file) => styles[stylesheets.indexOf(file)]);
   const toolsTemplate = (

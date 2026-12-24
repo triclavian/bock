@@ -111,14 +111,19 @@ async function gameMessage(
 ) {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
-  const apiPath = path === "get_contracts_archive" ? "ei_ctx/" : "ei/";
+  const apiPath = [
+    "get_contracts_archive",
+    "get_contract_player_info",
+  ].includes(path)
+    ? "ei_ctx/"
+    : "ei/";
   const target = community
     ? authenticated
       ? "https://egg-auth-worker.carpet.workers.dev/ei_ctx/" + path
       : "https://egg-forwarder.carpet.workers.dev/?url=https://www.auxbrain.com/" +
         apiPath +
         path
-    : "https://www.auxbrain.com/ei/" + path;
+    : "https://www.auxbrain.com/" + apiPath + path;
   const res = await fetch(target, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
