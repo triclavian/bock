@@ -464,7 +464,7 @@
 #enlightenment-progress li + li { border-left: 1px solid var(--line); }
 #enlightenment-progress li .milestone-status { width: 100%; text-align: center; }
 #enlightenment-progress strong { color: var(--truth-deep); }
-.enlightenment-goal small, .enlightenment-check, #enlightenment-progress li > span {
+.enlightenment-check, #enlightenment-progress li > span {
   color: var(--muted);
   font-size: .8125rem;
 }
@@ -497,7 +497,6 @@
 @media (max-width: 650px) {
   #enlightenment-progress li { flex-direction: column; justify-content: start; font-size: .75rem; }
   #enlightenment-progress li time span { display: block; }
-  .enlightenment-goal small { width: 100%; }
   .enlightenment-check { gap: 8px; padding: 8px; }
   .goal-summary { display: grid; gap: 2px; }
   .goal-summary > span:last-child { margin-left: 0; }

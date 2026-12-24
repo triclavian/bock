@@ -422,10 +422,12 @@ function decodeBackup(bytes, tool) {
     const r = wire(x);
     return { id: str(r, 1), level: first(r, 2) };
   };
+  const profile = tool === "profile";
+  const contractDetails = profile || tool === "contracts";
   const uid = str(b, 18) || str(res, 2),
     oldid = str(b, 1),
     decodeRun = (x) =>
-      decodeLocalContract(x, tool === "contracts" || tool === "eggs-laid"),
+      decodeLocalContract(x, contractDetails || tool === "eggs-laid"),
     localContracts = (contracts[1] || []).map(decodeRun);
   const inventory = (x) => {
     const i = wire(x);
@@ -467,12 +469,15 @@ function decodeBackup(bytes, tool) {
     activeMissions = db[4] || [],
     missionInfos = [],
     missions = tool === "rockets" ? [] : null,
+    launches = { counts: [0, 0], first: null },
+    rewardIds = [],
     lootGroups = new Map(),
     missionMap = new Map(),
     allMissionMap = new Map(),
     missionIds = new Set();
   const artifacts = (m) => ({
     craftingXp: first(m, 17, null),
+    ...(profile && fields(m, { inventoryScore: 10 })),
     tankLevel: first(m, 15, null),
     tankFuels: doubles(m, 16),
     tankLimits: doubles(m, 18),
@@ -494,6 +499,12 @@ function decodeBackup(bytes, tool) {
     if (key) missionIds.add(key);
     const active =
       i < activeMissions.length && (status === 10 || status === 15);
+    if (profile && status >= 10 && status < 30 && (type === 0 || type === 1)) {
+      launches.counts[type]++;
+      const start = first(m, 8);
+      if (start >= 1e9)
+        launches.first = Math.min(launches.first ?? start, start);
+    }
     if (active || missions) {
       const flight = {
         ship,
@@ -509,6 +520,7 @@ function decodeBackup(bytes, tool) {
       };
       if (missions) {
         flight.missionIndex = missions.length;
+        rewardIds.push(missionUid);
         missions.push({
           ...flight,
           ...fields(m, { qualityBump: 11, resetIndex: 15 }),
@@ -576,11 +588,30 @@ function decodeBackup(bytes, tool) {
     userName: str(b, 2),
     approxTime: first(b, 3),
     stats: {
-      ...(tool === "eggs-laid" && {
+      ...((tool === "eggs-laid" || profile) && {
         eggTotals: doubles(stats, 8),
         peaks: numbers(g, 18),
       }),
-      numPrestiges: first(stats, 9),
+      numPrestiges: first(stats, 9, profile ? null : 0),
+      ...(profile &&
+        fields(
+          stats,
+          {
+            unlimitedChickens: 7,
+            refills: 2,
+            warp1: 4,
+            warp8: 5,
+            boostsUsed: 13,
+            videoDoublers: 3,
+            drones: 6,
+            eliteDrones: 10,
+            piggyBreaks: 11,
+            packs: 12,
+            piggyFilledAt: 16,
+            lostIncrements: 18,
+          },
+          { piggyFull: 14 },
+        )),
     },
     virtue: b[29]
       ? {
@@ -596,12 +627,29 @@ function decodeBackup(bytes, tool) {
       eggMedalLevel: numbers(g, 19),
       hyperloopStation: !!first(g, 29),
       currentFarm: first(g, 22),
-      goldenEggsEarned: first(g, 2),
-      goldenEggsSpent: first(g, 3),
-      eggsOfProphecy: first(g, 23, tool === "contracts" ? null : 0),
-      ...(tool === "contracts" && { dailyGifts: first(g, 28, null) }),
-      soulEggsD: first(g, 34, first(g, 4)),
-      permitLevel: first(g, 8),
+      ...(profile && {
+        ...fields(g, {
+          maxEgg: 1,
+          unclaimedGE: 16,
+          unclaimedPE: 24,
+          shellsEarned: 38,
+          shellsSpent: 39,
+          unclaimedShells: 40,
+          prestigeCash: 5,
+          prestigeBoostCash: 33,
+          lifetimeCash: 6,
+          piggyBank: 7,
+          nextGift: 10,
+        }),
+        unclaimedSE: first(g, 35, first(g, 17, null)),
+        boosts: (g[30] || []).map(research),
+      }),
+      goldenEggsEarned: first(g, 2, profile ? null : 0),
+      goldenEggsSpent: first(g, 3, profile ? null : 0),
+      eggsOfProphecy: first(g, 23, contractDetails ? null : 0),
+      ...(contractDetails && { dailyGifts: first(g, 28, null) }),
+      soulEggsD: first(g, 34, first(g, 4, profile ? null : 0)),
+      permitLevel: first(g, 8, profile ? null : 0),
       epicResearch: (g[9] || []).map(research),
     },
     farms: (b[12] || []).map((x) => {
@@ -628,7 +676,7 @@ function decodeBackup(bytes, tool) {
       };
     }),
     contracts: {
-      ...(tool === "contracts" && {
+      ...(contractDetails && {
         player: decodePlayer(nested(contracts, 5)),
       }),
       customEggInfo: (contracts[9] || []).map(decodeCustomEgg),
@@ -657,7 +705,8 @@ function decodeBackup(bytes, tool) {
       missionProgress: [...missionMap.values()],
       allMissionProgress: [...allMissionMap.values()],
       missionInfos,
-      ...(missions && { missions }),
+      ...(missions && { missions, rewardIds }),
+      ...(profile && { launches }),
       activeArtifactSets: (db[11] || []).map(artifactSet),
       inventoryItems: (db[1] || []).map(inventory),
       virtueAfxDb: db[15]

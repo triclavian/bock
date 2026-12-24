@@ -19,16 +19,17 @@ function history(s, available) {
   </div>`;
 }
 
-export function rocketsView(data) {
+export function rocketsView(data, loadLoot) {
   const { flights, ships, missions } = data;
 
+  const launches = missions.filter((m) => m.status >= 10 && m.status < 30);
   const available = new Set(missions.map((m) => m.ship));
   const sum = (key) => ships.reduce((n, s) => n + s[key], 0);
   $("report").innerHTML = `<div class="metrics">
-    ${metric("Completed flights", sum("completed"))}
+    <a class="loot-link" href="#mission-log">${metric("Completed flights", sum("completed"))}<b>View loot ↓</b></a>
     ${metric("Launch points", sum("points"))}
-    ${metric("Home missions", missions.filter((m) => m.type === 0).length)}
-    ${metric("Virtue missions", missions.filter((m) => m.type === 1).length)}
+    ${metric("Home missions", launches.filter((m) => m.type === 0).length)}
+    ${metric("Virtue missions", launches.filter((m) => m.type === 1).length)}
   </div>
   <section id="ship-flights">
     <div class="bar"><h2>Active missions</h2><span id="ship-flights-count"></span></div>
@@ -44,6 +45,6 @@ export function rocketsView(data) {
     <p class="note">Counts and capacity cover completed flights. Stars and points include active launches.</p>
   </section>
   <section id="mission-log"></section>`;
-  mountMissions(data);
+  mountMissions(data, loadLoot);
   updateShipCountdowns();
 }

@@ -3,6 +3,7 @@ import { $ } from "../ui/display.js";
 import { validPlayerId } from "../domain/shared.js";
 import { mountTooltipBounds } from "../browser/tooltip-bounds.js";
 import { updateShipCountdowns } from "../ui/ship-flights.js";
+import { profileView } from "./profile.js";
 import { contractsView } from "./contracts.js";
 import { rocketsView } from "./rockets.js";
 import { inventoryView, consumptionView } from "./inventory.js";
@@ -11,6 +12,7 @@ const tool = location.pathname.split("/")[2] || "contracts";
 const rockets = tool === "rockets";
 $(tool).setAttribute("aria-current", "page");
 $("title").textContent = {
+  profile: "Profile",
   contracts: "Past contracts",
   rockets: "Rockets tracker",
   inventory: "Inventory",
@@ -44,7 +46,7 @@ async function load(eid) {
   $("report").replaceChildren();
   try {
     const communityContracts =
-      ["contracts", "eggs-laid"].includes(tool) &&
+      ["profile", "contracts", "eggs-laid"].includes(tool) &&
       stored("localStorage", "egg-forge-community-eid") === eid;
     const res = await fetch("/api/profile", {
       method: "POST",
@@ -64,7 +66,27 @@ async function load(eid) {
         })
       : "";
     $("message").textContent = "";
-    if (rockets) rocketsView(data);
+    if (rockets)
+      rocketsView(
+        data,
+        async ({ missionIndex, ship, type, startTimeDerived }) => {
+          const mission = {
+            missionIndex,
+            ship,
+            type,
+            startTimeDerived,
+            savedAt: data.savedAt,
+          };
+          const response = await fetch("/api/profile", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ eid, tool, mission }),
+          });
+          if (!response.ok) throw Error();
+          return (await response.json()).loot;
+        },
+      );
+    else if (tool === "profile") profileView(data);
     else if (tool === "inventory") inventoryView(data);
     else if (tool === "eggs-laid") eggsView(data);
     else {
@@ -85,9 +107,9 @@ async function load(eid) {
           }),
         });
         if (!response.ok) throw Error();
-        const { members } = await response.json();
-        if (members?.length) rosters.set(key, members);
-        return members;
+        const result = await response.json();
+        if (result.members?.length) rosters.set(key, result);
+        return result;
       });
     }
     current = eid;

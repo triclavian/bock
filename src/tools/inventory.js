@@ -190,7 +190,7 @@ export function inventoryView(data) {
         "Artifacts",
         sum((a) => a.kind === "Artifact"),
       ) +
-      `<div class="shiny-totals">${[3, 2, 1].map((i) => `<span class="${RARITIES[i]}">${RARITIES[i]}<b>${number(sum((a) => a.rarity === i))}</b></span>`).join("")}</div>` +
+      `<div class="shiny-totals">${[3, 2, 1].map((i) => `<button data-rarity-filter="${RARITIES[i]}" class="${RARITIES[i]}">${RARITIES[i]}<b>${number(sum((a) => a.rarity === i))} ›</b></button>`).join("")}</div>` +
       metric(
         "Loose stones",
         sum((a) => a.kind === "Stone"),
@@ -288,6 +288,16 @@ export function inventoryView(data) {
     };
     display();
   }
+  $("totals").onclick = (e) => {
+    const button = e.target.closest("[data-rarity-filter]");
+    if (!button) return;
+    if (renderCollection) $("inventory-mode").selectedIndex = 1;
+    $("search").value = $("kind").value = "";
+    $("order").selectedIndex = 0;
+    $("rarity").value = button.dataset.rarityFilter;
+    render();
+    $("rarity").focus({ preventScroll: true });
+  };
   $("inventory-grid").onclick = (e) => {
     const b = e.target.closest("[data-stack]");
     if (b) itemDetails(visible[b.dataset.stack]);
@@ -300,13 +310,22 @@ export function inventoryView(data) {
   render();
 }
 
+function yieldAmounts(amounts) {
+  return Object.entries(amounts)
+    .map(([type, n]) => {
+      const ge = type === "2";
+      return `<span class="yield-amount">${precise(n)} <img alt="${ge ? "GE" : "piggy"}" title="${ge ? "Golden Eggs" : "Piggy fill"}" width="18" height="18" src="${assetUrl(ge ? "/assets/icon_golden_egg.png" : "/assets/icon_piggy.png")}"></span>`;
+    })
+    .join("");
+}
 function productsView(f, filter) {
-  if (f.demote != null) return "Demote · " + number(f.demote) + " GE";
+  if (f.demote != null)
+    return "<small>Demote</small>" + yieldAmounts({ 2: f.demote });
   const rows = Object.entries(f.products).filter(
     ([key]) => !filter || key === filter,
   );
   return (
-    (filter ? "" : payout(f.direct)) +
+    (filter ? "" : yieldAmounts(f.direct)) +
     rows
       .map(([key, n]) => {
         const a = catalog.get(key);
@@ -327,7 +346,7 @@ export function consumptionView() {
  <select id="product" aria-label="Find sources"><option value="">All products</option>${products.map((k) => `<option value="${k}">Yields ${esc(title(catalog.get(k)))}</option>`).join("")}</select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Order"><option>Catalog order</option><option>Highest GE</option><option>Highest piggy</option><option>Demotion GE</option></select></div>
- <p class="note">Average rewards per item. Full yields include consuming the resulting stones and fragments. GE = Golden Eggs. Demotion keeps a common copy.</p>
+ <p class="note">Per item · Full yield includes consuming all drops. Demotion keeps a common copy.</p>
  <div class="yield-line columns"><span>Item</span><span id="output">Direct</span><span>Full yield</span></div><div id="yields"></div></section>`;
   let visible;
   function render() {
@@ -355,7 +374,7 @@ export function consumptionView() {
         .map((a) => {
           const f = facts[a.key];
           return `<button class="yield-line line" data-key="${a.key}"><span class="item">${icon(a, 30)}<b>${esc(a.name)}<small class="${RARITIES[a.rarity]}">${gearCode(a)} · ${RARITIES[a.rarity]}</small></b></span>
- <span>${productsView(f, product)}</span><b>${f.full ? payout(f.full) : "—"}</b></button>`;
+ <span>${productsView(f, product)}</span><b>${f.full ? yieldAmounts(f.full) : "—"}</b></button>`;
         })
         .join("") || '<p class="empty">No matching items.</p>';
   }

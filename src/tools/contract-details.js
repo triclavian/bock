@@ -77,6 +77,12 @@ const names = new Map(
     jimbos_purple: "10× Bird Feed · 30m",
     jimbos_purple_v2: "10× Bird Feed · 15m",
     jimbos_purple_big: "10× Bird Feed · 3h",
+    soul_beacon_blue_v2: "5× Soul Beacon · 30m",
+    soul_mirror_blue: "Soul Mirror · 10m",
+    quantum_bulb: "Quantum Warming Bulb",
+    subsidy_application: "Subsidy Application",
+    blank_check: "Blank Check · +100%",
+    money_printer: "Money Printer · +500%",
     soul_mirror_orange: "Soul Mirror · 1d",
     soul_mirror_purple: "Soul Mirror · 1h",
     soul_beacon_purple: "50× Soul Beacon · 30m",
@@ -348,20 +354,28 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
         team.hidden = true;
         outlet.textContent = "Checking the recorded run…";
         try {
-          const members = await loadTeam({
+          const roster = await loadTeam({
             id: row.id,
             coop: r.coop,
             timeAccepted: r.timeAccepted,
             active: r.active,
           });
           if (!outlet.isConnected) return;
+          const members = roster?.members;
           if (members?.length && members.every((m) => m.eggs != null)) {
             delivered = members.reduce((n, m) => n + m.eggs, 0);
             goals(body.querySelector("select")?.selectedIndex ?? selected);
           }
           outlet.innerHTML = members?.length
             ? teamRows(members)
-            : "The game didn’t return a roster matching this run.";
+            : {
+                expired: "The game has no roster for this co-op.",
+                reused:
+                  "Multiple runs used this code. The roster is ambiguous.",
+                missing: "Run missing from this save. Refresh the farm.",
+                offline: "Roster unavailable. Try again.",
+              }[roster?.reason] ||
+              "The co-op details differ from this saved run.";
           team.hidden = !!members?.length;
         } catch {
           team.hidden = false;
