@@ -9,7 +9,7 @@ import {
 } from "./crafting.js";
 import costs from "../data/crafting-costs.json" with { type: "json" };
 import { COMPLETION_FACTS } from "./completion.js";
-import { inventoryReport, rocketReport } from "./tools.js";
+import { inventoryReport, rocketReport, seasonPE } from "./tools.js";
 
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 const balance = (earned, spent) =>
@@ -56,12 +56,14 @@ function crafting(backup) {
 export function accountReport(backup, rows, player, seasons, prophecy) {
   const { game: g, stats, virtue: v, artifactsDb: db } = backup;
   const { eggTotals, peaks, ...activity } = stats;
+  // The save lists purchases. An omitted research in that list is unowned.
+  const level = (id) => g.epicResearch.find((r) => r.id === id)?.level ?? 0;
   const research = COMPLETION_FACTS.epic.map(({ id, name, max }) => ({
+    id,
     name,
     max,
-    level: g.epicResearch.find((r) => r.id === id)?.level ?? null,
+    level: Math.min(max, level(id)),
   }));
-  const level = (id) => g.epicResearch.find((r) => r.id === id)?.level ?? 0;
   const se = g.soulEggsD,
     pe = g.eggsOfProphecy,
     te = v?.eovEarned.length ? sum(v.eovEarned) : null;
@@ -168,6 +170,12 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
         : null,
       ...prophecy,
       contractPE: sum(rows.map((r) => r.earned ?? 0)),
+      seasonAwards: seasons.flatMap((s) => {
+        const count = seasonPE(s);
+        return count
+          ? [{ id: s.id, name: s.name, count, byScore: s.lastReward == null }]
+          : [];
+      }),
       seasonEvidence: seasons.some(
         (s) => s.grade && (s.score != null || s.lastReward != null),
       ),

@@ -40,63 +40,14 @@ function contractLine(r, index, scored) {
   </div>`;
 }
 
-export function contractsView(
-  { rows, source, coverage, seasons, prophecy: account, totalScore },
-  loadTeam,
-) {
+export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
   const played = rows.filter((r) => r.status !== "Unplayed");
   const pe = rows.filter((r) => r.pe > 0);
   const sum = (key) => pe.reduce((n, r) => n + (r[key] ?? 0), 0);
   const available = sum("pe"),
     earned = sum("earned");
   const complete = rows.filter((r) => r.status === "Complete").length;
-  const balance =
-    account?.total != null &&
-    account.trophies != null &&
-    account.calendar != null
-      ? account.total -
-        account.calendar -
-        account.trophies -
-        account.awarded -
-        earned
-      : null;
-  const hasSeasons = seasons?.some(
-    (s) => s.grade && (s.score != null || s.lastReward != null),
-  );
   const scored = played.some((r) => r.score != null);
-  const paid = (seasons || [])
-    .map((s, i) => {
-      const count = s.goals
-        .filter(
-          (g) => g.rewardType === 4 && (s.lastReward ?? s.score) >= g.score,
-        )
-        .reduce((n, g) => n + g.rewardAmount, 0);
-      return count
-        ? `<button data-season="${i}">${esc(s.name)} · ${number(count)} PE${s.lastReward == null ? " (by score)" : ""}</button>`
-        : "";
-    })
-    .join("");
-  const sources = account
-    ? [
-        ["Contract goals", earned, "egg_of_prophecy"],
-        ["Seasons", hasSeasons ? account.awarded : null, "icon_afx_chest_3"],
-        ["Trophies", account.trophies, "icon_trophy_diamond"],
-        ["Daily gifts", account.calendar, "icon_golden_egg"],
-        ...(balance
-          ? [
-              [
-                balance < 0
-                  ? "Overcount"
-                  : hasSeasons
-                    ? "Unattributed"
-                    : "Source unknown",
-                Math.abs(balance),
-                null,
-              ],
-            ]
-          : []),
-      ]
-    : [];
   const note =
     source === "archive"
       ? "Backup + contract archive"
@@ -109,7 +60,6 @@ export function contractsView(
     ${metric("Completed", complete, rows.length)}
     ${metric("Attempted", played.length, rows.length)}
   </div>
-  ${account ? `<section class="source-panel"><div class="bar"><h2>Prophecy Eggs · ${number(account.total)}</h2><span>${totalScore != null ? number(totalScore) + " lifetime CXP" : ""}</span></div><div class="source-list">${sources.map(([label, n, img]) => `<div>${img ? `<img width="34" height="34" alt="" src="${assetUrl("/assets/" + img + ".png")}">` : ""}<span><small>${label}</small><b>${number(n)}</b></span></div>`).join("")}</div>${paid ? `<div class="season-links"><span>Season awards</span>${paid}</div>` : !hasSeasons ? `<p class="note">Season records unavailable. Unmatched PE may include season rewards.</p>` : ""}</section>` : ""}
   <section id="seasons"></section>
   <section class="${scored ? "" : "backup-history"}">
     <div class="bar"><h2>Contract history</h2><button id="copy">Copy results</button><span id="count" aria-live="polite"></span></div>
@@ -125,13 +75,13 @@ export function contractsView(
     <div id="results"></div><button class="more" id="more"></button>
   </section>`;
   mountSeasons(seasons, rows, loadTeam);
-  for (const button of $("report").querySelectorAll("[data-season]")) {
-    button.onclick = () => {
-      $("season").selectedIndex = Number(button.dataset.season);
-      $("season").onchange();
-      $("season").focus({ preventScroll: true });
-      $("seasons").scrollIntoView({ block: "start" });
-    };
+  const requested = new URLSearchParams(document.location.search).get("season");
+  const index = requested && seasons?.findIndex((s) => s.id === requested);
+  if (requested && index >= 0) {
+    $("season").selectedIndex = index;
+    $("season").onchange();
+    $("season").focus({ preventScroll: true });
+    $("seasons").scrollIntoView({ block: "start" });
   }
   function filter() {
     const query = $("search").value.trim().toLowerCase(),

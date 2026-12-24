@@ -8,6 +8,7 @@ import { metric, number } from "./grid.js";
 import { eggName, timestamp, showDetails } from "./details.js";
 import { reward, rewardIcon } from "./contract-details.js";
 import { icon } from "./inventory.js";
+import { mountResearch } from "./epic-research.js";
 import { eggIcon } from "../ui/eggs.js";
 
 const art = (file) =>
@@ -114,6 +115,38 @@ function tanks(rockets, savedAt) {
   );
 }
 
+function prophecyPanel(c) {
+  const balance =
+    c.total != null && c.calendar != null && c.trophies != null
+      ? c.total - c.calendar - c.trophies - c.awarded - c.contractPE
+      : null;
+  const sources = [
+    ["Contract goals", c.contractPE, "egg_of_prophecy"],
+    ["Seasons", c.seasonEvidence ? c.awarded : null, "icon_afx_chest_3"],
+    ["Trophies", c.trophies, "icon_trophy_diamond"],
+    ["Daily gifts", c.calendar, "icon_golden_egg"],
+  ];
+  if (balance)
+    sources.push([
+      balance < 0
+        ? "Overcount"
+        : c.seasonEvidence
+          ? "Unattributed"
+          : "Source unknown",
+      Math.abs(balance),
+    ]);
+  const paid = c.seasonAwards
+    .map(
+      (s) =>
+        `<a href="/tools/contracts?season=${encodeURIComponent(s.id)}">${esc(s.name)} · ${number(s.count)} PE${s.byScore ? " (by score)" : ""}</a>`,
+    )
+    .join("");
+  return `<section class="source-panel">${bar("Prophecy Egg sources")}
+    <div class="source-list">${sources.map(([label, n, img]) => `<div>${img ? art(img) : ""}<span><small>${label}</small><b>${number(n)}</b></span></div>`).join("")}</div>
+    ${paid ? `<div class="season-links"><span>Season awards</span>${paid}</div>` : !c.seasonEvidence ? `<p class="note">Season records unavailable. Unmatched PE may include season rewards.</p>` : ""}
+  </section>`;
+}
+
 export function profileView(data) {
   const {
     activity: a,
@@ -137,7 +170,9 @@ export function profileView(data) {
    ${metric("Prophecy Eggs", data.pe, null, art("egg_of_prophecy"))}
    ${metric("Eggs of Truth", data.te, null, art("egg_truth"))}
    ${metric("Base earnings bonus", data.eb == null ? null : displayNumber(data.eb) + "%")}
-  </div><div class="profile-grid">
+  </div>
+  ${prophecyPanel(c)}
+  <div class="profile-grid">
   ${crafting(craft)}
   ${panel(
     "Golden Eggs",
@@ -155,6 +190,7 @@ export function profileView(data) {
       "Lost increments": a.lostIncrements,
     },
     art("icon_golden_egg"),
+    `<div class="card-link"><a class="inventory-link" href="#epic-research">Epic Research calculator ↓</a></div>`,
   )}
   ${inventory(data.inventory, data.inventoryScore)}
   ${panel(
@@ -193,10 +229,6 @@ export function profileView(data) {
         c.best != null
           ? number(c.best) + " · " + (c.bestName || "")
           : undefined,
-      "Contract PE": c.contractPE,
-      "Season PE": c.seasonEvidence ? c.awarded : null,
-      "Trophy PE": c.trophies,
-      "Calendar PE": c.calendar,
     },
     link("History", "contracts"),
   )}
@@ -232,8 +264,7 @@ export function profileView(data) {
   }
   ${panel("Shell tickets", { Balance: g.tickets, Earned: g.ticketsEarned, Spent: g.ticketsSpent, Unclaimed: g.ticketsPending }, art("icon_shell_script_colored"))}
   </div>
-  <section>${bar("Epic Research", `<span>${research.filter((x) => x.level === x.max).length} / ${research.length} maxed</span>`)}
-   <div class="research-grid">${research.map((r) => `<div><span>${esc(r.name)}</span><b>${number(r.level)} / ${r.max}</b>${r.level != null ? `<progress aria-label="${esc(r.name)}" value="${r.level}" max="${r.max}"></progress>` : ""}</div>`).join("")}</div></section>
+  <section id="epic-research"></section>
    ${
      owned.length
        ? `<section>${bar("Boosts", `<span>${number(sum(owned, (b) => b.level))} owned</span>`)}<div class="boost-grid">${owned
@@ -252,5 +283,6 @@ export function profileView(data) {
            .join("")}</div></section>`
        : ""
    }`;
+  mountResearch($("epic-research"), research, g.ge);
   if ($("all-crafts")) $("all-crafts").onclick = () => showCrafts(craft);
 }

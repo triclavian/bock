@@ -989,7 +989,6 @@ test("Season PE links open the paying season and the backup view prioritizes per
   const data = {
     rows,
     source: "backup",
-    prophecy: { calendar: 0, trophies: 0, total: 1, awarded: 0 },
     seasons: [
       { id: "current", current: true, name: "Current", entries: [], goals: [] },
     ],
@@ -1009,10 +1008,9 @@ test("Season PE links open the paying season and the backup view prioritizes per
     entries: [],
     goals: [{ score: 400, rewardType: 4, rewardAmount: 1 }],
   });
-  data.prophecy.awarded = 1;
+  win.happyDOM.setURL("https://example.test/tools/contracts?season=past");
   contractsView(data);
-  assert.equal(doc.querySelector("[data-season]").textContent, "Past · 1 PE");
-  doc.querySelector("[data-season]").click();
+  assert.equal(doc.querySelector(".source-panel"), null);
   assert.equal(doc.getElementById("season").selectedIndex, 1);
   assert.match(doc.querySelector(".milestone").textContent, /Awarded/);
 });
@@ -1061,6 +1059,22 @@ test("Tracked tools recover two season PE from game records when the backup has 
     { DB },
   );
   const data = await result.json();
+  const profile = await worker.fetch(
+    new Request("https://example.test/api/profile", {
+      method: "POST",
+      body: JSON.stringify({ eid, tool: "profile" }),
+    }),
+    { DB },
+  );
+  const { contracts } = await profile.json();
+  assert.equal(contracts.awarded, data.prophecy.awarded);
+  assert.deepEqual(
+    contracts.seasonAwards.map((s) => [s.id, s.count, s.byScore]),
+    [
+      ["fall_2026", 1, true],
+      ["spring_2026", 1, false],
+    ],
+  );
   assert.equal(data.prophecy.awarded, 2);
   assert.equal(data.source, "archive");
   assert.equal(data.seasons.filter((s) => s.id === "spring_2026").length, 1);
@@ -1335,6 +1349,7 @@ test("Profile shows account counters, crafting spend and both farms without priv
     ...field(17, "private-device"),
     ...field(6, [...int(6, 500), ...int(11, 1)]),
     ...field(7, [
+      ...field(9, [...field(1, "afx_mission_time"), ...int(2, 59)]),
       ...int(2, 400),
       ...int(3, 50),
       ...int(7, 100),
@@ -1373,6 +1388,11 @@ test("Profile shows account counters, crafting spend and both farms without priv
   assert.equal(res.status, 200);
   assert.doesNotMatch(JSON.stringify(data), /private-|EI\d{16}/);
   assert.equal(data.te, 6);
+  assert.equal(
+    data.research.find((r) => r.id === "afx_mission_time").level,
+    59,
+  );
+  assert.equal(data.research.find((r) => r.id === "hold_to_hatch").level, 0);
   assert.equal(data.economy.ge, 350);
   assert.equal(data.economy.piggy, 125);
   assert.equal(data.economy.tickets, null);
@@ -1393,6 +1413,45 @@ test("Profile shows account counters, crafting spend and both farms without priv
   profileView(data);
   assert.match(document.body.textContent, /Drones downed500/);
   assert.doesNotMatch(document.body.textContent, /NaN|undefined/);
+  assert.match(
+    document.querySelector(".source-panel").textContent,
+    /Season records unavailable/,
+  );
+  profileView({
+    ...data,
+    pe: 10,
+    contracts: {
+      ...data.contracts,
+      total: 10,
+      trophies: 1,
+      contractPE: 3,
+      seasonEvidence: true,
+      awarded: 2,
+      seasonAwards: [
+        { id: "spring_2026", name: "Spring", count: 1, byScore: false },
+        { id: "fall_2026", name: "Fall", count: 1, byScore: true },
+      ],
+    },
+  });
+  assert.deepEqual(
+    Array.from(
+      document.querySelectorAll(".source-list > div"),
+      (el) => el.textContent,
+    ),
+    [
+      "Contract goals3",
+      "Seasons2",
+      "Trophies1",
+      "Daily gifts2",
+      "Unattributed2",
+    ],
+  );
+  const awards = document.querySelectorAll(".season-links a");
+  assert.equal(
+    awards[0].getAttribute("href"),
+    "/tools/contracts?season=spring_2026",
+  );
+  assert.equal(awards[1].textContent, "Fall · 1 PE (by score)");
   document.getElementById("all-crafts").click();
   assert.match(document.querySelector("dialog").textContent, /T2 Puzzle cube/);
 });
