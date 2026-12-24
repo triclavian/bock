@@ -54,3 +54,9 @@ The PR title and summary compare the final snapshot against the checked-out main
 Enable **Allow GitHub Actions to create and approve pull requests** under Settings → Actions → General. The workflow uses the built-in token to maintain one review PR on `automation/wasmegg`. It never approves or merges. Run it manually on main for a single check. An unchanged snapshot or one already awaiting review does nothing.
 
 New icons must match the Auxbrain URL and SHA-256 in the egg record. The importer retains repeated contract runs, skips future starts and rejects missing history. Review data changes after `npm run verify` passes. Merging uses the normal deployment workflow.
+
+## Nightly progress report
+
+Open [Actions → Nightly progress](https://github.com/triclavian/bock/actions/workflows/progress.yml) and select a run for aggregate coverage. The workflow runs at 05:17 UTC and on changes to the report. **Run workflow** on main rechecks the latest closed Chicago window without starting collection. GitHub may delay scheduled runs.
+
+Any overdue farm, empty cohort or unavailable count fails the check. For overdue farms, check **bock → Settings → Trigger Events → View events** and **bock-collector → Metrics** in Cloudflare. Check collector errors and CPU usage, then compare retries with the backlog. Counts include currently enabled farms created before the 11 pm cutoff. Later visits can clear overdue status. The report measures coverage and cannot prove every trigger succeeded.
