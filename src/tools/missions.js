@@ -1,6 +1,7 @@
 import { shipImage } from "../ui/ship-flights.js";
 import { eggIcon } from "../ui/eggs.js";
-import { CATALOG } from "../domain/catalog.js";
+import { catalog } from "../ui/inventory-export.js";
+import { CATALOG, gearCode, RARITIES } from "../domain/catalog.js";
 import { icon } from "./inventory.js";
 import { $, esc, displayNumber } from "../ui/display.js";
 import { targetName } from "../domain/ship-flights.js";
@@ -77,21 +78,73 @@ export function missionDetails(m, savedAt) {
   );
 }
 
-export function mountMissions({ missions, ships, savedAt, flights }) {
+const completed = (m) => m.status === 20 || m.status === 25;
+export function lootGrid(stacks) {
+  const items = stacks
+    .map((x) => ({ ...x, a: catalog.get(x.key) }))
+    .sort(
+      (x, y) =>
+        (y.a?.rarity ?? 0) - (x.a?.rarity ?? 0) ||
+        (y.a?.tier ?? 0) - (x.a?.tier ?? 0) ||
+        y.quantity - x.quantity,
+    );
+  const total = items.reduce((n, x) => n + x.quantity, 0);
+  return `<div class="goal-heading"><h3>Returned items · ${number(total)}</h3><div class="loot-counts">${[
+    3, 2, 1,
+  ]
+    .map((i) => {
+      const n = items.reduce(
+        (sum, x) => sum + (x.a?.rarity === i ? x.quantity : 0),
+        0,
+      );
+      return n
+        ? `<b class="${RARITIES[i]}">${number(n)} ${RARITIES[i]}</b>`
+        : "";
+    })
+    .join(
+      "",
+    )}</div></div><div class="loot-grid">${items.map(({ a, quantity, key }) => `<div>${a ? icon(a, 36) : "<span></span>"}<span>${esc(a?.name || "Item " + key)}<small class="${RARITIES[a?.rarity] || ""}">${a ? gearCode(a) + (a.rarity ? " · " + RARITIES[a.rarity] : "") : ""}</small></span><b>×${number(quantity)}</b></div>`).join("")}</div>`;
+}
+
+export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
+  const rewards = new Map();
   const names = new Map(ships.map((s) => [s.id, s.name]));
   const name = (m) => names.get(m.ship) || "Ship " + m.ship;
   const ordered = missions.toSorted(
     (a, b) => (b.startTimeDerived || 0) - (a.startTimeDerived || 0),
   );
   function open(m) {
-    showDetails(
+    const dialog = showDetails(
       name(m),
       [voyage(m), farm(m), timestamp(m.startTimeDerived)]
         .filter(Boolean)
         .join(" · "),
-      `<div class="mission-hero">${shipImage(name(m), 72)}${esc(name(m))} · ${esc(voyage(m))}</div>` +
+      (completed(m)
+        ? '<div data-loot role="status"></div>'
+        : `<div class="mission-hero">${shipImage(name(m), 72)}${esc(status(m))}${m.status === 15 || m.status === 16 ? " · Loot available after collection" : ""}</div>`) +
         missionDetails(m, savedAt),
     );
+    if (!completed(m)) return;
+    const outlet = dialog.querySelector("[data-loot]");
+    async function load() {
+      outlet.textContent = "Loading returned items…";
+      try {
+        const stacks = rewards.get(m) || (await loadLoot(m));
+        if (stacks?.length) {
+          rewards.set(m, stacks);
+          outlet.innerHTML = lootGrid(stacks);
+          return;
+        }
+        outlet.textContent = "No loot record for this flight. ";
+      } catch {
+        outlet.textContent = "Couldn’t load returned items. ";
+      }
+      const retry = document.createElement("button");
+      retry.textContent = "Retry";
+      retry.onclick = load;
+      outlet.append(retry);
+    }
+    void load();
   }
   for (const button of document.querySelectorAll("[data-flight]"))
     button.onclick = () =>
@@ -136,7 +189,7 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
     const matches = ordered.filter((m) =>
       filters.every((s, i) => !s.value || columns[i](m) === s.value),
     );
-    const finished = matches.filter((m) => m.status === 20 || m.status === 25);
+    const finished = matches.filter(completed);
     $("summary").textContent =
       number(finished.length) +
       " completed · " +
@@ -158,7 +211,7 @@ export function mountMissions({ missions, ships, savedAt, flights }) {
           (m) => `
       <button class="mission line" data-mission="${m.missionIndex}" aria-haspopup="dialog">
         <span class="ship-name">${shipImage(name(m), 32)}<span><b>${esc(name(m))}</b><small>${esc(timestamp(m.startTimeDerived) || "Launch date unavailable")}</small></span></span>
-        <span>${esc(voyage(m))}<small>${esc(farm(m))} · ${esc(status(m))}</small></span>
+        <span>${esc(voyage(m))}<small>${esc(farm(m))} · ${completed(m) ? '<b class="inventory-link">View loot</b>' : esc(status(m))}</small></span>
         <span>${esc(targetName(m) || "—")}<small>Capacity · ${number(m.capacity)}</small></span>
       </button>`,
         )

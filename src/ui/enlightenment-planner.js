@@ -342,9 +342,6 @@ export function mountEnlightenmentPlanner(panel, dialog) {
       </div>`;
     results.innerHTML = trophyHtml(trophies.slice(0, -1), now);
     const noteParts = [
-      model.growthCapacity < diamond.target
-        ? "Assumes room for 10B chickens."
-        : "",
       `Hatchery bonuses · ${displayNumber(model.truthHatch)}× from ${displayNumber(model.truthEggs)} TE · ${displayNumber(model.colleggtibleHatch)}× from Colleggtibles.`,
       model.away
         ? model.siloMinutes

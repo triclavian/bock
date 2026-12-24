@@ -334,16 +334,43 @@ export function seasonReport(rows, player, now = Date.now() / 1000) {
   );
   return list.map((s, i) => {
     const fact = seasonFacts.find((x) => x.id === s.id);
+    // A replay can replace the local acceptance time. Order by evaluation
+    // where available and credit at most one scored attempt per contract.
+    const credited = new Map();
+    let earliest = Infinity,
+      firstGrade = null;
+    for (const entry of s.entries) {
+      if (!entry.credited || entry.score == null) continue;
+      const run = rows[entry.index].runs[entry.attempt];
+      const time = run.evaluation.evaluationStartTime || run.timeAccepted;
+      const grade = run.evaluation.grade || run.grade;
+      if (time > 0 && time < earliest && grade) {
+        earliest = time;
+        firstGrade = grade;
+      }
+      credited.set(
+        entry.index,
+        Math.max(credited.get(entry.index) ?? 0, entry.score),
+      );
+    }
+    const grade = s.grade || firstGrade;
+    const score = s.score ?? (i === 0 ? player?.seasonScore : null);
+    const reconstructed = score == null && credited.size > 0;
     return {
       ...s,
+      grade,
+      estimatedGrade: !s.grade && !!grade,
+      reconstructed,
       current: i === 0,
-      goals: fact?.grades[s.grade] || [],
-      ...(!s.grade &&
+      goals: fact?.grades[grade] || [],
+      ...(!grade &&
         fact &&
         Object.values(fact.grades).some((g) => g.length) && {
           previews: fact.grades,
         }),
-      score: s.score ?? (i === 0 ? player?.seasonScore : null) ?? null,
+      score: reconstructed
+        ? [...credited.values()].reduce((a, b) => a + b, 0)
+        : (score ?? null),
     };
   });
 }

@@ -149,6 +149,7 @@ async function handleProfile(req, env) {
       guidesOnly,
       tool,
       team,
+      mission,
     } = await readJsonBody(req);
     if (!validPlayerId(eid))
       return json(
@@ -162,7 +163,11 @@ async function handleProfile(req, env) {
       return json({ error: "Invalid tracking preference." }, 400);
     const limited = await limitProfileRequest(req, env, eid);
     if (limited) return limited;
-    if (["contracts", "rockets", "inventory", "eggs-laid"].includes(tool))
+    if (
+      ["profile", "contracts", "rockets", "inventory", "eggs-laid"].includes(
+        tool,
+      )
+    )
       return json(
         await loadTool(
           tool,
@@ -170,10 +175,11 @@ async function handleProfile(req, env) {
           communityContracts === true,
           Number(env?.PROFILE_CACHE_TTL_SECONDS) === 0 ? 0 : 30_000,
           team,
-          ["contracts", "eggs-laid"].includes(tool) &&
+          ["profile", "contracts", "eggs-laid"].includes(tool) &&
             !communityContracts &&
             (await trackingSettings(env?.DB, eid).catch(() => null))
               ?.enabled === true,
+          mission,
         ),
       );
     let tracking = { enabled: false, available: false },
@@ -370,7 +376,7 @@ export default {
         etag: GUIDE_LOOT_ETAG,
       });
     if (
-      /^\/tools(?:\/(?:contracts|rockets|inventory|eggs-laid|consumption))?\/?$/.test(
+      /^\/tools(?:\/(?:profile|contracts|rockets|inventory|eggs-laid|consumption))?\/?$/.test(
         url.pathname,
       )
     )

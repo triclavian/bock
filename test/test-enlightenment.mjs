@@ -655,7 +655,7 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     assert.equal(strip.querySelectorAll("li").length, 5);
     assert.equal(strip.querySelectorAll("li time").length, 2);
     assert.equal(strip.querySelector("progress").value, 4);
-    assert.match(strip.textContent, /Away estimate/);
+    assert.doesNotMatch(strip.textContent, /Away estimate|assumes room/i);
     assert.equal($("rcb").closest("label").hidden, true);
     const shipSection = () =>
       $("enlightenment-shops").querySelector(
@@ -687,7 +687,7 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
       /\d{1,2}:\d{2}/,
     );
     assert.match(diamond.textContent, /chickens\/hr.*chickens\/day/s);
-    assert.match(dialog.textContent, /Assumes room for 10B chickens/);
+    assert.doesNotMatch(dialog.textContent, /Assumes room/i);
     const awayTime = diamond.textContent;
     const awayCost = $("enlightenment-capacity-plans").textContent;
     const away = dialog.querySelector("[data-enlightenment-away]");
@@ -700,7 +700,7 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     );
     assert.match($("enlightenment-overview").textContent, /Puzzle cube/);
     assert.equal(rcb.disabled, false);
-    assert.match(strip.textContent, /Active estimate/);
+    assert.doesNotMatch(strip.textContent, /Active estimate|assumes room/i);
     assert.doesNotMatch(
       $("enlightenment-income-assumptions").textContent,
       /running bonus/,

@@ -73,9 +73,6 @@ export function progressHtml(model, plan, now) {
   const pop = model.stats.population;
   const percent = Math.min(100, (pop / target) * 100);
   const goal = nah ? "NAH" : "Diamond";
-  const rate = model.away ? "Away" : "Active";
-  const room = model.growthCapacity < target ? " · assumes room" : "";
-  const etaLabel = rate + " estimate" + room;
   let detail;
   if (nah) {
     const minutes =
@@ -103,5 +100,5 @@ export function progressHtml(model, plan, now) {
   }
   return `<div class="enlightenment-goal"><b>${goal} · ${displayNumber(pop)} / ${nah ? (target / 1e9).toFixed(2) + "B" : "10B"}</b>
  <progress aria-label="${goal} population" max="100" value="${percent}"></progress>
- <b>${Math.floor(percent)}%</b><small>${etaLabel}</small></div>${detail}`;
+ <b>${Math.floor(percent)}%</b></div>${detail}`;
 }

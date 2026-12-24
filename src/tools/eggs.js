@@ -64,9 +64,7 @@ export function eggsView({ eggs, source }) {
   $("report").innerHTML =
     `<div class="metrics">${farms.map((farm, i) => metric(["Home eggs laid", "Virtue eggs laid", "Contract deliveries"][i], fmt(total(farm)))).join("")}${metric("Egg types recorded", items.length - missing.length, items.length)}</div>
  <section><div class="bar"><h2>Production by egg</h2><button id="copy">Copy totals</button></div>
- <div class="filters"><input type="search" id="search" placeholder="Search eggs" aria-label="Search eggs"><select id="farm-filter" aria-label="Farm"><option value="">All farms</option>${farms.map((f) => `<option>${f}</option>`).join("")}</select><select id="order" aria-label="Sort eggs"><option>Egg order</option><option>Most eggs</option><option>Peak population</option></select></div>
- <p class="note">Each egg type with a saved total counts once, including zero.</p>
- ${missing.length ? `<details class="note"><summary>${missing.length} egg type${missing.length === 1 ? "" : "s"} without a recorded total</summary>${missing.map((i) => esc(i.name)).join(", ")}</details>` : ""}
+ <div class="filters egg-filters"><input type="search" id="search" placeholder="Search eggs" aria-label="Search eggs"><select id="farm-filter" aria-label="Farm"><option value="">All farms</option>${farms.map((f) => `<option>${f}</option>`).join("")}</select><select id="order" aria-label="Sort eggs"><option>Egg order</option><option>Most eggs</option><option>Peak population</option></select></div>
  <div id="egg-list"></div></section>`;
   let list;
   function render() {
@@ -86,10 +84,11 @@ export function eggsView({ eggs, source }) {
           );
           if (!rows.length) return "";
           if (key) rows.sort((a, b) => (b[key] ?? -1) - (a[key] ?? -1));
-          const max = Math.max(...rows.map((x) => x.total || 0)),
-            peak = Math.max(...rows.map((x) => x.peak || 0));
+          const base = items.filter((x) => x.farm === farm);
+          const max = Math.max(...base.map((x) => x.total || 0)),
+            peak = Math.max(...base.map((x) => x.peak || 0));
           const contracts = farm === "Contracts";
-          return `<div class="egg-table"><div class="bar"><h3>${farm}</h3><span>${rows.filter((x) => x.total != null).length} / ${rows.length} recorded</span></div>
+          return `<div class="egg-table"><div class="bar"><h3>${farm}</h3><span>${fmt(total(farm))} ${contracts ? "delivered" : "laid"} · ${rows.filter((x) => x.total != null).length}/${rows.length} recorded</span></div>
       ${contracts ? `<p class="note">Your deliveries of contract-only eggs · ${source === "archive" ? "Backup + archive" : source === "unavailable" ? "Archive unavailable · backup only" : "Backup only"}</p>` : ""}
       <div class="egg-line columns"><span>Egg</span><span>${contracts ? "Eggs delivered" : "Eggs laid"}</span><span>Peak chickens</span></div>
       ${rows

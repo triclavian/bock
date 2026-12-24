@@ -119,6 +119,7 @@ test("hidden pages use CSP and stay out of public navigation", async () => {
     worker.fetch(new Request("https://example.test" + path));
   for (const path of [
     "/tools",
+    "/tools/profile",
     "/tools/contracts/",
     "/tools/rockets",
     "/tools/inventory",
@@ -138,7 +139,7 @@ test("hidden pages use CSP and stay out of public navigation", async () => {
   assert.equal((await get("/tools/unknown")).status, 404);
 });
 
-test("only opted-in contract lookups read the archive, with a backup fallback", async (t) => {
+test("contract history reads the game archive directly unless opted into community routing", async (t) => {
   const eid = "EI" + "0".repeat(16);
   let archiveCalls = 0;
   t.mock.method(globalThis, "fetch", async (url) => {
@@ -151,6 +152,10 @@ test("only opted-in contract lookups read the archive, with a backup fallback", 
       url.endsWith("/get_periodicals")
     )
       return new Response(Buffer.from(field(1, [])).toString("base64"));
+    if (url === "https://www.auxbrain.com/ei_ctx/get_contracts_archive")
+      return new Response(
+        Buffer.from(field(1, field(1, run))).toString("base64"),
+      );
     assert.equal(
       url,
       "https://egg-forwarder.carpet.workers.dev/?url=https://www.auxbrain.com/ei_ctx/get_contracts_archive",
@@ -172,7 +177,7 @@ test("only opted-in contract lookups read the archive, with a backup fallback", 
     assert.ok(!JSON.stringify(data).includes(eid));
     return data;
   }
-  assert.equal((await profile("contracts", false)).source, "backup");
+  assert.equal((await profile("contracts", false)).source, "archive");
   assert.deepEqual((await profile("rockets", true)).flights, []);
   assert.equal(archiveCalls, 0);
   const result = await profile("contracts", true);
@@ -622,6 +627,8 @@ test("Saved co-op lookup verifies the selected attempt before returning gear wit
   ];
   let requests = 0;
   t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/get_contracts_archive"))
+      return new Response(Buffer.from(field(1, [])).toString("base64"));
     const backup = url.endsWith("/bot_first_contact");
     if (!backup) {
       requests++;
@@ -933,9 +940,15 @@ test("Opening a run automatically loads its team and shows delivery progress", a
       name: "Test",
       runs: [{ timeAccepted: 30, active: true, coop: "group", definition }],
     },
-    async () => [
-      { name: "Member", eggs: 45, equipment: [{ key: "23:3:3", stones: [] }] },
-    ],
+    async () => ({
+      members: [
+        {
+          name: "Member",
+          eggs: 45,
+          equipment: [{ key: "23:3:3", stones: [] }],
+        },
+      ],
+    }),
   );
   await Promise.resolve();
   assert.match(doc.querySelector(".teammates").textContent, /Member/);
@@ -1145,4 +1158,241 @@ test("PNG export keeps 500 different stone arrangements and bounds larger collec
   doc.querySelector("#export-sockets").click();
   assert.equal(doc.querySelector("#export-page").options.length, 1);
   assert.match(doc.querySelector("small").textContent, /501 items · 1 stack/);
+});
+
+test("Counted evaluations recover two season milestones across promotions without double-counting replays", async () => {
+  const { seasonReport, prophecySources } =
+    await import("../src/domain/tools.js");
+  const row = (seasonId, ...scores) => ({
+    runs: scores.map(([grade, cxp, time, countedInSeason = true]) => ({
+      timeAccepted: 999,
+      grade: 5,
+      definition: {},
+      evaluation: {
+        grade,
+        cxp,
+        seasonId,
+        evaluationStartTime: time,
+        countedInSeason,
+      },
+    })),
+  });
+  const rows = [
+    row("summer_2026", [3, 10000, 5], [3, 12000, 4], [1, 500000, 1, false]),
+    row("summer_2026", [1, 3500, 2]),
+    row("fall_2026", [4, 225000, 10]),
+    row("winter_2027", [5, 50000, 11]),
+  ];
+  const seasons = seasonReport(rows, {}, 1798050000);
+  const summer = seasons.find((s) => s.id === "summer_2026");
+  assert.equal(summer.grade, 1);
+  assert.equal(summer.score, 15500);
+  assert.ok(summer.estimatedGrade && summer.reconstructed);
+  assert.equal(prophecySources({}, seasons).awarded, 2);
+  const live = seasonReport(
+    rows,
+    {
+      seasons: [{ id: "summer_2026", grade: 5, score: 700000, lastReward: 0 }],
+      seasonScore: 0,
+    },
+    1798050000,
+  );
+  assert.equal(live[0].score, 0);
+  assert.equal(prophecySources({}, live).awarded, 1);
+});
+
+test("A scored roster survives a cancelled replay only with matching evaluation timing and size", async () => {
+  const { verifiedTeam } = await import("../src/server/tools.js");
+  const evaluation = {
+    status: 3,
+    originalLength: 1000,
+    completionTime: 350.123,
+    coopSize: 2,
+    contributionRatio: 1.6,
+    evaluationStartTime: 1800,
+  };
+  const saved = {
+    contractIdentifier: "sample",
+    coopIdentifier: "pair",
+    grade: 4,
+    progress: {
+      coopSharedEndTime: 5000,
+      coopLastUploadedContribution: 1,
+      lastAmountWhenRewardGiven: 100,
+    },
+    evaluation,
+  };
+  const status = Uint8Array.from([
+    ...field(1, "sample"),
+    ...field(3, "pair"),
+    ...int(17, 4),
+    ...int(14, 1),
+    ...dbl(5, 249.877),
+    ...dbl(16, 400),
+    ...[80, 30].flatMap((n) => field(4, [...dbl(3, n), ...int(22, 1)])),
+  ]);
+  const read = (changes) =>
+    verifiedTeam(
+      status,
+      { ...saved, evaluation: { ...evaluation, ...changes } },
+      [],
+      2000,
+    );
+  assert.equal(read({})[0].own, true);
+  assert.equal(read({ completionTime: 350.5 }), null);
+  assert.equal(read({ coopSize: 4 }), null);
+  assert.equal(read({ evaluationStartTime: 1400 }), null);
+  assert.equal(
+    read({ contributionRatio: 1.1 }).some((m) => m.own),
+    false,
+  );
+  assert.equal(
+    verifiedTeam(status, { ...saved, active: true }, [], 2000),
+    null,
+  );
+});
+
+test("Mission loot requests are bound to completed flights, aggregate copies and never expose identifiers", async (t) => {
+  const eid = "EI" + "6".repeat(16);
+  const record = (status, index) =>
+    field(5, [
+      ...int(1, 9),
+      ...int(2, status),
+      ...field(7, "private-flight-" + index),
+      ...dbl(8, 1700000000 + index),
+    ]);
+  const save = field(1, [
+    ...field(18, eid),
+    ...field(15, [10, 15, 16, 20, 25, 30].flatMap(record)),
+  ]);
+  let reads = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.endsWith("bot_first_contact"))
+      return new Response(Buffer.from(save).toString("base64"));
+    assert.equal(url, "https://www.auxbrain.com/ei_afx/complete_mission");
+    const { wire, nested, str } = await import("../src/server/protocol.js");
+    const req = wire(Buffer.from(init.body.get("data"), "base64"));
+    assert.equal(str(req, 3), eid);
+    const id = str(nested(req, 2), 7);
+    assert.ok(["private-flight-3", "private-flight-4"].includes(id));
+    reads++;
+    const contents = [
+      ...int(1, 1),
+      ...field(2, field(7, reads > 2 ? "wrong" : id)),
+      ...[3, 0, 3].flatMap((r) =>
+        field(3, [
+          ...field(1, [...int(1, 23), ...int(2, 3), ...int(3, r)]),
+          ...field(2, "private-item"),
+        ]),
+      ),
+    ];
+    return new Response(Buffer.from(field(1, contents)).toString("base64"));
+  });
+  const read = async (mission) => {
+    const res = await worker.fetch(
+      new Request("https://example.test/api/profile", {
+        method: "POST",
+        body: JSON.stringify({ eid, tool: "rockets", mission }),
+      }),
+    );
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.doesNotMatch(JSON.stringify(data), /private-|EI\d{16}/);
+    return data;
+  };
+  const { missions } = await read();
+  for (const i of [0, 1, 2, 5])
+    assert.equal((await read(missions[i])).loot, null);
+  assert.equal(
+    (await read({ ...missions[4], startTimeDerived: 1 })).loot,
+    null,
+  );
+  assert.equal(reads, 0);
+  for (const i of [3, 4])
+    assert.deepEqual((await read(missions[i])).loot, [
+      { key: "23:3:3", quantity: 2 },
+      { key: "23:3:0", quantity: 1 },
+    ]);
+  assert.equal((await read(missions[4])).loot, null);
+  const { lootGrid } = await import("../src/tools/missions.js");
+  const html = lootGrid([
+    { key: "23:3:3", quantity: 2 },
+    { key: "17:1:0", quantity: 4 },
+  ]);
+  assert.match(html, /Returned items · 6/);
+  assert.match(html, /2 Legendary/);
+  assert.match(html, /Gold meteorite/);
+});
+
+test("Profile shows account counters, crafting spend and both farms without private fields", async (t) => {
+  const eid = "EI" + "4".repeat(16);
+  const craft = field(12, [
+    ...field(1, [...int(1, 23), ...int(2, 1)]),
+    ...int(3, 2),
+  ]);
+  const save = field(1, [
+    ...field(18, eid),
+    ...field(17, "private-device"),
+    ...field(6, [...int(6, 500), ...int(11, 1)]),
+    ...field(7, [
+      ...int(2, 400),
+      ...int(3, 50),
+      ...int(7, 100),
+      ...dbl(34, 1000),
+      ...int(23, 1),
+      ...int(28, 56),
+    ]),
+    ...field(14, dbl(17, 10000)),
+    ...field(15, [
+      ...craft,
+      ...field(5, [
+        ...int(2, 25),
+        ...int(14, 1),
+        ...field(7, "private-mission"),
+      ]),
+    ]),
+    ...field(29, [...int(3, 2), ...int(3, 4)]),
+  ]);
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url) =>
+      new Response(
+        Buffer.from(
+          url.endsWith("bot_first_contact") ? save : field(1, []),
+        ).toString("base64"),
+      ),
+  );
+  const res = await worker.fetch(
+    new Request("https://example.test/api/profile", {
+      method: "POST",
+      body: JSON.stringify({ eid, tool: "profile" }),
+    }),
+  );
+  const data = await res.json();
+  assert.equal(res.status, 200);
+  assert.doesNotMatch(JSON.stringify(data), /private-|EI\d{16}/);
+  assert.equal(data.te, 6);
+  assert.equal(data.economy.ge, 350);
+  assert.equal(data.economy.piggy, 125);
+  assert.equal(data.economy.tickets, null);
+  assert.equal(data.crafting.total, 2);
+  assert.ok(data.crafting.cost > 0);
+  assert.equal(data.contracts.calendar, 2);
+  assert.deepEqual(data.rockets.counts, [0, 1]);
+  assert.equal(data.activity.numPrestiges, null);
+  const { Window } = await import("happy-dom");
+  const win = new Window();
+  globalThis.document = win.document;
+  t.after(() => {
+    delete globalThis.document;
+    win.close();
+  });
+  document.body.innerHTML = '<div id="report"></div>';
+  const { profileView } = await import("../src/tools/profile.js");
+  profileView(data);
+  assert.match(document.body.textContent, /Drones downed500/);
+  assert.doesNotMatch(document.body.textContent, /NaN|undefined/);
+  document.getElementById("all-crafts").click();
+  assert.match(document.querySelector("dialog").textContent, /T2 Puzzle cube/);
 });

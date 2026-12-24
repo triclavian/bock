@@ -116,7 +116,9 @@ async function gameMessage(
     "get_contract_player_info",
   ].includes(path)
     ? "ei_ctx/"
-    : "ei/";
+    : path === "complete_mission"
+      ? "ei_afx/"
+      : "ei/";
   const target = community
     ? authenticated
       ? "https://egg-auth-worker.carpet.workers.dev/ei_ctx/" + path

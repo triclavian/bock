@@ -1485,3 +1485,313 @@ button.yield-line .item small {
   cursor: pointer;
   color: var(--accent);
 }
+
+/* Profile and returned cargo */
+.profile-grid,
+.research-grid,
+.boost-grid,
+.loot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.profile-grid {
+  align-items: start;
+}
+.profile-grid section {
+  overflow: hidden;
+}
+.profile-grid h2 {
+  font-size: 17px;
+}
+.profile-grid dl {
+  margin: 0;
+  padding: 0 18px 12px;
+}
+.profile-grid dl > div,
+.tank-level > div,
+.xp,
+.trophy-line,
+.loot-counts {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.profile-grid dl > div {
+  padding: 5px 0;
+}
+.profile-grid dl > div + div {
+  border-top: 1px solid var(--line);
+}
+.profile-grid dt,
+.stock-line > :first-child,
+.xp span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.profile-grid dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.profile-grid .bar > b,
+.xp strong {
+  color: var(--accent);
+}
+.profile-grid .bar > b {
+  background: var(--primary-tint);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.xp,
+.trophy-line,
+.tank-level,
+.card-link {
+  margin: 0 18px 12px;
+  flex-wrap: wrap;
+}
+.xp strong {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+.xp progress {
+  height: 9px;
+}
+.craft-card summary {
+  padding: 11px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-weight: 600;
+}
+.craft-row,
+.stock-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 90px;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  padding: 5px 16px;
+  text-align: right;
+}
+.stock-line {
+  grid-template-columns: minmax(0, 1.9fr) 1fr 1fr;
+  font-size: 13px;
+}
+.stock-line:last-child {
+  margin-bottom: 10px;
+}
+.stock-line .Legendary { color: var(--legendary); }
+.stock-line .Epic { color: var(--epic); }
+.stock-line .Rare { color: var(--rare); }
+.craft-row > :first-child,
+.stock-line > :first-child,
+.trophy-line span,
+.tank-level > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+}
+.tank-level > span {
+  margin: 4px 7px 0 0;
+  font-size: 12px;
+}
+.research-grid,
+.boost-grid {
+  padding: 0 18px 16px;
+  gap: 8px 24px;
+}
+.research-grid > div,
+.boost-grid > div,
+.loot-grid > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 8px;
+  font-size: 13px;
+}
+.research-grid > div {
+  grid-template-columns: 1fr auto;
+  margin-block: 3px;
+}
+.research-grid progress {
+  grid-column: 1/-1;
+}
+.boost-grid img,
+.loot-grid img {
+  object-fit: contain;
+}
+.loot-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+.loot-grid > div {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 6px 9px;
+  line-height: 1.3;
+}
+.loot-counts {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  font-size: 12px;
+}
+@media (max-width: 1020px) {
+  .profile-grid,
+  .research-grid,
+  .boost-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .profile-grid,
+  .research-grid,
+  .boost-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .metrics img {
+    width: 19px;
+    height: 19px;
+  }
+  .profile-grid dl,
+  .research-grid,
+  .boost-grid {
+    padding-inline: 12px;
+  }
+  .xp,
+  .trophy-line,
+  .tank-level,
+  .card-link {
+    margin-inline: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .loot-grid > div {
+    grid-template-columns: auto 1fr;
+    font-size: 12px;
+    padding: 6px;
+  }
+  .loot-grid > div > span:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .loot-grid b {
+    text-align: right;
+  }
+  .loot-grid img {
+    width: 30px;
+    height: 30px;
+  }
+}
+#all-crafts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  padding: 10px 18px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+  font-size: 13px;
+}
+#all-crafts b, .loot-link b {
+  color: var(--accent);
+}
+#all-crafts:hover, .loot-link:hover, .shiny-totals button:hover {
+  background: var(--primary-tint);
+}
+.top-crafts {
+  display: flex;
+  justify-content: space-between;
+  grid-column: 1/-1;
+  padding-top: 6px;
+}
+.top-crafts > span {
+  display: grid;
+  justify-items: center;
+  font-weight: 600;
+}
+.craft-row {
+  padding-inline: 4px;
+}
+.craft-row + .craft-row {
+  border-top: 1px solid var(--line);
+}
+.boost-symbol {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  width: 32px;
+  text-align: center;
+}
+.loot-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 15px 20px;
+  border-radius: 14px 0 0 14px;
+  border-right: 1px solid var(--line);
+}
+.loot-link > div {
+  display: grid;
+  gap: 4px;
+}
+.loot-link b {
+  font-size: 12px;
+  padding-bottom: 5px;
+}
+.shiny-totals button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  border: 0;
+  padding: 2px 5px;
+  margin-inline: -5px;
+}
+.egg-filters {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+.yield-amount {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.yield-amount img {
+  object-fit: contain;
+}
+@media (max-width: 960px) {
+  .loot-link {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 760px) {
+  .egg-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .egg-filters input {
+    grid-column: 1/-1;
+  }
+  .loot-link {
+    border-radius: 14px 0 0 0;
+  }
+  .shiny-totals button {
+    padding-block: 3px;
+  }
+  .yield-product {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .yield-amount {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
