@@ -49,7 +49,11 @@ node scripts/import-guide-loot.mjs /path/to/wasmegg-json-dir
 npm test
 ```
 
-- `node scripts/update-soul-comparison.mjs` refreshes `src/data/soul-comparison.json` using read-only `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` credentials and read-only Auxbrain co-op lookups, saving only the aggregated 5-PE spline summary (no Egg IDs, names, or raw player records).
+### Soul and Truth Egg comparison
+
+Run `node scripts/update-soul-comparison.mjs` locally with read-only D1 credentials (`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`). To supply a private list instead, use `node scripts/update-soul-comparison.mjs --stdin < /path/outside/repo/seeds.txt`. Use one Egg ID per line with an optional `eid` header. Keep IDs out of Git, command arguments and GitHub Actions.
+
+The script reads active and archived co-ops from the last six months. Use `--months 12` for the previous one-year window or `--dry-run` for diagnostics only. It keeps the latest valid SE and TE observations separately per normalized display name, each paired with its observed PE. Shared names can combine farms and renames can split a farm. Only the aggregate 5-PE curves, counts and density cells with at least five observations go into `src/data/soul-comparison.json`.
 
 ### Legendary luck
 

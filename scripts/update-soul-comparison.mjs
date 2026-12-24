@@ -1,31 +1,32 @@
-// Refresh src/data/soul-comparison.json from read-only D1 seed IDs and Auxbrain co-op lookups.
+// Refresh src/data/soul-comparison.json from D1 or stdin seed IDs and Auxbrain co-op lookups.
 // Never logs, prints, or persists Egg IDs, player names, or co-op names.
 //
 // Usage:
 //   node scripts/update-soul-comparison.mjs
 //
 // Optional flags:
+//   --stdin          Read one Egg ID per line from stdin instead of D1 (optional eid header)
+//   --months <n>     Include the last n calendar months (default 6)
 //   --dry-run        Run collection, diagnostics, and fitting without writing the JSON output
 //   --lambda-se <n>  Override SE roughness penalty (default 1e-5)
 //   --lambda-z <n>   Override TE zero-share roughness penalty (default 1e-4)
 //   --lambda-pos <n> Override positive-TE roughness penalty (default 1e-4)
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fetchProfileBackup, gameMessage } from "../src/server/upstream.js";
 import {
-  decodeCoop,
-  field,
-  varint,
-  basicInfo,
-} from "../src/server/protocol.js";
+  fetchDecodedBackup,
+  gameMessage,
+  publicCoopRequest,
+} from "../src/server/upstream.js";
+import { decodeCoop } from "../src/server/protocol.js";
+import { validPlayerId } from "../src/domain/shared.js";
 import {
   inferredTruthEggs,
   resolveMemberArtifact,
 } from "../src/domain/member-progress.js";
 
-const PUBLIC_COOP_READER_ID = "EI6291940968235008";
 const DAY = 86400;
 const STEP = 5;
 const SE_PERCENTILES = [
@@ -53,6 +54,8 @@ const OUTPUT_PATH = path.join(REPO_ROOT, "src/data/soul-comparison.json");
 function parseArgs(argv) {
   const opts = {
     dryRun: false,
+    stdin: false,
+    months: 6,
     lambdaSe: 1e-5,
     lambdaZ: 1e-4,
     lambdaPos: 1e-4,
@@ -60,24 +63,30 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--dry-run") opts.dryRun = true;
+    else if (arg === "--stdin") opts.stdin = true;
+    else if (arg === "--months") opts.months = Number(argv[++i]);
     else if (arg === "--lambda-se") opts.lambdaSe = Number(argv[++i]);
     else if (arg === "--lambda-z") opts.lambdaZ = Number(argv[++i]);
     else if (arg === "--lambda-pos") opts.lambdaPos = Number(argv[++i]);
-    else throw Error("Unknown argument: " + arg);
+    else throw Error("Unknown argument. Pass Egg IDs through --stdin.");
   }
   return opts;
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function isRetryable(error) {
-  return (
-    error.status === 403 ||
-    error.status === 429 ||
-    error.status >= 500 ||
-    error.name === "TimeoutError" ||
-    /HTTP (?:403|429|5\d\d)\b/.test(error.message || "")
-  );
+// All co-op readers share the same upstream limit. Allow a full cooldown
+// before retrying so a burst of denials doesn't lose a block of rosters.
+let retryAfter = 0;
+export function retryDelay(error, attempt, delaysMs) {
+  if (attempt >= delaysMs.length) return null;
+  const status =
+    error.status ?? Number(error.message?.match(/HTTP (\d{3})\b/)?.[1]);
+  if (status === 403 || status === 429)
+    return { shared: true, ms: [15000, 45000, 120000][attempt] ?? 120000 };
+  if (status >= 500 || error.name === "TimeoutError")
+    return { shared: false, ms: delaysMs[attempt] };
+  return null;
 }
 
 async function runPool(items, concurrency, delayMs, worker) {
@@ -97,24 +106,24 @@ async function runPool(items, concurrency, delayMs, worker) {
 
 async function withRetries(fn, delaysMs) {
   for (let attempt = 0; ; attempt++) {
+    while (retryAfter > Date.now()) await sleep(retryAfter - Date.now());
     try {
       return await fn();
     } catch (error) {
-      if (attempt >= delaysMs.length || !isRetryable(error)) throw error;
-      await sleep(delaysMs[attempt]);
+      const delay = retryDelay(error, attempt, delaysMs);
+      if (!delay) throw error;
+      if (delay.shared)
+        retryAfter = Math.max(retryAfter, Date.now() + delay.ms);
+      else await sleep(delay.ms);
     }
   }
 }
 
 async function fetchCoop(contractId, coopId) {
-  const request = new Uint8Array([
-    ...field(1, contractId),
-    ...field(2, coopId),
-    ...field(3, PUBLIC_COOP_READER_ID),
-    ...varint(32),
-    72,
-    ...field(5, basicInfo(PUBLIC_COOP_READER_ID)),
-  ]);
+  const request = publicCoopRequest({
+    contractIdentifier: contractId,
+    coopIdentifier: coopId,
+  });
   return withRetries(async () => {
     const bytes = await gameMessage("coop_status_bot", request);
     return decodeCoop(bytes, []);
@@ -190,22 +199,48 @@ export function storeToTuples(store) {
   return { seTuples, teTuples };
 }
 
-async function collectTuples() {
+export function parseSeedIds(input) {
+  const ids = input.trim().split(/\s+/);
+  if (ids[0].toLowerCase() === "eid") ids.shift();
+  if (!ids.length || !ids.every(validPlayerId))
+    throw Error("Expected one Egg ID per line, with an optional eid header.");
+  return [...new Set(ids)];
+}
+
+export function comparisonCutoff(now, months) {
+  if (!Number.isSafeInteger(months) || months < 1)
+    throw Error("Expected a positive whole number for --months.");
+  const date = new Date(now * 1000);
+  const day = date.getUTCDate();
+  // Clip to the end of a shorter month instead of rolling into the next one.
+  date.setUTCMonth(date.getUTCMonth() - months + 1, 0);
+  date.setUTCDate(Math.min(day, date.getUTCDate()));
+  if (!Number.isFinite(date.getTime())) throw Error("Invalid --months range.");
+  return date.getTime() / 1000;
+}
+
+async function seedIds(stdin) {
+  if (stdin) return parseSeedIds(readFileSync(0, "utf8"));
   const { database } = await import("../ops/cloudflare.mjs");
   const db = await database(false);
   const rows = await db.query("SELECT eid FROM player_accounts");
-  console.log(`Seed accounts: ${rows.length}`);
+  return rows.map(({ eid }) => eid);
+}
 
+async function collectTuples({ stdin, months }) {
   const now = Date.now() / 1000;
+  const cutoff = comparisonCutoff(now, months);
+  const ids = await seedIds(stdin);
+  console.log(`Seed accounts: ${ids.length} | Lookback: ${months} months`);
   const directCoops = new Map();
   const store = createObservationStore();
 
   let backupsOk = 0,
     backupsErr = 0;
-  await runPool(rows, 1, 450, async ({ eid }) => {
+  await runPool(ids, 1, 450, async (eid) => {
     try {
       const b = await withRetries(
-        () => fetchProfileBackup(eid, false, { includeCoops: false }),
+        () => fetchDecodedBackup(eid),
         [3000, 8000, 15000],
       );
       backupsOk++;
@@ -230,7 +265,7 @@ async function collectTuples() {
       for (const c of all) {
         if (!c.contractIdentifier || !c.coopIdentifier) continue;
         const t = c.timeAccepted || 0;
-        if (t <= now - 365 * DAY) continue;
+        if (t <= cutoff) continue;
         const cid = c.contractIdentifier;
         const coop = c.coopIdentifier.toLowerCase();
         const k = cid + "\0" + coop;
@@ -248,7 +283,7 @@ async function collectTuples() {
     }
   });
   console.log(
-    `Backups: ${backupsOk} ok, ${backupsErr} err | Unique 1y co-ops: ${directCoops.size}`,
+    `Backups: ${backupsOk} ok, ${backupsErr} err | Unique co-ops: ${directCoops.size}`,
   );
   if (backupsOk === 0) {
     throw Error("No seed backups could be fetched (possible rate limit)");
@@ -269,7 +304,7 @@ async function collectTuples() {
         const key = normalizeName(m.name);
         if (!key || !isValidPe(m.pe) || !isValidSe(m.se)) continue;
         const obsTime = memberObservationTime(m, c.timeAccepted, now);
-        if (obsTime < now - 365 * DAY) {
+        if (obsTime < cutoff) {
           stale++;
           continue;
         }
@@ -293,7 +328,7 @@ async function collectTuples() {
 
   const tuples = storeToTuples(store);
   console.log(
-    `Direct 1y co-ops: ${coops.length} queried, ${ok} ok, ${stale} stale members skipped, ${err} err | Unique SE=${tuples.seTuples.length}, TE=${tuples.teTuples.length}`,
+    `Direct co-ops: ${coops.length} queried, ${ok} ok, ${stale} stale members skipped, ${err} err | Unique SE=${tuples.seTuples.length}, TE=${tuples.teTuples.length}`,
   );
   return tuples;
 }
@@ -819,7 +854,7 @@ function printFitDiagnostics({ seTuples, teTuples }, summary) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const raw = await collectTuples();
+  const raw = await collectTuples(opts);
 
   const peCounts = new Map();
   for (const [pe] of raw.seTuples)
