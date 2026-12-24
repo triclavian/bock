@@ -110,10 +110,14 @@ export function itemDetails(item) {
   );
 }
 
-async function download(items) {
+async function pngBlob(items) {
   const canvas = await inventoryPng(items, catalog);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve));
   if (!blob) throw Error();
+  return blob;
+}
+async function download(items) {
+  const blob = await pngBlob(items);
   const a = document.createElement("a");
   a.download = "bock-" + items[0].farm.toLowerCase() + "-inventory.png";
   a.href = URL.createObjectURL(blob);
@@ -124,10 +128,10 @@ async function download(items) {
 export function inventoryView({ items }) {
   const supported = items.filter((x) => catalog.has(x.key));
   $("report").innerHTML = `<div id="totals" class="metrics"></div><section>
- <div class="bar"><h2>Inventory</h2><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select><button id="download">Save visible PNG</button></div>
+ <div class="bar"><h2>Inventory</h2><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select><div class="png-actions"><button id="copy-png" hidden>Copy PNG</button><button id="download">Save visible PNG</button></div></div>
  <div class="filters"><input type="search" id="search" aria-label="Search inventory" placeholder="Item, tier or effect">
  <select id="kind" aria-label="Item type"><option value="">All types</option><option>Artifact</option><option>Stone</option><option>Fragment</option><option>Material</option></select>
- <select id="rarity" aria-label="Rarity"><option value="">All rarities</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
+ <select id="rarity" aria-label="Rarity"><option value="">All rarities</option><option value="shiny">Rare or better</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Inventory order"><option>Catalog order</option><option>Rarest first</option><option>Most copies</option><option>Equipped only</option></select></div>
  <p class="note" id="inventory-note" role="status"></p><div id="inventory-grid"></div></section>`;
   let visible;
@@ -161,7 +165,9 @@ export function inventoryView({ items }) {
         return (
           (sort !== 3 || x.equipped) &&
           (!$("kind").value || a.kind === $("kind").value) &&
-          (!$("rarity").value || RARITIES[a.rarity] === $("rarity").value) &&
+          (!$("rarity").value ||
+            ($("rarity").value === "shiny" && a.rarity > 0) ||
+            RARITIES[a.rarity] === $("rarity").value) &&
           (title(a) + " " + (a.effect || ""))
             .toLowerCase()
             .includes($("search").value.trim().toLowerCase())
@@ -175,7 +181,8 @@ export function inventoryView({ items }) {
               ? b.quantity - a.quantity
               : 0) || order.get(a.key) - order.get(b.key),
       );
-    $("download").disabled = !visible.length;
+    $("copy-png").disabled = $("download").disabled = !visible.length;
+    $("copy-png").textContent = "Copy PNG";
     const unknown = items.filter(
       (i) => i.farm === farm && !catalog.has(i.key),
     ).length;
@@ -202,6 +209,26 @@ export function inventoryView({ items }) {
     const b = e.target.closest("[data-stack]");
     if (b) itemDetails(visible[b.dataset.stack]);
   };
+  const copy = $("copy-png");
+  if (globalThis.ClipboardItem && globalThis.navigator?.clipboard?.write) {
+    copy.hidden = false;
+    copy.onclick = async () => {
+      const selection = visible;
+      copy.disabled = true;
+      copy.textContent = "Copying…";
+      try {
+        // Start the clipboard write in the tap event, even if images are loading.
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": pngBlob(selection) }),
+        ]);
+        if (selection === visible) copy.textContent = "Copied";
+      } catch {
+        if (selection === visible) copy.textContent = "Copy failed";
+      } finally {
+        if (selection === visible) copy.disabled = false;
+      }
+    };
+  }
   $("download").onclick = async () => {
     const button = $("download");
     button.disabled = true;

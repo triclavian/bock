@@ -671,6 +671,12 @@ test("Tool grids, loadouts, tier and item details use the shared animated rarity
   assert.deepEqual(glows(sample), [1, 2, 3]);
   inventoryView({ items });
   assert.deepEqual(glows(doc), [1, 2, 3]);
+  const rarity = doc.querySelector("#rarity");
+  rarity.value = "shiny";
+  rarity.dispatchEvent(new window.Event("input"));
+  assert.equal(doc.querySelectorAll("[data-stack]").length, 3);
+  rarity.value = "";
+  rarity.dispatchEvent(new window.Event("input"));
   doc.querySelector('[data-stack="3"]').click();
   assert.deepEqual(glows(doc.querySelector("dialog")), [3]);
   consumptionView();
@@ -866,12 +872,23 @@ test("Virtue collection and tier dialog use only Virtue copies and animate their
     artifact: { spec: { name: 23, level: 3, rarity }, stones: [] },
   });
   backup.artifactsDb.inventoryItems = [item(9, 0)];
+  const spec = { name: 23, level: 3, rarity: 0 };
+  backup.artifactsDb.artifactStatus = [
+    { spec, count: 42, recipeDiscovered: true },
+  ];
+  backup.artifacts = { craftingXp: 15000 };
   backup.artifactsDb.virtueAfxDb = {
     inventoryItems: [item(2, 2)],
-    artifactStatus: [],
+    artifactStatus: [{ spec, count: 0, recipeDiscovered: false }],
   };
   const data = rocketReport(backup);
   rocketsView(data);
+  const home = data.tiers.find((x) => x.key === "23:3:0");
+  const virtue = data.virtueTiers.find((x) => x.key === "23:3:0");
+  assert.equal(virtue.crafts, 42);
+  assert.equal(virtue.recipeDiscovered, false);
+  assert.ok(home.odds?.length);
+  assert.deepEqual(virtue.odds, home.odds);
   const select = doc.getElementById("collection-farm");
   select.value = "Virtue";
   select.dispatchEvent(new win.Event("change"));
@@ -910,4 +927,58 @@ test("Opening a run automatically loads its team and shows delivery progress", a
   await Promise.resolve();
   assert.match(doc.querySelector(".teammates").textContent, /Member/);
   assert.match(doc.querySelector("#goals").textContent, /45% delivered/);
+});
+
+test("Season PE links open the paying season and the backup view prioritizes personal deliveries", async (t) => {
+  const { Window } = await import("happy-dom");
+  const { contractsView } = await import("../src/tools/contracts.js");
+  const win = new Window();
+  const doc = win.document;
+  globalThis.document = doc;
+  t.after(() => {
+    delete globalThis.document;
+    win.close();
+  });
+  doc.body.innerHTML = '<div id="report"></div>';
+  const rows = [1, 2].map((n) => ({
+    id: "sample" + n,
+    name: "Sample " + n,
+    grade: "A",
+    earned: 0,
+    total: 3,
+    achieved: 3,
+    status: "Complete",
+    runs: [
+      { coopLastUploadedContribution: n * 1e12, boostsUsed: n, definition: {} },
+    ],
+  }));
+  const data = {
+    rows,
+    source: "backup",
+    prophecy: { calendar: 0, trophies: 0, total: 1, awarded: 0 },
+    seasons: [
+      { id: "current", current: true, name: "Current", entries: [], goals: [] },
+    ],
+  };
+  contractsView(data);
+  assert.equal(doc.querySelector(".columns .score").textContent, "Delivered");
+  const order = doc.getElementById("order");
+  order.value = "delivered";
+  order.dispatchEvent(new win.Event("input"));
+  assert.equal(doc.querySelector("[data-contract]").textContent, "Sample 2");
+  data.seasons.push({
+    id: "past",
+    name: "Past",
+    grade: 5,
+    score: 500,
+    lastReward: 400,
+    entries: [],
+    goals: [{ score: 400, rewardType: 4, rewardAmount: 1 }],
+  });
+  data.prophecy.awarded = 1;
+  contractsView(data);
+  assert.equal(doc.querySelector("[data-season]").textContent, "Past · 1 PE");
+  doc.querySelector("[data-season]").click();
+  assert.equal(doc.getElementById("season").selectedIndex, 1);
+  assert.match(doc.querySelector(".milestone").textContent, /Awarded/);
 });

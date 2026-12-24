@@ -407,7 +407,7 @@ export function inventoryReport(db) {
   }
   return [...items("Home", db), ...items("Virtue", db.virtueAfxDb)];
 }
-function collection(db, xp) {
+function collection(db, xp, lifetime) {
   const tiers = new Map();
   for (const a of CATALOG) {
     if (a.type !== 0 || a.rarity !== 0) continue;
@@ -422,17 +422,18 @@ function collection(db, xp) {
     });
   }
   const lookup = (spec) => tiers.get(spec.name + ":" + spec.level);
-  for (const {
-    spec,
-    discovered,
-    count,
-    recipeDiscovered,
-  } of db.artifactStatus) {
+  for (const { spec, discovered, recipeDiscovered } of db.artifactStatus) {
     const tier = lookup(spec);
     if (!tier) continue;
     if (discovered) tier.found = true;
-    tier.crafts = count;
     tier.recipeDiscovered = recipeDiscovered;
+  }
+  // Unlocks are farm-specific. Both farms use the same lifetime craft
+  // counter and XP when calculating the next craft's rarity odds.
+  for (const { spec, count } of lifetime) {
+    const tier = lookup(spec);
+    if (!tier) continue;
+    tier.crafts = count;
     const recipe = CRAFTING_FACTS.tiers.find((r) => r.key === tier.key);
     if (recipe && count != null)
       tier.odds = craftingRarityOdds(recipe, xp, count)?.outcomes;
@@ -488,9 +489,13 @@ export function rocketReport(backup) {
     missions: db.missions || [],
     flights: savedShipFlights(db, approxTime, game),
     ships,
-    tiers: collection(db, backup.artifacts?.craftingXp),
+    tiers: collection(db, backup.artifacts?.craftingXp, db.artifactStatus),
     virtueTiers: db.virtueAfxDb
-      ? collection(db.virtueAfxDb, backup.artifacts?.craftingXp)
+      ? collection(
+          db.virtueAfxDb,
+          backup.artifacts?.craftingXp,
+          db.artifactStatus,
+        )
       : [],
   };
 }

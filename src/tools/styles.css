@@ -1269,10 +1269,9 @@ button.yield-line .item small {
 }
 @media (min-width: 961px) {
   .contract {
-    grid-template-columns: minmax(
-        0,
-        2.4fr
-      ) 1.3fr 0.65fr 0.95fr 1fr 1.1fr 0.75fr 0.8fr 0.95fr;
+    grid-template-columns:
+      minmax(0, 2.4fr)
+      1.3fr 0.65fr 0.95fr 1fr 1.1fr 0.75fr 0.8fr 0.95fr;
   }
   .history-filters {
     grid-template-columns: 1.6fr repeat(4, 1fr);
@@ -1338,5 +1337,58 @@ button.yield-line .item small {
 @media (max-width: 600px) {
   .goal-list > div {
     grid-template-columns: 1fr 1.25fr;
+  }
+}
+
+.season-links,
+.png-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.season-links {
+  padding: 0 18px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.season-links button,
+.png-actions button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.season-links button,
+#download {
+  color: var(--accent);
+  background: var(--primary-tint);
+  border-color: transparent;
+  font-weight: 600;
+}
+.season-links button:hover,
+#download:hover {
+  border-color: var(--accent);
+}
+.compact-score,
+.backup-history .token-score {
+  display: none;
+}
+@media (min-width: 961px) {
+  .backup-history .contract {
+    grid-template-columns: minmax(0, 3fr) 1.35fr 0.7fr 1fr 0.8fr 0.8fr 1fr 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .compact-score {
+    display: inline;
+    color: var(--accent);
+  }
+  .season-links {
+    padding: 0 12px 12px;
+  }
+  .png-actions {
+    width: 100%;
+  }
+  .png-actions button {
+    flex: 1 1 auto;
   }
 }

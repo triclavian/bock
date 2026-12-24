@@ -33,19 +33,21 @@ export async function inventoryPng(items, catalog) {
     ([, a], [, b]) =>
       catalog.get(b[0].key).rarity - catalog.get(a[0].key).rarity,
   );
+  const compact = items.length <= 4;
   const cols = Math.max(
     3,
     Math.min(items.length, Math.ceil(Math.sqrt(items.length * 0.65)), 7),
   );
   const step = 148,
     pad = 26,
-    width = cols * step + pad * 2 - 10;
-  const height =
-    132 +
-    sections.reduce(
-      (sum, [, list]) => sum + 62 + Math.ceil(list.length / cols) * step,
-      0,
-    );
+    width = compact ? 620 : cols * step + pad * 2 - 10;
+  const height = compact
+    ? 122 + items.length * step
+    : 132 +
+      sections.reduce(
+        (sum, [, list]) => sum + 62 + Math.ceil(list.length / cols) * step,
+        0,
+      );
   const canvas = document.createElement("canvas");
   // Keep the bitmap below mobile canvas limits even with many socket layouts.
   const scale = Math.min(2, 16380 / height, Math.sqrt(9e6 / (width * height)));
@@ -114,8 +116,50 @@ export async function inventoryPng(items, catalog) {
   label(items[0].farm + " inventory", pad + 80, 54, 34, "ink");
   const count = (list) =>
     number(list.reduce((sum, item) => sum + item.quantity, 0));
-  label("Bock  ·  " + count(items) + " items", pad + 80, 82, 20, "accent");
+  label(
+    "Bock  ·  " + count(items) + (count(items) === "1" ? " item" : " items"),
+    pad + 80,
+    82,
+    20,
+    "accent",
+  );
   let y = 105;
+  if (compact) {
+    for (const item of items) {
+      const a = catalog.get(item.key);
+      const x = pad + 160,
+        remaining = width - x - pad;
+      const rarity = RARITIES[a.rarity];
+      tile(item, pad, y);
+      const heading = a.kind === "Artifact" ? rarity : a.kind;
+      label(
+        heading + (item.equipped ? " · Equipped" : ""),
+        x,
+        y + 29,
+        18,
+        a.rarity ? rarity.toLowerCase() : "accent",
+      );
+      label(a.name, x, y + 62, 26, "ink", "left", remaining);
+      if (a.effect) label(a.effect, x, y + 91, 19, "muted", "left", remaining);
+      const sockets = item.stones.map((k) => catalog.get(k)).filter(Boolean);
+      let offset = x;
+      for (const stone of sockets) {
+        ctx.drawImage(images.get(stone.image), offset, y + 99, 32, 32);
+        label("T" + stone.tier, offset + 36, y + 122, 17, "ink");
+        offset += 82;
+      }
+      if (a.slots > sockets.length)
+        label(
+          a.slots - sockets.length + " empty",
+          offset,
+          y + 122,
+          17,
+          "muted",
+        );
+      y += step;
+    }
+    return canvas;
+  }
   for (const [title, list] of sections) {
     const rarity = catalog.get(list[0].key).rarity;
     const tone = rarity ? RARITIES[rarity].toLowerCase() : "ink";
