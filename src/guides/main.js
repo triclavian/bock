@@ -122,6 +122,13 @@ function extractBlockText(b, parts) {
       if (Array.isArray(r)) {
         parts.push(...r);
       } else {
+        if (r.route)
+          parts.push(
+            r.route,
+            r.from + " → " + r.to + " TE",
+            r.time,
+            ...r.steps,
+          );
         if (r.name) parts.push(r.name);
         if (r.note) parts.push(r.note);
         if (r.items) {

@@ -16,7 +16,7 @@ import { displayNumber } from "../ui/display.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
-import { shiftBudget } from "../domain/pov.js";
+import { POV_FACTS, shiftBudget } from "../domain/pov.js";
 import {
   CATEGORIES,
   GUIDES,
@@ -821,6 +821,69 @@ function renderClarityExample(block, sockets) {
    </div>`;
 }
 
+function renderPovPath({ fast, title, text, caption, rows }) {
+  const totalShifts = rows.reduce((sum, row) => sum + row.shifts, 0);
+  const years = (rows.reduce((sum, row) => sum + row.days, 0) / 365.25).toFixed(
+    1,
+  );
+  const retained = shiftMetrics(totalShifts).remainPct.toFixed(1);
+  const rate = fast ? "12.00" : "9.45";
+  const gear = [
+    ["quantum_metronome", fast ? "T4L" : "T3E"],
+    ["interstellar_compass", fast ? "T4L" : "T4R"],
+    ["ornate_gusset", fast ? "T4L" : "T4E"],
+    ["aurelian_brooch", "T4L"],
+  ]
+    .map(([key, code]) =>
+      gearIcon(iconImg("afx_" + key + "_" + code[1] + ".png"), code),
+    )
+    .join("");
+  const runs = rows
+    .map(({ from, to, time, days, route, shifts, name, steps }) => {
+      // Equal targets across the five lifetime counters. The average includes setup time.
+      const target = POV_FACTS.thresholds[to / 5 - 1];
+      const gain = target - (from ? POV_FACTS.thresholds[from / 5 - 1] : 0);
+      const average = (gain * 5) / (days * 24);
+      const added =
+        gain >= 1e18
+          ? Number((gain / 1e18).toFixed(2)) + "Q"
+          : displayNumber(gain).replace(" ", "");
+      const pace =
+        average >= 1e15
+          ? (average / 1e15).toFixed(2) + "q"
+          : displayNumber(average).replace(" ", "");
+      const bottleneck =
+        fast && from >= 80 && from < 330 ? " · " + pace + "/hour avg" : "";
+      return `<details class="g-run">
+      <summary>
+        <strong>${from} → ${to} TE</strong>
+        <span class="g-run-time">${esc(time)}</span>
+        <span class="g-run-shifts">${shifts} shifts</span>
+        <span class="g-run-focus"><b>${esc(route)}</b> ${esc(name)}${bottleneck}</span>
+      </summary>
+      <div class="g-run-body">
+        <ul>${steps.map((step) => `<li>${esc(step)}</li>`).join("")}</ul>
+        <div class="g-run-stats">
+          <span>Add per egg<strong>${added}</strong></span>
+          <span>${bottleneck ? "Total to deliver" : "Avg. needed"}<strong>${bottleneck ? displayNumber(gain * 5).replace(" ", "") : pace + "/hour"}</strong></span>
+        </div>
+      </div>
+    </details>`;
+    })
+    .join("");
+  return `<details class="g-path" ${fast ? "" : "open"}>
+    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ~${years} years</span></summary>
+    <div class="g-path-intro">
+      <p>${esc(text)}</p>
+      <div class="g-path-set"><div>${gear}</div><span><strong>${rate}q/hour</strong> · ${esc(caption)}</span></div>
+    </div>
+    ${runs}
+    <div class="g-path-total"><strong>Total · 490 TE</strong><span>${totalShifts} shifts · ~${years} years</span>
+      <span>Keep <b>${retained}%</b> of 1s Soul Eggs with zero prior shifts.</span>
+    </div>
+  </details>`;
+}
+
 function renderBlock(block, uiState) {
   switch (block.type) {
     case "clarity-example":
@@ -864,6 +927,8 @@ function renderBlock(block, uiState) {
       return renderLoadouts(block.rows);
     case "timeline":
       return timeline(block.multi);
+    case "pov-path":
+      return renderPovPath(block);
     case "route":
       return `<ol class="g-passes">${block.items
         .map(
