@@ -258,6 +258,10 @@ export function contractReport(
       grade: run.evaluationGrade || run.evaluation?.grade || run.grade || null,
       league: run.league ?? run.evaluation?.oldLeague,
       goalsAchieved: row.achieved,
+      status: row.status,
+      score: row.score,
+      gradeLabel: row.grade,
+      rewards: row.rewards,
       evidence: row.evidence,
       earned: row.earned,
       pe: row.pe,
@@ -388,6 +392,11 @@ export function inventoryReport(db) {
       ),
     );
     const groups = new Map();
+    function add(item, quantity) {
+      const id = JSON.stringify(item);
+      if (!groups.has(id)) groups.set(id, { ...item, quantity: 0 });
+      groups.get(id).quantity += quantity;
+    }
     for (const { itemId, quantity, artifact } of source.inventoryItems) {
       if (!(quantity > 0)) continue;
       const item = {
@@ -396,9 +405,11 @@ export function inventoryReport(db) {
         equipped: equipped.has(itemId),
       };
       item.stones.sort();
-      const id = JSON.stringify(item);
-      if (!groups.has(id)) groups.set(id, { ...item, quantity: 0 });
-      groups.get(id).quantity += quantity;
+      // A slot references one copy of a stack.
+      if (item.equipped && quantity > 1) {
+        add(item, 1);
+        add({ ...item, equipped: false }, quantity - 1);
+      } else add(item, quantity);
     }
     return [...groups.values()];
   }

@@ -36,14 +36,20 @@ function stored(storage, key) {
 }
 
 let current;
+let researchPlan;
+let loading = false;
 async function load(eid) {
+  if (loading) return;
   if (!validPlayerId(eid)) {
     $("message").textContent = "Enter EI followed by 16 digits.";
     return;
   }
-  $("message").textContent = "Loading farm…";
-  $("load").hidden = $("account").hidden = true;
-  $("report").replaceChildren();
+  loading = true;
+  $("message").textContent = current ? "Refreshing farm…" : "Loading farm…";
+  $("load").hidden = true;
+  $("refresh").disabled = $("change").disabled = true;
+  $("report").setAttribute("aria-busy", "true");
+  $("report").inert = true;
   try {
     const communityContracts =
       ["profile", "contracts", "eggs-laid"].includes(tool) &&
@@ -53,8 +59,10 @@ async function load(eid) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ eid, tool, communityContracts }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
+    if (!data) throw Error("Could not load farm. Please retry.");
     if (!res.ok) throw Error(data.error || "Could not load farm.");
+    $("report").inert = false;
     $("name").textContent = data.name || "Your farm";
     $("snapshot").textContent = data.savedAt
       ? "Saved " +
@@ -86,7 +94,7 @@ async function load(eid) {
           return (await response.json()).loot;
         },
       );
-    else if (tool === "profile") profileView(data);
+    else if (tool === "profile") researchPlan = profileView(data, researchPlan);
     else if (tool === "inventory") inventoryView(data);
     else if (tool === "eggs-laid") eggsView(data);
     else {
@@ -112,28 +120,46 @@ async function load(eid) {
         return result;
       });
     }
+    $("account").hidden = false;
+    // The report is inserted after the browser's initial fragment navigation.
+    if (
+      !current &&
+      (location.hash === "#epic-research" || location.hash === "#mission-log")
+    )
+      $(location.hash.slice(1))?.scrollIntoView();
     current = eid;
     try {
       sessionStorage.setItem("bock-tools-eid", eid);
     } catch {
       /* Storage disabled */
     }
-    $("account").hidden = false;
   } catch (error) {
-    $("report").replaceChildren();
-    $("message").textContent = error.message;
-    $("load").hidden = false;
+    $("message").textContent =
+      (current ? "Showing previous save. " : "") +
+      (error instanceof TypeError
+        ? "Could not load farm. Please retry."
+        : error.message);
+    $("load").hidden = !!current;
+    if (!current) $("eid").value = eid;
+  } finally {
+    loading = false;
+    $("refresh").disabled = $("change").disabled = false;
+    $("report").removeAttribute("aria-busy");
+    $("report").inert = false;
   }
 }
 $("refresh").onclick = () => load(current);
 $("change").onclick = () => {
+  current = null;
+  researchPlan = undefined;
+  $("message").textContent = "";
   $("account").hidden = true;
   $("load").hidden = false;
   $("report").replaceChildren();
   $("eid").value = "";
   $("eid").focus();
   try {
-    sessionStorage.removeItem("bock-tools-eid");
+    sessionStorage.setItem("bock-tools-eid", "");
   } catch {}
 };
 $("load").onsubmit = (e) => {
@@ -141,9 +167,17 @@ $("load").onsubmit = (e) => {
   load($("eid").value.trim().toUpperCase());
 };
 const saved =
-  stored("sessionStorage", "bock-tools-eid") ||
+  stored("sessionStorage", "bock-tools-eid") ??
   stored("localStorage", "egg-forge-eid");
 if (tool === "consumption") {
   $("load").hidden = true;
   consumptionView();
-} else if (saved) load(saved);
+} else {
+  if (saved) load(saved);
+  // Back/Forward may restore a document from before a farm switch.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    const selected = stored("sessionStorage", "bock-tools-eid");
+    if (selected != null && selected !== (current ?? "")) location.reload();
+  });
+}

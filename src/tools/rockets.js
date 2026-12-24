@@ -22,6 +22,12 @@ function history(s, available) {
 export function rocketsView(data, loadLoot) {
   const { flights, ships, missions } = data;
 
+  function activeFlight(flight, index) {
+    const mission = missions[flight.missionIndex];
+    const target =
+      flight.target ?? (mission?.targetArtifact === 10000 ? "None" : "—");
+    return shipRow({ ...flight, target }, index, true);
+  }
   const launches = missions.filter((m) => m.status >= 10 && m.status < 30);
   const available = new Set(missions.map((m) => m.ship));
   const sum = (key) => ships.reduce((n, s) => n + s[key], 0);
@@ -33,7 +39,7 @@ export function rocketsView(data, loadLoot) {
   </div>
   <section id="ship-flights">
     <div class="bar"><h2>Active missions</h2><span id="ship-flights-count"></span></div>
-    ${flights.length ? `<div class="ship-flight-group"><ul>${flights.map((f, i) => shipRow(f, i, true)).join("")}</ul></div>` : '<p class="empty">No active missions in this save.</p>'}
+    ${flights.length ? `<div class="ship-flight-group"><ul>${flights.map(activeFlight).join("")}</ul></div>` : '<p class="empty">No active missions in this save.</p>'}
   </section>
   <section>
     <div class="bar"><h2>Mission history</h2><div>Home + Virtue</div></div>

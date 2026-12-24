@@ -24,9 +24,16 @@ const status = (m) => statuses[m.status] || "Status " + m.status;
 const farm = (m) => ["Home", "Virtue"][m.type] || "Farm " + m.type;
 const voyage = (m) => voyages[m.durationType] || "Voyage " + m.durationType;
 const pageSize = 20;
+const targetLabel = (m) =>
+  targetName(m) ||
+  (m.targetArtifact === 10000 ? "Untargeted" : "Target unavailable");
+const launchDate = (m) =>
+  m.startTimeDerived >= 1e9 && m.startTimeDerived <= 8.64e12
+    ? m.startTimeDerived
+    : null;
 
 export function missionDetails(m, savedAt) {
-  const launch = m.startTimeDerived >= 1e9 ? m.startTimeDerived : null;
+  const launch = launchDate(m);
   const end =
     launch && m.durationSeconds > 0
       ? launch + m.durationSeconds
@@ -89,6 +96,17 @@ export function lootGrid(stacks) {
         y.quantity - x.quantity,
     );
   const total = items.reduce((n, x) => n + x.quantity, 0);
+  const breakdown = new Map();
+  for (const { a, quantity } of items) {
+    const kind = a?.kind || "Unknown item";
+    breakdown.set(kind, (breakdown.get(kind) || 0) + quantity);
+  }
+  const tally = [...breakdown]
+    .map(
+      ([kind, n]) =>
+        number(n) + " " + kind.toLowerCase() + (n === 1 ? "" : "s"),
+    )
+    .join(" · ");
   return `<div class="goal-heading"><h3>Returned items · ${number(total)}</h3><div class="loot-counts">${[
     3, 2, 1,
   ]
@@ -103,7 +121,7 @@ export function lootGrid(stacks) {
     })
     .join(
       "",
-    )}</div></div><div class="loot-grid">${items.map(({ a, quantity, key }) => `<div>${a ? icon(a, 36) : "<span></span>"}<span>${esc(a?.name || "Item " + key)}<small class="${RARITIES[a?.rarity] || ""}">${a ? gearCode(a) + (a.rarity ? " · " + RARITIES[a.rarity] : "") : ""}</small></span><b>×${number(quantity)}</b></div>`).join("")}</div>`;
+    )}</div></div><small>${esc(tally)}</small><div class="loot-grid">${items.map(({ a, quantity, key }) => `<div>${a ? icon(a, 36) : "<span></span>"}<span>${esc(a?.name || "Item " + key)}<small class="${RARITIES[a?.rarity] || ""}">${a ? gearCode(a) + (a.rarity ? " · " + RARITIES[a.rarity] : "") : ""}</small></span><b>×${number(quantity)}</b></div>`).join("")}</div>`;
 }
 
 export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
@@ -111,12 +129,12 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
   const names = new Map(ships.map((s) => [s.id, s.name]));
   const name = (m) => names.get(m.ship) || "Ship " + m.ship;
   const ordered = missions.toSorted(
-    (a, b) => (b.startTimeDerived || 0) - (a.startTimeDerived || 0),
+    (a, b) => (launchDate(b) || 0) - (launchDate(a) || 0),
   );
   function open(m) {
     const dialog = showDetails(
       name(m),
-      [voyage(m), farm(m), timestamp(m.startTimeDerived)]
+      [voyage(m), farm(m), timestamp(launchDate(m))]
         .filter(Boolean)
         .join(" · "),
       (completed(m)
@@ -156,14 +174,14 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
       .sort()
       .map((x) => `<option>${esc(x)}</option>`)
       .join("");
-  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Individual missions</h2></div>
+  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Individual missions</h2><select id="mission-order" aria-label="Mission order"><option>Newest first</option><option>Oldest first</option><option>Highest capacity</option><option>Longest duration</option></select><button id="reset-missions">Reset</button></div>
   <div class="filters">
     <select id="ship-filter" aria-label="Ship">${options("ships", ordered.map(name))}</select>
     <select id="farm-filter" aria-label="Farm">${options("farms", ordered.map(farm))}</select>
     <select id="voyage-filter" aria-label="Voyage">${options("voyages", ordered.map(voyage))}</select>
     <select id="target-filter" aria-label="Target">${options(
       "targets",
-      ordered.map((m) => targetName(m) || "No recorded target"),
+      ordered.map(targetLabel),
     )}</select>
     <select id="state-filter" aria-label="Mission status">${options("statuses", ordered.map(status))}</select>
   </div>
@@ -177,24 +195,31 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
     $("state-filter"),
     $("target-filter"),
   ];
-  const columns = [
-    name,
-    farm,
-    voyage,
-    status,
-    (m) => targetName(m) || "No recorded target",
-  ];
+  const columns = [name, farm, voyage, status, targetLabel];
   let page = 0;
   function render() {
     const matches = ordered.filter((m) =>
       filters.every((s, i) => !s.value || columns[i](m) === s.value),
     );
+    const sort = $("mission-order").selectedIndex;
+    if (sort === 1)
+      matches.sort(
+        (a, b) => (launchDate(a) ?? Infinity) - (launchDate(b) ?? Infinity),
+      );
+    if (sort > 1) {
+      const field = sort === 2 ? "capacity" : "durationSeconds";
+      matches.sort((a, b) => (b[field] ?? -1) - (a[field] ?? -1));
+    }
     const finished = matches.filter(completed);
+    const unknownTargets = finished.filter(
+      (m) => m.targetArtifact == null,
+    ).length;
     $("summary").textContent =
       number(finished.length) +
       " completed · " +
       number(finished.filter((m) => targetName(m)).length) +
       " targeted · " +
+      (unknownTargets ? number(unknownTargets) + " targets unknown · " : "") +
       (finished.length && finished.every((m) => m.capacity != null)
         ? number(finished.reduce((n, m) => n + m.capacity, 0)) + " total slots"
         : "Capacity unavailable");
@@ -210,9 +235,9 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
         .map(
           (m) => `
       <button class="mission line" data-mission="${m.missionIndex}" aria-haspopup="dialog">
-        <span class="ship-name">${shipImage(name(m), 32)}<span><b>${esc(name(m))}</b><small>${esc(timestamp(m.startTimeDerived) || "Launch date unavailable")}</small></span></span>
+        <span class="ship-name">${shipImage(name(m), 32)}<span><b>${esc(name(m))}</b><small>${esc(timestamp(launchDate(m)) || "Launch date unavailable")}</small></span></span>
         <span>${esc(voyage(m))}<small>${esc(farm(m))} · ${completed(m) ? '<b class="inventory-link">View loot</b>' : esc(status(m))}</small></span>
-        <span>${esc(targetName(m) || "—")}<small>Capacity · ${number(m.capacity)}</small></span>
+        <span>${esc(targetLabel(m))}<small>Capacity · ${number(m.capacity)}</small></span>
       </button>`,
         )
         .join("") || '<p class="empty">No matching missions.</p>';
@@ -229,7 +254,13 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
     page++;
     render();
   };
-  for (const filter of filters)
+  $("reset-missions").onclick = () => {
+    for (const filter of filters) filter.selectedIndex = 0;
+    $("mission-order").selectedIndex = 0;
+    page = 0;
+    render();
+  };
+  for (const filter of [...filters, $("mission-order")])
     filter.onchange = () => {
       page = 0;
       render();

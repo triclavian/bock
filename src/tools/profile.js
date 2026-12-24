@@ -147,7 +147,7 @@ function prophecyPanel(c) {
   </section>`;
 }
 
-export function profileView(data) {
+export function profileView(data, plan) {
   const {
     activity: a,
     progress: p,
@@ -224,7 +224,7 @@ export function profileView(data) {
       "Completed / played": c.completed + " / " + c.played,
       [c.score != null ? "Lifetime CXP" : "Recorded CXP"]:
         c.score ?? c.recorded,
-      [c.seasonName + " CXP"]: c.season,
+      [(c.seasonName || "Season") + " CXP"]: c.season,
       "Best score":
         c.best != null
           ? number(c.best) + " · " + (c.bestName || "")
@@ -283,6 +283,6 @@ export function profileView(data) {
            .join("")}</div></section>`
        : ""
    }`;
-  mountResearch($("epic-research"), research, g.ge);
   if ($("all-crafts")) $("all-crafts").onclick = () => showCrafts(craft);
+  return mountResearch($("epic-research"), research, g.ge, plan);
 }

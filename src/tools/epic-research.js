@@ -12,17 +12,17 @@ function choice({ id, name, level, max }) {
   });
   return `<div class="research-choice">
     <label>
-      <input type="checkbox" aria-label="${esc(name)}">
+      <input type="checkbox" aria-describedby="cost-${esc(id)}" aria-label="${esc(name)}">
       ${rewardIcon({ rewardType: 5, rewardSubType: id })}
       <span>${esc(name)}<small>${level} / ${max}</small>
       <progress aria-label="${esc(name)}" value="${level}" max="${max}"></progress></span>
     </label>
-    <b></b>
-    <select aria-label="${esc(name)} target level">${options.join("")}</select>
+    <b id="cost-${esc(id)}"></b>
+    <select aria-describedby="cost-${esc(id)}" aria-label="${esc(name)} target level">${options.join("")}</select>
   </div>`;
 }
 
-export function mountResearch(root, research, balance) {
+export function mountResearch(root, research, balance, previous) {
   const remaining = research.filter((r) => r.level < r.max);
   const maxed = research.filter((r) => r.level === r.max);
   root.innerHTML = `<div class="bar"><h2>Epic Research</h2><span>${maxed.length} / ${research.length} maxed${remaining.length ? "" : " · 0 GE remaining"}</span></div>
@@ -62,11 +62,24 @@ export function mountResearch(root, research, balance) {
       price: el.querySelector("b"),
     }),
   );
+  // Only a same-farm refresh carries a plan forward. Drop completed targets
+  // and reprice the rest from the new levels and spendable balance.
+  const plan = { sale: previous?.sale ?? false, targets: new Map() };
+  sale.setAttribute("aria-pressed", String(plan.sale));
+  for (const { item, box, target } of rows) {
+    const saved = previous?.targets.get(item.id);
+    if (saved && saved.level > item.level && saved.level <= item.max) {
+      target.value = String(saved.level);
+      box.checked = saved.checked;
+    }
+  }
   function update() {
     const discounted = sale.getAttribute("aria-pressed") === "true";
+    plan.sale = discounted;
     let total = 0,
       selected = 0;
     for (const { item, box, target, price } of rows) {
+      plan.targets.set(item.id, { level: +target.value, checked: box.checked });
       const full = researchCost(item, item.max, discounted);
       const cost =
         +target.value === item.max
@@ -108,4 +121,5 @@ export function mountResearch(root, research, balance) {
     update();
   };
   update();
+  return plan;
 }
