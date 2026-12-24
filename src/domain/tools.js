@@ -501,6 +501,12 @@ export function inventoryTool(backup) {
   };
 }
 
+export function seasonPE({ goals, lastReward, score }) {
+  return goals
+    .filter((g) => g.rewardType === 4 && (lastReward ?? score) >= g.score)
+    .reduce((sum, g) => sum + g.rewardAmount, 0);
+}
+
 export function prophecySources(game, seasons) {
   const medals = game.eggMedalLevel;
   const trophies =
@@ -514,12 +520,6 @@ export function prophecySources(game, seasons) {
     game.dailyGifts == null
       ? null
       : Math.min(24, Math.floor(game.dailyGifts / 28));
-  const awarded = seasons
-    .flatMap((s) =>
-      s.goals.filter(
-        (g) => g.rewardType === 4 && (s.lastReward ?? s.score) >= g.score,
-      ),
-    )
-    .reduce((sum, g) => sum + g.rewardAmount, 0);
+  const awarded = seasons.reduce((sum, s) => sum + seasonPE(s), 0);
   return { total: game.eggsOfProphecy ?? null, calendar, trophies, awarded };
 }
