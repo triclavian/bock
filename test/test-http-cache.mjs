@@ -12,9 +12,14 @@ import { contentVersion, assetVersions } from "../scripts/build.mjs";
 
 const request = (path = "/", options) =>
   worker.fetch(new Request(`https://example.test${path}`, options));
-const assets = JSON.parse(
-  readFileSync(new URL("../src/data/assets.json", import.meta.url)),
-);
+const assets = {
+  ...JSON.parse(
+    readFileSync(new URL("../src/data/assets.json", import.meta.url)),
+  ),
+  ...JSON.parse(
+    readFileSync(new URL("../src/data/tool-assets.json", import.meta.url)),
+  ),
+};
 
 test("contract eggs resolve to bundled, versioned artwork", async () => {
   for (const [id, name] of [

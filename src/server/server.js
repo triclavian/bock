@@ -19,7 +19,9 @@ import {
 } from "../../build/guides.js";
 import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
-import ASSET_FILES from "../data/assets.json" with { type: "json" };
+import CORE_ASSETS from "../data/assets.json" with { type: "json" };
+import TOOL_ASSETS from "../data/tool-assets.json" with { type: "json" };
+const ASSET_FILES = { ...CORE_ASSETS, ...TOOL_ASSETS };
 import {
   loadProgress,
   saveProgress,

@@ -1,3 +1,5 @@
+import { eggIcon } from "../ui/eggs.js";
+import versions from "../../build/asset-versions.js";
 import { equipmentRows } from "./inventory.js";
 import { FARM_FACTS } from "../domain/farm.js";
 import boosts from "../data/growth-boost-facts.json" with { type: "json" };
@@ -54,19 +56,55 @@ const words = (s) =>
     .replace(/^afx /, "")
     .replace(/^./, (c) => c.toUpperCase());
 
+const aliases = new Map(
+  Object.entries({
+    epic_internal_incubators: "epic_internal_hatchery",
+    cheaper_research: "lab_upgrade",
+    int_hatch_sharing: "internal_hatchery_sharing",
+    int_hatch_calm: "internal_hatchery_calm",
+    soul_eggs: "soul_food",
+    afx_mission_time: "afx_mission_duration",
+  }),
+);
+const names = new Map(
+  Object.entries({
+    afx_mission_time: "FTL Drive Upgrades",
+    afx_mission_capacity: "Zero-G Quantum Containment",
+    epic_egg_laying: "Epic Comfy Nests",
+    jimbos_orange_big: "50× Bird Feed · 2h",
+    jimbos_orange: "50× Bird Feed · 10m",
+    jimbos_purple: "10× Bird Feed · 30m",
+    jimbos_purple_v2: "10× Bird Feed · 15m",
+    jimbos_purple_big: "10× Bird Feed · 3h",
+    soul_mirror_orange: "Soul Mirror · 1d",
+    soul_mirror_purple: "Soul Mirror · 1h",
+    soul_beacon_purple: "50× Soul Beacon · 30m",
+    soul_beacon_purple_v2: "50× Soul Beacon · 20m",
+    soul_beacon_orange: "500× Soul Beacon · 10m",
+    dilithium_bulb: "Dilithium Warming Bulb",
+  }),
+);
 export function reward(g) {
   const boost =
     Object.hasOwn(FARM_FACTS.boosts, g.rewardSubType) &&
     FARM_FACTS.boosts[g.rewardSubType];
   if (boost)
     return `${g.rewardAmount} × ${boost.value}× ${boost.type === "prism" ? "Tachyon Prism" : "Boost Beacon"} · ${duration(boosts.seconds[g.rewardSubType])}`;
+  const id = g.rewardSubType;
+  if (id && [5, 9].includes(g.rewardType))
+    return (
+      (g.rewardAmount != null ? g.rewardAmount + " × " : "") +
+      (names.get(id) || words(aliases.get(id) || id))
+    );
   const kind =
     (g.rewardType === 4 && g.rewardAmount === 1
       ? "Prophecy Egg"
       : rewards[g.rewardType]) ||
     (g.rewardType != null ? "Reward " + g.rewardType : "");
   const subtype =
-    g.rewardSubType && g.rewardSubType !== "subtype"
+    g.rewardSubType &&
+    g.rewardSubType !== "subtype" &&
+    !/^\d+$/.test(g.rewardSubType)
       ? words(g.rewardSubType)
       : "";
   return (
@@ -92,15 +130,15 @@ function goalSets(def) {
     }));
   return [{ goals: def.goals || [], label: "Goals" }];
 }
-export function goalDetails(set, achieved, length) {
+export function goalDetails(set, achieved, length, egg, delivered) {
   const { goals, modifiers } = set;
   return `<div class="goal-list">${
     goals
       .map(
         (g, i) => `<div>
     <b class="${achieved > i ? "earned" : ""}">${achieved > i ? '<span aria-label="Achieved">✓</span> ' : ""}Goal ${i + 1}</b>
-    <span>${displayNumber(g.targetAmount)} eggs${g.targetSoulEggs > 0 ? `<small>Target SE · ${displayNumber(g.targetSoulEggs)}</small>` : ""}</span>
-    <b>${rewardIcon(g)}${esc(reward(g))}</b>
+    <span>${egg ? `<img width="22" height="22" src="${esc(egg)}" alt="">` : ""} ${displayNumber(g.targetAmount)} eggs${delivered != null && g.targetAmount > 0 ? `<progress max="${g.targetAmount}" value="${delivered}" aria-label="Goal ${i + 1} delivery"></progress><small>${number(Math.min(100, (delivered * 100) / g.targetAmount))}% delivered</small>` : ""}${g.targetSoulEggs > 0 ? `<small>Target SE · ${displayNumber(g.targetSoulEggs)}</small>` : ""}</span>
+    <b class="prize">${rewardIcon(g)}<span>${esc(reward(g))}</span></b>
   </div>`,
       )
       .join("") || "<p>No saved goals.</p>"
@@ -198,14 +236,29 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
     const selected =
       match >= 0 && match < sets.length ? match : sets.length - 1;
     const body = dialog.querySelector("#run");
-    body.innerHTML = `<div class="detail-intro">${esc([eggName(def.egg, def.customEggId), r ? (r.active ? "Active" : "Archived") : "No saved run", words(def.seasonId)].filter(Boolean).join(" · "))}</div>
+    const egg = eggIcon(def.egg, def.customEggId);
+    body.innerHTML = `<div class="detail-intro">${egg ? `<img width="40" height="40" src="${esc(egg)}" alt="">` : ""}${esc([eggName(def.egg, def.customEggId), r ? (r.active ? "Active" : "Archived") : "No saved run", words(def.seasonId)].filter(Boolean).join(" · "))}</div>
       ${
         r
           ? `<div class="run-stats">${[
               ["Goals", number(r.goalsAchieved) + " / " + number(r.total)],
-              ["Score", number(r.evaluation?.cxp)],
-              ["Teamwork", r.evaluation?.teamworkScore?.toFixed(3) ?? "—"],
-              ["Time", duration(r.evaluation?.completionTime) || "—"],
+              ...(r.evaluation?.cxp == null
+                ? [
+                    [
+                      "Your delivery",
+                      displayNumber(r.coopLastUploadedContribution),
+                    ],
+                    ["Boosts used", number(r.boostsUsed)],
+                    ["Grade", grades[r.grade] || leagues[r.league] || "—"],
+                  ]
+                : [
+                    ["Score", number(r.evaluation?.cxp)],
+                    [
+                      "Teamwork",
+                      r.evaluation?.teamworkScore?.toFixed(3) ?? "—",
+                    ],
+                    ["Time", duration(r.evaluation?.completionTime) || "—"],
+                  ]),
             ]
               .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`)
               .join("")}</div>`
@@ -236,11 +289,13 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
           Shells: def.defaultShellIds?.filter(Boolean).join(", "),
         },
       )}</details>`;
+    let delivered = null;
     const team = body.querySelector("[data-team]");
-    if (team)
+    if (team) {
       team.onclick = async () => {
         const outlet = body.querySelector(".teammates");
         team.disabled = true;
+        team.hidden = true;
         outlet.textContent = "Checking the recorded run…";
         try {
           const members = await loadTeam({
@@ -249,23 +304,38 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
             timeAccepted: r.timeAccepted,
             active: r.active,
           });
+          if (!outlet.isConnected) return;
+          if (
+            r.active &&
+            members?.length &&
+            members.every((m) => m.eggs != null)
+          ) {
+            delivered = members.reduce((n, m) => n + m.eggs, 0);
+            goals(body.querySelector("select")?.selectedIndex ?? selected);
+          }
           outlet.innerHTML = members?.length
             ? teamRows(members)
-            : "No matching roster could be verified for this run.";
+            : "The game didn’t return a roster matching this run.";
+          team.hidden = !!members?.length;
         } catch {
+          team.hidden = false;
           outlet.textContent = "Roster unavailable. Try again.";
         } finally {
           team.disabled = false;
         }
       };
+    }
     const goals = (j) => {
       body.querySelector("#goals").innerHTML = goalDetails(
         sets[j],
         j === match ? r?.goalsAchieved : null,
         def.lengthSeconds,
+        egg,
+        j === match ? delivered : null,
       );
     };
     goals(selected);
+    if (team) void team.onclick();
     const select = body.querySelector("select");
     if (select) select.onchange = () => goals(select.selectedIndex);
   }
@@ -275,32 +345,51 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
 }
 
 export function rewardIcon(g) {
+  const id = g.rewardSubType || "";
   const icon = {
-    6: "icon_piggy",
-    8: "icon_piggy",
-    4: "egg_of_prophecy",
+    1: "b_icon_money_printer",
     2: "icon_golden_egg",
+    3: "egg_soul",
+    4: "egg_of_prophecy",
+    5: "r_icon_" + (aliases.get(id) || id),
+    6: "icon_piggy_golden_egg",
+    7: "icon_piggy_multiply",
+    8: "icon_piggy_level_up",
+    9: "b_icon_" + id.replace(/_v2$/, ""),
+    10: "b_icon_token",
+    11: "icon_afx_chest_3",
+    12: "icon_afx_chest_3",
+    13: "r_icon_hold_to_hatch",
+    14: "icon_shell_script_colored",
+    15: "egg_truth",
   }[g.rewardType];
-  return icon
-    ? `<img width="20" height="20" alt="" src="${assetUrl("/assets/" + icon + ".png")}"> `
-    : "";
+  const file = icon + ".png";
+  return Object.hasOwn(versions, file)
+    ? `<img width="32" height="32" alt="" src="${assetUrl("/assets/" + file)}">`
+    : '<span class="unknown-reward" aria-hidden="true">?</span>';
 }
 function teamPanel(r, load) {
   if (!r) return "";
   if (!r.coop || r.evaluation?.solo)
     return '<p class="note">No co-op recorded.</p>';
-  return `<div class="detail-group"><div class="goal-heading"><h3>${esc(r.coop)}</h3>${load && r.timeAccepted ? `<button data-team>Check teammates</button>` : ""}</div><div class="teammates" role="status">${!r.timeAccepted ? "Run date missing. Roster unavailable." : ""}</div></div>`;
+  const link = r.definition?.identifier
+    ? "https://eicoop-carpet.netlify.app/" +
+      encodeURIComponent(r.definition.identifier) +
+      "/" +
+      encodeURIComponent(r.coop)
+    : null;
+  return `<div class="detail-group"><div class="goal-heading"><h3>Teammates · ${esc(r.coop)}</h3>${link ? `<a class="inventory-link" target="_blank" rel="noreferrer" href="${esc(link)}">Co-op tracker ↗</a>` : ""}${load && r.timeAccepted ? `<button data-team hidden>Retry</button>` : ""}</div><div class="teammates" role="status">${!r.timeAccepted ? "Run date missing. Roster unavailable." : ""}</div></div>`;
 }
 function teamRows(members) {
   const total = members.every((m) => m.eggs != null)
     ? members.reduce((n, m) => n + m.eggs, 0)
     : null;
   return (
-    `<small>${number(members.length)} members · Individual teamwork scores unavailable</small>` +
+    `<small>${number(members.length)} members${total ? " · " + displayNumber(total) + " eggs delivered" : ""}</small>` +
     members
       .map(
         (m) =>
-          `<details class="player"><summary>${esc(m.name)}${m.own ? " · You" : ""}<b>${displayNumber(m.eggs)} eggs</b>${total ? `<progress aria-label="Share delivered" value="${m.eggs}" max="${total}"></progress>` : ""}</summary>${group("Contribution", { Share: total ? number((100 * m.eggs) / total) + "%" : null, "Eggs / hour": m.rate == null ? null : displayNumber(m.rate * 3600), Chickens: m.population, "Hab space": m.capacity, "Tokens held": m.tokens, "Tokens spent": m.spent, "Laying buff": m.deflector == null ? null : number((m.deflector - 1) * 100) + "%", "Prophecy Eggs": m.pe, "Soul Eggs": m.se, "Eggs of Truth": m.te, "Laying / hour": m.lay == null || m.population == null ? null : displayNumber(m.lay * m.population * 3600), "Shipping / hour": m.ship == null ? null : displayNumber(m.ship * 3600), Finalized: m.final })}${equipmentRows(m.equipment)}</details>`,
+          `<details class="player"><summary>${esc(m.name)}${m.own ? " · You" : ""}<b>${displayNumber(m.eggs)} eggs${total ? " · " + number((100 * m.eggs) / total) + "%" : ""}</b><small>${[m.rate == null ? "" : displayNumber(m.rate * 3600) + "/h", m.population == null ? "" : displayNumber(m.population) + " chickens", m.spent == null ? "" : number(m.spent) + " tokens spent"].filter(Boolean).join(" · ")}</small>${total ? `<progress aria-label="Share delivered" value="${m.eggs}" max="${total}"></progress>` : ""}</summary>${group("Contribution", { Share: total ? number((100 * m.eggs) / total) + "%" : null, "Eggs / hour": m.rate == null ? null : displayNumber(m.rate * 3600), Chickens: m.population, "Hab space": m.capacity, "Tokens held": m.tokens, "Tokens spent": m.spent, "Laying buff": m.deflector == null ? null : number((m.deflector - 1) * 100) + "%", "Prophecy Eggs": m.pe, "Soul Eggs": m.se, "Eggs of Truth": m.te, "Laying / hour": m.lay == null || m.population == null ? null : displayNumber(m.lay * m.population * 3600), "Shipping / hour": m.ship == null ? null : displayNumber(m.ship * 3600), Finalized: m.final })}${equipmentRows(m.equipment)}</details>`,
       )
       .join("")
   );

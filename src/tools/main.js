@@ -34,7 +34,7 @@ function stored(storage, key) {
 }
 
 let current;
-async function load(eid) {
+async function load(eid, preference) {
   if (!validPlayerId(eid)) {
     $("message").textContent = "Enter EI followed by 16 digits.";
     return;
@@ -45,7 +45,7 @@ async function load(eid) {
   try {
     const communityContracts =
       ["contracts", "eggs-laid"].includes(tool) &&
-      stored("localStorage", "egg-forge-community-eid") === eid;
+      (preference ?? stored("localStorage", "egg-forge-community-eid") === eid);
     const res = await fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -67,8 +67,11 @@ async function load(eid) {
     if (rockets) rocketsView(data);
     else if (tool === "inventory") inventoryView(data);
     else if (tool === "eggs-laid") eggsView(data);
-    else
+    else {
+      const rosters = new Map();
       contractsView(data, async (team) => {
+        const key = JSON.stringify(team);
+        if (rosters.has(key)) return rosters.get(key);
         const response = await fetch("/api/profile", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -82,8 +85,26 @@ async function load(eid) {
           }),
         });
         if (!response.ok) throw Error();
-        return (await response.json()).members;
+        const { members } = await response.json();
+        if (members?.length) rosters.set(key, members);
+        return members;
       });
+    }
+    if (["contracts", "eggs-laid"].includes(tool)) {
+      $("report").insertAdjacentHTML(
+        "afterbegin",
+        `<div class="connection"><label><input id="community" type="checkbox" ${communityContracts ? "checked" : ""}> Community tracker</label><small>${tool === "contracts" ? "Adds season PE, CXP, teamwork and older contracts." : "Adds archived deliveries."} Shares your Egg ID and co-op codes with the community tracker. Applies across Bock for this farm.</small></div>`,
+      );
+      $("community").onchange = () => {
+        const enabled = $("community").checked;
+        try {
+          if (enabled) localStorage.setItem("egg-forge-community-eid", eid);
+          else if (stored("localStorage", "egg-forge-community-eid") === eid)
+            localStorage.removeItem("egg-forge-community-eid");
+        } catch {}
+        load(eid, enabled);
+      };
+    }
     current = eid;
     try {
       sessionStorage.setItem("bock-tools-eid", eid);

@@ -10,23 +10,34 @@ import {
 } from "../domain/tools.js";
 import {
   basicInfo,
-  field,
   completeArtifact,
   decodeLocalContract,
   decodePlayer,
+  decodeContract,
   wire,
   first,
   nested,
   str,
 } from "./protocol.js";
-import { gameMessage, fetchDecodedBackup } from "./upstream.js";
+import {
+  gameMessage,
+  fetchDecodedBackup,
+  publicCoopRequest,
+  periodicals,
+} from "./upstream.js";
 import { cachedBackup } from "./profile-access.js";
 
 const clean = (s) => s?.replace(/EI[0-9]{16}/gi, "[redacted]");
 
-// A co-op code can be reused. Require the farm's exact final contribution,
-// membership, grade and a closed roster for archived runs. Never expose IDs.
-export function verifiedTeam(bytes, run, ids) {
+// Public rosters mask IDs. When membership cannot be matched, bind the
+// roster to the saved run by its absolute deadline, never by name or code alone.
+export function verifiedTeam(
+  bytes,
+  run,
+  ids,
+  observedAt = Date.now() / 1000,
+  name = "",
+) {
   const c = wire(bytes),
     grade = run.evaluationGrade || run.grade;
   if (
@@ -37,20 +48,37 @@ export function verifiedTeam(bytes, run, ids) {
   )
     return null;
   const members = (c[4] || []).map(wire);
-  const own = members.filter(
+  let own = members.filter(
     (m) => ids.includes(str(m, 1)) || ids.includes(str(m, 21)),
   );
-  if (own.length !== 1) return null;
-  if (!run.active) {
-    const amount = run.progress?.coopLastUploadedContribution;
+  const amount = run.progress?.coopLastUploadedContribution;
+  if (own.length > 1) return null;
+  if (!own.length) {
+    const deadline = run.progress?.coopSharedEndTime;
+    const remaining = first(c, 5, null);
     if (
-      !(amount > 0) ||
-      first(own[0], 3) !== amount ||
-      !first(own[0], 22) ||
-      !(first(c, 15) || members.every((m) => first(m, 22)))
+      !grade ||
+      !deadline ||
+      remaining == null ||
+      Math.abs(observedAt + remaining - deadline) > 30
     )
       return null;
-  }
+    // A roster can be known even if the farm was renamed or its last
+    // upload lagged behind. Don't assign "You" to an ambiguous contribution.
+    const candidates = members.filter((m) =>
+      run.active
+        ? name && str(m, 2) === name
+        : amount > 0 && first(m, 3) === amount,
+    );
+    if (candidates.length === 1) own = candidates;
+  } else if (!run.active && (!(amount > 0) || first(own[0], 3) !== amount))
+    return null;
+  if (
+    !run.active &&
+    ((own.length && !first(own[0], 22)) ||
+      !(first(c, 15) || members.every((m) => first(m, 22))))
+  )
+    return null;
   return members
     .map((m, i) => {
       const p = nested(m, 15),
@@ -80,7 +108,7 @@ export function verifiedTeam(bytes, run, ids) {
     .sort((a, b) => (b.eggs ?? -1) - (a.eggs ?? -1));
 }
 
-async function lookupTeam(backup, archive, selection, community) {
+async function lookupTeam(backup, archive, selection) {
   if (typeof selection.coop !== "string" || !backup.eiUserId) return null;
   const matches = savedRuns(archive, backup.contracts.contracts).filter(
     (r) =>
@@ -97,21 +125,13 @@ async function lookupTeam(backup, archive, selection, community) {
   if (!run || matches.some((r) => r.timeAccepted !== run.timeAccepted))
     return null;
   try {
-    const request = new Uint8Array([
-      ...field(1, run.contractIdentifier),
-      ...field(2, run.coopIdentifier.toLowerCase()),
-      ...field(3, backup.eiUserId),
-      32,
-      72,
-      ...field(5, basicInfo(backup.eiUserId)),
-    ]);
-    const bytes = await gameMessage("coop_status_bot", request, {
-      community,
-    });
+    const bytes = await gameMessage("coop_status_bot", publicCoopRequest(run));
     return verifiedTeam(
       bytes,
       run,
       [backup.eiUserId, backup.userId, run.coopUserId].filter(Boolean),
+      Date.now() / 1000,
+      backup.userName,
     );
   } catch {
     return null;
@@ -189,6 +209,19 @@ export async function loadTool(tool, eid, community, ttl, team) {
         authenticated: path === "get_contract_player_info",
       }),
     );
+  // The current release may not be in the bundled history yet. Ask the
+  // game for active definitions, then apply the same exact-release rules.
+  const current =
+    !team && contracts.length
+      ? cachedBackup(
+          "tool-live:" + eid,
+          async () =>
+            (nested(wire(await periodicals(eid)), 3)[1] || []).map(
+              decodeContract,
+            ),
+          ttl,
+        ).catch(() => [])
+      : [];
   const progress =
     community && tool === "contracts" && !team
       ? cachedBackup(
@@ -215,7 +248,7 @@ export async function loadTool(tool, eid, community, ttl, team) {
     }
   }
   if (team && tool === "contracts")
-    return { members: await lookupTeam(backup, archive, team, community) };
+    return { members: await lookupTeam(backup, archive, team) };
   const live = await progress;
   const info = live
     ? { ...player, ...live, seasons: [...player.seasons, ...live.seasons] }
@@ -225,8 +258,18 @@ export async function loadTool(tool, eid, community, ttl, team) {
     if (local.evaluation)
       local.evaluation.notes = local.evaluation.notes.map(clean);
   }
+  const releases = [...definitions];
+  for (const def of await current) {
+    if (
+      contracts.some((r) => r.contractIdentifier === def.identifier) &&
+      !definitions.some(
+        (d) => d.identifier === def.identifier && d.startTime === def.startTime,
+      )
+    )
+      releases.push(def);
+  }
   const rows = contractReport(
-    definitions,
+    releases,
     archive,
     contracts,
     undefined,
