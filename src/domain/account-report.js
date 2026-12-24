@@ -88,7 +88,10 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
     (a, b) => b.evaluation.cxp - a.evaluation.cxp,
   )[0];
   const current = seasons.find((s) => s.current);
-  const known = eggTotals.filter((_, i) => i !== 19 && i < 25);
+  const recorded = (values) =>
+    values.filter((n, i) => n != null && i !== 19 && i < 25);
+  const known = recorded(eggTotals);
+  const populations = recorded(peaks);
   return {
     se,
     pe,
@@ -125,7 +128,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
       nextGift: g.nextGift,
       medals,
       trophies: prophecy.trophies != null ? sum(medals) : null,
-      peak: peaks.length ? Math.max(...peaks) : null,
+      peak: populations.length ? Math.max(...populations) : null,
       laid: known.length ? sum(known) : null,
     },
     virtue: v && {

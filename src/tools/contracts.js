@@ -18,6 +18,59 @@ const season = (r) =>
   r.definition?.seasonId;
 const seasonName = (s) =>
   s?.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()) || "";
+// Keep account totals on the best evidence. A co-op, season or status
+// filter may instead select a different attempt for display and export.
+export function matchingRun(row, query, status, period) {
+  const named =
+    !query || (row.name + " " + row.id).toLowerCase().includes(query);
+  if (!row.runs?.length)
+    return named &&
+      (!status || status === row.status) &&
+      (!period || period === season(row))
+      ? row
+      : null;
+  if (status === "replay" && row.runs.length < 2) return null;
+  const preferred = row.selectedRun ?? 0;
+  function matches(run, index) {
+    return (
+      (named || run.coop?.toLowerCase().includes(query)) &&
+      (!period ||
+        (run.evaluation?.seasonId || run.definition?.seasonId) === period) &&
+      (!status ||
+        status === "played" ||
+        status === "replay" ||
+        (status === "Active"
+          ? run.active
+          : (run.status ?? (index === preferred ? row.status : null)) ===
+            status))
+    );
+  }
+  const selectedRun = matches(row.runs[preferred], preferred)
+    ? preferred
+    : row.runs.findIndex(matches);
+  if (selectedRun < 0) return null;
+  const r = row.runs[selectedRun];
+  if (selectedRun === preferred && !(r.active && status === "Active"))
+    return row;
+  const def = r.definition || {};
+  return {
+    ...row,
+    selectedRun,
+    name: def.name || row.name,
+    egg: def.egg,
+    custom: def.customEggId,
+    grade: r.gradeLabel,
+    score: r.score ?? r.evaluation?.cxp,
+    date: r.timeAccepted || def.startTime || def.expirationTime,
+    achieved: r.goalsAchieved,
+    total: r.total,
+    pe: r.pe,
+    earned: r.earned,
+    rewards: r.rewards || [],
+    status: r.active && status === "Active" ? "Active" : r.status,
+  };
+}
+
 function contractLine(r, index, scored) {
   const run = attempt(r),
     e = run?.evaluation;
@@ -47,7 +100,11 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
   const available = sum("pe"),
     earned = sum("earned");
   const complete = rows.filter((r) => r.status === "Complete").length;
-  const scored = played.some((r) => r.score != null);
+  const scored = played.some(
+    (r) =>
+      r.score != null ||
+      r.runs?.some((run) => run.score != null || run.evaluation?.cxp != null),
+  );
   const note =
     source === "archive"
       ? "Backup + contract archive"
@@ -86,39 +143,28 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
   function filter() {
     const query = $("search").value.trim().toLowerCase(),
       status = $("status").value,
-      reward = $("reward").value;
-    const matches = rows.filter(
-      (r) =>
-        (!$("period").value || season(r) === $("period").value) &&
-        (!query ||
-          (
-            r.name +
-            " " +
-            r.id +
-            " " +
-            (r.runs || []).map((x) => x.coop).join(" ")
-          )
-            .toLowerCase()
-            .includes(query)) &&
-        (!status ||
-          r.status === status ||
-          (status === "played" && !!r.runs?.length) ||
-          (status === "replay" && r.runs?.length > 1)) &&
-        (!reward ||
-          (r.pe > 0 &&
-            (reward === "pe" ||
-              (reward === "unknown" && r.earned == null) ||
-              (reward === "missing"
-                ? r.earned < r.pe && r.earned != null
-                : reward === "earned" && r.earned === r.pe)))),
-    );
+      reward = $("reward").value,
+      period = $("period").value;
+    const matches = rows
+      .map((r) => matchingRun(r, query, status, period))
+      .filter(
+        (r) =>
+          r &&
+          (!reward ||
+            (r.pe > 0 &&
+              (reward === "pe" ||
+                (reward === "unknown" && r.earned == null) ||
+                (reward === "missing" && r.earned != null && r.earned < r.pe) ||
+                (reward === "earned" && r.earned === r.pe)))),
+      );
+    matches.sort((a, b) => (b.date ?? 0) - (a.date ?? 0));
     if ($("order").value === "delivered") {
       const delivered = (r) => attempt(r)?.coopLastUploadedContribution ?? -1;
       matches.sort((a, b) => delivered(b) - delivered(a));
     } else
       switch ($("order").selectedIndex) {
         case 1:
-          matches.reverse();
+          matches.sort((a, b) => (a.date ?? Infinity) - (b.date ?? Infinity));
           break;
         case 2:
           matches.sort((a, b) => a.name.localeCompare(b.name));
@@ -135,6 +181,7 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
           matches.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
           break;
       }
+    $("copy").disabled = !matches.length;
     $("copy").textContent = "Copy results";
     $("copy").onclick = async () => {
       const button = $("copy");
@@ -143,6 +190,7 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
         return [
           r.name,
           r.id,
+          attempt(r)?.coop,
           r.date ? new Date(r.date * 1000).toISOString().slice(0, 10) : "",
           seasonName(season(r)),
           r.grade,
@@ -168,7 +216,7 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
       try {
         await navigator.clipboard.writeText(
           [
-            "Name\tID\tDate (UTC)\tSeason\tGrade\tCXP\tTeamwork\tTokens sent\tTokens received\tDelivered\tBoosts\tGoals met\tGoals\tPE earned\tPE available\tStatus",
+            "Name\tID\tCo-op\tDate (UTC)\tSeason\tGrade\tCXP\tTeamwork\tTokens sent\tTokens received\tDelivered\tBoosts\tGoals met\tGoals\tPE earned\tPE available\tStatus",
             ...lines,
           ].join("\n"),
         );

@@ -61,3 +61,29 @@ test("saved levels, partial targets, sale and GE shortfall stay in sync", (t) =>
   assert.equal(get("input"), null);
   assert.match(root.textContent, /1 \/ 1 maxed/);
 });
+
+test("refresh reprices pending targets and drops purchases already made", (t) => {
+  const win = new Window();
+  t.after(() => win.close());
+  const root = win.document.body;
+  const get = (s) => root.querySelector(s);
+  const plan = mountResearch(root, [{ ...ftl, level: 1 }], 1000);
+  get("select").value = "3";
+  get("select").dispatchEvent(new win.Event("change"));
+  get("#research-sale").click();
+  const refreshed = mountResearch(root, [{ ...ftl, level: 2 }], 2000, plan);
+  assert.equal(get("select").value, "3");
+  assert.equal(
+    get("#research-save").textContent,
+    (5547).toLocaleString() + " GE",
+  );
+  assert.equal(
+    get("input").getAttribute("aria-describedby"),
+    get(".research-choice b").id,
+  );
+  mountResearch(root, [{ ...ftl, level: 3 }], 0, refreshed);
+  assert.equal(get("input").checked, false);
+  assert.equal(get("#research-selected").textContent, "0 GE");
+  mountResearch(root, [ftl], 0);
+  assert.equal(get("#research-sale").getAttribute("aria-pressed"), "false");
+});

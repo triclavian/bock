@@ -98,6 +98,13 @@ export function openInventoryExport(items, profile) {
     form = find("form"),
     error = find('[role="alert"]'),
     page = find("#export-page");
+  // Enter in the name field should save, even when Copy PNG is available.
+  input.onkeydown = (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    const save = find(".completion-export-submit");
+    if (!save.disabled) form.requestSubmit(save);
+  };
   input.value = names.get(profile) ?? defaultCardName(profile).slice(0, 32);
   bindExportName(
     input,

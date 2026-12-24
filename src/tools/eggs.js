@@ -45,20 +45,33 @@ export function productionRows(eggs) {
     if (saved?.runs) item.runs.push(...saved.runs);
     byName.set(key, item);
   }
+  // Keep newly released contract eggs even before the catalog is updated.
+  for (const saved of eggs) {
+    if (saved.egg < 100) continue;
+    const name = eggName(saved.egg, saved.custom);
+    const key = "Contracts:" + name;
+    if (!byName.has(key))
+      byName.set(key, {
+        ...saved,
+        name,
+        farm: "Contracts",
+        runs: saved.runs || [],
+      });
+  }
   return [...byName.values()];
 }
 
 export function eggsView({ eggs, source }) {
   const items = productionRows(eggs);
-  const total = (farm) => {
-    const known = items.filter((x) => x.farm === farm && x.total != null);
+  const total = (farm, rows = items) => {
+    const known = rows.filter((x) => x.farm === farm && x.total != null);
     return known.length ? known.reduce((n, x) => n + x.total, 0) : null;
   };
   const thumbnail = (item, size) => {
     const url = eggIcon(item.egg, item.custom);
     return url
       ? `<img loading="lazy" alt="" width="${size}" height="${size}" src="${esc(url)}">`
-      : "";
+      : "<span></span>";
   };
   const missing = items.filter((i) => i.total == null);
   $("report").innerHTML =
@@ -69,6 +82,7 @@ export function eggsView({ eggs, source }) {
   let list;
   function render() {
     const key = [null, "total", "peak"][$("order").selectedIndex];
+    const query = $("search").value.toLowerCase().trim();
     list = [];
     $("egg-list").innerHTML =
       farms
@@ -76,11 +90,7 @@ export function eggsView({ eggs, source }) {
           if ($("farm-filter").value && $("farm-filter").value !== farm)
             return "";
           const rows = items.filter(
-            (x) =>
-              x.farm === farm &&
-              x.name
-                .toLowerCase()
-                .includes($("search").value.toLowerCase().trim()),
+            (x) => x.farm === farm && x.name.toLowerCase().includes(query),
           );
           if (!rows.length) return "";
           if (key) rows.sort((a, b) => (b[key] ?? -1) - (a[key] ?? -1));
@@ -88,17 +98,18 @@ export function eggsView({ eggs, source }) {
           const max = Math.max(...base.map((x) => x.total || 0)),
             peak = Math.max(...base.map((x) => x.peak || 0));
           const contracts = farm === "Contracts";
-          return `<div class="egg-table"><div class="bar"><h3>${farm}</h3><span>${fmt(total(farm))} ${contracts ? "delivered" : "laid"} · ${rows.filter((x) => x.total != null).length}/${rows.length} recorded</span></div>
+          return `<div class="egg-table"><div class="bar"><h3>${farm}</h3><span>${fmt(total(farm, rows))} ${contracts ? "delivered" : "laid"} · ${rows.filter((x) => x.total != null).length}/${rows.length} recorded</span></div>
       ${contracts ? `<p class="note">Your deliveries of contract-only eggs · ${source === "archive" ? "Backup + archive" : source === "unavailable" ? "Archive unavailable · backup only" : "Backup only"}</p>` : ""}
       <div class="egg-line columns"><span>Egg</span><span>${contracts ? "Eggs delivered" : "Eggs laid"}</span><span>Peak chickens</span></div>
       ${rows
         .map((x) => {
           const i = list.push(x) - 1;
-          return `<div class="egg-line line"><div class="item">${thumbnail(x, 32)}<button class="row-link" data-egg="${i}">${esc(x.name)}</button></div><span>${fmt(x.total)}${max && x.total != null ? `<progress max="${max}" value="${x.total}" aria-label="Eggs"></progress>` : ""}</span><span>${fmt(x.peak)}${peak && x.peak != null ? `<progress aria-label="Peak chickens" max="${peak}" value="${x.peak}"></progress>` : ""}</span></div>`;
+          return `<div class="egg-line line"><div class="item">${thumbnail(x, 32)}<button class="row-link" aria-haspopup="dialog" data-egg="${i}">${esc(x.name)}</button></div><span>${fmt(x.total)}${max && x.total != null ? `<progress max="${max}" value="${x.total}" aria-label="Eggs"></progress>` : ""}</span><span>${fmt(x.peak)}${peak && x.peak != null ? `<progress aria-label="Peak chickens" max="${peak}" value="${x.peak}"></progress>` : ""}</span></div>`;
         })
         .join("")}</div>`;
         })
         .join("") || '<p class="empty">No matching eggs.</p>';
+    $("copy").disabled = !list.length;
     $("copy").textContent = "Copy totals";
   }
   $("copy").onclick = async () => {
@@ -107,7 +118,12 @@ export function eggsView({ eggs, source }) {
         [
           "Farm\tEgg\tEggs laid or delivered\tPeak chickens",
           ...list.map((x) =>
-            [x.farm, x.name, number(x.total), number(x.peak)].join("\t"),
+            [
+              x.farm,
+              x.name.replace(/[\t\r\n]+/g, " ").replace(/^([=+@-])/, "'$1"),
+              x.total,
+              x.peak,
+            ].join("\t"),
           ),
         ].join("\n"),
       );

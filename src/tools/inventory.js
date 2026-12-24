@@ -86,7 +86,7 @@ function tile(t) {
     : t.found
       ? "Discovered"
       : "Missing";
-  return `<button data-tier="${esc(t.key)}" aria-label="${esc(t.family)} T${t.tier} · ${info}" class="tier ${rarity}" title="${esc(t.family)} T${t.tier} · ${info}">
+  return `<button aria-haspopup="dialog" data-tier="${esc(t.key)}" aria-label="${esc(t.family)} T${t.tier} · ${info}" class="tier ${rarity}" title="${esc(t.family)} T${t.tier} · ${info}">
     ${icon(t, 30)}
     ${t.quantity ? number(t.quantity) : t.found ? "✓" : "—"}
   </button>`;
@@ -185,20 +185,23 @@ export function inventoryView(data) {
         (n, x) => n + (fn(catalog.get(x.key), x) ? x.quantity : 0),
         0,
       );
-    $("totals").innerHTML =
-      metric(
-        "Artifacts",
-        sum((a) => a.kind === "Artifact"),
-      ) +
-      `<div class="shiny-totals">${[3, 2, 1].map((i) => `<button data-rarity-filter="${RARITIES[i]}" class="${RARITIES[i]}">${RARITIES[i]}<b>${number(sum((a) => a.rarity === i))} ›</b></button>`).join("")}</div>` +
-      metric(
-        "Loose stones",
-        sum((a) => a.kind === "Stone"),
-      ) +
-      metric(
-        "Materials & fragments",
-        sum((a) => ["Material", "Fragment"].includes(a.kind)),
-      );
+    if ($("totals").dataset.farm !== farm) {
+      $("totals").dataset.farm = farm;
+      $("totals").innerHTML =
+        metric(
+          "Artifacts",
+          sum((a) => a.kind === "Artifact"),
+        ) +
+        `<div class="shiny-totals">${[3, 2, 1].map((i) => `<button data-rarity-filter="${RARITIES[i]}" class="${RARITIES[i]}">${RARITIES[i]}<b>${number(sum((a) => a.rarity === i))} ›</b></button>`).join("")}</div>` +
+        metric(
+          "Loose stones",
+          sum((a) => a.kind === "Stone"),
+        ) +
+        metric(
+          "Materials & fragments",
+          sum((a) => ["Material", "Fragment"].includes(a.kind)),
+        );
+    }
     const overview = renderCollection && !$("inventory-mode").selectedIndex;
     $("items-view").hidden = !!overview;
     if (renderCollection) {
@@ -211,6 +214,7 @@ export function inventoryView(data) {
       }
     }
     const sort = $("order").selectedIndex;
+    const query = $("search").value.trim().toLowerCase();
     visible = stored
       .filter((x) => {
         const a = catalog.get(x.key);
@@ -220,9 +224,13 @@ export function inventoryView(data) {
           (!$("rarity").value ||
             ($("rarity").value === "shiny" && a.rarity > 0) ||
             RARITIES[a.rarity] === $("rarity").value) &&
-          (title(a) + " " + (a.effect || ""))
-            .toLowerCase()
-            .includes($("search").value.trim().toLowerCase())
+          (!query ||
+            (title(a) + " " + (a.effect || "")).toLowerCase().includes(query) ||
+            x.stones.some(
+              (k) =>
+                catalog.has(k) &&
+                title(catalog.get(k)).toLowerCase().includes(query),
+            ))
         );
       })
       .sort(
@@ -270,7 +278,7 @@ export function inventoryView(data) {
                 .map((i) => {
                   const x = visible[i];
                   const a = catalog.get(x.key);
-                  return `<button data-stack="${i}" aria-label="${esc(title(a))}, ${RARITIES[a.rarity]}, ${number(x.quantity)}"><span class="${RARITIES[a.rarity]}">${gearCode(a)}${x.equipped ? " ✓" : ""}</span>${icon(a, 50)}<b>×${number(x.quantity)}</b><span>${x.stones
+                  return `<button aria-haspopup="dialog" data-stack="${i}" aria-label="${esc(title(a))}, ${RARITIES[a.rarity]}, ${number(x.quantity)}${x.equipped ? ", equipped" : ""}"><span class="${RARITIES[a.rarity]}">${gearCode(a)}${x.equipped ? " ✓" : ""}</span>${icon(a, 50)}<b>×${number(x.quantity)}</b><span>${x.stones
                     .map((k) => catalog.get(k))
                     .filter(Boolean)
                     .map((t) => icon(t, 18))
@@ -341,17 +349,18 @@ export function consumptionView() {
     ),
   ].sort((a, b) => title(catalog.get(a)).localeCompare(title(catalog.get(b))));
   $("report").innerHTML =
-    `<section><div class="bar"><h2>Expected yields</h2><span id="count"></span></div>
+    `<section><div class="bar"><h2>Expected yields</h2><span id="count" role="status"></span></div>
  <div class="filters"><input type="search" placeholder="Search items" aria-label="Search items" id="search">
  <select id="product" aria-label="Find sources"><option value="">All products</option>${products.map((k) => `<option value="${k}">Yields ${esc(title(catalog.get(k)))}</option>`).join("")}</select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Order"><option>Catalog order</option><option>Highest GE</option><option>Highest piggy</option><option>Demotion GE</option></select></div>
- <p class="note">Per item · Full yield includes consuming all drops. Demotion keeps a common copy.</p>
+ <p class="note">Estimates per item · Full yield includes consuming all drops. Demotion keeps a common copy.</p>
  <div class="yield-line columns"><span>Item</span><span id="output">Direct</span><span>Full yield</span></div><div id="yields"></div></section>`;
   let visible;
   function render() {
     const product = $("product").value,
       sort = $("order").selectedIndex;
+    const query = $("search").value.trim().toLowerCase();
     const amount = (f) =>
       [product ? f.products?.[product] : 0, f.full?.[2], f.full?.[6], f.demote][
         sort
@@ -362,18 +371,20 @@ export function consumptionView() {
           facts[a.key] &&
           (!product || facts[a.key].products?.[product]) &&
           (!$("rarity").value || RARITIES[a.rarity] === $("rarity").value) &&
-          title(a)
-            .toLowerCase()
-            .includes($("search").value.trim().toLowerCase()),
+          title(a).toLowerCase().includes(query),
       )
       .sort((a, b) => amount(facts[b.key]) - amount(facts[a.key]));
-    $("count").textContent = visible.length + " items";
+    $("order").options[0].textContent = product
+      ? "Most units"
+      : "Catalog order";
+    $("count").textContent =
+      visible.length + (visible.length === 1 ? " item" : " items");
     $("output").textContent = product ? "Expected units" : "Direct";
     $("yields").innerHTML =
       visible
         .map((a) => {
           const f = facts[a.key];
-          return `<button class="yield-line line" data-key="${a.key}"><span class="item">${icon(a, 30)}<b>${esc(a.name)}<small class="${RARITIES[a.rarity]}">${gearCode(a)} · ${RARITIES[a.rarity]}</small></b></span>
+          return `<button aria-haspopup="dialog" class="yield-line line" data-key="${a.key}"><span class="item">${icon(a, 30)}<b>${esc(a.name)}<small class="${RARITIES[a.rarity]}">${gearCode(a)} · ${RARITIES[a.rarity]}</small></b></span>
  <span>${productsView(f, product)}</span><b>${f.full ? yieldAmounts(f.full) : "—"}</b></button>`;
         })
         .join("") || '<p class="empty">No matching items.</p>';

@@ -459,7 +459,7 @@ function teamRows(members) {
     ? members.reduce((n, m) => n + m.eggs, 0)
     : null;
   return (
-    `<small>${number(members.length)} member${members.length === 1 ? "" : "s"}${total ? " · " + displayNumber(total) + " eggs delivered" : ""}</small>` +
+    `<small>${number(members.length)} member${members.length === 1 ? "" : "s"}${total != null ? " · " + displayNumber(total) + " eggs delivered" : ""}</small>` +
     members
       .map(
         (m) =>

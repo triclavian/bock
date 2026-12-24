@@ -1928,6 +1928,13 @@ button.yield-line .item small {
 }
 .yield-amount img {
   object-fit: contain;
+  flex-shrink: 0;
+}
+/* The Piggy Bank artwork is a white silhouette. */
+.yield-amount img[src^="/assets/icon_piggy.png"] {
+  background: var(--ink);
+  padding: 2px;
+  border-radius: 25%;
 }
 @media (max-width: 960px) {
   .loot-link {
@@ -1954,5 +1961,29 @@ button.yield-line .item small {
   .yield-amount {
     font-size: 11px;
     gap: 2px;
+  }
+}
+
+/* Avoid losing keyboard focus behind the pinned calculator totals. */
+.research-choice :is(input, select) {
+  scroll-margin-block-start: 190px;
+}
+.research-totals strong {
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .shiny-totals button,
+  .research-choice select,
+  .research-toolbar button,
+  .season-links a,
+  #account button {
+    min-height: 40px;
+  }
+  .season-links a {
+    display: inline-flex;
+    align-items: center;
+  }
+  button, select, summary, a, .research-choice label {
+    touch-action: manipulation;
   }
 }
