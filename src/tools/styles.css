@@ -1489,6 +1489,178 @@ button.yield-line .item small {
 }
 
 /* Profile and returned cargo */
+#badge-history {
+  color: var(--accent);
+  font-weight: 600;
+  padding-block: 6px;
+}
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 18px 18px;
+}
+.badge-grid button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.badge-grid button:hover,
+.badge-grid button:focus-visible {
+  border-color: var(--accent);
+  background: var(--secondary-tint);
+}
+.badge-grid button::after {
+  content: "›";
+  color: var(--muted);
+  font-size: 20px;
+  margin-left: auto;
+}
+.badge-grid strong,
+.badge-grid small {
+  display: block;
+}
+.badge-grid strong {
+  font-weight: 650;
+}
+.badge-art {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: start center;
+  width: 48px;
+  height: 50px;
+}
+.badge-art img,
+.badge-story img,
+.badge-row img {
+  object-fit: contain;
+}
+.badge-art b {
+  position: absolute;
+  bottom: 0;
+  padding: 1px 6px;
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 5px;
+  font-size: 11px;
+  letter-spacing: .6px;
+}
+.held:not(.legacy) .badge-art b {
+  background: var(--legendary-soft);
+}
+.badge-grid .held small {
+  color: var(--truth-deep);
+  font-weight: 600;
+}
+.badge-story ol {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+}
+.badge-story li {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 12px;
+}
+.badge-story li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 23px;
+  top: 48px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.badge-story li:last-child {
+  padding: 0;
+}
+.badge-story img {
+  background: var(--primary-tint);
+  border-radius: 50%;
+  padding: 7px;
+  width: 48px;
+  height: 48px;
+}
+.badge-story li small {
+  color: var(--accent);
+  font-weight: 650;
+}
+.badge-story p,
+.badge-info p {
+  margin: 2px 0 0;
+  line-height: 1.5;
+}
+.badge-story > small {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.badge-info p,
+.badge-info h3 {
+  margin-bottom: 12px;
+}
+.badge-row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 9px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.badge-row img {
+  width: 28px;
+  height: 28px;
+}
+.badge-row b {
+  text-align: right;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .badge-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  #wasmegg .bar {
+    padding: 10px 12px;
+    gap: 2px;
+  }
+  #wasmegg h2 {
+    font-size: 16px;
+  }
+  #badge-history {
+    font-size: 13px;
+  }
+  .badge-grid {
+    gap: 6px;
+    padding: 0 10px 10px;
+  }
+  .badge-grid button {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+    padding: 9px 3px;
+    font-size: 13px;
+  }
+  .badge-grid button::after {
+    display: none;
+  }
+  .badge-grid small,
+  .badge-row {
+    font-size: 12px;
+  }
+  .badge-story li {
+    gap: 8px;
+  }
+}
 .profile-grid,
 .research-grid,
 .boost-grid,
