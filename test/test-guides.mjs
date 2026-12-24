@@ -183,7 +183,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
         doc.querySelectorAll(".g-section").length,
         guide.sections.length,
       );
-      assert.equal(doc.querySelectorAll("details").length, 0);
+      assert.equal(
+        doc.querySelectorAll("details:not(.g-path, .g-run)").length,
+        0,
+      );
     }
     doc.querySelector('a.g-nav-link[data-guide-slug="ships"]').click();
     assert.equal(doc.querySelectorAll("#ship-epic-research img").length, 2);
@@ -222,7 +225,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.title, /PoV Quick Routes/);
     assert.equal(doc.querySelectorAll(".g-toc").length, 0);
     assert.ok(doc.querySelector(".g-lead"));
-    assert.match(doc.querySelector(".g-lead").textContent, /Bock or Wasmegg/i);
+    assert.match(doc.querySelector(".g-lead").textContent, /Only Humility/i);
     assert.match(doc.querySelector(".g-section h2").textContent, /1-day rule/i);
     assert.match(
       doc.querySelector("#one-day-rule").textContent,
@@ -241,59 +244,75 @@ test("guides site renders overview, filters categories, navigates, searches, and
       ["CRIK", "CIK", "RH"],
     );
     assert.equal(doc.querySelector(".g-tldr"), null);
-    const rows = [...doc.querySelectorAll("#milestones table tbody tr")];
-    assert.equal(rows.length, 11);
-    const shiftSum = rows.reduce(
-      (sum, row) => sum + Number(row.querySelectorAll("td")[1].textContent),
-      0,
+    const paths = [...doc.querySelectorAll("#milestones .g-path")];
+    assert.deepEqual(
+      paths.map((path) => path.open),
+      [true, false],
     );
-    const totalShifts = Number(
-      doc.querySelector("#milestones tfoot td:nth-child(2)").textContent,
-    );
-    assert.equal(shiftSum, totalShifts);
-    assert.equal(totalShifts, 132);
+    paths[1].querySelector("summary").click();
+    assert.equal(paths[1].open, true);
+    for (const [index, path] of paths.entries()) {
+      const rows = [...path.querySelectorAll(".g-run")];
+      assert.equal(rows.length, 11);
+      let shifts = 0;
+      for (const [i, row] of rows.entries()) {
+        assert.equal(row.open, false);
+        const route = row
+          .querySelector(".g-run-focus b")
+          .textContent.replace(/\(CKRH ×(\d)\)/, (_, n) =>
+            "CKRH".repeat(Number(n)),
+          )
+          .replaceAll(" ", "");
+        assert.ok(route.startsWith(index && i < 5 ? "CI" : "CR"));
+        assert.deepEqual(new Set(route), new Set("CRIKH"));
+        if (i >= 8) assert.equal(route, "CRIKCHKCIRH");
+        const count = parseInt(row.querySelector(".g-run-shifts").textContent);
+        assert.equal(route.length - 1, count);
+        shifts += count;
+        row.querySelector("summary").click();
+        assert.equal(row.open, true);
+        assert.ok(row.querySelectorAll(".g-run-body li").length >= 2);
+        if (index && i >= 3 && i <= 8)
+          assert.match(
+            row.querySelector(".g-run-focus").textContent,
+            /q\/hour avg/,
+          );
+        row.querySelector("summary").click();
+        assert.equal(row.open, false);
+      }
+      assert.equal(shifts, index ? 130 : 135);
+      const total = path.querySelector(".g-path-total").textContent;
+      assert.ok(total.includes(shifts + " shifts"));
+      assert.ok(total.includes(index ? "2.6 years" : "4.0 years"));
+      const remaining = shiftBudget(1e21, 0).points[shifts - 1].after;
+      assert.ok(total.includes(((100 * remaining) / 1e21).toFixed(1) + "%"));
+      for (const [i, start, end] of [
+        [9, 66, 80],
+        [10, 80, 98],
+      ]) {
+        const added =
+          POV_FACTS.thresholds[end - 1] - POV_FACTS.thresholds[start - 1];
+        const stats = rows[i].querySelectorAll(".g-run-stats strong");
+        assert.equal(stats[0].textContent, added / 1e18 + "Q");
+        const months = parseFloat(
+          rows[i].querySelector(".g-run-time").textContent,
+        );
+        const pace = (5 * added) / (months * 365.25 * 2 * 1e15);
+        assert.equal(stats[1].textContent, pace.toFixed(2) + "q/hour");
+      }
+    }
     const fuel = doc.querySelector("#henerprise-fuel").textContent;
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
     assert.match(fuel, /CKRH.*Four shifts per refill/);
-    let path = "";
-    for (const row of rows) {
-      const cells = row.querySelectorAll("td");
-      const advice = cells[3].textContent;
-      const route = advice.match(/^([CRIKH ()×\d]+)\./);
-      if (route) {
-        path = route[1]
-          .replace(/\(CKRH ×(\d)\)/, (_, n) => "CKRH".repeat(Number(n)))
-          .replaceAll(" ", "");
-      }
-      assert.equal(path.length - 1, Number(cells[1].textContent), advice);
-      assert.doesNotMatch(advice, /→|Advanced Flow Control|\d+ TE\b/);
-    }
-    const milestonesText = doc.querySelector("#milestones").textContent;
-    assert.match(milestonesText, /10q\/hour/);
-    const thresholds = POV_FACTS.thresholds;
-    for (const [i, start, end] of [
-      [9, 66, 80],
-      [10, 80, 98],
-    ]) {
-      const cells = rows[i].querySelectorAll("td");
-      const eggs = 5 * (thresholds[end - 1] - thresholds[start - 1]);
-      const months = eggs / (10e15 * 24 * 30.44);
-      assert.ok(Math.abs(parseFloat(cells[2].textContent) - months) < 0.25);
-      const delivery = i === 9 ? eggs : eggs / 5;
-      assert.ok(cells[3].textContent.includes(`${delivery / 1e18}Q`));
-    }
-    assert.match(milestonesText, /CRIKCIKRH/);
-    assert.match(milestonesText, /targeting Metronomes/i);
-    assert.match(milestonesText, /Bock marks LIMITING/);
-    assert.match(milestonesText, /Tachyon Stones for Laying/);
-    assert.match(milestonesText, /Quantum Stones for Shipping/);
-    assert.match(milestonesText, /T4C Lunar Totem/);
-    assert.match(milestonesText, /400 → 490/);
-    assert.match(milestonesText, /Total · 490/);
-    assert.match(milestonesText, /2\.9 years/);
-    const remaining = shiftBudget(1e21, 0).points[totalShifts - 1].after;
-    const percent = ((100 * remaining) / 1e21).toFixed(1);
-    assert.ok(milestonesText.includes(`${percent}%`));
+    assert.match(paths[0].textContent, /T4C Lunar Totem/);
+    assert.match(paths[0].textContent, /four Chicken Universes/);
+    assert.match(
+      paths[0].textContent,
+      /seven T2 Metronomes and four T3 Lenses/,
+    );
+    assert.match(paths[1].textContent, /three ExHen waves/);
+    assert.match(paths[0].textContent, /9\.45q\/hour/);
+    assert.match(paths[1].textContent, /12.00q\/hour/);
 
     // Search for 400 TE roadmap finds PoV Quick Routes
     search.value = "400 te";
