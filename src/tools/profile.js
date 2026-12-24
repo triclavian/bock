@@ -9,6 +9,7 @@ import { eggName, timestamp, showDetails } from "./details.js";
 import { reward, rewardIcon } from "./contract-details.js";
 import { icon } from "./inventory.js";
 import { mountResearch } from "./epic-research.js";
+import { mountTrophies } from "./wasmegg.js";
 import { eggIcon } from "../ui/eggs.js";
 
 const art = (file) =>
@@ -172,6 +173,7 @@ export function profileView(data, plan) {
    ${metric("Base earnings bonus", data.eb == null ? null : displayNumber(data.eb) + "%")}
   </div>
   ${prophecyPanel(c)}
+  <section id="wasmegg"></section>
   <div class="profile-grid">
   ${crafting(craft)}
   ${panel(
@@ -283,6 +285,7 @@ export function profileView(data, plan) {
            .join("")}</div></section>`
        : ""
    }`;
+  mountTrophies($("wasmegg"), data);
   if ($("all-crafts")) $("all-crafts").onclick = () => showCrafts(craft);
   return mountResearch($("epic-research"), research, g.ge, plan);
 }

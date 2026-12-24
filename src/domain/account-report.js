@@ -127,6 +127,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
       gifts: g.dailyGifts,
       nextGift: g.nextGift,
       medals,
+      eggPeaks: peaks.slice(0, 19),
       trophies: prophecy.trophies != null ? sum(medals) : null,
       peak: populations.length ? Math.max(...populations) : null,
       laid: known.length ? sum(known) : null,
@@ -140,6 +141,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
         se != null && v.shiftCount != null ? shiftCost(se, v.shiftCount) : null,
     },
     crafting: crafting(backup),
+    artifactsRecorded: db.recorded,
     inventory: inventoryReport(db).map(({ farm, key, quantity, stones }) => ({
       farm,
       key,
@@ -150,6 +152,8 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
     boosts: g.boosts,
     rockets: {
       ...db.launches,
+      shipStars: ships.flatMap(({ stars }) => (stars ? [stars] : [])),
+      extendedHenerprises: ships.find((s) => s.id === 9).counts[2],
       tanks: savedFuelTanks(backup),
       completed: sum(ships.map((s) => s.completed)),
       points: sum(ships.map((s) => s.points)),

@@ -706,7 +706,7 @@ function decodeBackup(bytes, tool) {
       allMissionProgress: [...allMissionMap.values()],
       missionInfos,
       ...(missions && { missions, rewardIds }),
-      ...(profile && { launches }),
+      ...(profile && { launches, recorded: !!b[15] }),
       activeArtifactSets: (db[11] || []).map(artifactSet),
       inventoryItems: (db[1] || []).map(inventory),
       virtueAfxDb: db[15]
