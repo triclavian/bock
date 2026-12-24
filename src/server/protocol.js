@@ -472,6 +472,7 @@ function decodeBackup(bytes, tool) {
     launches = { counts: [0, 0], first: null },
     rewardIds = [],
     lootGroups = new Map(),
+    flightTime = new Map(),
     missionMap = new Map(),
     allMissionMap = new Map(),
     missionIds = new Set();
@@ -569,6 +570,13 @@ function decodeBackup(bytes, tool) {
       };
       row.count++;
       lootGroups.set(group, row);
+      if (profile || missions) {
+        const entry = flightTime.get(ship) || { total: 0, complete: true };
+        const durationSeconds = first(m, 5, null);
+        if (durationSeconds > 0) entry.total += durationSeconds;
+        else entry.complete = false;
+        flightTime.set(ship, entry);
+      }
     }
     const points = missionPoints(durationType);
     const level = first(m, 12);
@@ -702,6 +710,14 @@ function decodeBackup(bytes, tool) {
     artifactsDb: {
       artifactStatus: (db[12] || []).map(artifactStatus),
       lootGroups: [...lootGroups.values()],
+      ...((profile || missions) && {
+        flightSeconds: Object.fromEntries(
+          [...flightTime].map(([ship, v]) => [
+            ship,
+            v.complete ? v.total : null,
+          ]),
+        ),
+      }),
       missionProgress: [...missionMap.values()],
       allMissionProgress: [...allMissionMap.values()],
       missionInfos,

@@ -1,4 +1,4 @@
-import { researchCost } from "../domain/epic-research.js";
+import { researchCost, researchSpent } from "../domain/epic-research.js";
 import { esc } from "../ui/display.js";
 import { number } from "./grid.js";
 import { rewardIcon } from "./contract-details.js";
@@ -24,8 +24,9 @@ function choice({ id, name, level, max }) {
 
 export function mountResearch(root, research, balance, previous) {
   const remaining = research.filter((r) => r.level < r.max);
-  const maxed = research.filter((r) => r.level === r.max);
-  root.innerHTML = `<div class="bar"><h2>Epic Research</h2><span>${maxed.length} / ${research.length} maxed${remaining.length ? "" : " · 0 GE remaining"}</span></div>
+  const maxed = research.filter((r) => r.level >= r.max);
+  const spent = researchSpent(research);
+  root.innerHTML = `<div class="bar"><h2>Epic Research</h2><span>${maxed.length} / ${research.length} maxed · ${ge(spent)} spent at full price${remaining.length ? "" : " · 0 GE remaining"}</span></div>
     ${
       remaining.length
         ? `<div class="research-plan">

@@ -266,7 +266,8 @@ test("Season receipts survive missing scores and are distinct from projected or 
   assert.equal($("#season").selectedIndex, 1);
   assert.match($(".milestone small").textContent, /Awarded/);
   assert.doesNotMatch($("#season-body").textContent, /Missed/);
-  assert.match($("#season").options[2].textContent, /by score/);
+  assert.match($("#season").options[2].textContent, /PE earned/);
+  assert.doesNotMatch($("#season").options[2].textContent, /by score/);
   $("#season").selectedIndex = 0;
   $("#season").dispatchEvent(new document.defaultView.Event("change"));
   assert.match(document.location.search, /season=current/);

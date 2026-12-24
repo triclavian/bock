@@ -28,38 +28,38 @@ function history() {
       "2021",
       "The first clubs",
       "icon_afx_chest_3",
-      "Still waiting for your first legendary? Zero Legendary Club made that a badge. All Legendaries rewarded a complete collection, and All Star recognized a maxed fleet.",
+      "mk2 created Wasmegg and introduced Zero Legendary Club, All Legendaries Club, and All Star Club for a maxed fleet.",
     ],
     [
       "Mar 2023",
       "Beyond Diamond",
       "egg_enlightenment",
-      `Diamond takes 10B chickens on Enlightenment. A legendary gusset with three T4 Clarity Stones made ${billions(legacyNAH)} possible. That became the Nobel Prize in Animal Husbandry (NAH).`,
+      `CarpetSage added the Nobel Prize in Animal Husbandry (NAH) on wasmegg-carpet for reaching ${billions(legacyNAH)} chickens on Enlightenment with a legendary gusset and three T4 Clarity Stones.`,
     ],
     [
       "Mar 2024",
       "Every egg gets a turn",
       "ei_hab_icon_chicken_universe",
-      "Full Egg Dedication sent players back to Edible to fill the habs on all 19 main eggs.",
+      "Full Egg Dedication arrived on wasmegg-carpet (contributed by David Cole), sending players back to Edible to fill the habs on all 19 main eggs.",
     ],
     [
       "Jun 2025",
       "Good Job",
       "afx_gold_meteorite_3",
-      "Wasmegg added a gold anvil for crafting level 30. The entire message? “Good Job.”",
+      "CarpetSage added a gold anvil for crafting level 30. The entire message? “Good Job.”",
     ],
     [
       "Jul 2026",
       "Why Legacy exists",
       "egg_pegg",
-      `Wasmegg counted the 5% P.E.G.G. bonus, raising the targets to ${billions(nahTarget)} on Enlightenment and ${billions(fedTarget)} on the other eggs. The original ${billions(legacyNAH)} still earns Legacy NAH.`,
+      `CarpetSage updated the tracker for the 5% P.E.G.G. bonus, raising targets to ${billions(nahTarget)} on Enlightenment and ${billions(fedTarget)} on the other eggs. The original ${billions(legacyNAH)} still earns Legacy NAH.`,
     ],
   ];
   showDetails(
     "Unofficial trophy history",
-    "Wasmegg · Rockets Tracker",
+    "Wasmegg · mk2 & CarpetSage",
     `<div class="badge-story">
-      <p>What’s left after all 95 in-game trophies? Players invented new challenges. Wasmegg tracks them for bragging rights, with no extra Prophecy Eggs.</p>
+      <p>What’s left after all 95 in-game trophies? Wasmegg—created by mk2 and maintained as wasmegg-carpet by CarpetSage—tracks player-invented milestones for bragging rights, with no extra Prophecy Eggs.</p>
       <ol>${milestones.map(([date, title, file, body]) => `<li>${image(file)}<div><small>${date}</small><h3>${title}</h3><p>${body}</p></div></li>`).join("")}</ol>
       <small>These dates mark changes to Wasmegg. Your save shows which badges you qualify for today, but doesn’t record when you earned them.</small>
     </div>`,
@@ -184,7 +184,7 @@ function trophies(data) {
       description:
         "Own every distinct legendary tier on Home. The T3 and T4 Ankhs count separately. Duplicate copies count once.",
       details: () =>
-        distinct != null && missing.length
+        (distinct != null && missing.length
           ? "<h3>Still missing</h3>" +
             missing
               .map((key) => {
@@ -192,7 +192,8 @@ function trophies(data) {
                 return listRow(icon(a, 28), a.name, gearCode(a));
               })
               .join("")
-          : "",
+          : "") +
+        '<div class="badge-link"><a class="inventory-link" href="/guides/legendary-luck">Check your legendary luck ›</a></div>',
     },
     {
       code: "CL",
@@ -223,7 +224,7 @@ function trophies(data) {
       description:
         "This club is for farms with no legendaries on Home. After 100 completed extended Henerprise missions, the badge reads 100. It changes to 7★ when your highest launched ship has all its stars. The name stuck when the cap rose to eight stars.",
       details: () =>
-        distinct == null
+        (distinct == null
           ? ""
           : listRow(
               image("afx_ship_henerprise"),
@@ -236,7 +237,8 @@ function trophies(data) {
                   last.name,
                   `${last.stars} / ${last.max} ★`,
                 )
-              : ""),
+              : "")) +
+        '<div class="badge-link"><a class="inventory-link" href="/guides/legendary-luck">Check your legendary luck ›</a></div>',
     },
   ];
 }

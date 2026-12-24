@@ -222,6 +222,61 @@ export function savedRuns(archive, active) {
   return unique;
 }
 
+export function originalReleaseDate(def) {
+  return (
+    def?.startTime ||
+    (def?.expirationTime ? def.expirationTime - 21 * 86400 : null)
+  );
+}
+
+export function contractHeatmap(rows) {
+  const dated = rows.filter(
+    (r) => Number.isFinite(r.originalDate) && r.originalDate > 0,
+  );
+  if (!dated.length) return { years: [], total: 0, completed: 0 };
+  const byMonth = new Map();
+  let minYear = Infinity,
+    maxYear = -Infinity,
+    total = 0,
+    completed = 0;
+  for (const r of dated) {
+    const dt = new Date(r.originalDate * 1000);
+    const year = dt.getUTCFullYear();
+    const month = dt.getUTCMonth();
+    minYear = Math.min(minYear, year);
+    maxYear = Math.max(maxYear, year);
+    const key = `${year}-${String(month + 1).padStart(2, "0")}`;
+    const cell = byMonth.get(key) || {
+      key,
+      year,
+      month,
+      total: 0,
+      completed: 0,
+      partial: 0,
+      active: 0,
+    };
+    cell.total++;
+    total++;
+    if (r.status === "Complete") {
+      cell.completed++;
+      completed++;
+    } else if (r.status === "Partial") cell.partial++;
+    else if (r.status === "Active") cell.active++;
+    byMonth.set(key, cell);
+  }
+  const years = [];
+  for (let year = minYear; year <= maxYear; year++) {
+    const months = Array.from({ length: 12 }, (_, month) => {
+      const key = `${year}-${String(month + 1).padStart(2, "0")}`;
+      return byMonth.get(key) || null;
+    });
+    const yearTotal = months.reduce((n, m) => n + (m?.total ?? 0), 0);
+    const yearCompleted = months.reduce((n, m) => n + (m?.completed ?? 0), 0);
+    years.push({ year, completed: yearCompleted, total: yearTotal, months });
+  }
+  return { years, total, completed };
+}
+
 export function contractReport(
   definitions,
   archive,
@@ -242,15 +297,24 @@ export function contractReport(
         (a.startTime || a.expirationTime || 0) -
         (b.startTime || b.expirationTime || 0),
     );
-    rows.set(id, contractRow(list.at(-1), null, playerGrade));
+    rows.set(id, {
+      ...contractRow(list.at(-1), null, playerGrade),
+      originalDate: originalReleaseDate(list[0]),
+    });
   }
   for (const run of savedRuns(archive, active)) {
     const id = run.contractIdentifier;
     if (!id) continue;
-    const def = resolveRelease(run, versions.get(id) || []);
+    const list = versions.get(id) || [];
+    const def = resolveRelease(run, list);
     const row = contractRow(def, run);
     const old = rows.get(id),
       attempts = old?.runs || [];
+    row.originalDate =
+      originalReleaseDate(list[0]) ??
+      originalReleaseDate(def) ??
+      row.date ??
+      null;
     const detail = {
       active: !!run.active,
       timeAccepted: run.timeAccepted || null,
@@ -287,7 +351,10 @@ export function contractReport(
       const a = rank(old),
         b = rank(row),
         diff = a.findIndex((v, i) => v !== b[i]);
-      if (diff >= 0 && a[diff] > b[diff]) continue;
+      if (diff >= 0 && a[diff] > b[diff]) {
+        old.originalDate ??= row.originalDate;
+        continue;
+      }
     }
     row.runs = attempts;
     row.selectedRun = attempts.length - 1;
@@ -477,6 +544,25 @@ export function rocketReport(backup) {
           ? null
           : capacity + group.capacity * group.count;
     }
+    const flightSeconds =
+      db.flightSeconds && Object.hasOwn(db.flightSeconds, id)
+        ? db.flightSeconds[id]
+        : completed === 0
+          ? 0
+          : Array.isArray(db.missions)
+            ? (() => {
+                const list = db.missions.filter(
+                  (m) =>
+                    m.ship === id &&
+                    (m.status === 20 || m.status === 25) &&
+                    (m.type === 0 || m.type === 1),
+                );
+                return list.length === completed &&
+                  list.every((m) => m.durationSeconds > 0)
+                  ? list.reduce((n, m) => n + m.durationSeconds, 0)
+                  : null;
+              })()
+            : null;
     return {
       id,
       name,
@@ -485,6 +571,7 @@ export function rocketReport(backup) {
       completed,
       capacity,
       points: saved?.points ?? 0,
+      flightSeconds,
     };
   });
   return {
@@ -513,15 +600,17 @@ export function inventoryTool(backup) {
 }
 
 export function seasonPE({ goals, lastReward, score }) {
+  const threshold = lastReward ?? score;
+  if (threshold == null) return 0;
   return goals
-    .filter((g) => g.rewardType === 4 && (lastReward ?? score) >= g.score)
+    .filter((g) => g.rewardType === 4 && threshold >= g.score)
     .reduce((sum, g) => sum + g.rewardAmount, 0);
 }
 
 export function prophecySources(game, seasons) {
   const medals = game.eggMedalLevel;
   const trophies =
-    medals?.length === 19 && medals.every((n) => n >= 0 && n <= 5)
+    medals?.length >= 19 && medals.slice(0, 19).every((n) => n >= 0 && n <= 5)
       ? [5, 4, 3, 2, 1, 1, 1, 1, 1].reduce(
           (sum, n, i) => sum + (medals[i] === 5 ? n : 0),
           0,

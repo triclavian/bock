@@ -6,7 +6,14 @@ import { icon } from "./inventory.js";
 import { $, esc, displayNumber } from "../ui/display.js";
 import { targetName } from "../domain/ship-flights.js";
 import { missionPoints } from "../domain/shared.js";
-import { duration, eggName, group, showDetails, timestamp } from "./details.js";
+import {
+  duration,
+  eggName,
+  flightTime,
+  group,
+  showDetails,
+  timestamp,
+} from "./details.js";
 import { number } from "./grid.js";
 
 const statuses = {
@@ -148,6 +155,7 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
       outlet.textContent = "Loading returned items…";
       try {
         const stacks = rewards.get(m) || (await loadLoot(m));
+        if (!outlet.isConnected) return;
         if (stacks?.length) {
           rewards.set(m, stacks);
           outlet.innerHTML = lootGrid(stacks);
@@ -155,6 +163,7 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
         }
         outlet.textContent = "No loot record for this flight. ";
       } catch {
+        if (!outlet.isConnected) return;
         outlet.textContent = "Couldn’t load returned items. ";
       }
       const retry = document.createElement("button");
@@ -165,8 +174,10 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
     void load();
   }
   for (const button of document.querySelectorAll("[data-flight]"))
-    button.onclick = () =>
-      open(missions[flights[button.dataset.flight].missionIndex]);
+    button.onclick = () => {
+      const m = missions[flights[button.dataset.flight]?.missionIndex];
+      if (m) open(m);
+    };
   const log = $("mission-log");
   const options = (label, items) =>
     `<option value="">All ${label}</option>` +
@@ -214,15 +225,28 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
     const unknownTargets = finished.filter(
       (m) => m.targetArtifact == null,
     ).length;
-    $("summary").textContent =
-      number(finished.length) +
-      " completed · " +
-      number(finished.filter((m) => targetName(m)).length) +
-      " targeted · " +
-      (unknownTargets ? number(unknownTargets) + " targets unknown · " : "") +
-      (finished.length && finished.every((m) => m.capacity != null)
-        ? number(finished.reduce((n, m) => n + m.capacity, 0)) + " total slots"
-        : "Capacity unavailable");
+    const finishedParts = [
+      number(finished.length) + " completed",
+      number(finished.filter((m) => targetName(m)).length) + " targeted",
+    ];
+    if (unknownTargets)
+      finishedParts.push(number(unknownTargets) + " targets unknown");
+    if (finished.length) {
+      finishedParts.push(
+        finished.every((m) => m.capacity != null)
+          ? number(finished.reduce((n, m) => n + m.capacity, 0)) +
+              " total slots"
+          : "Capacity unavailable",
+      );
+      if (finished.every((m) => m.durationSeconds > 0)) {
+        const finishedSeconds = finished.reduce(
+          (n, m) => n + m.durationSeconds,
+          0,
+        );
+        finishedParts.push(flightTime(finishedSeconds) + " flight time");
+      }
+    }
+    $("summary").textContent = finishedParts.join(" · ");
     const start = page * pageSize;
     $("page-count").textContent = matches.length
       ? `${start + 1}–${Math.min(start + pageSize, matches.length)} of ${number(matches.length)}`

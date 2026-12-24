@@ -33,10 +33,15 @@ function savedFuelTank(artifacts, virtue = false, sharedLevel = null) {
       },
     ];
   });
+  const validLevel =
+    Number.isInteger(level) && level >= 0 && level < TANK_CAPACITIES.length
+      ? level
+      : null;
   return {
+    level: validLevel,
     fuels,
     total: fuels.reduce((n, f) => n + f.amount, 0),
-    capacity: Number.isInteger(level) ? (TANK_CAPACITIES[level] ?? null) : null,
+    capacity: validLevel !== null ? TANK_CAPACITIES[validLevel] : null,
   };
 }
 function savedFuelTanks(backup) {
