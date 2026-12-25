@@ -46,6 +46,16 @@ export function mountTooltipHumor(doc) {
   doc.addEventListener("mouseout", (event) => change(event, "hover", false));
   doc.addEventListener("focusin", (event) => change(event, "focus", true));
   doc.addEventListener("focusout", (event) => change(event, "focus", false));
+  doc.addEventListener("click", (event) => {
+    const trigger = event.target.closest?.(".tracking-help[data-joke]");
+    if (!trigger || event.target.closest?.('[role="tooltip"]')) return;
+    const state = states.get(trigger);
+    if (!trigger.hasAttribute("data-open") && !state?.hover && !state?.focus)
+      refreshJoke(
+        trigger.querySelector('[role="tooltip"]'),
+        trigger.dataset.joke,
+      );
+  });
   doc.addEventListener(
     "toggle",
     (event) => {

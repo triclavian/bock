@@ -573,7 +573,8 @@ body.drawer-open {
 }
 
 .settings-section:has(.tracking-help:hover),
-.settings-section:has(.tracking-help:focus-within) {
+.settings-section:has(.tracking-help:focus-within),
+.settings-section:has(.tracking-help[data-open]) {
   position: relative;
   z-index: 30;
 }
@@ -611,6 +612,10 @@ body.drawer-open {
   gap: 6px;
 }
 
+.settings-row-title label {
+  cursor: pointer;
+}
+
 .settings-row-sub {
   font-size: 12.5px;
   color: var(--muted);
@@ -624,7 +629,7 @@ body.drawer-open {
   flex-shrink: 0;
 }
 
-.settings-row button {
+.settings-row button:not(.tracking-help) {
   margin: 0;
   min-height: 34px;
   padding: 6px 12px;

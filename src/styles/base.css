@@ -193,8 +193,24 @@ main {
 .tracking-help {
   position: relative;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 4px;
+  margin: -4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--muted);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1;
   cursor: help;
+}
+.tracking-help:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
 }
 .tracking-tooltip {
   display: none;
@@ -211,7 +227,9 @@ main {
   color: var(--ink);
   box-shadow: 0 6px 22px #38347724;
   font-size: 13px;
+  font-weight: 400;
   line-height: 1.45;
+  text-align: left;
   white-space: normal;
   opacity: 0;
   visibility: hidden;
@@ -221,7 +239,8 @@ main {
   pointer-events: none;
 }
 .tracking-help:hover .tracking-tooltip,
-.tracking-help:focus .tracking-tooltip {
+.tracking-help:focus .tracking-tooltip,
+.tracking-help[data-open] .tracking-tooltip {
   display: block;
   opacity: 1;
   visibility: visible;

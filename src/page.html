@@ -517,10 +517,16 @@
             <div class="inventory-grid" id="inventory-grid"></div>
             <p id="inventory-caption" class="inventory-caption">
               ✓ In set · × Copies
-              <span class="tracking-help" data-joke="inSet" tabindex="0"
-                aria-label="About artifact grouping" aria-describedby="inventory-set-tooltip">ⓘ
+              <button
+                type="button"
+                class="tracking-help"
+                data-joke="inSet"
+                aria-label="About artifact grouping"
+                aria-describedby="inventory-set-tooltip"
+                aria-expanded="false"
+                >ⓘ
                 <span class="tracking-tooltip" id="inventory-set-tooltip" role="tooltip">Identical copies share a card.</span>
-              </span>
+              </button>
             </p>
           </div>
           <div
@@ -970,22 +976,23 @@
             <div id="settings-message" class="settings-account-message" role="alert" hidden></div>
             <div class="settings-row">
               <div class="settings-row-copy">
-                <label class="settings-row-title" for="track-progress">
-                  Track progress
-                  <span
+                <div class="settings-row-title">
+                  <label for="track-progress">Track progress</label>
+                  <button
+                    type="button"
                     class="tracking-help"
                     data-joke="trackProgress"
-                    tabindex="0"
                     aria-label="About progress tracking"
                     aria-describedby="tracking-tooltip"
+                    aria-expanded="false"
                     >ⓘ
                     <span id="tracking-tooltip" class="tracking-tooltip" role="tooltip"
-                      >Save daily progress when you load your farm. Turning tracking off later deletes
-                      your Egg ID and all saved history after confirmation. Anyone with your ID can view or delete this history.</span
+                      >ID is encrypted and saved for daily progress and stat lookups. Turning off
+                      deletes your ID and history. Anyone with your ID can view or delete it.</span
                     >
-                  </span>
-                </label>
-                <span class="settings-row-sub">Save daily snapshots for Progress</span>
+                  </button>
+                </div>
+                <span class="settings-row-sub">Encrypted ID saved for progress &amp; stat lookups</span>
               </div>
               <span class="settings-toggle">
                 <input id="track-progress" type="checkbox" checked />

@@ -67,6 +67,7 @@ export function mountTooltipBounds(doc) {
   let active;
   let hoveredAnchor;
   let focusedAnchor;
+  let pinnedAnchor;
   const fit = (trigger) => {
     const tip = trigger?.querySelector(anchoredTips);
     if (tip) positionAnchoredTooltip(tip, trigger, doc);
@@ -78,16 +79,29 @@ export function mountTooltipBounds(doc) {
     } catch {}
   };
   const closeUnused = (trigger) => {
-    if (trigger && trigger !== hoveredAnchor && trigger !== focusedAnchor)
+    if (
+      trigger &&
+      trigger !== hoveredAnchor &&
+      trigger !== focusedAnchor &&
+      trigger !== pinnedAnchor
+    ) {
+      trigger.removeAttribute("data-open");
+      if (trigger.hasAttribute("aria-expanded"))
+        trigger.setAttribute("aria-expanded", "false");
       hidePopoverSafe(trigger.querySelector(anchoredTips));
+    }
   };
   const dismissAll = () => {
     const prevHover = hoveredAnchor;
     const prevFocus = focusedAnchor;
+    const prevPinned = pinnedAnchor;
     hoveredAnchor = undefined;
     focusedAnchor = undefined;
+    pinnedAnchor = undefined;
     closeUnused(prevHover);
     if (prevFocus !== prevHover) closeUnused(prevFocus);
+    if (prevPinned !== prevHover && prevPinned !== prevFocus)
+      closeUnused(prevPinned);
   };
   const position = (event) => {
     const trigger = event.target.closest?.(triggers);
@@ -118,6 +132,34 @@ export function mountTooltipBounds(doc) {
   };
   doc.addEventListener("mouseover", position);
   doc.addEventListener("focusin", position);
+  doc.addEventListener("click", (event) => {
+    const trigger = event.target.closest?.(".tracking-help");
+    if (!trigger || event.target.closest?.('[role="tooltip"]')) return;
+    event.preventDefault();
+    if (pinnedAnchor === trigger) {
+      pinnedAnchor = undefined;
+      if (hoveredAnchor === trigger) hoveredAnchor = undefined;
+      if (focusedAnchor === trigger) focusedAnchor = undefined;
+      closeUnused(trigger);
+      return;
+    }
+    const prev = pinnedAnchor;
+    pinnedAnchor = trigger;
+    if (prev && prev !== trigger) closeUnused(prev);
+    trigger.setAttribute("data-open", "");
+    if (trigger.hasAttribute("aria-expanded"))
+      trigger.setAttribute("aria-expanded", "true");
+    fit(trigger);
+  });
+  doc.addEventListener("pointerdown", (event) => {
+    if (pinnedAnchor && !pinnedAnchor.contains(event.target)) {
+      const prev = pinnedAnchor;
+      pinnedAnchor = undefined;
+      if (hoveredAnchor === prev) hoveredAnchor = undefined;
+      if (focusedAnchor === prev) focusedAnchor = undefined;
+      closeUnused(prev);
+    }
+  });
   doc.addEventListener("mouseout", (event) => {
     if (
       hoveredAnchor?.contains(event.target) &&
@@ -153,6 +195,12 @@ export function mountTooltipBounds(doc) {
     if (hoveredAnchor?.isConnected) fit(hoveredAnchor);
     if (focusedAnchor?.isConnected && focusedAnchor !== hoveredAnchor)
       fit(focusedAnchor);
+    if (
+      pinnedAnchor?.isConnected &&
+      pinnedAnchor !== hoveredAnchor &&
+      pinnedAnchor !== focusedAnchor
+    )
+      fit(pinnedAnchor);
   };
   doc.addEventListener("scroll", refitAnchoredTips, {
     capture: true,
