@@ -2,6 +2,8 @@ import { mountArtifactGlow } from "../browser/artifact-glow.js";
 import { $ } from "../ui/display.js";
 import { validPlayerId } from "../domain/shared.js";
 import { mountTooltipBounds } from "../browser/tooltip-bounds.js";
+import { mountSiteNav } from "../ui/site-nav.js";
+import { mountCommunityStats } from "../ui/community-stats.js";
 import { updateShipCountdowns } from "../ui/ship-flights.js";
 import { profileView } from "./profile.js";
 import { contractsView } from "./contracts.js";
@@ -10,7 +12,10 @@ import { inventoryView, consumptionView } from "./inventory.js";
 import { eggsView } from "./eggs.js";
 const tool = location.pathname.split("/")[2] || "contracts";
 const rockets = tool === "rockets";
-$(tool).setAttribute("aria-current", "page");
+$(tool)?.setAttribute("aria-current", "page");
+document
+  .querySelector(`[data-drawer-tool="${tool}"]`)
+  ?.setAttribute("aria-current", "page");
 $("title").textContent = {
   profile: "Profile",
   contracts: "Past contracts",
@@ -21,6 +26,8 @@ $("title").textContent = {
 }[tool];
 document.title = $("title").textContent + " · The Bock Stops Here";
 mountTooltipBounds(document);
+const siteNav = mountSiteNav();
+mountCommunityStats();
 if (tool !== "eggs-laid") mountArtifactGlow(document.defaultView);
 if (rockets)
   setInterval(() => {
@@ -38,6 +45,22 @@ function stored(storage, key) {
 let current;
 let researchPlan;
 let loading = false;
+
+function syncAccountUi(farmName) {
+  const connected = !!farmName;
+  $("profile-pill")?.classList.toggle("is-connected", connected);
+  $("name").textContent = farmName || "Connect ID";
+  if ($("settings-farm-name"))
+    $("settings-farm-name").textContent = farmName || "Not connected";
+  const community = $("tools-community-contracts");
+  if (community) {
+    community.disabled = !current;
+    community.checked =
+      !!current &&
+      stored("localStorage", "egg-forge-community-eid") === current;
+  }
+}
+
 async function load(eid) {
   if (loading) return;
   if (!validPlayerId(eid)) {
@@ -63,7 +86,7 @@ async function load(eid) {
     if (!data) throw Error("Could not load farm. Please retry.");
     if (!res.ok) throw Error(data.error || "Could not load farm.");
     $("report").inert = false;
-    $("name").textContent = data.name || "Your farm";
+    const farmName = data.name || "Your farm";
     $("snapshot").textContent = data.savedAt
       ? "Saved " +
         new Date(data.savedAt * 1000).toLocaleString(undefined, {
@@ -128,6 +151,7 @@ async function load(eid) {
     )
       $(location.hash.slice(1))?.scrollIntoView();
     current = eid;
+    syncAccountUi(farmName);
     try {
       sessionStorage.setItem("bock-tools-eid", eid);
     } catch {
@@ -148,8 +172,8 @@ async function load(eid) {
     $("report").inert = false;
   }
 }
-$("refresh").onclick = () => load(current);
-$("change").onclick = () => {
+
+function switchFarm() {
   current = null;
   researchPlan = undefined;
   $("message").textContent = "";
@@ -157,15 +181,51 @@ $("change").onclick = () => {
   $("load").hidden = false;
   $("report").replaceChildren();
   $("eid").value = "";
+  syncAccountUi(null);
+  if ($("settings-dialog")?.open) $("settings-dialog").close();
   $("eid").focus();
   try {
     sessionStorage.setItem("bock-tools-eid", "");
   } catch {}
+}
+
+$("refresh").onclick = () => {
+  if (current) load(current);
 };
+$("change").onclick = switchFarm;
+if ($("connect-toggle")) {
+  $("connect-toggle").onclick = () => {
+    if (tool === "consumption") {
+      siteNav.openSettings();
+      return;
+    }
+    if (current) siteNav.openSettings();
+    else {
+      $("load").hidden = false;
+      $("eid").focus();
+    }
+  };
+}
+if ($("tools-community-contracts")) {
+  $("tools-community-contracts").onchange = () => {
+    if (!current) {
+      $("tools-community-contracts").checked = false;
+      return;
+    }
+    try {
+      if ($("tools-community-contracts").checked)
+        localStorage.setItem("egg-forge-community-eid", current);
+      else localStorage.removeItem("egg-forge-community-eid");
+    } catch {}
+    if (["profile", "contracts", "eggs-laid"].includes(tool))
+      void load(current);
+  };
+}
 $("load").onsubmit = (e) => {
   e.preventDefault();
   load($("eid").value.trim().toUpperCase());
 };
+syncAccountUi(null);
 const saved =
   stored("sessionStorage", "bock-tools-eid") ??
   stored("localStorage", "egg-forge-eid");

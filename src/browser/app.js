@@ -4,6 +4,7 @@ import { mountGrowthPlanner } from "../ui/growth-planner.js";
 import { mountEnlightenmentPlanner } from "../ui/enlightenment-planner.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { mountUnitsHelp } from "../ui/units-help.js";
+import { mountSiteNav } from "../ui/site-nav.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
 import { stoneSettingPlan } from "../domain/stone-setting.js";
 import { POV_DRONE_RULES, povDroneEstimate } from "../domain/drones.js";
@@ -173,10 +174,12 @@ function setProfile(p) {
     $("tier-filter").value = "all";
     $("slot-filter").value = "all";
     $("inventory-sort").value = "best";
-    $("profile-name").textContent = p.name;
+    $("profile-name").textContent = p.demo ? "Connect ID" : p.name;
     $("refresh-btn").classList.toggle("hidden", !p.sourceEid);
     if ($("connect-toggle"))
-      $("connect-toggle").textContent = p.demo ? "Connect ID" : "Switch ID";
+      $("connect-toggle").title = p.demo
+        ? "Connect Egg ID"
+        : "Switch Egg ID (" + p.name + ")";
     $("profile-pill")?.classList.toggle("is-connected", !p.demo);
     state.selectedFarmIndex = p.farms?.some((f) => f.index === p.currentFarm)
       ? p.currentFarm
@@ -519,23 +522,20 @@ $("custom-comparison").onchange = (e) => {
   details.open = true;
   details.querySelector("[" + attribute + "]")?.focus({ preventScroll: true });
 };
-function setConnectDrawerOpen(open, { focus = false } = {}) {
-  const drawer = $("connect-drawer");
-  const toggle = $("connect-toggle");
-  if (!drawer || !toggle) return;
-  drawer.classList.toggle("is-collapsed", !open);
-  toggle.setAttribute("aria-expanded", String(open));
-  if (open && focus) $("eid")?.focus();
-}
+const siteNav = mountSiteNav({
+  onSelectTab: (tab) => ProgressView.selectTab?.(tab),
+});
 if ($("connect-toggle"))
   $("connect-toggle").onclick = () => {
-    const isCollapsed = $("connect-drawer").classList.contains("is-collapsed");
-    setConnectDrawerOpen(isCollapsed, { focus: isCollapsed });
+    siteNav.openSettings();
+    $("eid")?.focus();
+    $("eid")?.select?.();
   };
-if ($("connect-close"))
-  $("connect-close").onclick = () => {
-    setConnectDrawerOpen(false);
-    $("connect-toggle")?.focus();
+if ($("brand-home"))
+  $("brand-home").onclick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    ProgressView.selectTab?.("dashboard");
   };
 function selectInventoryTab(tab) {
   const isStones = tab === "stones";
@@ -751,9 +751,6 @@ $("find-id").onclick = () => {
   $("help").showModal();
 };
 $("close-help").onclick = () => $("help").close();
-for (const id of ["header-donate", "donate-btn"])
-  $(id).onclick = () => $("donate-dialog").showModal();
-$("close-donate").onclick = () => $("donate-dialog").close();
 setProfile(state.profile);
 setInterval(() => {
   updateSaveAge();

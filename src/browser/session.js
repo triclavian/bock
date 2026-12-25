@@ -240,6 +240,7 @@ export function createSession({ setProfile, showMessage, toast }) {
       }
       $("connect-drawer")?.classList.add("is-collapsed");
       $("connect-toggle")?.setAttribute("aria-expanded", "false");
+      if (manual && $("settings-dialog")?.open) $("settings-dialog").close();
       showMessage(
         data.tracking?.available === false
           ? "Farm loaded. Progress tracking is temporarily unavailable."

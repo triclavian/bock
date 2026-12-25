@@ -143,7 +143,7 @@ function mountCollection(data) {
       .filter(Boolean)
       .join(" · ");
     $("collection-totals").innerHTML =
-      `<b>${selector.value} · ${owned}/${tiers.length} tiers owned</b> · ${found} discovered · ${number(tiers.reduce((n, t) => n + t.quantity, 0))} artifacts${shinyTiers ? " · Best tier: " + shinyTiers : ""}<progress aria-label="Tiers owned" value="${owned}" max="${tiers.length}"></progress>`;
+      `<b>${selector.value} · ${owned}/${tiers.length} tiers</b> · ${found} found · ${number(tiers.reduce((n, t) => n + t.quantity, 0))} total${shinyTiers ? " · " + shinyTiers : ""}<progress aria-label="Tiers owned" value="${owned}" max="${tiers.length}"></progress>`;
     document.querySelector(".collection").innerHTML = `
     ${'<div class="family tier-labels"><span>Artifact</span><span>Tier 1</span><span>Tier 2</span><span>Tier 3</span><span>Tier 4</span></div>'.repeat(2)}
     ${[...families].map(([family, items]) => `<div class="family"><b>${esc(family)}</b>${items.map(tile).join("")}</div>`).join("")}`;

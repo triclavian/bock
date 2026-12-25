@@ -578,7 +578,7 @@ function renderContractProgress(farm) {
   progress.innerHTML = a ? contractProgressHtml(a) : "";
 }
 function renderTeamControls(farm) {
-  $("contract-connection").classList.toggle(
+  $("contract-connection")?.classList.toggle(
     "hidden",
     farm?.type !== 3 || farm.teamKnown,
   );

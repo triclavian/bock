@@ -99,11 +99,11 @@ export function rocketsView(data, loadLoot) {
         <button type="button" data-history-scope="home" aria-pressed="false">Home</button>
         <button type="button" data-history-scope="virtue" aria-pressed="false">Virtue</button>
       </div>
-      <a class="inventory-link" href="/guides/legendary-luck">Legendary luck ›</a>
+      <a class="inventory-link" href="/guides/legendary-luck">Luck ›</a>
     </div>
     <div class="ship columns"><span>Ship</span><span>Stars</span><span>Short</span><span>Standard</span><span>Extended</span><span>Tutorial</span><span>Total</span><span>Points</span><span>Capacity</span><span>Flight time</span></div>
     <div id="ship-history-rows"></div>
-    <p class="note">Counts, capacity and flight time cover completed flights. Stars include all launches.</p>
+    <p class="note">Counts and time cover completed flights. Stars include all launches.</p>
   </section>
   <section id="mission-log"></section>`;
 

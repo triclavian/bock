@@ -26,7 +26,7 @@ const art = (file) =>
   `<img alt="" width="24" height="24" src="${assetUrl("/assets/" + file + ".png")}">`;
 const link = (title, path) =>
   `<a class="inventory-link" href="/tools/${path}">${title} ›</a>`;
-const luckLink = (label = "Legendary luck ›") =>
+const luckLink = (label = "Luck ›") =>
   `<a class="inventory-link" href="/guides/legendary-luck">${label}</a>`;
 const bar = (title, extra = "") =>
   `<div class="bar"><h2>${title}</h2>${extra}</div>`;
@@ -504,7 +504,7 @@ export function profileView(data, plan) {
   <section id="epic-research"></section>
    ${
      boostSummary.items.length
-       ? `<section>${bar("Boosts", `<span${boostSummary.totalGe != null ? ` title="${esc(number(boostSummary.totalGe) + " GE at single-purchase shop prices")}"` : ""}>${number(boostSummary.totalCount)} owned${boostSummary.totalGe != null ? " · " + displayNumber(boostSummary.totalGe) + " GE shop value" : ""}</span>`)}<div class="boost-grid">${boostSummary.groups
+       ? `<section>${bar("Boosts", `<span${boostSummary.totalGe != null ? ` title="${esc(number(boostSummary.totalGe) + " GE at single-purchase shop prices")}"` : ""}>${number(boostSummary.totalCount)}${boostSummary.totalGe != null ? " · " + displayNumber(boostSummary.totalGe) + " GE" : ""}</span>`)}<div class="boost-grid">${boostSummary.groups
            .map(
              (group) =>
                `<h3>${esc(group.category)}<small>${number(group.count)}${group.ge != null ? " · " + displayNumber(group.ge) + " GE" : ""}</small></h3>` +

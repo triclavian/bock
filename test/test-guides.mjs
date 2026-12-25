@@ -134,14 +134,11 @@ test("worker serves /guides routes with strict CSP and ETag, and 404s unknown sl
   }
 });
 
-test("main Bock page links to /guides in a new tab", async () => {
+test("main Bock page links to /guides in the uniform site nav", async () => {
   const res = await worker.fetch(new Request("https://example.test/"));
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(
-    html,
-    /id="guides-link"[^>]*href="\/guides"[^>]*target="_blank"/,
-  );
+  assert.match(html, /id="guides-link"[^>]*href="\/guides"/);
 });
 
 test("guides site renders overview, filters categories, navigates, searches, and runs interactive widgets", async () => {

@@ -73,7 +73,7 @@ assert.match(
   /selected-mark/,
   "selected member survives grouping",
 );
-assert.match(el("inventory-count").textContent, /10,000 owned · 1 group/);
+assert.equal(el("inventory-count").textContent, "(10,000)");
 assert.match(
   el("rarity-filter").innerHTML,
   /10,000/,
@@ -249,7 +249,7 @@ assert.match(
   el("inventory-grid").textContent,
   /No artifacts in this inventory/,
 );
-assert.equal(el("inventory-count").textContent, "0 owned");
+assert.equal(el("inventory-count").textContent, "(0)");
 assert.equal(el("inventory-caption").hidden, true);
 
 await window.happyDOM.close();

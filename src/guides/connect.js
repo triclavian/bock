@@ -12,6 +12,11 @@ const accountKey = "egg-forge-eid";
 export function guideConnection(onFarm, toast) {
   const get = (id) => document.getElementById(id);
   const button = get("guide-connect"),
+    pill = get("profile-pill"),
+    nameEl = get("guide-profile-name"),
+    refreshBtn = get("guide-refresh"),
+    settingsFarm = get("guide-settings-farm"),
+    settingsConnect = get("guide-settings-connect"),
     dialog = get("farm-dialog"),
     form = get("guide-farm-form"),
     input = get("guide-eid"),
@@ -29,9 +34,19 @@ export function guideConnection(onFarm, toast) {
     newFarmChoice = true,
     pendingPreference;
   const current = () => input.value.trim().toUpperCase();
-  function showStatus(connected) {
-    button.textContent = connected ? "My farm" : "Enter Egg ID";
+  function setLabel(text) {
+    if (nameEl) nameEl.textContent = text;
+    else button.textContent = text;
+  }
+  function showStatus(connected, farmName) {
+    const label = connected ? farmName || "My farm" : "Connect ID";
+    setLabel(label);
     button.classList.toggle("connected", connected);
+    pill?.classList.toggle("is-connected", connected);
+    if (settingsFarm)
+      settingsFarm.textContent = connected ? label : "Not connected";
+    if (settingsConnect)
+      settingsConnect.textContent = connected ? "Switch ID" : "Connect ID";
   }
   function confirm() {
     warning.hidden = !(enabled && !track.checked);
@@ -80,6 +95,7 @@ export function guideConnection(onFarm, toast) {
     remove.disabled = value;
     input.disabled = value;
     save.disabled = value;
+    if (refreshBtn) refreshBtn.disabled = value;
     track.disabled = value || checkedId !== current();
     save.textContent = value ? "Loading…" : "Load farm";
   }
@@ -90,7 +106,7 @@ export function guideConnection(onFarm, toast) {
     if (!auto) {
       preferenceRequest++;
       busy(true);
-    } else button.textContent = "Loading…";
+    } else setLabel("Loading…");
     try {
       const res = await fetch("/api/profile", {
         method: "POST",
@@ -119,10 +135,10 @@ export function guideConnection(onFarm, toast) {
             String(data.tracking.enabled),
           );
       } catch {}
-      showStatus(true);
+      showStatus(true, data.name || data.guide.name);
       onFarm(data.guide);
       if (!auto) {
-        dialog.close();
+        if (dialog.open) dialog.close();
         toast(
           data.tracking?.available === false
             ? "Farm loaded. Check tracking on the dashboard."
@@ -139,7 +155,7 @@ export function guideConnection(onFarm, toast) {
       if (!auto) busy(false);
     }
   }
-  if (validPlayerId(id)) button.textContent = "Load farm";
+  if (validPlayerId(id)) setLabel("Load farm");
   button.onclick = () => {
     newFarmChoice = true;
     input.value = validPlayerId(id) ? id : "";
@@ -147,6 +163,15 @@ export function guideConnection(onFarm, toast) {
     input.select();
     pendingPreference = preference();
   };
+  if (refreshBtn)
+    refreshBtn.onclick = () => {
+      if (validPlayerId(id)) void load(id, false);
+    };
+  if (settingsConnect)
+    settingsConnect.onclick = () => {
+      get("settings-dialog")?.close();
+      button.click();
+    };
   input.oninput = () => {
     input.value = current();
     pendingPreference = preference();

@@ -69,9 +69,10 @@ function renderStats(stats) {
 export function mountCommunityStats() {
   const dialog = $("community-dialog");
   const content = $("community-content");
+  if (!dialog || !content) return () => {};
   let loading = false;
-  $("community-btn").onclick = async () => {
-    dialog.showModal();
+  async function open() {
+    if (!dialog.open) dialog.showModal();
     content.scrollTop = 0;
     if (loading) return;
     loading = true;
@@ -87,5 +88,14 @@ export function mountCommunityStats() {
     } finally {
       loading = false;
     }
-  };
+  }
+  const footerBtn = $("community-btn");
+  if (footerBtn) footerBtn.onclick = open;
+  for (const trigger of document.querySelectorAll("[data-community-stats]")) {
+    trigger.addEventListener("click", open);
+  }
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  return open;
 }
