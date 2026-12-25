@@ -128,9 +128,19 @@ test("issue #42 settings, labels, PNG button, and CSS guarantees", async (t) => 
   }
 });
 
-test("tracking tooltip in Settings promotes to popover top layer", async (t) => {
+test("tracking tooltip in Settings promotes to popover top layer and toggles on tap without toggling checkbox", async (t) => {
   const { window } = setupDom(
-    '<dialog id="settings-dialog"><span class="tracking-help" tabindex="0">ⓘ<span id="tracking-tooltip" class="tracking-tooltip" role="tooltip">Help text</span></span></dialog>',
+    `<dialog id="settings-dialog">
+      <div class="settings-row">
+        <div class="settings-row-copy">
+          <div class="settings-row-title">
+            <label for="track-progress">Track progress</label>
+            <button type="button" class="tracking-help" aria-expanded="false">ⓘ<span id="tracking-tooltip" class="tracking-tooltip" role="tooltip">Help text</span></button>
+          </div>
+        </div>
+        <input id="track-progress" type="checkbox" checked />
+      </div>
+    </dialog>`,
     new Map(),
     "https://example.test/",
     false,
@@ -139,6 +149,7 @@ test("tracking tooltip in Settings promotes to popover top layer", async (t) => 
   const doc = window.document;
   const trigger = doc.querySelector(".tracking-help");
   const tip = doc.getElementById("tracking-tooltip");
+  const checkbox = doc.getElementById("track-progress");
   let open = false;
   const matches = tip.matches.bind(tip);
   tip.matches = (sel) => (sel === ":popover-open" ? open : matches(sel));
@@ -151,9 +162,52 @@ test("tracking tooltip in Settings promotes to popover top layer", async (t) => 
   trigger.getBoundingClientRect = () => ({ left: 20, top: 80, bottom: 100 });
   Object.defineProperty(tip, "offsetHeight", { value: 64 });
   mountTooltipBounds(doc);
-  trigger.focus();
+
+  // Tap opens tooltip without unchecking #track-progress
+  trigger.click();
   assert.equal(open, true);
   assert.equal(tip.popover, "manual");
+  assert.equal(trigger.hasAttribute("data-open"), true);
+  assert.equal(trigger.getAttribute("aria-expanded"), "true");
+  assert.equal(checkbox.checked, true);
+
+  // Second tap closes tooltip
+  trigger.click();
+  assert.equal(open, false);
+  assert.equal(trigger.hasAttribute("data-open"), false);
+  assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  assert.equal(checkbox.checked, true);
+
+  // Re-open on tap, then dismiss by tapping outside
+  trigger.click();
+  assert.equal(open, true);
+  doc
+    .querySelector(".settings-row-copy")
+    .dispatchEvent(new window.Event("pointerdown", { bubbles: true }));
+  assert.equal(open, false);
+  assert.equal(trigger.hasAttribute("data-open"), false);
+  assert.equal(trigger.getAttribute("aria-expanded"), "false");
+});
+
+test("tracking info button is outside label and tracking copy describes encrypted ID storage", () => {
+  assert.match(PAGE, /<label for="track-progress">Track progress<\/label>/);
+  assert.doesNotMatch(
+    PAGE,
+    /<label[^>]*for="track-progress"[^>]*>(?:(?!<\/label>)[\s\S])*tracking-help/,
+  );
+  assert.match(
+    PAGE,
+    /<button[^>]*class="tracking-help"[^>]*aria-describedby="tracking-tooltip"/,
+  );
+  assert.match(
+    PAGE,
+    /id="tracking-tooltip"[^>]*>[\s\S]*encrypted and saved for daily progress and stat lookups/,
+  );
+  assert.match(PAGE, /Encrypted ID saved for progress &amp; stat lookups/);
+  assert.match(
+    GUIDES_PAGE,
+    /ID is encrypted and saved for daily progress and stat lookups\./,
+  );
 });
 
 test("dark mode styles cover artifact black tiles, section headers, selections, history table, and guide contrast", () => {

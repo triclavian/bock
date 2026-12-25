@@ -164,7 +164,7 @@
 .socket-fee:hover .socket-fee-tip,
 .socket-fee:focus .socket-fee-tip,
 .ship-flight-details:is(:hover, :focus-within) .ship-flight-tip,
-.tracking-help:is(:hover, :focus-within) .tracking-tooltip {
+.tracking-help:is(:hover, :focus-within, [data-open]) .tracking-tooltip {
   display: block;
   opacity: 1;
   visibility: visible;
@@ -196,7 +196,7 @@
 :is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip)[popover]:not(:popover-open) {
   display: none;
 }
-:is(.artifact-craft, .ship-flight-details, .tracking-help):is(:hover, :focus-within)
+:is(.artifact-craft, .ship-flight-details, .tracking-help):is(:hover, :focus-within, [data-open])
   :is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip) {
   pointer-events: auto;
 }
