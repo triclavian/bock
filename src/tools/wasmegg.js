@@ -291,7 +291,9 @@ const trophyArt = ({ code, earned }) =>
   `<img class="badge-art${earned ? "" : " locked"}" alt="${code}" width="90" height="144" src="${assetUrl("/assets/trophy_" + code + ".webp")}">`;
 
 export function mountTrophies(root, data) {
-  const badges = trophies(data);
+  const badges = trophies(data).sort(
+    (a, b) => Number(b.earned) - Number(a.earned),
+  );
   const earned = badges.filter((b) => b.earned).length;
   root.innerHTML = `<div class="bar"><h2>Wasmegg trophies</h2><span class="trophy-count">${earned}/${badges.length}</span><button class="text-button" aria-haspopup="dialog" id="badge-history">Trophy history ›</button></div>
     <div class="badge-grid">${badges
