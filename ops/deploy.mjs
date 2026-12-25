@@ -68,7 +68,12 @@ for (let i = 0; i < 12; i++) {
       throw Error("Tracking HTTP " + resp.status);
     const stats = await fetch(origin + "/api/community-stats");
     const report = stats.ok && (await stats.json());
-    if (!Array.isArray(report.crafts) || !Array.isArray(report.missions))
+    if (
+      !Array.isArray(report.te) ||
+      !Array.isArray(report.ge) ||
+      !Array.isArray(report.crafts) ||
+      !Array.isArray(report.missions)
+    )
       throw Error("Community stats HTTP " + stats.status);
     console.log("Community stats ready");
     console.log("Smoke tests passed", origin);

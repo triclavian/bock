@@ -4,6 +4,8 @@ import { assetUrl } from "./asset-url.js";
 const charts = [
   ["eb", "Base earnings bonus (%)", "afx_book_of_basan_4"],
   ["se", "Soul Eggs", "egg_soul"],
+  ["te", "Truth Eggs", "egg_truth"],
+  ["ge", "Golden Eggs", "icon_golden_egg"],
   ["legendaries", "Legendary artifacts", "afx_tungsten_ankh_4"],
   ["prestiges", "Prestiges", "r_icon_prestige_bonus"],
   ["crafts", "Lifetime crafts", "afx_gold_meteorite_3"],
@@ -24,8 +26,13 @@ function highlight(image, value, label) {
   return `<div>${icon(image)}<div><b>${esc(value)}</b><span>${label}</span></div></div>`;
 }
 
+function formatBound(n, whole) {
+  if (!whole && n >= 1000 && n < 1e6 && n % 1000 === 0) return n / 1000 + "k";
+  return displayNumber(n).replace(" ", "");
+}
+
 function rangeLabel(start, end, whole) {
-  const format = (n) => displayNumber(n).replace(" ", "");
+  const format = (n) => formatBound(n, whole);
   if (end == null) return format(start) + "+";
   if (whole)
     return end === start + 1
@@ -35,19 +42,17 @@ function rangeLabel(start, end, whole) {
 }
 
 function renderStats(stats) {
-  const available = charts.filter(([key]) => stats[key].length);
+  const available = charts.filter(([key]) => stats[key]?.length);
   const scale = Math.max(
+    1,
     ...available.flatMap(([key]) => stats[key].map((row) => row.percent)),
   );
   const chartsHtml = available
     .map(([key, title, image]) => {
+      const whole = key !== "eb" && key !== "se" && key !== "ge";
       const rows = stats[key]
         .map(({ start, percent }, i, groups) => {
-          const label = rangeLabel(
-            start,
-            groups[i + 1]?.start,
-            key !== "eb" && key !== "se",
-          );
+          const label = rangeLabel(start, groups[i + 1]?.start, whole);
           return `<li><span>${esc(label)}</span>
         <span class="community-bar" aria-hidden="true"><span style="width:${(100 * Math.max(0.5, percent)) / scale}%"></span></span>
         <b>${esc(share(percent))}</b></li>`;

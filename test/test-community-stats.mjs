@@ -22,18 +22,19 @@ function seed(sql, count) {
     VALUES (?,printf('EI%016d',?),0,0)`);
   const save = sql.prepare(`INSERT INTO progress_snapshots
     (account_id,saved_at,base_eb,soul_eggs,truth_eggs,prophecy_eggs,prestiges,golden_eggs,is_home_only,legendaries)
-    VALUES (?,?,?,?,?,?,?,0,1,?)`);
+    VALUES (?,?,?,?,?,?,?,?,1,?)`);
   for (let i = 1; i <= count; i++) {
     account.run(i, i);
-    save.run(i, 1, 1e12, 0, 0, 0, 0, i <= 20 ? "{}" : '{"21:3":2,"4:3":3}');
+    save.run(i, 1, 1e12, 0, 0, 0, 0, 0, i <= 20 ? "{}" : '{"21:3":2,"4:3":3}');
     save.run(
       i,
       2,
       i <= 40 ? 1e21 : 1e33,
       i <= 30 ? 1e15 : 1e18,
-      i <= 35 ? 1 : 0,
+      i <= 15 ? 60 : i <= 35 ? 1 : 0,
       i <= 12 ? 200 : 199,
       i <= 4 ? 0 : i <= 25 ? 10 : i <= 57 ? 100 : 1500,
+      i <= 20 ? 5e4 : i <= 40 ? 5e5 : 2e8,
       i > 50 ? "null" : null,
     );
   }
@@ -73,6 +74,16 @@ test("one latest save per enabled farm, using indexed history and independent ro
       { start: 0, percent: 56 },
       { start: 1e18, percent: 44 },
     ],
+    te: [
+      { start: 0, percent: 35 },
+      { start: 1, percent: 37 },
+      { start: 25, percent: 28 },
+    ],
+    ge: [
+      { start: 0, percent: 37 },
+      { start: 1e5, percent: 37 },
+      { start: 1e6, percent: 26 },
+    ],
     legendaries: [
       { start: 0, percent: 40 },
       { start: 1, percent: 60 },
@@ -86,6 +97,16 @@ test("one latest save per enabled farm, using indexed history and independent ro
   });
   const stored = sql.prepare("SELECT report FROM community_stats").get();
   assert.deepEqual(JSON.parse(stored.report), data);
+  // A cached same-day report missing newly added distributions refreshes once.
+  const legacy = { ...data };
+  delete legacy.te;
+  delete legacy.ge;
+  sql
+    .prepare("UPDATE community_stats SET report=? WHERE id=1")
+    .run(JSON.stringify(legacy));
+  plan = null;
+  assert.deepEqual(await load(db), data);
+  assert.ok(plan);
   sql.exec("DELETE FROM player_accounts");
   plan = null;
   assert.deepEqual(await load(db), data);
@@ -97,6 +118,8 @@ test("one latest save per enabled farm, using indexed history and independent ro
     prophecy: null,
     eb: [],
     se: [],
+    te: [],
+    ge: [],
     legendaries: [],
     prestiges: [],
     crafts: [],
@@ -119,6 +142,8 @@ test("small samples, minority complements and thin tails stay private", async (t
     prophecy: null,
     eb: [],
     se: [],
+    te: [],
+    ge: [],
     legendaries: [],
     prestiges: [],
     crafts: [],
@@ -153,8 +178,9 @@ test("the footer opens stats on demand without a profile and recovers after an e
   const { sql, db } = testDatabase();
   t.after(() => sql.close());
   seed(sql, 60);
-  sql.exec(`UPDATE player_accounts SET total_crafts=CASE WHEN id<=20 THEN 0 ELSE 12300 END,
-              total_missions=CASE WHEN id<=30 THEN 210 ELSE 870 END`);
+  sql.exec(`UPDATE player_accounts SET
+              total_crafts=CASE WHEN id<=15 THEN 100 WHEN id<=30 THEN 7500 WHEN id<=45 THEN 15000 ELSE 25000 END,
+              total_missions=CASE WHEN id<=12 THEN 100 WHEN id<=24 THEN 1500 WHEN id<=36 THEN 2500 WHEN id<=48 THEN 3500 ELSE 5500 END`);
   const html = await (
     await worker.fetch(new Request("https://example.test/"))
   ).text();
@@ -184,10 +210,16 @@ test("the footer opens stats on demand without a profile and recovers after an e
   await flush();
   assert.equal(calls, 2);
   assert.match(dialog.textContent, /58%With Truth Eggs/);
-  assert.equal(dialog.querySelectorAll("section").length, 6);
+  assert.equal(dialog.querySelectorAll("section").length, 8);
+  assert.match(dialog.textContent, /Truth Eggs/);
+  assert.match(dialog.textContent, /Golden Eggs/);
+  assert.match(dialog.textContent, /100k to <1M/);
   assert.match(dialog.textContent, /Legendary artifacts/);
   assert.match(dialog.textContent, /Lifetime crafts/);
+  assert.match(dialog.textContent, /10,000–19,999/);
   assert.match(dialog.textContent, /Completed missions/);
+  assert.match(dialog.textContent, /2,000–2,999/);
+  assert.match(dialog.textContent, /5,000\+/);
   assert.doesNotMatch(dialog.textContent, /EI\d{16}|NaN|undefined/);
 });
 
@@ -243,11 +275,11 @@ test("visits and nightly collection populate counts without new history rows, st
   const report = await load(db);
   assert.deepEqual(report.crafts, [
     { start: 0, percent: 38 },
-    { start: 100, percent: 62 },
+    { start: 250, percent: 62 },
   ]);
   assert.deepEqual(report.missions, [
     { start: 0, percent: 58 },
-    { start: 100, percent: 42 },
+    { start: 250, percent: 42 },
   ]);
   sql.exec("UPDATE player_accounts SET total_missions=NULL WHERE id<=2");
   sql.exec("DELETE FROM community_stats");
