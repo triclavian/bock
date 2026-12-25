@@ -321,7 +321,7 @@ function serveAsset(req, env, url) {
       Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
     );
   return cachedResponse(req, decodedAssets.get(name), {
-    "content-type": "image/png",
+    "content-type": name.endsWith(".webp") ? "image/webp" : "image/png",
     "cache-control":
       url.searchParams.get("v") === ASSET_VERSIONS[name]
         ? "public, max-age=31536000, immutable"

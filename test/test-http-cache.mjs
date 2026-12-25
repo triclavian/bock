@@ -88,6 +88,10 @@ test("every versioned bundled image uses immutable caching and conditional respo
     const response = await request(path);
     assert.equal(response.status, 200);
     assert.equal(
+      response.headers.get("content-type"),
+      name.endsWith(".webp") ? "image/webp" : "image/png",
+    );
+    assert.equal(
       response.headers.get("cache-control"),
       "public, max-age=31536000, immutable",
     );
