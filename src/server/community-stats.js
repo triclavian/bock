@@ -6,11 +6,17 @@ const MIN_SAMPLE = 50;
 const ranges = {
   eb: [1e21, 1e24, 1e27, 1e30, 1e33, 1e36],
   se: [1e15, 1e18, 1e20, 1e21, 1e22, 1e23],
+  te: [1, 25, 50, 75, 100, 150, 200],
+  ge: [1e5, 1e6, 1e7, 1e8, 5e8, 1e9],
   legendaries: [1, 5, 10, 25, 50, 100],
   prestiges: [10, 50, 100, 250, 500, 1000],
-  crafts: [100, 500, 1000, 2500, 5000, 10000],
-  missions: [100, 250, 500, 1000, 1500, 2000],
+  crafts: [250, 1000, 5000, 10000, 20000, 50000],
+  missions: [250, 500, 1000, 2000, 3000, 5000],
 };
+const rangeKeys = Object.keys(ranges);
+const missingDistributionSql = rangeKeys
+  .map((key) => `json_type(community_stats.report, '$.${key}') IS NULL`)
+  .join(" OR ");
 
 // Only fixed, independent totals cross the D1 boundary. Seek directly to the
 // latest save and latest inventory change instead of scanning the history.
@@ -21,7 +27,8 @@ const totals = Object.entries(ranges).flatMap(([key, limits]) => [
   ),
 ]);
 const query = `WITH farms AS MATERIALIZED (
-  SELECT p.base_eb AS eb, p.soul_eggs AS se, p.truth_eggs, p.prophecy_eggs, p.prestiges,
+  SELECT p.base_eb AS eb, p.soul_eggs AS se, p.truth_eggs AS te,
+    p.golden_eggs AS ge, p.prophecy_eggs, p.prestiges,
     a.total_crafts AS crafts, a.total_missions AS missions,
     (SELECT CASE WHEN json_type(h.legendaries)='object'
         THEN (SELECT total(value) FROM json_each(h.legendaries)) END
@@ -33,8 +40,8 @@ const query = `WITH farms AS MATERIALIZED (
       WHERE s.account_id=a.id ORDER BY s.saved_at DESC LIMIT 1)
   WHERE a.tracking_enabled=1
 )
-SELECT count(*) AS tracked, count(truth_eggs) AS saves,
-  count(*) FILTER (WHERE truth_eggs>0) AS truth,
+SELECT count(*) AS tracked, count(te) AS saves,
+  count(*) FILTER (WHERE te>0) AS truth,
   count(*) FILTER (WHERE prophecy_eggs>=200) AS prophecy,
   ${totals.join(", ")}
 FROM farms`;
@@ -72,9 +79,13 @@ function summarize(row) {
     truth: percent(row.truth, row.saves),
     prophecy: percent(row.prophecy, row.saves),
     ...Object.fromEntries(
-      Object.keys(ranges).map((key) => [key, distribution(row, key)]),
+      rangeKeys.map((key) => [key, distribution(row, key)]),
     ),
   };
+}
+
+function hasCurrentDistributions(report) {
+  return rangeKeys.every((key) => Array.isArray(report?.[key]));
 }
 
 // All visitors see the same daily report, even across Worker isolates.
@@ -87,13 +98,16 @@ async function dailyReport(db) {
       .bind(day)
       .first();
   const cached = await read();
-  if (cached) return JSON.parse(cached.report);
+  if (cached) {
+    const parsed = JSON.parse(cached.report);
+    if (hasCurrentDistributions(parsed)) return parsed;
+  }
   const report = summarize(await db.prepare(query).first());
   const result = await db
     .prepare(
       `INSERT INTO community_stats(id,day,report) VALUES(1,?,?)
     ON CONFLICT(id) DO UPDATE SET day=excluded.day, report=excluded.report
-    WHERE community_stats.day < excluded.day`,
+    WHERE community_stats.day < excluded.day OR (${missingDistributionSql})`,
     )
     .bind(day, JSON.stringify(report))
     .run();

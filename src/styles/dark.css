@@ -406,8 +406,7 @@
 :root[data-theme="dark"] .inventory-card,
 :root[data-theme="dark"] .inventory-hub .inventory-toolbar,
 :root[data-theme="dark"] .inventory-family,
-:root[data-theme="dark"] .stone-family,
-:root[data-theme="dark"] .community-dialog section {
+:root[data-theme="dark"] .stone-family {
   background: var(--panel);
   border-color: var(--line);
 }
@@ -666,10 +665,9 @@
   );
 }
 
-/* Completion & community stats */
+/* Completion */
 :root[data-theme="dark"] .completion-bar,
-:root[data-theme="dark"] .completion-track,
-:root[data-theme="dark"] .community-bar {
+:root[data-theme="dark"] .completion-track {
   background: var(--soft);
 }
 
@@ -683,22 +681,6 @@
   background: var(--soft);
   color: var(--ink-soft);
   border-color: var(--line-strong);
-}
-
-:root[data-theme="dark"] .community-summary > div + div {
-  border-left-color: var(--line-strong);
-}
-
-:root[data-theme="dark"] .community-summary > div,
-:root[data-theme="dark"] .community-summary span,
-:root[data-theme="dark"] .community-chart,
-:root[data-theme="dark"] .community-charts li,
-:root[data-theme="dark"] .community-stats li {
-  color: var(--ink-soft);
-}
-
-:root[data-theme="dark"] .community-note {
-  color: var(--muted);
 }
 
 /* Progress view, charts & history table */
