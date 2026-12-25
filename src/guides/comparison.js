@@ -410,14 +410,14 @@ export function mountComparison(root, farm) {
 
     const { x, y, bottom } = graph;
     const diamond = marker
-      ? `<path transform="translate(${x(marker.pe)} ${y(marker.v)})" d="M0 -7L7 0 0 7 -7 0Z" stroke="white" stroke-width="1.5" fill="var(--ink)"/>`
+      ? `<path transform="translate(${x(marker.pe)} ${y(marker.v)})" d="M0 -7L7 0 0 7 -7 0Z" stroke="var(--panel)" stroke-width="1.5" fill="var(--ink)"/>`
       : "";
     svg.querySelector("g").innerHTML =
       `<path d="M${x(pe)} 10V${bottom}" stroke="var(--ink)" stroke-dasharray="4 3"/>` +
       row
         .map(
           (v, i) =>
-            `<circle cx="${x(pe)}" cy="${y(v)}" r="${i === 1 ? 4.5 : 3.5}" fill="${i === 1 ? "var(--series)" : "white"}" stroke="${i === 1 ? "white" : "var(--muted)"}" stroke-width="1.5"/>`,
+            `<circle cx="${x(pe)}" cy="${y(v)}" r="${i === 1 ? 4.5 : 3.5}" fill="${i === 1 ? "var(--series)" : "var(--panel)"}" stroke="${i === 1 ? "var(--panel)" : "var(--muted)"}" stroke-width="1.5"/>`,
         )
         .join("") +
       diamond;

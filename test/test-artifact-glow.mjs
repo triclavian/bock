@@ -184,3 +184,66 @@ test("artifact glow spins continuously and scales beams and sparkles by rarity",
   tick(15000);
   assert.ok(shared[2].rotations[0] - firstAngle > Math.PI);
 });
+
+test("artifact glow switches to black background and bright dark-mode palettes when dark theme is active", () => {
+  const { window } = setupDom("<body></body>");
+  const { document } = window;
+  document.documentElement.dataset.theme = "dark";
+  const observed = [];
+  let intersect;
+  let tick;
+  window.IntersectionObserver = class {
+    constructor(callback) {
+      intersect = callback;
+    }
+    observe(node) {
+      observed.push(node);
+    }
+    unobserve() {}
+  };
+  window.requestAnimationFrame = (fn) => ((tick = fn), 1);
+  window.cancelAnimationFrame = () => {};
+  const backgrounds = [];
+  const sprites = [];
+  window.HTMLCanvasElement.prototype.getContext = function () {
+    return {
+      canvas: this,
+      translate() {},
+      rotate() {},
+      save() {},
+      restore() {},
+      clearRect() {},
+      drawImage() {},
+      fillRect() {
+        backgrounds.push(this.fillStyle);
+      },
+      createImageData(w, h) {
+        return { data: new Uint8ClampedArray(w * h * 4) };
+      },
+      putImageData({ data }) {
+        sprites.push(data);
+      },
+    };
+  };
+  mountArtifactGlow(window);
+  document.body.innerHTML = image({
+    id: 8,
+    rarity: 3,
+    image: "/assets/example.png",
+  });
+  document.querySelector("img").dispatchEvent(new window.Event("load"));
+  intersect([{ target: observed[0], isIntersecting: true }]);
+  tick(100);
+  assert.deepEqual(backgrounds, ["black"]);
+  const [beam, spark] = sprites;
+  let peak = 0;
+  for (let i = 4; i < beam.length; i += 4)
+    if (beam[i + 3] > beam[peak + 3]) peak = i;
+  assert.deepEqual([...beam.slice(peak, peak + 3)], [242, 190, 92]);
+  const center = 4 * (52 * 104 + 52);
+  assert.deepEqual([...spark.slice(center, center + 4)], [245, 211, 128, 255]);
+  // Toggling back to light mode switches the fill on the next frame.
+  document.documentElement.dataset.theme = "light";
+  tick(200);
+  assert.deepEqual(backgrounds, ["black", "white"]);
+});

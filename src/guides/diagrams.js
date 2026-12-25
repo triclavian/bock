@@ -1,7 +1,7 @@
 // Small viewBoxes keep labels readable when the grid wraps on phones.
 // All labels and paths are fixed guide content.
 function figure(width, height, label, drawing) {
-  return `<svg width="100%" style="max-width:${width}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}" font-family="'Google Sans Flex', ui-sans-serif, system-ui, sans-serif" text-anchor="middle" font-size="12" fill="#0f172a">${drawing}</svg>`;
+  return `<svg width="100%" style="max-width:${width}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}" font-family="'Google Sans Flex', ui-sans-serif, system-ui, sans-serif" text-anchor="middle" font-size="12" fill="var(--ink)">${drawing}</svg>`;
 }
 
 function card(title, value, note, color = "var(--ink)") {
@@ -10,10 +10,10 @@ function card(title, value, note, color = "var(--ink)") {
     180,
     h,
     [title, value, note].join(". "),
-    `<rect x="1" y="1" width="178" height="${h - 2}" rx="9" fill="#f8fafc" stroke="#dbe3ee"/>
+    `<rect x="1" y="1" width="178" height="${h - 2}" rx="9" fill="var(--bg)" stroke="var(--line)"/>
     <text x="90" y="22" font-weight="600">${title}</text>
     <text x="90" y="${h - 33}" font-size="14" font-weight="650" fill="${color}">${value}</text>
-    <text x="90" y="${h - 13}" fill="#475569">${note}</text>`,
+    <text x="90" y="${h - 13}" fill="var(--muted)">${note}</text>`,
   );
 }
 
@@ -55,19 +55,19 @@ export const diagrams = {
   anatomy: [
     strip(
       "T4L means tier four and legendary rarity. Tier sets base power. Rarity improves stats and adds sockets.",
-      `<rect x="122" y="6" width="92" height="56" rx="10" fill="#f1f5f9"/>
-      <path d="M94 31H130M206 31H244" stroke="#64748b" stroke-width="1.5"/>
-      <text x="168" y="43" font-size="26" font-weight="700" fill="var(--ink)">T4<tspan fill="#92400e">L</tspan></text>
+      `<rect x="122" y="6" width="92" height="56" rx="10" fill="var(--soft)"/>
+      <path d="M94 31H130M206 31H244" stroke="var(--muted)" stroke-width="1.5"/>
+      <text x="168" y="43" font-size="26" font-weight="700" fill="var(--ink)">T4<tspan fill="var(--legendary, var(--gold))">L</tspan></text>
       <text x="48" y="22" font-weight="650">Tier 1–4</text><text x="48" y="50">Base power</text>
       <text x="288" y="22" font-weight="650">Rarity</text><text x="288" y="50">Stats + slots</text>`,
     ),
     strip(
       "Typical sockets by rarity. Common zero, rare one, epic two, legendary up to three. Check the actual artifact.",
       `<text x="42" y="19">Common</text><text x="125" y="19">Rare</text><text x="209" y="19">Epic</text><text x="292" y="19">Legendary</text>
-      <text x="42" y="44">0</text><circle cx="125" cy="39" r="6" fill="#2563eb"/>
-      <path d="M200 39h.1m18 0h.1" stroke="#7c3aed" stroke-width="12" stroke-linecap="round"/>
-      <path d="M274 39h.1m18 0h.1m18 0h.1" stroke="#b45309" stroke-width="12" stroke-linecap="round"/>
-      <text x="168" y="64" fill="#475569">Typical sockets · Check each artifact</text>`,
+      <text x="42" y="44">0</text><circle cx="125" cy="39" r="6" fill="var(--rare, #2f6fd0)"/>
+      <path d="M200 39h.1m18 0h.1" stroke="var(--epic, #8a4fe0)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M274 39h.1m18 0h.1m18 0h.1" stroke="var(--legendary, #a66c08)" stroke-width="12" stroke-linecap="round"/>
+      <text x="168" y="64" fill="var(--muted)">Typical sockets · Check each artifact</text>`,
     ),
   ],
   stones: [
@@ -88,7 +88,7 @@ export const diagrams = {
     strip(
       "Lunar multistige. Close the app for 65–70 seconds, open, prestige and return to Universe. Opening early ends away earnings.",
       `<rect width="336" height="35" rx="6" fill="var(--accent-tint)"/>
-      <rect width="180" height="35" rx="6" fill="var(--accent-hover)"/>
+      <rect width="180" height="35" rx="6" fill="#5654d7"/>
       <text x="90" y="22" fill="white" font-weight="650">Offline · 65–70s</text>
       <text x="258" y="22">Prestige → Universe</text>
       <text x="168" y="57"><tspan fill="var(--red)">●</tspan> Opening ends the away bonus</text>`,

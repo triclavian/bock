@@ -1,11 +1,28 @@
 // One shared background per visible rarity, at 2x the largest icon.
 const SIZE = 104;
 const TAU = Math.PI * 2;
-const palettes = {
+const lightPalettes = {
   1: [47, 111, 208],
   2: [138, 79, 224],
   3: [212, 150, 34],
 };
+const darkBeamPalettes = {
+  1: [110, 168, 254],
+  2: [192, 132, 252],
+  3: [242, 190, 92],
+};
+const darkSparkPalettes = {
+  1: [158, 197, 254],
+  2: [216, 180, 254],
+  3: [245, 211, 128],
+};
+
+function isDarkTheme(view, doc) {
+  const theme = doc.documentElement?.dataset?.theme;
+  if (theme === "dark") return true;
+  if (theme === "light") return false;
+  return Boolean(view.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
+}
 
 function layer(doc) {
   const canvas = doc.createElement("canvas");
@@ -46,8 +63,9 @@ function flare(u, v) {
 }
 
 // Draw directly on the hovered icon so its neighbors keep their normal loop.
-function burst(ctx, spark, progress) {
+function burst(ctx, spark, progress, dark) {
   ctx.save();
+  if (dark) ctx.globalCompositeOperation = "lighter";
   for (let i = 0; i < 11; i++) {
     const t = Math.max(0, (progress - 0.07 * (i % 3)) / 0.86);
     const angle = (TAU * i) / 11 + 0.55 * t;
@@ -67,13 +85,14 @@ function burst(ctx, spark, progress) {
   ctx.restore();
 }
 
-function makeFrame(doc, rarity) {
+function makeFrame(doc, rarity, dark) {
   const level = Number(rarity);
-  const color = palettes[rarity];
+  const beamColor = (dark ? darkBeamPalettes : lightPalettes)[rarity];
+  const sparkColor = (dark ? darkSparkPalettes : lightPalettes)[rarity];
   const back = layer(doc);
-  const beam = sprite(doc, color, plume);
-  const spark = sprite(doc, color, flare);
-  back.fillStyle = "white";
+  const beam = sprite(doc, beamColor, plume);
+  const spark = sprite(doc, sparkColor, flare);
+  back.fillStyle = dark ? "black" : "white";
 
   function draw(time) {
     const phase = time + 1.75 * level;
@@ -95,6 +114,7 @@ function makeFrame(doc, rarity) {
     }
 
     back.save();
+    if (dark) back.globalCompositeOperation = "lighter";
     for (let i = 0; i < 6 + 3 * level; i++) {
       const life = ((phase / TAU) * (5 + (i % 4)) + i * 0.618) % 1;
       const angle =
@@ -131,10 +151,12 @@ export function mountArtifactGlow(view) {
     pending = null;
     if (ms - last >= 1000 / 24) {
       last = ms;
+      const dark = isDarkTheme(view, doc);
       for (const icon of visible) {
         const rarity = icon.dataset.rarity;
-        if (!frames.has(rarity)) frames.set(rarity, makeFrame(doc, rarity));
-        const frame = frames.get(rarity);
+        const key = (dark ? "d" : "l") + rarity;
+        if (!frames.has(key)) frames.set(key, makeFrame(doc, rarity, dark));
+        const frame = frames.get(key);
         if (frame.last !== ms) {
           frame.draw((ms * TAU) / 30000);
           frame.last = ms;
@@ -143,7 +165,7 @@ export function mountArtifactGlow(view) {
         if (icon.burstStart != null) {
           const progress = (ms - icon.burstStart) / 650;
           if (progress >= 1) icon.burstStart = null;
-          else if (progress >= 0) burst(icon.back, frame.spark, progress);
+          else if (progress >= 0) burst(icon.back, frame.spark, progress, dark);
         }
       }
     }
@@ -194,7 +216,7 @@ export function mountArtifactGlow(view) {
     class extends view.HTMLElement {
       connectedCallback() {
         const img = this.parentElement.querySelector("img");
-        if (!img || !Object.hasOwn(palettes, this.dataset.rarity)) return;
+        if (!img || !Object.hasOwn(lightPalettes, this.dataset.rarity)) return;
         this.turn = (orientation++ % 4) * (TAU / 4);
         if (img.naturalWidth) observer.observe(this);
         else img.addEventListener("load", this, { once: true });

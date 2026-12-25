@@ -155,3 +155,33 @@ test("tracking tooltip in Settings promotes to popover top layer", async (t) => 
   assert.equal(open, true);
   assert.equal(tip.popover, "manual");
 });
+
+test("dark mode styles cover artifact black tiles, section headers, selections, history table, and guide contrast", () => {
+  for (const html of [PAGE, TOOLS_PAGE, GUIDES_PAGE]) {
+    assert.match(html, /--common-bg:\s*#000000;/);
+    assert.match(html, /:root\[data-theme="dark"\]\s+\.glow-icon/);
+  }
+  assert.match(PAGE, /:root\[data-theme="dark"\]\s+\.loadout-header/);
+  assert.match(PAGE, /:root\[data-theme="dark"\]\s+\.loadout\s+\.stone-slots/);
+  assert.match(
+    PAGE,
+    /:root\[data-theme="dark"\]\s+\.inventory-subtabs\s+button\[aria-selected="true"\]/,
+  );
+  assert.match(PAGE, /:root\[data-theme="dark"\]\s+\.family-expand:hover/);
+  assert.match(
+    PAGE,
+    /:root\[data-theme="dark"\]\s+#progress-view\s+td:first-child/,
+  );
+  assert.match(
+    PAGE,
+    /:root\[data-theme="dark"\]\s+#progress-view\s+tr\.row:hover\s+td\.chg\.quiet/,
+  );
+  assert.match(
+    GUIDES_PAGE,
+    /:root\[data-theme="dark"\]\s+\.g-callout\s*\{[^}]*color:\s*var\(--ink-soft\)/,
+  );
+  assert.match(
+    GUIDES_PAGE,
+    /:root\[data-theme="dark"\]\s+\.g-check-item\.is-done/,
+  );
+});

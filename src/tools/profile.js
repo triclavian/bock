@@ -302,8 +302,8 @@ function colleggtiblesCard(list) {
             : formatBuff(c.dimension, c.value);
       return `<div class="colleggtible-row">
         <span class="colleggtible-name">${url ? `<img width="20" height="20" alt="" src="${esc(url)}">` : ""}${esc(c.name)}</span>
-        <span class="tier-pips" role="img" aria-label="${c.tier == null ? "Unknown tier" : `Tier ${c.tier} of 4`}" title="${esc(c.tier == null ? "Unknown" : `Tier ${c.tier}/4 · Max ${formatBuff(c.dimension, c.maxValue)}`)}">${pips}</span>
         <b class="${c.tier === 4 ? "earned" : ""}">${esc(bonus)}</b>
+        <span class="tier-pips" role="img" aria-label="${c.tier == null ? "Unknown tier" : `Tier ${c.tier} of 4`}" title="${esc(c.tier == null ? "Unknown" : `Tier ${c.tier}/4 · Max ${formatBuff(c.dimension, c.maxValue)}`)}">${pips}</span>
       </div>`;
     })
     .join("");
