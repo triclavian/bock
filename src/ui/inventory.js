@@ -568,7 +568,7 @@ function inventoryFamily(items, sel, crafts = []) {
     tierCols +
     '</span><span class="family-total-wrap"><span class="family-total">' +
     displayNumber(ownedCount(owned)) +
-    '<small>owned</small></span><svg class="family-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></div>' +
+    '</span><svg class="family-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></div>' +
     '</div><div id="family-cards-' +
     id +
     '" class="inventory-grid family-cards"' +
@@ -711,14 +711,10 @@ function renderInventory() {
   const shown = ownedCount(items),
     total = ownedCount(all);
   $("inventory-count").textContent =
+    "(" +
     displayNumber(shown) +
     (shown !== total ? " / " + displayNumber(total) : "") +
-    " owned" +
-    (arrangements < shown
-      ? " · " +
-        displayNumber(arrangements) +
-        (arrangements === 1 ? " group" : " groups")
-      : "");
+    ")";
   $("clear-inventory-filters").hidden =
     !term && rar === "all" && tier === "all" && slot === "all";
   $("inventory-caption").hidden = !items.length;

@@ -9,160 +9,9 @@
   --emerald: #4fd499;
 }
 
-/* ---------- 1. Header, Profile Pill & Collapsible Connect Drawer ---------- */
-header {
-  min-height: 60px;
-  background: rgba(255, 255, 255, 0.92);
-}
-.header-inner {
-  gap: 14px;
-}
-.brand-mark {
-  width: 32px;
-  height: 32px;
-}
-.identity h1 {
-  font-size: 17.5px;
-  letter-spacing: -0.2px;
-  white-space: nowrap;
-}
-.header-actions {
-  min-width: 0;
-  flex-shrink: 1;
-  gap: 12px;
-}
-.header-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.guides-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-}
-.guides-link:hover {
-  background: var(--primary-tint);
-  border-color: #c5c0f3;
-  color: var(--accent);
-}
-.profile-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 3px 6px 3px 12px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-  min-width: 0;
-}
-.profile-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
-}
-.profile-pill.is-connected .profile-dot {
-  background: var(--earnings);
-}
-#profile-name {
-  font-weight: 600;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 170px;
-}
-#header-donate {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  color: var(--accent);
-  background: var(--primary-tint);
-  border: 1px solid transparent;
-  border-radius: 7px;
-}
-#header-donate:hover {
-  background: #e5e2ff;
-  border-color: #c5c0f3;
-}
-.profile-divider {
-  width: 1px;
-  height: 16px;
-  background: var(--line);
-  flex-shrink: 0;
-}
-.connect-toggle {
-  border: 1px solid #dfddf5;
-  background: #fff;
-  color: var(--accent);
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 7px;
-  white-space: nowrap;
-}
-.connect-toggle:hover,
-.connect-toggle[aria-expanded="true"] {
-  background: var(--primary-tint);
-  border-color: #c5c0f3;
-}
-.profile-pill #refresh-btn {
-  width: 26px;
-  height: 26px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 6px;
-  font-size: 14px;
-  color: var(--muted);
-}
-.profile-pill #refresh-btn:hover {
-  background: #fff;
-  color: var(--accent);
-}
+/* ---------- 1. Main spacing & Footer ---------- */
 main {
   padding-top: 18px;
-}
-.connect.is-collapsed {
-  display: none;
-}
-.connect {
-  margin-bottom: 16px;
-  border-color: #dcd9f5;
-  box-shadow: 0 6px 20px rgba(32, 33, 56, 0.06);
-}
-.connect-close {
-  width: 28px;
-  height: 28px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 6px;
-  font-size: 13px;
-}
-.connect-close:hover {
-  background: var(--soft);
-  color: var(--ink);
 }
 footer .footer-link.text-button {
   font-size: inherit;
@@ -860,7 +709,8 @@ abbr.art-grade {
   color: var(--muted);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
+  white-space: nowrap;
 }
 .inventory-subtabs button[aria-selected="true"] {
   background: #ffffff;
@@ -868,17 +718,14 @@ abbr.art-grade {
   box-shadow: 0 1px 3px rgba(32, 33, 39, 0.08);
 }
 .subtab-count {
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: 99px;
-  background: #e7e7f0;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .inventory-subtabs button[aria-selected="true"] .subtab-count {
-  background: var(--primary-tint);
   color: var(--accent);
+  font-weight: 600;
 }
 .inventory-hub-head .craft-options {
   margin-top: 0;
@@ -1268,84 +1115,9 @@ abbr.art-grade {
     display: none;
   }
 }
-@media (min-width: 801px) and (max-width: 1070px) {
-  .header-inner { padding: 10px 18px; flex-wrap: wrap; }
-  .header-actions { display: contents; }
-  .header-nav { margin-left: auto; }
-  .profile-pill { order: 1; flex: 1 0 100%; }
-  .profile-divider { margin-left: auto; }
-}
-@media (max-width: 800px) {
-  header {
-    min-height: 50px;
-    padding: 7px 0;
-  }
-  .header-inner {
-    padding: 0 12px;
-    flex-wrap: wrap;
-    gap: 7px 8px;
-  }
-  .brand-mark {
-    width: 26px;
-    height: 26px;
-  }
-  .identity {
-    flex: 1 1 0;
-    gap: 7px;
-  }
-  .identity h1 {
-    white-space: normal;
-    font-size: clamp(13px, 4vw, 14.5px);
-    letter-spacing: -0.15px;
-  }
-  .header-actions {
-    display: contents !important;
-  }
-  #header-donate { margin-left: auto; }
-  .header-nav {
-    order: 1;
-    width: 100%;
-    gap: 6px;
-  }
-  .section-tabs {
-    flex: 1;
-    order: 0;
-    margin-left: 0;
-  }
-  .section-tabs button {
-    flex: 1;
-    padding: 4px 8px;
-    font-size: 12px;
-  }
-  .guides-link {
-    min-height: 28px;
-    padding: 4px 8px;
-    font-size: 12px;
-    border-radius: 8px;
-  }
-  .profile-pill {
-    order: 2;
-    flex: 1 0 100%;
-    justify-content: space-between;
-    padding: 4px 8px 4px 10px;
-    min-height: 34px;
-    font-size: 12px;
-  }
-  .profile-pill .profile-divider {
-    display: none;
-  }
-  #profile-name {
-    max-width: none;
-  }
-  .connect-toggle {
-    margin-left: auto;
-    padding: 3px 9px;
-    font-size: 12px;
-  }
-}
 @media (max-width: 700px) {
   main {
-    padding: 10px 12px 26px;
+    padding: 12px 12px 26px;
   }
 
   .overall .stat {
@@ -1465,7 +1237,8 @@ abbr.art-grade {
     margin-left: 0;
   }
   .inventory-hub-head {
-    padding: 11px 14px;
+    padding: 12px 14px;
+    gap: 10px 14px;
   }
   .inventory-subtabs {
     display: grid;
@@ -1473,15 +1246,14 @@ abbr.art-grade {
     width: 100%;
   }
   .inventory-subtabs button {
-    flex-direction: column;
     justify-content: center;
-    gap: 3px;
-    padding: 7px 3px;
+    padding: 8px 6px;
+    font-size: 13px;
   }
-  .inventory-subtabs .subtab-count {
-    background: transparent;
-    padding: 0;
-    white-space: normal;
+  .inventory-hub-head .craft-options {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px 16px;
   }
   .inventory-hub .inventory-section {
     padding: 0 12px 14px;
@@ -1496,26 +1268,31 @@ abbr.art-grade {
 }
 
 @media (max-width: 480px) {
-  .guides-link { min-height: 32px; padding-inline: 14px; }
-  .profile-pill { gap: 6px; }
   .loadout {
     grid-template-columns: 1fr;
   }
   .overall .stat .stat-label {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 430px) {
   .overall .stat {
-    padding-inline: 3px;
+    padding-inline: 5px;
   }
   .egg-code {
     display: inline;
     text-decoration: none;
   }
   .egg-label,
-  .overall .stat .stat-icon,
   .overall .completion-stat .stat-label > span {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .overall .stat {
+    padding-inline: 3px;
+  }
+  .overall .stat .stat-icon {
     display: none;
   }
 }

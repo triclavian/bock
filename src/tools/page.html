@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Tools · The Bock Stops Here</title>
+    <meta name="theme-color" content="#5654d7" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,30 +17,179 @@
     </style>
   </head>
   <body>
-    <header>
+    <header class="site-header">
       <div class="header-inner">
-        <a class="identity" href="/"
-          ><img src="/favicon.svg" alt="" width="34" height="34" />The Bock
-          Stops Here</a
-        >
-        <nav aria-label="Tools">
-          <a id="profile" href="/tools/profile">Profile</a>
-          <a id="contracts" href="/tools/contracts">Contracts</a>
-          <a id="rockets" href="/tools/rockets">Rockets</a>
-          <a id="inventory" href="/tools/inventory">Inventory</a>
-          <a id="eggs-laid" href="/tools/eggs-laid">Eggs laid</a>
-          <a id="consumption" href="/tools/consumption">Consumption</a>
-        </nav>
+        <div class="site-header-left">
+          <button
+            type="button"
+            id="site-menu-btn"
+            class="site-icon-btn site-menu-btn"
+            aria-label="Open menu"
+            aria-expanded="false"
+            aria-controls="site-drawer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <a class="identity" href="/?tab=dashboard" id="brand-home">
+            <span class="brand-mark" aria-hidden="true"
+              ><svg
+                viewBox="0 0 48 48"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect x="1" y="1" width="46" height="46" rx="13" fill="#5654d7" />
+                <path
+                  d="M25 12C19 7 23 2 27 8c1-7 7-5 6 1 7-3 9 4 2 6"
+                  fill="#b7a5ff"
+                />
+                <path d="m35 18 8 4-8 4Z" fill="#b7a5ff" />
+                <path
+                  d="M36 20c0-6-4-10-9-10-5 0-8 4-9 8-7 1-11 6-11 13 0 8 6 12 14 12 10 0 16-6 15-15Z"
+                  fill="#fff"
+                />
+                <circle cx="29.5" cy="18" r="1.7" fill="#153d93" />
+                <path
+                  d="M14 29c0 6 5 9 10 7 3-1 5-4 5-7-3 3-7 3-10 1"
+                  stroke="#5654d7"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg
+            ></span>
+            <span class="brand-title">
+              <span class="brand-title-full">The Bock Stops Here</span
+              ><span class="brand-title-short" aria-hidden="true">Bock</span>
+            </span>
+          </a>
+          <nav class="site-nav" aria-label="Primary">
+            <a class="site-nav-item" href="/?tab=dashboard">Dashboard</a>
+            <a class="site-nav-item" href="/?tab=progress">Progress</a>
+            <a class="site-nav-item" href="/guides">Guides</a>
+            <div class="tools-menu-wrap">
+              <button
+                type="button"
+                id="tools-menu-btn"
+                class="site-nav-item is-active"
+                aria-expanded="false"
+                aria-haspopup="menu"
+                aria-controls="tools-menu"
+              >
+                Tools
+                <svg class="site-nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 8 4 4 4-4" />
+                </svg>
+              </button>
+              <div id="tools-menu" class="tools-dropdown" role="menu" hidden>
+                <a id="profile" role="menuitem" href="/tools/profile">Profile</a>
+                <a id="contracts" role="menuitem" href="/tools/contracts">Contracts</a>
+                <a id="rockets" role="menuitem" href="/tools/rockets">Rockets</a>
+                <a id="inventory" role="menuitem" href="/tools/inventory">Inventory</a>
+                <a id="eggs-laid" role="menuitem" href="/tools/eggs-laid">Eggs laid</a>
+                <a id="consumption" role="menuitem" href="/tools/consumption">Consumption</a>
+                <button type="button" role="menuitem" data-community-stats aria-haspopup="dialog" aria-controls="community-dialog">Community stats</button>
+              </div>
+            </div>
+          </nav>
+        </div>
+        <div class="header-actions">
+          <div class="profile-pill" id="profile-pill">
+            <button
+              id="connect-toggle"
+              class="profile-trigger"
+              type="button"
+              title="Connect or switch Egg ID"
+            >
+              <span class="profile-dot" aria-hidden="true"></span>
+              <span id="name" class="profile-name-full">Connect ID</span>
+              <span class="profile-name-short" aria-hidden="true">ID</span>
+            </button>
+            <span class="profile-divider" aria-hidden="true"></span>
+            <button
+              id="refresh"
+              class="profile-refresh"
+              type="button"
+              aria-label="Refresh farm"
+              title="Refresh farm"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+          </div>
+          <button
+            type="button"
+            id="settings-btn"
+            class="site-icon-btn"
+            aria-label="Settings"
+            title="Settings"
+            aria-haspopup="dialog"
+            aria-controls="settings-dialog"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="header-donate"
+            class="site-icon-btn site-donate-btn"
+            aria-label="Donate"
+            title="Donate"
+            aria-haspopup="dialog"
+            aria-controls="donate-dialog"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 21 3 12C-3 5 6-2 12 5c6-7 15 0 9 7Z" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
+    <div id="site-drawer-backdrop" class="site-drawer-backdrop" hidden></div>
+    <aside id="site-drawer" class="site-drawer" aria-label="Menu" hidden>
+      <div class="site-drawer-head">
+        <h2>Menu</h2>
+        <button type="button" id="site-drawer-close" class="site-icon-btn" aria-label="Close menu">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m5 5 10 10M15 5 5 15" />
+          </svg>
+        </button>
+      </div>
+      <div class="site-drawer-body">
+        <div class="site-drawer-group">
+          <span class="site-drawer-label">Farm</span>
+          <a class="site-drawer-link" href="/?tab=dashboard">Dashboard</a>
+          <a class="site-drawer-link" href="/?tab=progress">Progress</a>
+        </div>
+        <div class="site-drawer-group">
+          <span class="site-drawer-label">Learn</span>
+          <a class="site-drawer-link" href="/guides">Guides</a>
+        </div>
+        <div class="site-drawer-group">
+          <span class="site-drawer-label">Tools</span>
+          <a class="site-drawer-link" data-drawer-tool="profile" href="/tools/profile">Profile</a>
+          <a class="site-drawer-link" data-drawer-tool="contracts" href="/tools/contracts">Contracts</a>
+          <a class="site-drawer-link" data-drawer-tool="rockets" href="/tools/rockets">Rockets</a>
+          <a class="site-drawer-link" data-drawer-tool="inventory" href="/tools/inventory">Inventory</a>
+          <a class="site-drawer-link" data-drawer-tool="eggs-laid" href="/tools/eggs-laid">Eggs laid</a>
+          <a class="site-drawer-link" data-drawer-tool="consumption" href="/tools/consumption">Consumption</a>
+          <button type="button" class="site-drawer-link" data-community-stats aria-haspopup="dialog" aria-controls="community-dialog">Community stats</button>
+        </div>
+      </div>
+      <div class="site-drawer-foot">
+        <button type="button" id="drawer-settings-btn">Settings</button>
+        <button type="button" id="drawer-donate-btn">Donate ♥</button>
+      </div>
+    </aside>
     <main>
       <div class="heading">
         <h1 id="title"></h1>
         <div id="account" hidden>
-          <strong id="name"></strong>
           <span id="snapshot"></span>
-          <button id="change">Change farm</button>
-          <button id="refresh">Refresh</button>
         </div>
       </div>
       <form id="load">
@@ -56,6 +206,100 @@
       <p id="message" role="status"></p>
       <div id="report"></div>
     </main>
+    <dialog
+      id="community-dialog"
+      class="completion-dialog community-dialog"
+      aria-labelledby="community-title"
+    >
+      <div class="completion-heading">
+        <h2 id="community-title">Community stats</h2>
+        <form method="dialog" class="completion-heading-right">
+          <button aria-label="Close community stats">×</button>
+        </form>
+      </div>
+      <div id="community-content" aria-live="polite"></div>
+    </dialog>
+    <dialog
+      id="settings-dialog"
+      class="settings-dialog"
+      aria-labelledby="settings-title"
+    >
+      <div class="settings-dialog-head">
+        <h2 id="settings-title">Settings</h2>
+        <button
+          type="button"
+          id="close-settings"
+          class="site-icon-btn"
+          aria-label="Close settings"
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m5 5 10 10M15 5 5 15" />
+          </svg>
+        </button>
+      </div>
+      <div class="settings-dialog-body">
+        <section class="settings-section" aria-labelledby="tools-account-heading">
+          <h3 id="tools-account-heading" class="settings-section-title">Account</h3>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-copy">
+                <span class="settings-row-title" id="settings-farm-name">Not connected</span>
+                <span class="settings-row-sub">Egg, Inc. → Settings → Privacy &amp; Data</span>
+              </div>
+              <button type="button" id="change">Switch farm</button>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-copy">
+                <label class="settings-row-title" for="tools-community-contracts">Community contract API</label>
+                <span class="settings-row-sub">Share Egg ID &amp; co-op code with tracker</span>
+              </div>
+              <span class="settings-toggle">
+                <input id="tools-community-contracts" type="checkbox" />
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </dialog>
+    <dialog
+      id="donate-dialog"
+      class="site-donate-dialog"
+      aria-labelledby="donate-title"
+      aria-describedby="donate-description"
+    >
+      <div class="donate-banner">
+        <svg viewBox="0 0 400 128" aria-hidden="true" fill="none">
+          <g stroke="#bdb6ff" opacity=".24">
+            <circle cx="200" cy="65" r="58" />
+            <circle cx="200" cy="65" r="79" />
+            <circle cx="200" cy="65" r="106" />
+          </g>
+          <g fill="#d4cdff">
+            <path id="spark" d="M123 30q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10" />
+            <use href="#spark" x="145" y="45" />
+            <use href="#spark" x="167" y="0" />
+            <circle cx="86" cy="78" r="2.5" />
+            <circle cx="248" cy="22" r="2" />
+            <circle cx="151" cy="95" r="2" />
+            <circle cx="320" cy="72" r="2.5" />
+          </g>
+          <path fill="#fff" d="M166 78c0-22 16-55 34-55s34 33 34 55a34 32 0 0 1-68 0" />
+          <path fill="#e4dfff" d="M179 103c37 5 51-30 43-64 7 11 12 26 12 39 0 28-33 41-55 25" />
+          <path fill="#f16789" d="M200 87 184 71c-11-13 6-26 16-14 10-12 27 1 16 14Z" />
+        </svg>
+        <button type="button" id="close-donate" aria-label="Close" autofocus>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14" /></svg>
+        </button>
+      </div>
+      <div class="donate-copy">
+        <h2 id="donate-title">Support The Trevor Project</h2>
+        <p id="donate-description">If Bock has helped you, consider helping LGBTQ+ young people get free, confidential crisis support, 24 hours a day.</p>
+        <a class="donate-link" href="https://give.thetrevorproject.org/campaign/874649/donate" target="_blank" rel="noopener noreferrer">
+          Donate to The Trevor Project <span aria-hidden="true">↗</span>
+        </a>
+        <a class="donate-info" href="https://www.thetrevorproject.org/about-us/" target="_blank" rel="noopener noreferrer">About The Trevor Project <span aria-hidden="true">↗</span></a>
+      </div>
+    </dialog>
     <script>
       __APP__;
     </script>

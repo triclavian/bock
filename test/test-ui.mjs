@@ -908,7 +908,7 @@ assert.match(
   el("stone-inventory-grid").innerHTML,
   /Gold meteorite.*?Tier 1 <span>× 2/,
 );
-assert.equal(el("stone-inventory-count").textContent, "224 owned");
+assert.equal(el("stone-inventory-count").textContent, "(224)");
 const geodeTip = el("craft-normal-18-2-0-stone");
 assert.match(geodeTip.parentElement.textContent, /Can craft 1/);
 assert.match(geodeTip.textContent, /T2 Tau Ceti geode/);
@@ -924,7 +924,7 @@ assert.doesNotMatch(
   el("stone-inventory-grid").innerHTML,
   /Tau Ceti geode|Gold meteorite/,
 );
-assert.equal(el("stone-inventory-count").textContent, "PoV · 10 owned");
+assert.equal(el("stone-inventory-count").textContent, "(PoV · 10)");
 assert.doesNotMatch(el("stone-inventory-grid").innerHTML, /Can craft|62/);
 console.log(
   "Stone inventory passes: fragments, totals, stack-weighted sockets, free-only recipe counts, effects, and PoV separation.",
@@ -1309,7 +1309,7 @@ el("slot-filter").value = "all";
 el("search").value = "";
 el("inventory-view").value = "cards";
 el("inventory-view").onchange();
-assert.match(el("inventory-count").textContent, /23 owned · 3 groups/);
+assert.equal(el("inventory-count").textContent, "(23)");
 assert.equal(
   (el("inventory-grid").innerHTML.match(/data-craft-preview=/g) || []).length,
   1,
@@ -1345,7 +1345,7 @@ const regularPrice = necklacePrice();
 el("craft-sale").click();
 assert.equal(necklacePrice(), Math.floor((regularPrice * 70) / 100));
 assert.match(necklaceTip(), /Cost · 30% off/);
-assert.match(el("inventory-count").textContent, /23 owned · 3 groups/);
+assert.equal(el("inventory-count").textContent, "(23)");
 el("craft-sale").click();
 assert.equal(necklacePrice(), regularPrice);
 assert.match(el("inventory-grid").innerHTML, /Cost · no sale/);

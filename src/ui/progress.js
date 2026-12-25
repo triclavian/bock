@@ -1281,6 +1281,11 @@ const ProgressView = (() => {
     document
       .getElementById("tab-progress")
       .setAttribute("aria-selected", String(active));
+    for (const btn of document.querySelectorAll("[data-drawer-tab]")) {
+      const selected = btn.dataset.drawerTab === name;
+      btn.setAttribute("aria-selected", String(selected));
+      btn.classList.toggle("is-active", selected);
+    }
     if (active) {
       if (!loaded || demo) void load();
       else if (SNAPS.length >= 2) renderAll();
@@ -1314,10 +1319,16 @@ const ProgressView = (() => {
       }
     });
   try {
-    if (localStorage.getItem("bock-section") === "progress")
+    const requested = new URLSearchParams(
+      globalThis.location?.search || "",
+    ).get("tab");
+    if (requested === "progress") selectTab("progress");
+    else if (requested === "dashboard") selectTab("dashboard");
+    else if (localStorage.getItem("bock-section") === "progress")
       selectTab("progress");
   } catch {}
   return {
+    selectTab,
     invalidate() {
       if (account?.sourceEid) progressClient.clear(account.sourceEid);
       loadController?.abort();

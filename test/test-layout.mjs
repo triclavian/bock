@@ -59,13 +59,15 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       get("#ship-flights-list").innerHTML='<div class="ship-flight-group"><ul>'+ ${JSON.stringify(ship)} +'</ul></div>';
       const card=get(".ship-flight-info");
       const chip=get(".flight-voyage");
+      get("#profile-pill").classList.add("is-connected");
       get("#profile-name").textContent = "A longer farm name";
       get("#refresh-btn").classList.remove("hidden");
-      get("#connect-toggle").textContent = "Switch ID";
+      get("#inventory-count").textContent = "(21,421)";
+      get("#stone-inventory-count").textContent = "(9,924)";
       get('[data-stat="earnings"] .stat-number').innerHTML = '31.7 <span class="suffix">s%</span>';
       get('[data-stat="gold"] .stat-number').innerHTML = '1.45 <span class="suffix">M</span>';
       get('[data-stat="soul"] .stat-number').innerHTML = '345.6 <span class="suffix">q</span>';
-      for (const width of [320, 360, 381, 393, 412, 480, 700, 701, 768, 800, 801, 1070, 1071, 1100, 1101, 1280, 1440]) {
+      for (const width of [320, 360, 381, 393, 412, 480, 700, 701, 768, 800, 960, 961, 1070, 1100, 1101, 1280, 1440]) {
         frame.width = width;
         const rows = new Map();
         const errors = [];
@@ -88,13 +90,25 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
             errors.push(cell.dataset.stat || "completion");
         }
         if (rows.size !== (width > 1100 ? 1 : 2)) errors.push("rows");
-        const donate = box(get("#header-donate"));
+        const headerEl = get(".site-header");
         const header = get(".header-inner");
+        const donate = box(get("#header-donate"));
+        const settings = box(get("#settings-btn"));
+        const pill = box(get("#profile-pill"));
         const padding = parseFloat(frame.contentWindow.getComputedStyle(header).paddingRight);
         if (Math.abs(box(header).right - padding - donate.right) > 1) errors.push("donate");
-        if (box(get("h1")).bottom < donate.top) errors.push("donate wrapped");
-        if (box(get("h1")).right > box(get(".header-nav")).left && width > 800)
-          errors.push("overlap");
+        if (box(headerEl).height > 62) errors.push("header tall");
+        if (Math.abs(settings.top - donate.top) > 1 || Math.abs(pill.top - donate.top) > 2) errors.push("actions misaligned");
+        if (width > 960 && box(get(".identity")).right > box(get(".site-nav")).left) errors.push("nav overlap");
+        if (width > 960 && box(get(".site-nav")).right > pill.left) errors.push("pill overlap");
+        if (width <= 960 && box(get(".site-header-left")).right > pill.left) errors.push("mobile header overlap");
+        const subtabs = [...doc.querySelectorAll(".inventory-subtabs button")];
+        if (new Set(subtabs.map(b => Math.round(box(b).height))).size !== 1 || subtabs.some(b => box(b).height > 44))
+          errors.push("subtabs wrapped");
+        const craft = get(".craft-options");
+        const craftItems = [...craft.children];
+        if (craftItems.some(el => box(el).top >= box(craftItems[0]).bottom))
+          errors.push("craft options wrapped");
         if (errors.length) report.push([width, errors]);
       }
       document.body.textContent = "RESULT " + JSON.stringify(report);

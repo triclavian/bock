@@ -37,7 +37,7 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
       );
     window.eval(script);
     const $ = (id) => window.document.getElementById(id);
-    assert.equal($("connect-toggle").textContent, "Connect ID");
+    assert.equal($("profile-name").textContent, "Connect ID");
     assert.ok(!$("profile-pill").classList.contains("is-connected"));
     assert.equal($("profile-tag"), null);
     assert.equal($("permit-label"), null);
@@ -205,7 +205,7 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
       await new Promise((resolve) => setImmediate(resolve));
     }
     assert.ok($("profile-pill").classList.contains("is-connected"));
-    assert.equal($("connect-toggle").textContent, "Switch ID");
+    assert.equal($("profile-name").textContent, "PoV preview");
     assert.ok($("header-donate").closest("header"));
     assert.equal($("header-donate").closest("#profile-pill"), null);
     const activePov = normalize(fixture).farms.find(

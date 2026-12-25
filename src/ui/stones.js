@@ -66,6 +66,7 @@ function renderStones() {
       }),
   );
   $("stone-inventory-count").textContent =
+    "(" +
     (isPov(chosenFarm()) ? "PoV · " : "") +
     displayNumber(
       families.reduce(
@@ -78,7 +79,7 @@ function renderStones() {
         0,
       ),
     ) +
-    " owned";
+    ")";
   $("stone-inventory-grid").innerHTML =
     families
       .map(

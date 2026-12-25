@@ -24,6 +24,7 @@ const stylesheets = [
   "progress.css",
   "layout-pass.css",
   "community-stats.css",
+  "site-nav.css",
 ];
 const common = {
   absWorkingDir: root,
@@ -119,10 +120,15 @@ export async function buildSite() {
     "completion.css",
     "ships.css",
   ].map((file) => styles[stylesheets.indexOf(file)]);
+  const siteNavStyles = styles[stylesheets.indexOf("site-nav.css")];
+  const communityStatsStyles =
+    styles[stylesheets.indexOf("community-stats.css")];
   const toolsTemplate = (
     await readFile(path.join(root, "src/tools/page.html"), "utf8")
   )
-    .replace("__STYLES__", () => [...shared, toolsStyles].join("\n"))
+    .replace("__STYLES__", () =>
+      [...shared, toolsStyles, communityStatsStyles, siteNavStyles].join("\n"),
+    )
     .replaceAll("/favicon.svg", "/favicon.svg?v=" + faviconVersion);
   const toolsScript = escapeInlineScript(toolsBrowser.outputFiles[0].text);
   const toolsPage = pageWithScript(toolsTemplate, toolsScript);
@@ -146,10 +152,13 @@ export async function buildSite() {
   const guidesTemplate = (
     await readFile(path.join(root, "src/guides/page.html"), "utf8")
   )
-    .replace(
-      "__STYLES__",
-      () =>
-        styles[stylesheets.indexOf("artifact-glow.css")] + "\n" + guidesStyles,
+    .replace("__STYLES__", () =>
+      [
+        styles[stylesheets.indexOf("artifact-glow.css")],
+        guidesStyles,
+        communityStatsStyles,
+        siteNavStyles,
+      ].join("\n"),
     )
     .replace(/\/favicon\.svg\?v=[^"\s]+/, `/favicon.svg?v=${faviconVersion}`);
   const guidesPage = pageWithScript(guidesTemplate, guidesScript);

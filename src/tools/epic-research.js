@@ -26,7 +26,7 @@ export function mountResearch(root, research, balance, previous) {
   const remaining = research.filter((r) => r.level < r.max);
   const maxed = research.filter((r) => r.level >= r.max);
   const spent = researchSpent(research);
-  root.innerHTML = `<div class="bar"><h2>Epic Research</h2><span>${maxed.length} / ${research.length} maxed · ${ge(spent)} spent at full price${remaining.length ? "" : " · 0 GE remaining"}</span></div>
+  root.innerHTML = `<div class="bar"><h2>Epic Research</h2><span title="Full-price GE spent">${maxed.length} / ${research.length} maxed · ${ge(spent)}${remaining.length ? " spent" : ""}</span></div>
     ${
       remaining.length
         ? `<div class="research-plan">

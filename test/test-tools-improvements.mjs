@@ -198,10 +198,7 @@ test("Epic Research displays GE spent in both the calculator header and Golden E
 
   const $ = mount(t);
   mountResearch(document.getElementById("report"), maxed, 5000);
-  assert.match(
-    $("#report").textContent,
-    /22 \/ 22 maxed · 16,672,479 GE spent at full price/,
-  );
+  assert.match($("#report").textContent, /22 \/ 22 maxed · 16,672,479 GE/);
 
   const b = baseBackup();
   b.game.epicResearch = maxed.map(({ id, level }) => ({ id, level }));

@@ -116,7 +116,7 @@ test("rocket totals separate in-flight points and deduplicate completed flights 
   assert.equal(tier.rarity, 3);
 });
 
-test("hidden pages use CSP and stay out of public navigation", async () => {
+test("tool pages use CSP and are reachable from the uniform site navigation", async () => {
   const get = (path) =>
     worker.fetch(new Request("https://example.test" + path));
   for (const path of [
@@ -137,7 +137,7 @@ test("hidden pages use CSP and stay out of public navigation", async () => {
     assert.match(response.headers.get("x-robots-tag"), /noindex/);
   }
   for (const path of ["/", "/guides"])
-    assert.doesNotMatch(await (await get(path)).text(), /href=["']\/tools/);
+    assert.match(await (await get(path)).text(), /href="\/tools\/contracts"/);
   assert.equal((await get("/tools/unknown")).status, 404);
 });
 

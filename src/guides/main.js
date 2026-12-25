@@ -1,4 +1,6 @@
 import { mountArtifactGlow } from "../browser/artifact-glow.js";
+import { mountSiteNav } from "../ui/site-nav.js";
+import { mountCommunityStats } from "../ui/community-stats.js";
 import { guideConnection } from "./connect.js";
 import { guideSetup, diamondDefaults } from "./diamond.js";
 import { mountLuck } from "./luck.js";
@@ -660,7 +662,28 @@ window.addEventListener("popstate", () => {
   render(location.hash ? location.hash.slice(1) : "top");
 });
 
-const headerEl = document.querySelector(".g-header");
+mountSiteNav({
+  onOpenSettings() {
+    const permitSelect = document.getElementById("guide-settings-permit");
+    if (permitSelect) {
+      permitSelect.value = uiState.permit === "standard" ? "standard" : "pro";
+      permitSelect.disabled = Boolean(uiState.farm);
+    }
+  },
+});
+mountCommunityStats();
+
+const permitSelect = document.getElementById("guide-settings-permit");
+if (permitSelect) {
+  permitSelect.value = uiState.permit === "standard" ? "standard" : "pro";
+  permitSelect.addEventListener("change", () => {
+    uiState.permit = permitSelect.value === "standard" ? "standard" : "pro";
+    if (!uiState.farm) savePermit(uiState.permit);
+    render();
+  });
+}
+
+const headerEl = document.querySelector(".site-header");
 if (headerEl) {
   const syncHeaderHeight = () => {
     const h = Math.floor(headerEl.getBoundingClientRect().height);
