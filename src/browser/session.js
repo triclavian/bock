@@ -59,7 +59,7 @@ export function createSession({ setProfile, showMessage, toast }) {
       const res = await fetch("/api/tracking", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ eid, readOnly: true }),
+        body: JSON.stringify({ eid: id, readOnly: true }),
       });
       if (!res.ok) return;
       const data = await res.json();
