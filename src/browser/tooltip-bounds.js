@@ -71,17 +71,42 @@ export function mountTooltipBounds(doc) {
     const tip = trigger?.querySelector(anchoredTips);
     if (tip) positionAnchoredTooltip(tip, trigger, doc);
   };
+  const hidePopoverSafe = (tip) => {
+    if (!tip || typeof tip.hidePopover !== "function") return;
+    try {
+      if (tip.matches(":popover-open")) tip.hidePopover();
+    } catch {}
+  };
   const closeUnused = (trigger) => {
     if (trigger && trigger !== hoveredAnchor && trigger !== focusedAnchor)
-      trigger.querySelector(anchoredTips)?.hidePopover?.();
+      hidePopoverSafe(trigger.querySelector(anchoredTips));
+  };
+  const dismissAll = () => {
+    const prevHover = hoveredAnchor;
+    const prevFocus = focusedAnchor;
+    hoveredAnchor = undefined;
+    focusedAnchor = undefined;
+    closeUnused(prevHover);
+    if (prevFocus !== prevHover) closeUnused(prevFocus);
   };
   const position = (event) => {
     const trigger = event.target.closest?.(triggers);
     const tip = trigger?.querySelector('[role="tooltip"]');
     if (!tip) return;
     if (tip.matches(anchoredTips)) {
-      if (event.type === "mouseover") hoveredAnchor = trigger;
-      else focusedAnchor = trigger;
+      if (event.type === "mouseover") {
+        if (hoveredAnchor && hoveredAnchor !== trigger) {
+          const prev = hoveredAnchor;
+          hoveredAnchor = trigger;
+          closeUnused(prev);
+        } else hoveredAnchor = trigger;
+      } else {
+        if (focusedAnchor && focusedAnchor !== trigger) {
+          const prev = focusedAnchor;
+          focusedAnchor = trigger;
+          closeUnused(prev);
+        } else focusedAnchor = trigger;
+      }
       fit(trigger);
       return;
     }
@@ -113,6 +138,16 @@ export function mountTooltipBounds(doc) {
       closeUnused(previous);
     }
   });
+  doc.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") dismissAll();
+  });
+  doc.addEventListener(
+    "close",
+    (event) => {
+      if (event.target?.tagName === "DIALOG") dismissAll();
+    },
+    true,
+  );
   const refitAnchoredTips = (event) => {
     if (event?.target?.matches?.(anchoredTips)) return;
     if (hoveredAnchor?.isConnected) fit(hoveredAnchor);

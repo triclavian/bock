@@ -120,9 +120,12 @@ export function createSession({ setProfile, showMessage, toast }) {
           enabled,
         }),
       });
-      const data = await res.json();
-      if (!res.ok)
-        throw Error(data.error || "Could not update progress tracking.");
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {}
+      if (!res.ok || !data)
+        throw Error(data?.error || "Could not update progress tracking.");
       rememberTrackingChoice(id, data.enabled);
       if (normalizePlayerId($("eid").value) === id)
         $("track-progress").checked = data.enabled;
@@ -196,8 +199,12 @@ export function createSession({ setProfile, showMessage, toast }) {
         }),
         signal: loadController.signal,
       });
-      const data = await res.json();
-      if (!res.ok) throw Error(data.error || "Could not load your farm.");
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {}
+      if (!res.ok || !data)
+        throw Error(data?.error || "Could not load your farm.");
       if (seq !== requestSeq) return;
       const p = normalize(data);
       p.sourceEid = id;
@@ -211,8 +218,6 @@ export function createSession({ setProfile, showMessage, toast }) {
         if (normalizePlayerId($("eid").value) === id)
           $("track-progress").checked = data.tracking.enabled;
       }
-      $("connect-drawer")?.classList.add("is-collapsed");
-      $("connect-toggle")?.setAttribute("aria-expanded", "false");
       if (manual && $("settings-dialog")?.open) $("settings-dialog").close();
       showMessage(
         data.tracking?.available === false

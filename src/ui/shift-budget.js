@@ -20,7 +20,8 @@ function shiftBudgetTicks(plan) {
   const first = plan.count + 1;
   const last = plan.count + plan.points.length;
   if (first === last) return [first];
-  const step = [1, 2, 5, 10, 25, 50, 100].find((n) => (last - first) / n <= 6);
+  const step =
+    [1, 2, 5, 10, 25, 50, 100].find((n) => (last - first) / n <= 6) ?? 100;
   const ticks = [];
   for (let n = Math.ceil(first / step) * step; n <= last; n += step)
     ticks.push(n);

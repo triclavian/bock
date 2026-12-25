@@ -151,12 +151,14 @@ export function runEstimate(state, target) {
     eb: eb ?? target * 1e21,
     earningGear: income,
     researchCost: cost,
-    te: state.te,
-    epicHatch: state.epicHatch,
-    calm: state.calm,
-    hatchGear: gearFactor("chalice", state.chalice) * (1 + state.lifePct / 100),
-    hatchEggs: 1 + state.hatchPct / 100,
-    layingLevel: state.layingLevel,
+    te: Math.max(0, Number(state.te) || 0),
+    epicHatch: Math.max(0, Math.min(20, Number(state.epicHatch) || 0)),
+    calm: Math.max(0, Math.min(20, Number(state.calm) || 0)),
+    hatchGear:
+      gearFactor("chalice", state.chalice) *
+      (1 + Math.max(0, Number(state.lifePct) || 0) / 100),
+    hatchEggs: 1 + Math.max(0, Number(state.hatchPct) || 0) / 100,
+    layingLevel: Math.max(0, Number(state.layingLevel) || 0),
     population,
     levels: current?.levels,
     cash: current?.cash,
@@ -186,7 +188,7 @@ function runFactors(state) {
       ? factorFor(earners[0])
       : light * necklace * totem;
   const cube = gearFactor("cube", state.cube);
-  const lab = 1 - 0.05 * state.lab;
+  const lab = 1 - 0.05 * Math.max(0, Math.min(10, Number(state.lab) || 0));
   const other = (buffs[1] || 1) * (buffs[4] || 1) * (state.standard ? 0.5 : 1);
   return {
     income: growthIncome * awayMultiplier(state) * other,

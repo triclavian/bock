@@ -280,7 +280,7 @@ function shiftChart(metrics) {
     <polyline points="44,14 ${points.join(" ")}" fill="none" stroke="var(--soul)" stroke-width="2.5"/>
     <g id="shift-point" transform="${shiftPosition(metrics)}">
       <circle r="10" fill="var(--accent)" opacity=".15"/>
-      <circle r="5" fill="var(--accent)" stroke="white" stroke-width="2"/>
+      <circle r="5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>
     </g>
   </svg>`;
 }
@@ -323,7 +323,7 @@ function renderBottleneckPipeline(stages) {
   return `<div class="g-pipeline">${stages
     .map(
       (s, idx) =>
-        `${idx > 0 ? '<span class="g-pipe-arrow" aria-hidden="true">→</span>' : ""}<div class="g-pipe-card"><div class="g-pipe-head"><span class="g-pipe-num">${esc(s.num)}</span>${iconImg(s.icon)}<strong>${esc(s.title)}</strong></div><svg viewBox="0 0 100 6" width="100%" aria-hidden="true"><rect width="100" height="6" rx="3" fill="#dedfeb"/><rect width="${[100, 45, 100, 25][idx]}" height="6" rx="3" fill="${idx % 2 ? "var(--accent)" : "var(--red)"}"/></svg><span class="g-pipe-sign">${esc(s.sign)}</span><p>${esc(s.fix)}</p></div>`,
+        `${idx > 0 ? '<span class="g-pipe-arrow" aria-hidden="true">→</span>' : ""}<div class="g-pipe-card"><div class="g-pipe-head"><span class="g-pipe-num">${esc(s.num)}</span>${iconImg(s.icon)}<strong>${esc(s.title)}</strong></div><svg viewBox="0 0 100 6" width="100%" aria-hidden="true"><rect width="100" height="6" rx="3" fill="var(--line)"/><rect width="${[100, 45, 100, 25][idx]}" height="6" rx="3" fill="${idx % 2 ? "var(--accent)" : "var(--red)"}"/></svg><span class="g-pipe-sign">${esc(s.sign)}</span><p>${esc(s.fix)}</p></div>`,
     )
     .join("")}</div>`;
 }
@@ -340,17 +340,17 @@ function renderWeeklyStrip(days) {
 function renderPrestigeCurve(caption) {
   return `<div class="g-curve-card">
     <svg class="g-curve-svg" viewBox="0 0 420 155" role="img" aria-label="Diminishing returns curve of Soul Eggs versus Farm Cash">
-      <rect x="44" y="16" width="118" height="106" rx="6" fill="#e7f6ed" />
+      <rect x="44" y="16" width="118" height="106" rx="6" fill="var(--green-tint)" />
       <rect x="162" y="16" width="234" height="106" rx="6" fill="var(--soft)" />
-      <line x1="44" y1="122" x2="396" y2="122" stroke="#d4d6e5" stroke-width="1.5" />
-      <line x1="44" y1="16" x2="44" y2="122" stroke="#d4d6e5" stroke-width="1.5" />
+      <line x1="44" y1="122" x2="396" y2="122" stroke="var(--line)" stroke-width="1.5" />
+      <line x1="44" y1="16" x2="44" y2="122" stroke="var(--line)" stroke-width="1.5" />
       <path d="M 44 122 C 62 72, 95 48, 162 39 C 245 29, 325 26, 396 24" fill="none" stroke="var(--soul)" stroke-width="3.2" stroke-linecap="round" />
-      <circle cx="162" cy="39" r="5" fill="#1d7541" stroke="#ffffff" stroke-width="2" />
+      <circle cx="162" cy="39" r="5" fill="var(--green)" stroke="var(--panel)" stroke-width="2" />
       <g font-size="17" text-anchor="middle">
-        <text x="102" y="36" font-weight="700" fill="#16512e">Prestige</text>
+        <text x="102" y="36" font-weight="700" fill="var(--green)">Prestige</text>
         <text x="280" y="72" font-weight="700" fill="var(--ink-soft)">Slower gains</text>
-        <text x="220" y="146" fill="#505469">Cash earned →</text>
-        <text x="18" y="72" fill="#505469" transform="rotate(-90 18 72)">Soul Eggs</text>
+        <text x="220" y="146" fill="var(--muted)">Cash earned →</text>
+        <text x="18" y="72" fill="var(--muted)" transform="rotate(-90 18 72)">Soul Eggs</text>
       </g>
     </svg>
     <p class="g-curve-caption">${esc(caption)}</p>
@@ -440,11 +440,11 @@ function deliveryTruck(laid, capacity) {
   });
   const width = capacity * 22 + 6;
   return `<svg width="100%" class="g-truck" viewBox="0 0 282 100" role="img" aria-label="${laid} eggs laid, room for ${capacity}, ${shipped} delivered, ${caption}">
-    <rect x="${216 - width}" y="10" width="${width}" height="44" rx="7" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.5"/>
+    <rect class="g-truck-bed" x="${216 - width}" y="10" width="${width}" height="44" rx="7" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.5"/>
     <path d="M220 55V19H245L261 39V55Z" fill="var(--accent)"/>
-    <path d="M228 25H242L252 38H228Z" fill="white"/>
+    <path d="M228 25H242L252 38H228Z" fill="var(--panel)"/>
     <path d="M${216 - width} 56H262" stroke="var(--ink-soft)" stroke-width="4" stroke-linecap="round"/>
-    ${[234 - width, 241].map((x) => `<circle cx="${x}" cy="58" r="7" fill="white" stroke="var(--ink-soft)" stroke-width="5"/>`).join("")}
+    ${[234 - width, 241].map((x) => `<circle cx="${x}" cy="58" r="7" fill="var(--panel)" stroke="var(--ink-soft)" stroke-width="5"/>`).join("")}
     ${eggs.join("")}
     <text x="141" y="91" font-size="15" text-anchor="middle" fill="var(--ink)" font-weight="600">${shipped} delivered · ${caption}</text>
   </svg>`;
@@ -771,9 +771,9 @@ function timeline(multi) {
  <div>${multi ? '<a data-guide-slug="prestige-preload" data-section-id="preload-steps" href="/guides/prestige-preload#preload-steps">Equip Dilithium</a>' : "Equip Dilithium"} → Start boosts → Swap to ${multi ? "hatchery or prestige" : "prestige"} gear</div>
  <svg viewBox="0 0 336 68" role="img" aria-label="${multi ? "Three prestige legs and two climbs back to Universe" : "One prestige"} inside one extended boost timer">
    <text x="168" y="13" text-anchor="middle" font-size="13" fill="var(--accent-hover)">One extended boost timer</text>
-   <rect y="21" width="336" height="5" rx="2.5" fill="#d2d1f6"/>
+   <rect y="21" width="336" height="5" rx="2.5" fill="var(--line)"/>
    <rect class="g-boost-clock" y="21" width="336" height="5" rx="2.5" fill="var(--accent)"/>
-   ${stages.map(([x, w, label], i) => `<g transform="translate(${x + 1} 32)"><rect width="${w - 2}" height="34" rx="5" fill="${i % 2 ? "#d9d8fa" : "var(--accent-hover)"}"/><text x="${w / 2 - 1}" text-anchor="middle" y="22" fill="${i % 2 ? "var(--ink)" : "white"}" font-size="${i % 2 ? 13 : 15}">${label}</text></g>`).join("")}
+   ${stages.map(([x, w, label], i) => `<g transform="translate(${x + 1} 32)"><rect width="${w - 2}" height="34" rx="5" fill="${i % 2 ? "var(--panel)" : "#5654d7"}"/><text x="${w / 2 - 1}" text-anchor="middle" y="22" fill="${i % 2 ? "var(--ink)" : "white"}" font-size="${i % 2 ? 13 : 15}">${label}</text></g>`).join("")}
  </svg><small>${multi ? "Each leg ends with a prestige. The clock keeps running while you climb back to Universe." : "Dilithium extends the timer even after you swap it out."}</small></div>`;
 }
 
