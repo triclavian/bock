@@ -9,7 +9,7 @@ import { metric, number } from "./grid.js";
 
 const LIGHT_YEAR_M = 9.4607304725808e15;
 const formatMass = (kg) =>
-  kg >= 1000 ? displayNumber(kg / 1000) + " t" : displayNumber(kg) + " kg";
+  kg >= 1000 ? displayNumber(kg / 1000) + " tons" : displayNumber(kg) + " kg";
 const formatLength = (m) =>
   m >= LIGHT_YEAR_M * 0.1
     ? displayNumber(m / LIGHT_YEAR_M) + " ly"

@@ -582,7 +582,6 @@ function renderTeamControls(farm) {
     "hidden",
     farm?.type !== 3 || farm.teamKnown,
   );
-  $("community-contracts").disabled = !state.profile.sourceEid;
   const manual = state.teamOverrides.has(farm?.index),
     missing = farm?.type === 3 && !farm.teamKnown;
   $("team-controls").classList.toggle("hidden", !manual && !missing);

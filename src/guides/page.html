@@ -265,6 +265,21 @@
             </div>
           </div>
         </section>
+        <section class="settings-section" aria-labelledby="settings-appearance-heading">
+          <h3 id="settings-appearance-heading" class="settings-section-title">Appearance</h3>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-copy">
+                <label class="settings-row-title" for="theme-select">Theme</label>
+              </div>
+              <select id="theme-select">
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
+          </div>
+        </section>
       </div>
     </dialog>
 
@@ -314,22 +329,8 @@
         class="g-sidebar"
         id="guides-sidebar"
         aria-label="Guide topics"
-      ></aside>
-      <main class="g-main" id="guide-main" tabindex="-1">
-        <div class="g-subbar">
-          <button
-            type="button"
-            id="nav-toggle"
-            class="g-topics-btn"
-            aria-label="Open guide topics"
-            aria-expanded="false"
-            aria-controls="guides-sidebar"
-          >
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <path d="M3 5h14M3 10h10M3 15h14" />
-            </svg>
-            Topics
-          </button>
+      >
+        <div class="g-sidebar-search">
           <div class="g-search-wrap">
             <svg
               class="g-search-icon"
@@ -349,7 +350,7 @@
               type="search"
               id="guide-search"
               class="g-search-input"
-              placeholder="Search guides, boosts, PoV, ships…"
+              placeholder="Search guides…"
               aria-label="Search guides"
               autocomplete="off"
               spellcheck="false"
@@ -357,30 +358,48 @@
             <kbd class="g-search-kbd" aria-hidden="true">/</kbd>
           </div>
         </div>
+        <nav id="guides-nav" class="g-sidebar-nav" aria-label="Guide list"></nav>
+      </aside>
+      <main class="g-main" id="guide-main" tabindex="-1">
+        <div class="g-subbar">
+          <button
+            type="button"
+            id="nav-toggle"
+            class="g-topics-btn"
+            aria-label="Open guide topics"
+            aria-expanded="false"
+            aria-controls="guides-sidebar"
+          >
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 5h14M3 10h10M3 15h14" />
+            </svg>
+            Topics
+          </button>
+        </div>
         <div id="guide-root" class="g-content"></div>
-        <footer class="g-footer">
-          <div class="g-footer-inner">
-            <span>The Bock Stops Here · Egg, Inc. Guides</span>
-            <div class="g-footer-links">
-              <a href="/">Artifact Optimizer</a>
-              <a
-                href="https://wasmegg-carpet.netlify.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Wasmegg-Carpet</a
-              >
-              <a
-                href="https://github.com/triclavian/bock"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Source</a
-              >
-            </div>
+        <footer class="site-footer g-footer">
+          <div class="site-footer-meta">
+            <span>The Bock Stops Here · Artwork © Auxbrain</span>
           </div>
-          <p class="g-footer-credit">
-            Game artwork © Auxbrain via Egg, Inc. assets. Built for clarity over
-            completeness.
-          </p>
+          <div class="footer-tools">
+            <a
+              class="footer-link"
+              href="https://github.com/triclavian/bock"
+              target="_blank"
+              rel="noreferrer"
+              >Source</a
+            >
+            <a
+              class="footer-link"
+              href="https://github.com/triclavian/bock/blob/main/docs/tracking.md"
+              target="_blank"
+              rel="noreferrer"
+              >Privacy</a
+            >
+            <button class="text-button footer-link" id="donate-btn" type="button" aria-haspopup="dialog" aria-controls="donate-dialog">
+              Donate
+            </button>
+          </div>
         </footer>
       </main>
     </div>

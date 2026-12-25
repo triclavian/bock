@@ -205,6 +205,30 @@
       </form>
       <p id="message" role="status"></p>
       <div id="report"></div>
+      <footer class="site-footer">
+        <div class="site-footer-meta">
+          <span>The Bock Stops Here</span>
+        </div>
+        <div class="footer-tools">
+          <a
+            class="footer-link"
+            href="https://github.com/triclavian/bock"
+            target="_blank"
+            rel="noreferrer"
+            >Source</a
+          >
+          <a
+            class="footer-link"
+            href="https://github.com/triclavian/bock/blob/main/docs/tracking.md"
+            target="_blank"
+            rel="noreferrer"
+            >Privacy</a
+          >
+          <button class="text-button footer-link" id="donate-btn" type="button" aria-haspopup="dialog" aria-controls="donate-dialog">
+            Donate
+          </button>
+        </div>
+      </footer>
     </main>
     <dialog
       id="community-dialog"
@@ -248,14 +272,20 @@
               </div>
               <button type="button" id="change">Switch farm</button>
             </div>
+          </div>
+        </section>
+        <section class="settings-section" aria-labelledby="settings-appearance-heading">
+          <h3 id="settings-appearance-heading" class="settings-section-title">Appearance</h3>
+          <div class="settings-card">
             <div class="settings-row">
               <div class="settings-row-copy">
-                <label class="settings-row-title" for="tools-community-contracts">Community contract API</label>
-                <span class="settings-row-sub">Share Egg ID &amp; co-op code with tracker</span>
+                <label class="settings-row-title" for="theme-select">Theme</label>
               </div>
-              <span class="settings-toggle">
-                <input id="tools-community-contracts" type="checkbox" />
-              </span>
+              <select id="theme-select">
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
             </div>
           </div>
         </section>

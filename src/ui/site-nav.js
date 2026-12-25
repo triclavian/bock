@@ -137,6 +137,59 @@ export function mountSiteNav({ onSelectTab, onOpenSettings } = {}) {
     if (e.target === donateDialog) donateDialog.close();
   });
 
+  const themeSelect = byId("theme-select");
+  const THEME_KEY = "bock-theme";
+  const colorSchemeQuery =
+    typeof globalThis.matchMedia === "function"
+      ? globalThis.matchMedia("(prefers-color-scheme: dark)")
+      : null;
+
+  function readThemePreference() {
+    try {
+      const value = localStorage.getItem(THEME_KEY);
+      if (value === "light" || value === "dark" || value === "system")
+        return value;
+    } catch {}
+    return "system";
+  }
+
+  function applyTheme(pref = readThemePreference()) {
+    const resolved =
+      pref === "dark" || (pref === "system" && colorSchemeQuery?.matches)
+        ? "dark"
+        : "light";
+    if (document.documentElement) {
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.dataset.themePreference = pref;
+    }
+    const metaTheme = document.querySelector?.('meta[name="theme-color"]');
+    if (metaTheme)
+      metaTheme.setAttribute(
+        "content",
+        resolved === "dark" ? "#151624" : "#5654d7",
+      );
+    if (themeSelect) themeSelect.value = pref;
+    return resolved;
+  }
+
+  applyTheme();
+  themeSelect?.addEventListener("change", () => {
+    const pref =
+      themeSelect.value === "light" || themeSelect.value === "dark"
+        ? themeSelect.value
+        : "system";
+    try {
+      localStorage.setItem(THEME_KEY, pref);
+    } catch {}
+    applyTheme(pref);
+  });
+  colorSchemeQuery?.addEventListener?.("change", () => {
+    if (readThemePreference() === "system") applyTheme("system");
+  });
+  globalThis.addEventListener?.("storage", (e) => {
+    if (e.key === THEME_KEY) applyTheme();
+  });
+
   function syncActiveTab(tab) {
     if (!drawer) return;
     for (const btn of drawer.querySelectorAll("[data-drawer-tab]")) {
@@ -146,5 +199,5 @@ export function mountSiteNav({ onSelectTab, onOpenSettings } = {}) {
     }
   }
 
-  return { openSettings, openDonate, setDrawerOpen, syncActiveTab };
+  return { openSettings, openDonate, setDrawerOpen, syncActiveTab, applyTheme };
 }

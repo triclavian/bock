@@ -166,14 +166,22 @@ test("the footer opens stats on demand without a profile and recovers after an e
     return worker.fetch(new Request(url), ++calls === 1 ? {} : { DB: db });
   };
   window.eval(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
-  const button = window.document.querySelector("footer #community-btn");
+  const button = window.document.querySelector(
+    "#tools-menu [data-community-stats]",
+  );
   const dialog = window.document.getElementById("community-dialog");
+  assert.ok(button);
   assert.equal(calls, 0);
-  await button.onclick();
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  button.click();
+  await flush();
+  await flush();
   assert.ok(dialog.open);
   assert.match(dialog.textContent, /unavailable/);
   dialog.close();
-  await button.onclick();
+  button.click();
+  await flush();
+  await flush();
   assert.equal(calls, 2);
   assert.match(dialog.textContent, /58%With Truth Eggs/);
   assert.equal(dialog.querySelectorAll("section").length, 6);

@@ -163,13 +163,14 @@
 .tank-amount:focus .tank-tip,
 .socket-fee:hover .socket-fee-tip,
 .socket-fee:focus .socket-fee-tip,
-.ship-flight-details:is(:hover, :focus-within) .ship-flight-tip {
+.ship-flight-details:is(:hover, :focus-within) .ship-flight-tip,
+.tracking-help:is(:hover, :focus-within) .tracking-tooltip {
   display: block;
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
 }
-:is(.artifact-craft-tip, .ship-flight-tip) {
+:is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip) {
   max-width: var(--anchored-tip-width, calc(100vw - 24px));
   max-height: var(--anchored-tip-height, calc(100vh - 24px));
   overflow: auto;
@@ -178,33 +179,37 @@
   transform: none;
   transition: none;
 }
-:is(.artifact-craft-tip, .ship-flight-tip)[data-placement="below"] {
+:is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip)[data-placement="below"] {
   top: calc(100% + 8px);
   bottom: auto;
 }
+:is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip)[data-placement="above"] {
+  bottom: calc(100% + 8px);
+  top: auto;
+}
 /* The browser top layer keeps the bubble above isolated and transformed cards. */
-:is(.artifact-craft-tip, .ship-flight-tip)[popover] {
+:is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip)[popover] {
   position: fixed;
   inset: auto;
   margin: 0;
 }
-:is(.artifact-craft-tip, .ship-flight-tip)[popover]:not(:popover-open) {
+:is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip)[popover]:not(:popover-open) {
   display: none;
 }
-:is(.artifact-craft, .ship-flight-details):is(:hover, :focus-within)
-  :is(.artifact-craft-tip, .ship-flight-tip) {
+:is(.artifact-craft, .ship-flight-details, .tracking-help):is(:hover, :focus-within)
+  :is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip) {
   pointer-events: auto;
 }
-:is(.artifact-craft, .ship-flight-details) :is(.artifact-craft-tip, .ship-flight-tip)[data-offscreen] {
+:is(.artifact-craft, .ship-flight-details, .tracking-help) :is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip)[data-offscreen] {
   visibility: hidden;
 }
-:is(.artifact-craft, .ship-flight-details):hover:has(> :is(.artifact-craft-tip, .ship-flight-tip):not([data-offscreen]))::before {
+:is(.artifact-craft, .ship-flight-details, .tracking-help):hover:has(> :is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip):not([data-offscreen]))::before {
   content: "";
   position: absolute;
   inset: -8px 0 auto;
   height: 8px;
 }
-:is(.artifact-craft, .ship-flight-details):hover:has(> :is(.artifact-craft-tip, .ship-flight-tip)[data-placement="below"])::before {
+:is(.artifact-craft, .ship-flight-details, .tracking-help):hover:has(> :is(.artifact-craft-tip, .ship-flight-tip, .tracking-tooltip)[data-placement="below"])::before {
   top: 100%;
 }
 .socket-fee {

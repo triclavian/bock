@@ -154,8 +154,6 @@ function setProfile(p) {
         ...p.virtueEquipment,
       });
     setState({ profile: p });
-    $("community-contracts").checked =
-      !!p.sourceEid && session.usesCommunity(p.sourceEid);
     state.teamOverrides.clear();
     state.deflectorRequirements.clear();
     state.expandedFamilies.clear();

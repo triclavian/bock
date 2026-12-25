@@ -282,12 +282,12 @@ export function diamondEstimate(state) {
         : slots * (clarity === "T4" ? 1 : 0.5);
   const capacity = 7.56 * (1 + effect * bonus) * peggBonuses[pegg];
   const wd = Math.max(0, Math.ceil((10 / capacity - 1) / 0.02));
-  // Without WD, use 500Q% as a planning baseline for earlier upgrades.
+  // Without WD, use 1Q% as a planning baseline for earlier upgrades.
   const baseEB = wd
     ? away === "saved"
       ? targetAt(wd, "none") / state.awayValue
       : targetAt(wd, away)
-    : 0.5 / awayMultiplier(state);
+    : 0.001 / awayMultiplier(state);
   const { factor } = runFactors(state);
   return { wd, capacity, eb: baseEB * factor };
 }

@@ -118,7 +118,6 @@ export function createSession({ setProfile, showMessage, toast }) {
         body: JSON.stringify({
           eid: id,
           enabled,
-          communityContracts: usesCommunity(id),
         }),
       });
       const data = await res.json();
@@ -138,30 +137,6 @@ export function createSession({ setProfile, showMessage, toast }) {
     } finally {
       $("track-progress").disabled = false;
     }
-  };
-  const communityChoices = new Map();
-  function usesCommunity(id) {
-    if (communityChoices.has(id)) return communityChoices.get(id);
-    try {
-      return localStorage.getItem("egg-forge-community-eid") === id;
-    } catch {
-      return false;
-    }
-  }
-  $("community-contracts").onchange = () => {
-    const id = state.profile.sourceEid;
-    if (!id) {
-      $("community-contracts").checked = false;
-      toast("Load a farm first");
-      return;
-    }
-    communityChoices.set(id, $("community-contracts").checked);
-    try {
-      if ($("community-contracts").checked)
-        localStorage.setItem("egg-forge-community-eid", id);
-      else localStorage.removeItem("egg-forge-community-eid");
-    } catch {}
-    void loadProfile(id);
   };
   let requestSeq = 0,
     loadController;
@@ -213,7 +188,6 @@ export function createSession({ setProfile, showMessage, toast }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           eid: id,
-          communityContracts: usesCommunity(id),
           trackProgress: startTracking
             ? true
             : trackingChoice(id) === false
@@ -228,7 +202,6 @@ export function createSession({ setProfile, showMessage, toast }) {
       const p = normalize(data);
       p.sourceEid = id;
       setProfile(p);
-      $("community-contracts").checked = usesCommunity(id);
       if (
         data.tracking?.available &&
         typeof data.tracking.enabled === "boolean"
@@ -289,5 +262,5 @@ export function createSession({ setProfile, showMessage, toast }) {
       void loadProfile(startupId, { auto: true });
     }
   }
-  return { usesCommunity, restoreAccount };
+  return { restoreAccount };
 }

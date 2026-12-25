@@ -433,7 +433,7 @@
             </div>
             <div class="craft-options" role="group" aria-label="Crafting and inventory display">
               <a class="ship-loot-link" href="/guides/legendary-luck">Luck ↗</a>
-              <label><input type="checkbox" id="craft-sale"> 30% sale</label>
+              <label title="30% crafting sale"><input type="checkbox" id="craft-sale"> Crafting sale</label>
             </div>
           </div>
           <div id="inventory" class="inventory-section" role="tabpanel" aria-labelledby="inv-tab-artifacts">
@@ -489,7 +489,21 @@
                   <option value="slots-asc">Fewest slots</option>
                   <option value="empty-desc">Most empty slots</option>
                 </select>
-                <button type="button" id="save-inventory" class="text-button" aria-haspopup="dialog">Save PNG</button>
+                <button
+                  type="button"
+                  id="save-inventory"
+                  class="text-button icon-action-btn"
+                  aria-haspopup="dialog"
+                  aria-label="Save PNG"
+                  title="Save PNG"
+                >
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="5" width="14" height="14" rx="2.5" />
+                    <circle cx="8" cy="10" r="1.2" fill="currentColor" stroke="none" />
+                    <path d="m3 16 4.5-4.5L12 16" />
+                    <path d="M19 4v10m-2.5-2.5L19 14l2.5-2.5" />
+                  </svg>
+                </button>
                 <button
                   id="clear-inventory-filters"
                   type="button"
@@ -636,8 +650,11 @@
           <span id="progress-advice-status" role="status"></span>
         </details>
       </section>
-      <footer>
-        <span id="profile-sync"></span>
+      <footer class="site-footer">
+        <div class="site-footer-meta">
+          <span>The Bock Stops Here</span>
+          <span id="profile-sync"></span>
+        </div>
         <div class="footer-tools">
           <div class="units-help" id="units-help">
             <button
@@ -671,19 +688,6 @@
           </div>
           <a
             class="footer-link"
-            href="/guides"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Guides</a
-          >
-          <button class="text-button footer-link" id="community-btn" type="button" aria-haspopup="dialog" aria-controls="community-dialog">
-            Community stats
-          </button>
-          <button class="text-button footer-link" id="donate-btn" type="button" aria-haspopup="dialog" aria-controls="donate-dialog">
-            Donate
-          </button>
-          <a
-            class="footer-link"
             href="https://github.com/triclavian/bock"
             target="_blank"
             rel="noreferrer"
@@ -696,7 +700,9 @@
             rel="noreferrer"
             >Privacy</a
           >
-          <span>The Bock Stops Here</span>
+          <button class="text-button footer-link" id="donate-btn" type="button" aria-haspopup="dialog" aria-controls="donate-dialog">
+            Donate
+          </button>
         </div>
       </footer>
     </main>
@@ -984,15 +990,6 @@
                 <input id="track-progress" type="checkbox" checked />
               </span>
             </div>
-            <div class="settings-row">
-              <div class="settings-row-copy">
-                <label class="settings-row-title" for="community-contracts">Community contract API</label>
-                <span class="settings-row-sub">Share Egg ID &amp; co-op code with tracker</span>
-              </div>
-              <span class="settings-toggle">
-                <input id="community-contracts" type="checkbox" />
-              </span>
-            </div>
           </div>
         </section>
         <section class="settings-section" aria-labelledby="settings-display-heading">
@@ -1075,6 +1072,21 @@
                   aria-describedby="prestige-calibration-help" />
                 <small id="prestige-calibration-help">Scales estimated SE (e.g. 0.8 = 80%).</small></label
               >
+            </div>
+          </div>
+        </section>
+        <section class="settings-section" aria-labelledby="settings-appearance-heading">
+          <h3 id="settings-appearance-heading" class="settings-section-title">Appearance</h3>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-copy">
+                <label class="settings-row-title" for="theme-select">Theme</label>
+              </div>
+              <select id="theme-select">
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
             </div>
           </div>
         </section>

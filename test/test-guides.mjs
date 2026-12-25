@@ -195,10 +195,19 @@ test("guides site renders overview, filters categories, navigates, searches, and
       4,
     );
 
-    // Search indexes checklist items and links directly to the checklist section
+    // Search lives in the sidebar, survives rerenders, and indexes checklist items
     const search = doc.getElementById("guide-search");
+    assert.ok(
+      doc.getElementById("guides-sidebar").contains(search),
+      "search input should be inside #guides-sidebar",
+    );
     search.value = "Transportation Lobbyists";
     search.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.equal(
+      doc.getElementById("guide-search"),
+      search,
+      "search input should not be replaced when rendering results",
+    );
     const checklistResults = doc.querySelectorAll(".g-result-item");
     assert.ok(
       checklistResults.length >= 1,
@@ -988,7 +997,7 @@ test("P.E.G.G. and Gusset change starting EB only when required WD changes", asy
           n === 0 ? "None needed" : n === 1 ? "1 level" : n + " levels",
         );
         if (!n) {
-          assert.equal(eb(), "500Q%");
+          assert.equal(eb(), "1Q%");
           assert.ok(doc.querySelector("[data-away]"));
           assert.ok(doc.querySelector(".end-gear + .end-target"));
           continue;
@@ -1061,7 +1070,7 @@ test("Away bonuses and gear change earnings separately from capacity", async () 
     assert.equal(doc.getElementById("end-wd-val").textContent, "2 levels");
     click('[data-clarity="mixed"]');
     assert.equal(doc.getElementById("end-wd-val").textContent, "None needed");
-    assert.equal(eb(), "44Q%");
+    assert.equal(eb(), "87.5q%");
     click('[data-end-gusset="t3r"]');
     assert.equal(
       doc.querySelector('[data-clarity][aria-pressed="true"]').dataset.clarity,
@@ -1180,7 +1189,6 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     assert.deepEqual(calls[0], {
       eid,
       guidesOnly: true,
-      communityContracts: false,
     });
     assert.ok(!win.location.href.includes(eid));
     assert.ok(get(".end-status.short"));
