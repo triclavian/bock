@@ -7,8 +7,15 @@ export const FUN_NAMES = [
   "Shellvis",
 ];
 
+// Shareable images should never include an Egg ID, even in a pasted name.
+export function exportCardName(value) {
+  return typeof value === "string"
+    ? value.replace(/EI\d{16}/gi, "").trim()
+    : "";
+}
+
 export function defaultCardName(profile) {
-  const raw = typeof profile?.name === "string" ? profile.name.trim() : "";
+  const raw = exportCardName(profile?.name);
   return raw && raw !== "Your farm" ? raw : "";
 }
 

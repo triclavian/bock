@@ -1319,6 +1319,8 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     get("#guide-load").click();
     await tick();
     assert.equal(calls[1].trackProgress, false);
+    assert.equal(calls[1].confirmDeletion, true);
+    assert.equal(win.sessionStorage.getItem("bock-tools-eid"), eid);
     guide.tank = null;
     nav("fuel-tank");
     assert.match(

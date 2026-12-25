@@ -72,7 +72,11 @@ export function featuredArtifacts(families) {
 }
 
 export { defaultCardName } from "./export-name.js";
-import { defaultCardName, bindExportName } from "./export-name.js";
+import {
+  defaultCardName,
+  bindExportName,
+  exportCardName,
+} from "./export-name.js";
 export function completionCardData(profile, options = {}) {
   const c = profile?.completion;
   if (!c) return null;
@@ -88,7 +92,7 @@ export function completionCardData(profile, options = {}) {
 
   const customName =
     options.name !== undefined
-      ? String(options.name).trim()
+      ? exportCardName(options.name)
       : defaultCardName(profile);
   const metaParts = [];
   if (profile.craftingLevel != null)
@@ -1204,7 +1208,7 @@ export function mountCompletionExport(
     event.preventDefault();
     const profile = getProfile();
     if (!profile?.completion) return;
-    exportName = nameInput.value.trim();
+    exportName = exportCardName(nameInput.value);
     exportError.textContent = "";
     setExportBusy(true);
     try {

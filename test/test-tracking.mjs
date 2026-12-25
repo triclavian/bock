@@ -163,6 +163,15 @@ assert.equal(
   0,
 );
 duringLookup = null;
+// An unusable save must not satisfy today's collection.
+backup.approxTime = 0;
+const invalidSave = await t.refreshDailyProgress(db);
+assert.equal(invalidSave.failed, 1);
+assert.equal(invalidSave.pending, 1);
+assert.equal(invalidSave.saved, 0);
+assert.equal(invalidSave.nextRetryAt, now / 1000 + 3600);
+now += 3600000;
+backup.approxTime = now / 1000;
 failLookup = true;
 result = await t.refreshDailyProgress(db);
 assert.equal(result.failed, 1);

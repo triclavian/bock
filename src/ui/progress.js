@@ -30,7 +30,8 @@ import { progressDemo } from "../domain/progress-demo.js";
 import { setJoke, stableJoke } from "./tooltip-humor.js";
 const ProgressView = (() => {
   const root = document.getElementById("progress-view");
-  if (!root?.addEventListener) return { setAccount() {}, invalidate() {} };
+  if (!root?.addEventListener)
+    return { setAccount() {}, invalidate() {}, clearHistory() {} };
   for (const icon of root.querySelectorAll("[data-chart-icon]"))
     icon.innerHTML = statIcon(icon.dataset.chartIcon);
 
@@ -1145,10 +1146,10 @@ const ProgressView = (() => {
     } else if (b.id === "progress-export") {
       // Export actual observations, not folded table rows or synthetic chart points.
       const snapshots = SNAPS.filter((s) => s.t >= view.from && s.t <= view.to);
-      const label = demo ? "demo" : account.sourceEid;
+      const label = demo ? "demo-" : "";
       downloadProgressCsv(
         snapshots,
-        `bock-progress-${label}-${state.range}.csv`,
+        `bock-progress-${label}${state.range}.csv`,
       );
     } else if (b.id === "progress-show-more") {
       state.limit += 25;
@@ -1193,6 +1194,8 @@ const ProgressView = (() => {
           : "Enable progress tracking to start collecting snapshots."
         : "Load a farm to see your progress.";
     if (SNAPS.length < 2) {
+      $("range").replaceChildren();
+      $("export").disabled = true;
       const emptyKey = trackingOn
         ? "emptyHistory"
         : account?.sourceEid
@@ -1261,6 +1264,11 @@ const ProgressView = (() => {
       display([]);
       return;
     }
+    // Clear the previous farm (or demo) while loading, including on failure.
+    SNAPS = [];
+    $("coverage").textContent = "";
+    $("range").replaceChildren();
+    $("export").disabled = true;
     $("content").hidden = true;
     $("empty").hidden = false;
     $("empty").textContent = "Loading progress…";
@@ -1342,8 +1350,10 @@ const ProgressView = (() => {
   } catch {}
   return {
     selectTab,
-    invalidate() {
-      if (account?.sourceEid) progressClient.clear(account.sourceEid);
+    clearHistory: progressClient.clear,
+    invalidate(id = account?.sourceEid) {
+      if (id) progressClient.clear(id);
+      if (id !== account?.sourceEid) return;
       loadController?.abort();
       loaded = false;
       ++sequence;

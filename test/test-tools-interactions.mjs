@@ -318,3 +318,57 @@ test("Enter in the PNG name field saves instead of copying and respects empty fi
   enter();
   assert.deepEqual(submitted, [$(".completion-export-submit")]);
 });
+
+test("past seasons count actual releases once even with replay attempts", async (t) => {
+  const $ = mount(t);
+  const { seasonReport } = await import("../src/domain/tools.js");
+  const { mountSeasons } = await import("../src/tools/seasons.js");
+  const def = definitions.find((d) => d.seasonId === "spring_2023");
+  const run = {
+    contractIdentifier: def.identifier,
+    contract: def,
+    grade: 5,
+    goalsAchieved: 3,
+  };
+  const now = Date.UTC(2024, 0, 1) / 1000;
+  const rows = contractReport(
+    definitions,
+    [1, 2].map((i) => ({ ...run, timeAccepted: def.startTime + i })),
+    [],
+    now,
+  );
+  const seasons = seasonReport(rows, {}, now);
+  $("#report").innerHTML = '<section id="seasons"></section>';
+  mountSeasons(seasons, rows);
+  for (const [id, expected] of [
+    ["spring_2023", "1 / 8"],
+    ["summer_2023", "0 / 14"],
+    ["winter_2024", "0 / 13"],
+  ]) {
+    $("#season").selectedIndex = seasons.findIndex((s) => s.id === id);
+    $("#season").onchange();
+    assert.equal(
+      $(".season-overview").textContent.trim(),
+      expected + " contracts completed",
+    );
+  }
+});
+
+test("matching backup and archive runs merge per co-op at the same timestamp", () => {
+  const run = (coopIdentifier, amount) => ({
+    contractIdentifier: "test",
+    timeAccepted: 42,
+    coopIdentifier,
+    contract: { identifier: "test", egg: 100, goals: [{}] },
+    progress: { coopLastUploadedContribution: amount },
+  });
+  const [row] = contractReport(
+    [],
+    [run("first", 20), run("second", 30)],
+    [run("SECOND", 35)],
+  );
+  assert.equal(row.runs.length, 2);
+  assert.equal(row.runs[0].coopLastUploadedContribution, 20);
+  assert.equal(row.runs[1].coopLastUploadedContribution, 35);
+  assert.equal(row.runs[1].active, true);
+});

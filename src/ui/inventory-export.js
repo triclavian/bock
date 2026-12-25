@@ -1,6 +1,11 @@
 import { inventoryPng, groupTitle } from "./inventory-png.js";
 import { CATALOG, STONE_FAMILIES, materialNames } from "../domain/catalog.js";
-import { FUN_NAMES, bindExportName, defaultCardName } from "./export-name.js";
+import {
+  FUN_NAMES,
+  bindExportName,
+  defaultCardName,
+  exportCardName,
+} from "./export-name.js";
 export { groupTitle };
 export const catalog = new Map(
   CATALOG.map((a) => [a.key, { ...a, kind: a.type ? "Stone" : "Artifact" }]),
@@ -160,10 +165,7 @@ export function openInventoryExport(items, profile) {
     const part = page.selectedIndex,
       multiple = page.options.length > 1;
     const selection = stacks.slice(part * perPage, (part + 1) * perPage);
-    const name = input.value
-      .trim()
-      .replace(/EI\d{16}/gi, "")
-      .trim();
+    const name = exportCardName(input.value);
     names.set(profile, name);
     const button = e.submitter || find(".completion-export-submit");
     const original = button.textContent;

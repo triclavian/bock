@@ -202,7 +202,8 @@ async function saveProgress(
   try {
     const recordedAt = Math.floor(Date.now() / 1000);
     const snapshot = progressSnapshot(backup, eid, recordedAt, normalized);
-    if (!snapshot) return { status: "skipped" };
+    // Only a valid, unchanged save can satisfy daily collection without a write.
+    if (!snapshot) return { status: "unavailable" };
     // Compare and insert in one statement so simultaneous collections cannot
     // race an opt-out or write deltas against different prior snapshots.
     const { saved_at, legendaries, ...fields } = snapshot;

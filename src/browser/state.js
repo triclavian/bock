@@ -1,19 +1,25 @@
 import { analysisCache } from "./analysis.js";
 import { demoProfile } from "../domain/engine.js";
 // Mutable dashboard state. Views import this object; domain modules remain stateless.
+export function defaultFarmView() {
+  return {
+    prestigeEvent: 2,
+    prestigeCalibration: 1,
+    goal: "current",
+    away: false,
+    droneBase: 24,
+    droneEvent: 1,
+    socketModes: { duration: true, drones: true },
+    customSets: {},
+  };
+}
+
 const state = {
-  prestigeEvent: 2,
-  prestigeCalibration: 1,
+  ...defaultFarmView(),
   profile: demoProfile(),
-  goal: "current",
-  away: false,
   result: undefined,
   params: undefined,
   selectedFarmIndex: 0,
-  droneBase: 24,
-  droneEvent: 1,
-  socketModes: { duration: true, drones: true },
-  customSets: {},
   teamOverrides: new Map(),
   deflectorRequirements: new Map(),
   expandedFamilies: new Set(),

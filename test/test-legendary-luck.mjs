@@ -666,6 +666,11 @@ test("PNG export dialog prefills player name, supports fun presets, clearing and
   assert.equal(dialog.open, false);
   assert.deepEqual(calls.at(-1), { owned: 5, name: "" });
 
+  root.querySelector(".luck-download").click();
+  input.value = "Jane ei" + "0".repeat(16);
+  await submit();
+  assert.equal(calls.at(-1).name, "Jane");
+
   // Errors stay inside the open dialog so the user can retry.
   failNext = true;
   root.querySelector(".luck-download").click();

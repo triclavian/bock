@@ -198,19 +198,21 @@ export function savedRuns(archive, active) {
       continue;
     }
     const key = JSON.stringify([run.contractIdentifier, run.timeAccepted]);
-    const prior = dated.get(key);
+    const candidates = dated.get(key) || [];
+    const coop = run.coopIdentifier?.toLowerCase();
+    // A timestamp can have several co-ops. Merge duplicates of each one,
+    // and only use a missing code when it identifies one unambiguous run.
+    const prior =
+      (coop &&
+        candidates.find((r) => r.coopIdentifier?.toLowerCase() === coop)) ||
+      (candidates.length === 1 && (!coop || !candidates[0].coopIdentifier)
+        ? candidates[0]
+        : null);
     if (!prior) {
       const entry = { ...run };
-      dated.set(key, entry);
+      candidates.push(entry);
+      dated.set(key, candidates);
       unique.push(entry);
-      continue;
-    }
-    if (
-      prior.coopIdentifier &&
-      run.coopIdentifier &&
-      prior.coopIdentifier.toLowerCase() !== run.coopIdentifier.toLowerCase()
-    ) {
-      unique.push(run);
       continue;
     }
     prior.active ||= run.active;
