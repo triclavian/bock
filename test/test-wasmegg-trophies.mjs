@@ -124,6 +124,12 @@ test("Profile separates the community timeline from farm progress and rerenders 
     assert.ok(art.src.includes(`/assets/trophy_${code}.webp?v=`));
   }
   assert.ok($('[data-badge="ASC"].held'));
+  const order = () =>
+    Array.from(
+      document.querySelectorAll("[data-badge]"),
+      (el) => el.dataset.badge,
+    );
+  assert.deepEqual(order(), ["NAH", "ASC", "CL", "ZLC", "ACRE", "FED", "ALC"]);
   assert.ok($('[data-badge="CL"].held'));
   assert.ok($('[data-badge="NAH"].legacy'));
   assert.equal($('[data-badge="FED"].held'), null);
@@ -144,6 +150,7 @@ test("Profile separates the community timeline from farm progress and rerenders 
   $("dialog[open] button").click();
   profileView(report(backup(false)));
   assert.equal($("#wasmegg .held"), null);
+  assert.deepEqual(order(), ["NAH", "ACRE", "FED", "ASC", "ALC", "CL", "ZLC"]);
   assert.doesNotMatch($("#wasmegg").textContent, /NaN|undefined/);
 });
 
