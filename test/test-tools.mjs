@@ -100,8 +100,10 @@ test("rocket totals separate in-flight points and deduplicate completed flights 
   const backup = decodeBackup(Uint8Array.from(field(1, field(15, db))));
   const result = rocketReport(backup);
   const collection = inventoryTool(backup);
-  for (const key of ["tanks", "tiers", "inventory", "loadouts"])
+  for (const key of ["tiers", "inventory", "loadouts"])
     assert.ok(!(key in result));
+  assert.ok("research" in result);
+  assert.ok("tanks" in result);
   assert.equal(result.flights.length, 1);
   const ship = result.ships.at(-1);
   assert.equal(ship.completed, 1);
@@ -1439,10 +1441,10 @@ test("Profile shows account counters, crafting spend and both farms without priv
       (el) => el.textContent,
     ),
     [
-      "Contract goals3",
-      "Seasons2",
-      "Trophies1",
-      "Daily gifts2",
+      `Contract goals3 / ${data.contracts.contractMax}`,
+      `Seasons2 / ${data.contracts.seasonMax}`,
+      "Trophies1 / 40",
+      "Daily gifts2 / 24",
       "Unattributed2",
     ],
   );
@@ -1451,7 +1453,7 @@ test("Profile shows account counters, crafting spend and both farms without priv
     awards[0].getAttribute("href"),
     "/tools/contracts?season=spring_2026",
   );
-  assert.equal(awards[1].textContent, "Fall · 1 PE");
+  assert.equal(awards[1].textContent, "Fall");
   document.getElementById("all-crafts").click();
   assert.match(document.querySelector("dialog").textContent, /T2 Puzzle cube/);
 });

@@ -1,6 +1,8 @@
 import { $, esc, EGG_SUFFIXES, displayNumber } from "../ui/display.js";
 import { FARM_FACTS } from "../domain/farm.js";
 import { realWorldEggStats } from "../domain/fun-stats.js";
+import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
+import { fedTarget, nahTarget } from "../domain/wasmegg.js";
 import { eggName, showDetails, timestamp, group } from "./details.js";
 import { eggIcon } from "../ui/eggs.js";
 import { metric, number } from "./grid.js";
@@ -117,13 +119,20 @@ export function eggsView({ eggs, source }) {
           const max = Math.max(...base.map((x) => x.total || 0)),
             peak = Math.max(...base.map((x) => x.peak || 0));
           const contracts = farm === "Contracts";
+          const home = farm === "Home";
           return `<div class="egg-table"><div class="bar"><h3>${farm}</h3><span>${fmt(total(farm, rows))} ${contracts ? "delivered" : "laid"} · ${rows.filter((x) => x.total != null).length}/${rows.length} recorded</span></div>
       ${contracts ? `<p class="note">Your deliveries of contract-only eggs · ${source === "archive" ? "Backup + archive" : source === "unavailable" ? "Archive unavailable · backup only" : "Backup only"}</p>` : ""}
       <div class="egg-line columns"><span>Egg</span><span>${contracts ? "Eggs delivered" : "Eggs laid"}</span><span>Peak chickens</span></div>
       ${rows
         .map((x) => {
           const i = list.push(x) - 1;
-          return `<div class="egg-line line"><div class="item">${thumbnail(x, 32)}<button class="row-link" aria-haspopup="dialog" data-egg="${i}">${esc(x.name)}</button></div><span>${fmt(x.total)}${max && x.total != null ? `<progress max="${max}" value="${x.total}" aria-label="Eggs"></progress>` : ""}</span><span>${fmt(x.peak)}${peak && x.peak != null ? `<progress aria-label="Peak chickens" max="${peak}" value="${x.peak}"></progress>` : ""}</span></div>`;
+          const fedGoal = home
+            ? x.egg === ENLIGHTENMENT_EGG
+              ? nahTarget
+              : fedTarget
+            : null;
+          const fedMet = fedGoal != null && x.peak != null && x.peak >= fedGoal;
+          return `<div class="egg-line line"><div class="item">${thumbnail(x, 32)}<button class="row-link" aria-haspopup="dialog" data-egg="${i}">${esc(x.name)}</button></div><span>${fmt(x.total)}${max && x.total != null ? `<progress max="${max}" value="${x.total}" aria-label="Eggs"></progress>` : ""}</span><span class="${fedMet ? "fed-met" : ""}">${fedMet ? `<span title="${x.egg === ENLIGHTENMENT_EGG ? "NAH target reached" : "FED target reached"}">✓ </span>` : ""}${fmt(x.peak)}${peak && x.peak != null ? `<progress class="${fedMet ? "progress-done" : ""}" aria-label="Peak chickens" max="${peak}" value="${x.peak}"></progress>` : ""}</span></div>`;
         })
         .join("")}</div>`;
         })

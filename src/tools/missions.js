@@ -290,15 +290,13 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
       render();
     };
   render();
-  for (const button of document.querySelectorAll("[data-ship-log]")) {
-    button.onclick = () => {
-      for (const filter of filters) filter.selectedIndex = 0;
-      $("ship-filter").value = button.dataset.shipLog;
-      page = 0;
-      render();
-
-      $("log-title").focus({ preventScroll: true });
-      log.scrollIntoView({ block: "start" });
-    };
-  }
+  return function jumpToShip(shipName, farmName = "") {
+    for (const filter of filters) filter.selectedIndex = 0;
+    $("ship-filter").value = shipName;
+    if (farmName) $("farm-filter").value = farmName;
+    page = 0;
+    render();
+    $("log-title").focus({ preventScroll: true });
+    log.scrollIntoView({ block: "start" });
+  };
 }

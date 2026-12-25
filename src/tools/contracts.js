@@ -106,13 +106,15 @@ export function matchingRun(row, query, status, period) {
 function contractLine(r, index, scored) {
   const run = attempt(r),
     e = run?.evaluation;
+  const def = run?.definition || r.definition;
+  const solo = e?.solo || def?.coopAllowed === false || def?.maxCoopSize === 1;
   const icon = eggIcon(r.egg, r.custom);
   const reward = r.pe
     ? `<span class="reward ${r.earned === r.pe ? "earned" : ""}">${prophecy}${r.earned == null ? "?" : number(r.earned)}/${number(r.pe)}<small>Goal ${r.rewards.join(", ")}</small></span>`
     : "—";
   return `<div class="contract line">
     <div class="item">${icon ? `<img loading="lazy" width="32" height="32" src="${esc(icon)}" alt="">` : "<span></span>"}
-      <div><button class="row-link" data-contract="${index}" aria-haspopup="dialog">${esc(r.name)}</button><small>${esc(run?.coop || r.id)}</small></div>
+      <div><button class="row-link" data-contract="${index}" aria-haspopup="dialog">${esc(r.name)}${solo ? '<span class="solo-tag">Solo</span>' : ""}</button><small>${esc(run?.coop || r.id)}</small></div>
     </div>
     <span class="date">${r.date ? date.format(r.date * 1000) : "—"}${r.score != null ? `<span class="compact-score"> · ${number(r.score)} CXP</span>` : ""}<small>${esc(seasonName(season(r)))}</small></span>
     <span class="grade">${esc(r.grade || "—")}</span>

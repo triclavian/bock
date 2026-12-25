@@ -6,7 +6,6 @@ export const BOOST_CATALOG = [
     category: "Bird Feed",
     name: "3× Bird Feed · 20m",
     price: 50,
-    symbol: "3×",
   },
   {
     id: "jimbos_purple_v2",
@@ -37,14 +36,12 @@ export const BOOST_CATALOG = [
     category: "Bird Feed",
     name: "2× Bird Feed · 1h",
     price: 50,
-    symbol: "2×",
   },
   {
     id: "jimbos_blue_big",
     category: "Bird Feed",
     name: "3× Bird Feed · 4h",
     price: 100,
-    symbol: "3×",
   },
   {
     id: "jimbos_purple",
@@ -107,7 +104,6 @@ export const BOOST_CATALOG = [
     category: "Soul Beacons",
     name: "5× Soul Beacon · 30m",
     price: 200,
-    symbol: "5×",
   },
   {
     id: "soul_beacon_purple_v2",
@@ -126,7 +122,6 @@ export const BOOST_CATALOG = [
     category: "Soul Beacons",
     name: "5× Soul Beacon · 1h",
     price: 200,
-    symbol: "5×",
   },
   {
     id: "soul_beacon_purple",
@@ -184,7 +179,6 @@ export const BOOST_CATALOG = [
     category: "Instant Cash",
     name: "Subsidy Application · +10%",
     price: 200,
-    symbol: "+10%",
   },
   {
     id: "blank_check",
@@ -204,7 +198,6 @@ export const BOOST_CATALOG = [
     category: "Warming Bulbs",
     name: "Quantum Warming Bulb",
     price: 10,
-    symbol: "∞",
   },
   {
     id: "dilithium_bulb",

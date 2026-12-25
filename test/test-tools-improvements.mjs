@@ -212,7 +212,7 @@ test("Epic Research displays GE spent in both the calculator header and Golden E
   );
 });
 
-test("Fuel tank exposes level and renders graphical tier gauge and segmented fuel bars on Profile", (t) => {
+test("Fuel tank exposes level and renders marked progress bar and segmented fuel bars on Profile", (t) => {
   const $ = mount(t);
   assert.equal(savedFuelTank({ tankLevel: 4, tankFuels: [] }).level, 4);
   assert.equal(savedFuelTank({ tankLevel: 99, tankFuels: [] }).level, null);
@@ -225,8 +225,10 @@ test("Fuel tank exposes level and renders graphical tier gauge and segmented fue
   };
   profileView(accountReport(b, [], {}, [], { trophies: null }));
   assert.match($(".tank-level").textContent, /Level 3 \/ 7/);
-  assert.equal(document.querySelectorAll(".tank-tier").length, 8);
-  assert.equal(document.querySelectorAll(".tank-tier.filled").length, 4);
+  assert.ok($(".tank-gauge"));
+  assert.equal(document.querySelectorAll(".tank-tick").length, 8);
+  assert.equal(document.querySelectorAll(".tank-tick.passed").length, 3);
+  assert.equal(document.querySelectorAll(".tank-tick.current").length, 1);
   assert.ok($(".tank-bar .fuel-tank-segment"));
   assert.ok($(".tank-bar .fuel-tank-space"));
 });
