@@ -41,7 +41,7 @@ function controls(data) {
  </div>
  <table></table>
  </div>
- <div class="loot-method">Odds assume independent drops, fitted to <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/artifact-explorer/data">wasmegg drop data</a> and <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/_common/eiafx">quality tables</a> · Retrieved ${esc(data.retrieved)}</div>`;
+ <div class="loot-method">Odds assume independent drops, fitted to post-March 2025 <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/artifact-explorer/data">wasmegg drop data</a> and <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/_common/eiafx">quality tables</a> · Retrieved ${esc(data.retrieved)}</div>`;
 }
 // Both views use the same absolute 0–100% scale, even for very rare drops.
 function expected(n) {

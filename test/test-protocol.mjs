@@ -563,3 +563,92 @@ try {
 } finally {
   globalThis.fetch = original;
 }
+
+// Completed missions route into legacy (<Jun 2023 ext Henerprise), pre (<Mar 14, 2025 return),
+// and post (>=Mar 14, 2025 return or undated) lootGroups.
+const missionMsg = ({
+  ship,
+  status = 25,
+  durationType = 2,
+  durationSeconds,
+  uid,
+  start,
+  capacity = 200,
+  level = 5,
+  target,
+}) => [
+  ...v(1, ship),
+  ...v(2, status),
+  ...v(3, durationType),
+  ...(durationSeconds != null ? d(5, durationSeconds) : []),
+  ...s(7, uid),
+  ...(start != null ? d(8, start) : []),
+  ...v(9, capacity),
+  ...v(12, level),
+  ...(target != null ? v(13, target) : []),
+];
+const crossover = Date.UTC(2025, 2, 14) / 1000;
+const regimeMissions = [
+  // Pre-June 2023 untargeted extended Henerprise -> legacy only
+  missionMsg({
+    ship: 9,
+    uid: "m-legacy",
+    start: Date.UTC(2023, 4, 1) / 1000,
+    durationSeconds: 172800,
+  }),
+  // Returns 1s before crossover -> pre
+  missionMsg({
+    ship: 10,
+    uid: "m-pre",
+    start: crossover - 164161,
+    durationSeconds: 164160,
+    target: 10000,
+  }),
+  // Launches Mar 12, 2025 (~45.6h return cycle) -> returns on Mar 14 -> post
+  missionMsg({
+    ship: 10,
+    uid: "m-post-boundary",
+    start: crossover - 164160,
+    durationSeconds: 164160,
+    target: 10000,
+  }),
+  // Undated mission -> post
+  missionMsg({ ship: 10, uid: "m-undated", target: 10000 }),
+];
+const regimeBackup = [
+  ...s(18, "EI0000000000000000"),
+  ...f(7, game),
+  ...f(12, farm),
+  ...f(
+    15,
+    regimeMissions.flatMap((m) => f(5, m)),
+  ),
+];
+globalThis.fetch = async () =>
+  new Response(Buffer.from(f(1, regimeBackup)).toString("base64"));
+try {
+  const r = await worker.fetch(
+    new Request("https://example.test/api/profile", {
+      method: "POST",
+      body: JSON.stringify({ eid: "EI0000000000000000" }),
+    }),
+  );
+  const b = await r.json();
+  const groups = b.artifactsDb.lootGroups;
+  assert.equal(groups.length, 3);
+  const legacyGroup = groups.find((g) => g.legacy);
+  const preGroup = groups.find((g) => g.pre);
+  const postGroup = groups.find((g) => !g.legacy && !g.pre);
+  assert.equal(legacyGroup.ship, 9);
+  assert.equal(legacyGroup.pre, undefined);
+  assert.equal(legacyGroup.count, 1);
+  assert.equal(preGroup.ship, 10);
+  assert.equal(preGroup.count, 1);
+  assert.equal(postGroup.ship, 10);
+  assert.equal(postGroup.count, 2);
+  console.log(
+    "Mission return-timestamp regime routing (legacy, pre, post, undated) passes.",
+  );
+} finally {
+  globalThis.fetch = original;
+}

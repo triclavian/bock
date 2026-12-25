@@ -155,9 +155,10 @@ const history = decodeBackup(
   ),
 );
 assert.deepEqual(
-  history.artifactsDb.lootGroups.map((g) => [!!g.legacy, g.count]),
+  history.artifactsDb.lootGroups.map((g) => [!!g.legacy, !!g.pre, g.count]),
   [
-    [true, 1],
-    [false, 3],
+    [true, false, 1],
+    [false, false, 2],
+    [false, true, 1],
   ],
 );

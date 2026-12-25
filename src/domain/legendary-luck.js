@@ -43,6 +43,13 @@ function craftStats(recipe, n, mult) {
 }
 
 const constants = model.constants ?? DEFAULT_CONSTANTS;
+const preVoyages = new Map(
+  Object.entries(calibration.pre?.voyages ?? {}).map(([key, curves]) => {
+    const [ship, duration] = key.split(":").map(Number);
+    const base = model.ships[ship]?.voyages[duration];
+    return [key, base ? { ...base, ...curves } : null];
+  }),
+);
 
 export function legendaryLuck(profile, backup) {
   const groups = backup.artifactsDb?.lootGroups;
@@ -58,14 +65,20 @@ export function legendaryLuck(profile, backup) {
   const missions = [];
   for (const g of groups) {
     const ship = model.ships[g.ship],
-      voyage = ship?.voyages[g.durationType];
-    if (!voyage || g.level > voyage.maxStars) continue;
+      baseVoyage = ship?.voyages[g.durationType];
+    if (!baseVoyage || g.level > baseVoyage.maxStars) continue;
     const capacity =
       g.capacity > 0
         ? g.capacity
         : normalMissionCapacity(ship.key, g.durationType, g.level, research);
     if (!capacity) continue;
+    const legacy =
+      g.legacy && g.ship === 9 && g.durationType === 2 && g.target == null;
+    const pre = !legacy && Boolean(g.pre);
+    const voyageKey = `${g.ship}:${g.durationType}`;
+    const voyage = (pre && preVoyages.get(voyageKey)) || baseVoyage;
     const scale = offTargetScale(model, voyage, g.level, g.target);
+    const regime = pre ? calibration.pre : calibration.post;
     missions.push({
       voyage,
       stars: g.level,
@@ -74,10 +87,9 @@ export function legendaryLuck(profile, backup) {
       scale: scale ?? 1,
       factors:
         scale == null
-          ? null
-          : calibration.factors[`${g.ship}:${g.durationType}`],
-      legacy:
-        g.legacy && g.ship === 9 && g.durationType === 2 && g.target == null,
+          ? regime?.untargeted?.[voyageKey]
+          : regime?.offTarget?.[voyageKey],
+      legacy,
     });
   }
   const rows = CRAFTING_FACTS.tiers

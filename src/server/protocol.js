@@ -549,16 +549,29 @@ function decodeBackup(bytes, tool) {
         target = rawTarget === 10000 ? null : rawTarget;
       // Archived flights from before targeting lack field 13. A missing
       // field alone is ambiguous, so require a pre-June 2023 launch too.
-      const launch = first(m, 8, null);
+      const launch = first(m, 8, null),
+        durationSeconds = first(m, 5, null);
       const legacy =
         ship === 9 &&
         durationType === 2 &&
         rawTarget == null &&
         launch > 0 &&
         launch < Date.UTC(2023, 5, 1) / 1000;
-      const group = [ship, durationType, level, capacity, target, legacy].join(
-        ":",
-      );
+      // v1.34.2 shifted drop rates for missions returning on or after Mar 14, 2025.
+      const pre =
+        !legacy &&
+        launch > 0 &&
+        launch + (durationSeconds > 0 ? durationSeconds : 0) <
+          Date.UTC(2025, 2, 14) / 1000;
+      const group = [
+        ship,
+        durationType,
+        level,
+        capacity,
+        target,
+        legacy,
+        pre,
+      ].join(":");
       const row = lootGroups.get(group) ?? {
         ship,
         durationType,
@@ -566,13 +579,13 @@ function decodeBackup(bytes, tool) {
         capacity,
         target,
         ...(legacy && { legacy: true }),
+        ...(pre && { pre: true }),
         count: 0,
       };
       row.count++;
       lootGroups.set(group, row);
       if (profile || missions) {
         const entry = flightTime.get(ship) || { total: 0, complete: true };
-        const durationSeconds = first(m, 5, null);
         if (durationSeconds > 0) entry.total += durationSeconds;
         else entry.complete = false;
         flightTime.set(ship, entry);
