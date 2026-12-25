@@ -410,6 +410,7 @@ export async function downloadCompletionPng(profile, options = {}) {
     ).catch(() => null),
     ...urlList.map((u) => loadImage(u).catch(() => null)),
   ]);
+  await document.fonts?.ready;
   const imgs = new Map(urlList.map((u, i) => [u, loaded[i]]));
 
   const W = 960;
@@ -479,6 +480,8 @@ export async function downloadCompletionPng(profile, options = {}) {
     box(x, y, w, h, 20, "#e2e2ef");
     box(x + 1, y + 1, w - 2, h - 3, 19, white);
   }
+  const font =
+    '"Google Sans Flex", ui-sans-serif, system-ui, -apple-system, sans-serif';
   function label(
     text,
     x,
@@ -489,7 +492,7 @@ export async function downloadCompletionPng(profile, options = {}) {
     align = "left",
     limit = W,
   ) {
-    ctx.font = `${weight} ${size}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `${weight} ${size}px ${font}`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.fillText(String(text), x, y, limit);
@@ -507,8 +510,8 @@ export async function downloadCompletionPng(profile, options = {}) {
     ctx.restore();
   }
   function cardHeader(x, y, w, title, sub, pctStr, isMaxed) {
-    label(title, x + 24, y + 36, 22, ink, 700);
-    ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+    label(title, x + 24, y + 36, 22, ink, 650);
+    ctx.font = `650 22px ${font}`;
     const tw = ctx.measureText(title).width;
     label(
       "·  " + sub,
@@ -526,7 +529,7 @@ export async function downloadCompletionPng(profile, options = {}) {
       y + 37,
       23,
       isMaxed ? emerald : accent,
-      700,
+      650,
       "right",
     );
   }
@@ -556,20 +559,20 @@ export async function downloadCompletionPng(profile, options = {}) {
 
   if (logo) ctx.drawImage(logo, M, 22, 54, 54);
   const titleX = logo ? M + 68 : M;
-  label("Game Completion", titleX, 51, 33, white, 750);
+  label("Game Completion", titleX, 51, 33, white, 650);
   if (data.name) {
-    ctx.font = "700 20px system-ui, -apple-system, sans-serif";
+    ctx.font = `650 20px ${font}`;
     const nameW = Math.min(280, ctx.measureText(data.name).width);
     const pillW = nameW + 26,
       pillX = W - M - pillW;
     box(pillX, 24, pillW, 34, 17, "#ffffff16");
-    label(data.name, pillX + pillW / 2, 48, 20, gold, 700, "center", 280);
+    label(data.name, pillX + pillW / 2, 48, 20, gold, 650, "center", 280);
   }
   if (data.meta)
     label(data.meta, titleX, 75, 17, muted, 500, "left", W - M - titleX);
   box(M, 92, CW, 1, 0, "rgba(255,255,255,0.18)");
 
-  label(data.scoreText, M, 156, 68, data.complete ? gold : white, 700);
+  label(data.scoreText, M, 156, 68, data.complete ? gold : white, 650);
   if (data.complete) {
     box(W - M - 188, 114, 188, 36, 18, "rgba(255,218,128,0.20)");
     strokeBox(W - M - 188, 114, 188, 36, 18, "rgba(255,218,128,0.55)", 1);

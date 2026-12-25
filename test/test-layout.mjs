@@ -99,9 +99,13 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       }
       document.body.textContent = "RESULT " + JSON.stringify(report);
     </script>`;
+    const offlinePage = PAGE.replace(
+      /<link\b[^>]*href="https:\/\/[^"]*"[^>]*>/gi,
+      "",
+    );
     writeFileSync(
       file,
-      `<!doctype html><iframe height="1200" style="border:0"></iframe><template id="dashboard">${PAGE}</template>${script}`,
+      `<!doctype html><iframe height="1200" style="border:0"></iframe><template id="dashboard">${offlinePage}</template>${script}`,
     );
     const html = execFileSync(
       chrome,
