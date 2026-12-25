@@ -123,3 +123,64 @@ test("only visible, loaded artifacts keep the shared loop running", () => {
   document.body.replaceChildren();
   assert.equal(observed.size, 0);
 });
+
+test("artifact glow spins continuously and scales beams and sparkles by rarity", () => {
+  const { window } = setupDom("<body></body>");
+  const { document } = window;
+  const observed = [];
+  let intersect;
+  let tick;
+  window.IntersectionObserver = class {
+    constructor(callback) {
+      intersect = callback;
+    }
+    observe(node) {
+      observed.push(node);
+    }
+    unobserve() {}
+  };
+  window.requestAnimationFrame = (fn) => ((tick = fn), 1);
+  window.cancelAnimationFrame = () => {};
+  const contexts = [];
+  window.HTMLCanvasElement.prototype.getContext = function () {
+    const ctx = {
+      canvas: this,
+      rotations: [],
+      draws: 0,
+      translate() {},
+      rotate(angle) {
+        this.rotations.push(angle);
+      },
+      save() {},
+      restore() {},
+      clearRect() {},
+      drawImage() {
+        this.draws++;
+      },
+      fillRect() {},
+      createImageData(w, h) {
+        return { data: new Uint8ClampedArray(w * h * 4) };
+      },
+      putImageData() {},
+    };
+    contexts.push(ctx);
+    return ctx;
+  };
+  mountArtifactGlow(window);
+  document.body.innerHTML = [1, 2, 3]
+    .map((rarity) => image({ id: 8, rarity, image: "/assets/example.png" }))
+    .join("");
+  for (const img of document.querySelectorAll("img"))
+    img.dispatchEvent(new window.Event("load"));
+  intersect(observed.map((target) => ({ target, isIntersecting: true })));
+  tick(0);
+  // Each rarity creates a shared back buffer before its two sprites.
+  const shared = contexts.filter((ctx) => ctx.draws > 1);
+  assert.equal(shared.length, 3);
+  assert.ok(shared[0].draws < shared[1].draws);
+  assert.ok(shared[1].draws < shared[2].draws);
+  const firstAngle = shared[2].rotations[0];
+  shared[2].rotations.length = 0;
+  tick(15000);
+  assert.ok(shared[2].rotations[0] - firstAngle > Math.PI);
+});
