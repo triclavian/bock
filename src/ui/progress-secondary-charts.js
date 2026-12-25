@@ -117,8 +117,8 @@ export function renderSecondaryCharts({
         latest[key] == null ? "—" : latest[key].toLocaleString("en-US");
       svg += `<g class="rarity-lane" data-rarity="${key}" role="group" aria-label="${name}: ${count}; scale 0 to ${max.toLocaleString("en-US")}">
         <rect x="0" y="${labelY - 8}" width="6" height="8" rx="2" fill="${color}"/>
-        <text x="12" y="${labelY}" fill="#202127" font-size="11.5" font-weight="600">${name}</text>
-        <text x="${f.W - f.r}" y="${labelY}" text-anchor="end" fill="#202127" font-size="12" font-weight="600">${count}</text>`;
+        <text x="12" y="${labelY}" fill="var(--ink)" font-size="11.5" font-weight="600">${name}</text>
+        <text x="${f.W - f.r}" y="${labelY}" text-anchor="end" fill="var(--ink)" font-size="12" font-weight="600">${count}</text>`;
       if (known.length) {
         for (const value of ticks) {
           const position = y(value);
@@ -283,7 +283,7 @@ export function renderSecondaryCharts({
         end.te[i] +
         "</b>" +
         (end.te[i] > start.te[i]
-          ? ' <span style="color:#137a6a">+' +
+          ? ' <span style="color:var(--truth-deep)">+' +
             (end.te[i] - start.te[i]) +
             "</span>"
           : "") +

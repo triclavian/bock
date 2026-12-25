@@ -103,6 +103,10 @@ test("Profile shows X/6 Wasmegg trophy count, Crafting level 30 bar, Colleggtibl
     document.querySelectorAll(".colleggtible-row .tier-pip.maxed").length,
     4,
   );
+  const firstCollChildren = [...$(".colleggtible-row").children];
+  assert.equal(firstCollChildren[0].className, "colleggtible-name");
+  assert.equal(firstCollChildren[1].tagName.toLowerCase(), "b");
+  assert.equal(firstCollChildren[2].className, "tier-pips");
   assert.ok($(".virtue-line progress"));
   assert.match($(".virtue-line").textContent, /\+1/);
 });
