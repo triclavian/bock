@@ -262,7 +262,7 @@ function artifact(r) {
 
 // Use unfiltered lifetime opportunities so discarding duplicates cannot
 // switch the default back to a score that depends on keeping them.
-const DISTINCT_THRESHOLD = 50;
+const DISTINCT_THRESHOLD = 15;
 
 export function mountLuck(root, farm, saveImage = downloadLuck) {
   if (!farm?.luck) {
