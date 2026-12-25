@@ -87,7 +87,7 @@ test("Profile shows X/6 Wasmegg trophy count, Crafting level 30 bar, Colleggtibl
   data.contracts.seasonEvidence = true;
 
   profileView(data);
-  assert.equal($(".trophy-count").textContent, "1/6");
+  assert.equal($(".trophy-count").textContent, "1/7");
   assert.match($(".xp-goal").textContent, /Level 30 · 19\.7%/);
   assert.ok($('.xp-goal progress[aria-label="Progress to crafting level 30"]'));
   assert.equal(
