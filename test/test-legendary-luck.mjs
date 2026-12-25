@@ -722,14 +722,13 @@ test("Distinct scoring keeps variants, ignores duplicates and uses its own exclu
     root = window.document.createElement("div");
   window.document.body.append(root);
   mountLuck(root, { luck: l });
-  root.querySelector(".luck-keep").click();
-  root.querySelector('[data-mode="distinct"]').click();
   const owned = () => root.querySelector(".luck-numbers b").textContent;
   assert.equal(owned(), "2");
   assert.equal(root.querySelector(".is-excluded"), null);
   root.querySelector('tr[data-index="1"]').click();
   assert.equal(owned(), "1");
   root.querySelector('[data-mode="copies"]').click();
+  root.querySelector(".luck-keep").click();
   assert.equal(owned(), "2");
   assert.match(
     root.querySelector(".luck-notice").textContent,
@@ -769,7 +768,7 @@ test("Default uses lifetime expectations before exclusions and alerts only on fi
   const mode = () =>
     root.querySelector('.luck-mode [aria-pressed="true"]').dataset.mode;
   const popup = () => root.querySelector(".luck-auto-dialog");
-  render(49.99);
+  render(14.99);
   assert.equal(mode(), "copies");
   assert.equal(popup().open, true);
   assert.equal(popup().querySelectorAll("li").length, 1);
@@ -778,7 +777,7 @@ test("Default uses lifetime expectations before exclusions and alerts only on fi
   assert.equal(popup().open, false);
   assert.equal(root.querySelector(".is-excluded"), null);
   assert.equal(root.querySelector(".luck-numbers b").textContent, "4");
-  render(50);
+  render(15);
   assert.equal(mode(), "distinct");
   assert.equal(popup().open, false);
   root.querySelector('[data-mode="copies"]').click();

@@ -57,7 +57,7 @@ The script reads active and archived co-ops from the last six months. Use `--mon
 
 ### Legendary luck
 
-The calculator opens on **All copies** below 50 expected legendary copies from lifetime crafts and missions, and **Unique artifacts** from 50 onward. The cutoff uses the unfiltered expectation so demoting duplicates cannot change the default. Both views remain available.
+The calculator opens on **All copies** below 15 expected legendary copies from lifetime crafts and missions, and **Unique artifacts** from 15 onward. The cutoff uses the unfiltered expectation so demoting duplicates cannot change the default. Both views remain available.
 
 The **Unique artifacts** score compares the number of legendary tiers held with the expected number found at least once. For tier mean λ, the model uses the Poisson probability `1 − exp(−λ)` and combines these independent yes/no outcomes with a Poisson-binomial distribution. T3 and T4 Ankhs are separate. A player can discard duplicates without changing this score as long as one remains. **All copies** keeps the Poisson count comparison and its reversible demotion exclusions. Both scores count half of ties. The first time All copies displays automatic exclusions, a dialog lists the affected tiers and lets the player restore them. A shortfall can suggest demotions but cannot confirm them.
 
