@@ -42,7 +42,9 @@ export function mountSeasons(seasons, rows, loadTeam) {
       if (!run && row.definition?.expirationTime < Date.now() / 1000)
         expired.add(index);
     }
-    const schedule = 13;
+    // Past seasons have varied in length. Replays count only once.
+    const released = new Set(entries.map((e) => e.index)).size;
+    const schedule = s.current ? Math.max(13, released) : released;
     const projection =
       s.current &&
       !s.previews &&
@@ -53,7 +55,7 @@ export function mountSeasons(seasons, rows, loadTeam) {
         : null;
     const grade = ["", "C", "B", "A", "AA", "AAA"][s.grade];
     $("season-body").innerHTML =
-      `<div class="season-overview"><div>${completed.size} / ${schedule} contracts completed${projection ? `<span>${number(projection)} CXP projected at this pace</span>` : ""}</div>${rewardTrack(goals, "score", s.previews ? null : s.score, awards.length, projection)}</div><div class="season-track">
+      `<div class="season-overview"><div>${schedule ? completed.size + " / " + schedule + " contracts completed" : "No recorded contracts"}${projection ? `<span>${number(projection)} CXP projected at this pace</span>` : ""}</div>${rewardTrack(goals, "score", s.previews ? null : s.score, awards.length, projection)}</div><div class="season-track">
  <div>${s.previews ? `<label>Reward grade <select id="preview-grade">${["C", "B", "A", "AA", "AAA"].map((g, i) => `<option value="${i + 1}" ${i + 1 === preview ? "selected" : ""}>${g}</option>`).join("")}</select></label>` : ""}${grade ? "<small>" + (s.estimatedGrade ? "First scored grade" : "Starting grade") + " · " + grade + "</small>" : ""}
  ${s.score == null ? `<small>${saved ? "This save has no season score." : "No season score recorded."}</small>` : `<strong>${number(s.score)} CXP</strong>${s.reconstructed ? "<small>From counted runs</small>" : ""}`}
  ${goals.length && s.score != null && !s.previews ? `<small>${next && s.current ? number(next.score - s.score) + " to next milestone" : awards.length + " of " + goals.length + (s.lastReward == null ? " milestones reached" : " rewards awarded")}</small>${milestone && s.current && milestone.score > s.score ? `<div class="pe-target">${rewardIcon(milestone)}${number(milestone.score - s.score)} CXP to PE</div>` : ""}` : ""}</div>

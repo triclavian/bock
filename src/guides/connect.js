@@ -124,6 +124,8 @@ export function guideConnection(onFarm, toast) {
           eid,
           guidesOnly: true,
           trackProgress: change ? track.checked : undefined,
+          confirmDeletion:
+            (change && !track.checked && remove.checked) || undefined,
         }),
       });
       let data = null;
@@ -138,6 +140,11 @@ export function guideConnection(onFarm, toast) {
         return;
       }
       id = eid;
+      if (!auto && !refresh) {
+        try {
+          sessionStorage.setItem("bock-tools-eid", id);
+        } catch {}
+      }
       try {
         if (!auto && !refresh) localStorage.setItem(accountKey, id);
         if (data.tracking?.available && (!auto || data.tracking.enabled))

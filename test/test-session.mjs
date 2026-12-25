@@ -111,8 +111,8 @@ for (const address of [
   );
   assert.equal(
     request.trackProgress,
-    false,
-    "bookmark preserves tracking choice",
+    undefined,
+    "bookmark cannot repeat a deletion",
   );
   assert.equal(bookmarked.el("eid").value, bookmarkId);
   assert.equal(saved.get(key), bookmarkId);
@@ -264,6 +264,32 @@ console.log(
   "Account-scoped farm and option restoration passes startup and refresh; new views default to all artifacts.",
 );
 
+restored.el("eid").value = bookmarkId;
+await restored.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(restored.el("rarity-filter").value, "all");
+assert.equal(restored.el("search").value, "");
+assert.equal(restored.el("boost-context").value, "auto");
+assert.equal(restored.el("display-mode").value, "images");
+assert.equal(
+  restored.window.document.body.classList.contains("display-initials"),
+  false,
+);
+assert.equal(
+  restored.el("play-mode").querySelector("[aria-pressed=true]").dataset.away,
+  "false",
+);
+assert.equal(
+  restored.window.sessionStorage.getItem("bock-tools-eid"),
+  bookmarkId,
+);
+assert.equal(persistent.get(key), bookmarkId);
+failed.el("eid").value = bookmarkId;
+await failed.el("connect-form").onsubmit({ preventDefault() {} });
+assert.equal(
+  failedStorage.get(key),
+  id,
+  "failed switch keeps the last usable farm",
+);
 const legacyDefaults = boot(
   new Map([
     [key, id],
@@ -366,16 +392,27 @@ assert.equal(JSON.parse(optedOut.calls[0].body).enabled, false);
 assert.equal(optedOut.el("track-progress").checked, false);
 assert.equal(optOutStorage.get("egg-forge-tracking:" + id), "false");
 await optedOut.el("connect-form").onsubmit({ preventDefault() {} });
-assert.equal(JSON.parse(optedOut.calls.at(-1).body).trackProgress, false);
+assert.equal(JSON.parse(optedOut.calls.at(-1).body).trackProgress, undefined);
 const restoredOptOut = boot(optOutStorage, async () =>
   response("Still untracked"),
 );
 await new Promise(setImmediate);
 assert.equal(
   JSON.parse(restoredOptOut.calls[0].body).trackProgress,
-  false,
-  "opt-out survives reload",
+  undefined,
+  "a remembered opt-out never repeats the deletion on reload",
 );
+assert.equal(restoredOptOut.el("track-progress").checked, false);
+const reconnected = boot(new Map(optOutStorage), async () => ({
+  ok: true,
+  json: async () => ({
+    ...fixture("Enrolled elsewhere"),
+    tracking: { available: true, enabled: true },
+  }),
+}));
+await new Promise(setImmediate);
+assert.equal(JSON.parse(reconnected.calls[0].body).trackProgress, undefined);
+assert.equal(reconnected.el("track-progress").checked, true);
 // A prior destructive return value must never turn Escape into confirmation.
 optedOut.el("track-progress").checked = true;
 await optedOut.el("track-progress").onchange();
@@ -402,7 +439,7 @@ assert.equal(
 const failedDeletion = boot(
   new Map([["egg-forge-tracking:" + id, "true"]]),
   async (url, options) =>
-    options?.method === "POST"
+    options?.method === "POST" && !JSON.parse(options.body).readOnly
       ? { ok: false, json: async () => ({ error: "Deletion failed" }) }
       : {
           ok: true,
@@ -474,7 +511,7 @@ assert.match(
 // A cross-tab opt-out invalidates a previously confirmed tracking preference.
 const crossStorage = new Map(),
   cross = boot(crossStorage, async (url) =>
-    url.startsWith("/api/tracking?")
+    url === "/api/tracking"
       ? {
           ok: true,
           json: async () => ({ enabled: true, known: true, available: true }),
@@ -484,6 +521,8 @@ const crossStorage = new Map(),
 cross.el("eid").value = id;
 cross.el("eid").oninput();
 await new Promise(setImmediate);
+assert.equal(cross.calls[0].url, "/api/tracking");
+assert.deepEqual(JSON.parse(cross.calls[0].body), { eid: id, readOnly: true });
 const crossKey = "egg-forge-tracking:" + id;
 crossStorage.set(crossKey, "false");
 cross.window.dispatchEvent(

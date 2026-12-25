@@ -159,3 +159,53 @@ test("shipped export downloads the selected range beyond pagination with no requ
     await window.happyDOM.close();
   }
 });
+
+test("connected exports omit Egg IDs and a failed refresh clears the previous chart controls", async (t) => {
+  const { progressDemo } = await import("../src/domain/progress-demo.js");
+  const eid = "EI" + "0".repeat(16);
+  const { window } = setupDom(
+    readFileSync("src/page.html", "utf8"),
+    new Map([["egg-forge-eid", eid]]),
+    "https://example.test/?tab=progress",
+    false,
+  );
+  t.after(() => window.happyDOM.close());
+  const $ = (id) => window.document.getElementById(id);
+  let filename,
+    fail = false;
+  window.fetch = async (url) => {
+    if (url === "/api/progress") {
+      if (fail) throw Error("History unavailable");
+      return {
+        ok: true,
+        json: async () => ({ snapshots: progressDemo().slice(-5) }),
+      };
+    }
+    return {
+      ok: true,
+      json: async () => ({
+        userName: "Example",
+        game: { epicResearch: [] },
+        farms: [],
+        artifactsDb: { inventoryItems: [] },
+        tracking: { enabled: true, available: true },
+      }),
+    };
+  };
+  window.URL.createObjectURL = () => "blob:local";
+  window.HTMLAnchorElement.prototype.click = function () {
+    filename = this.download;
+  };
+  window.eval(readFileSync("build/browser.js", "utf8"));
+  await new Promise(setImmediate);
+  $("progress-export").click();
+  assert.equal(filename, "bock-progress-6M.csv");
+  assert.ok($("progress-coverage").textContent);
+  fail = true;
+  $("refresh-btn").click();
+  await new Promise(setImmediate);
+  assert.equal($("progress-empty").textContent, "History unavailable");
+  assert.equal($("progress-coverage").textContent, "");
+  assert.equal($("progress-range").children.length, 0);
+  assert.equal($("progress-export").disabled, true);
+});

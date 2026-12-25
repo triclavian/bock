@@ -94,6 +94,7 @@ test("completionCardData formats stats, curation, and privacy cleanly", () => {
   assert.equal(defaultCardName({ name: "Your farm" }), "");
   assert.equal(defaultCardName({ name: "  CluckNorris  " }), "CluckNorris");
   assert.equal(defaultCardName({}), "");
+  assert.equal(defaultCardName({ name: "EI" + "0".repeat(16) }), "");
 
   assert.deepEqual(
     balanceRows(
@@ -132,6 +133,11 @@ test("completionCardData formats stats, curation, and privacy cleanly", () => {
     "CustomHandle",
   );
   assert.equal(completionCardData(freshProfile, { name: "" }).name, "");
+  assert.equal(
+    completionCardData(freshProfile, { name: "Farmer ei" + "0".repeat(16) })
+      .name,
+    "Farmer",
+  );
 
   const t4l = (family) =>
     CATALOG.find(

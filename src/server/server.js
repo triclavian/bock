@@ -146,6 +146,7 @@ async function handleProfile(req, env) {
       eid,
       communityContracts = false,
       trackProgress,
+      confirmDeletion,
       guidesOnly,
       tool,
       team,
@@ -182,11 +183,14 @@ async function handleProfile(req, env) {
           mission,
         ),
       );
+    const deleteHistory = trackProgress === false && confirmDeletion === true;
     let tracking = { enabled: false, available: false },
       enrollmentToken;
     try {
       tracking = await trackingSettings(env?.DB, eid);
-      if (trackProgress === false)
+      // Older dashboards replayed a cached false on every page load.
+      // Only the Guides confirmation form deletes through this endpoint.
+      if (deleteHistory)
         tracking = await setTracking(
           env?.DB,
           eid,
@@ -201,7 +205,7 @@ async function handleProfile(req, env) {
         );
     } catch (error) {
       console.error("Tracking preference unavailable");
-      if (typeof trackProgress === "boolean") {
+      if (trackProgress === true || deleteHistory) {
         return json(
           {
             error: "Could not update progress tracking. Please retry.",

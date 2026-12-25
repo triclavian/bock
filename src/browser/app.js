@@ -40,7 +40,7 @@ import {
 import { renderStones } from "../ui/stones.js";
 import { farmItems, farmStones, chosenFarm } from "./selectors.js";
 import { bonusPercent, $, displayNumber, esc } from "../ui/display.js";
-import { state, setState } from "./state.js";
+import { state, setState, defaultFarmView } from "./state.js";
 import { isPov } from "../domain/pov.js";
 import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
 import { farmStats, habitatGussets, researchRCB } from "../domain/farm.js";
@@ -159,22 +159,24 @@ function setProfile(p) {
         equipmentKnown: false,
         ...p.virtueEquipment,
       });
-    setState({ profile: p });
+    setState({ profile: p, ...defaultFarmView() });
     state.teamOverrides.clear();
     state.deflectorRequirements.clear();
     state.expandedFamilies.clear();
     state.inventoryLimits.clear();
     $("inventory-view").value = "auto";
     $("multistige").checked = false;
-    state.goal = "current";
-    state.customSets = {};
-    state.prestigeCalibration = 1;
     $("prestige-calibration").value = "1";
     $("prestige-calibration").setCustomValidity("");
     $("prestige-calibration").removeAttribute("aria-invalid");
     $("resocket").checked = false;
     $("pe").value = p.pe;
     $("slots").value = String(p.slots);
+    $("rarity-filter").value = "all";
+    $("search").value = "";
+    $("boost-context").value = "auto";
+    $("display-mode").value = "images";
+    document.body.classList.remove("display-initials");
     $("tier-filter").value = "all";
     $("slot-filter").value = "all";
     $("inventory-sort").value = "best";

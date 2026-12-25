@@ -209,6 +209,40 @@ test("direct opt-in also validates new IDs and cannot undo a concurrent opt-out"
   }
 });
 
+test("old dashboard opt-outs cannot delete newer history, confirmed Guides deletions still work", async () => {
+  const { db, sql } = testDatabase();
+  const eid = "EI0000000000000105";
+  const upstream = mock.method(globalThis, "fetch", () => backupResponse(eid));
+  const load = async (options) => {
+    const result = await worker.fetch(
+      request("/api/profile", { eid, ...options }),
+      { DB: db },
+    );
+    assert.equal(result.status, 200);
+    return (await result.json()).tracking.enabled;
+  };
+  const count = () =>
+    sql.prepare("SELECT COUNT(*) AS n FROM progress_snapshots").get().n;
+  try {
+    assert.equal(await load({ trackProgress: true }), true);
+    assert.equal(count(), 1);
+    assert.equal(await load({ trackProgress: false }), true);
+    assert.equal(count(), 1);
+    assert.equal(
+      await load({
+        guidesOnly: true,
+        trackProgress: false,
+        confirmDeletion: true,
+      }),
+      false,
+    );
+    assert.equal(count(), 0);
+  } finally {
+    upstream.mock.restore();
+    sql.close();
+  }
+});
+
 test("failed explicit tracking writes are errors, ordinary loads can remain usable", async () => {
   const eid = "EI0000000000000104";
   const DB = {
@@ -221,7 +255,11 @@ test("failed explicit tracking writes are errors, ordinary loads can remain usab
   try {
     for (const trackProgress of [false, true]) {
       const response = await worker.fetch(
-        request("/api/profile", { eid, trackProgress }),
+        request("/api/profile", {
+          eid,
+          trackProgress,
+          confirmDeletion: !trackProgress,
+        }),
         { DB },
       );
       assert.equal(response.status, 503);

@@ -6,7 +6,12 @@ import {
   distinctDistribution,
 } from "../domain/legendary-distribution.js";
 import { assetUrl } from "../ui/asset-url.js";
-import { FUN_NAMES } from "../ui/export-name.js";
+import {
+  FUN_NAMES,
+  defaultCardName,
+  exportCardName,
+  bindExportName,
+} from "../ui/export-name.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
 import { nextJoke } from "../ui/tooltip-jokes.js";
 import { esc } from "./render.js";
@@ -278,8 +283,7 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
   let mode = expected >= DISTINCT_THRESHOLD ? "distinct" : "copies";
   let excluded = selections[mode];
   let summary = luckSummary(farm.luck, excluded, mode === "distinct");
-  let exportName =
-    farm.name && farm.name !== "Your farm" ? String(farm.name).trim() : "";
+  let exportName = defaultCardName(farm);
   const filters = {
     All: () => true,
     Owned: (r) => r.owned > 0,
@@ -343,13 +347,7 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     exportError = dialog.querySelector(".luck-export-error"),
     exportCancel = dialog.querySelector(".luck-export-cancel"),
     exportSubmit = dialog.querySelector(".luck-export-submit");
-  function syncExportName() {
-    const val = nameInput.value.trim();
-    clearName.hidden = !nameInput.value;
-    presets.forEach((chip) =>
-      chip.setAttribute("aria-pressed", String(chip.textContent === val)),
-    );
-  }
+  const syncExportName = bindExportName(nameInput, clearName, presets);
   function setExportBusy(busy) {
     nameInput.disabled = busy;
     misses.disabled = busy;
@@ -376,18 +374,6 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     nameInput.focus();
     nameInput.select();
   };
-  nameInput.oninput = syncExportName;
-  clearName.onclick = () => {
-    nameInput.value = "";
-    syncExportName();
-    nameInput.focus();
-  };
-  presets.forEach((chip) => {
-    chip.onclick = () => {
-      nameInput.value = chip.textContent;
-      syncExportName();
-    };
-  });
   exportCancel.onclick = () => dialog.close();
   dialog.onclick = (event) => {
     if (event.target === dialog && !exportSubmit.disabled) dialog.close();
@@ -397,7 +383,7 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
   };
   exportForm.onsubmit = async (event) => {
     event.preventDefault();
-    exportName = nameInput.value.trim();
+    exportName = exportCardName(nameInput.value);
     exportError.textContent = "";
     setExportBusy(true);
     try {

@@ -23,7 +23,7 @@ export function createSession({ setProfile, showMessage, toast }) {
       trackingPreferenceSeq++;
       $("track-progress").checked = newValue === "true";
     }
-    if (id === state.profile.sourceEid) ProgressView.invalidate();
+    ProgressView.invalidate(id);
   });
   function trackingChoice(id) {
     if (trackingChoices.has(id)) return trackingChoices.get(id);
@@ -56,7 +56,11 @@ export function createSession({ setProfile, showMessage, toast }) {
     )
       return;
     try {
-      const res = await fetch("/api/tracking?eid=" + encodeURIComponent(id));
+      const res = await fetch("/api/tracking", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ eid: id, readOnly: true }),
+      });
       if (!res.ok) return;
       const data = await res.json();
       if (
@@ -108,7 +112,8 @@ export function createSession({ setProfile, showMessage, toast }) {
         return;
       $("track-progress").checked = false;
     }
-    rememberTrackingChoice(id, enabled);
+    // Notify other tabs only after the write, so they cannot re-fetch
+    // the old history while a deletion is pending.
     pendingChoices.delete(id);
     $("track-progress").disabled = true;
     try {
@@ -126,10 +131,11 @@ export function createSession({ setProfile, showMessage, toast }) {
       } catch {}
       if (!res.ok || !data)
         throw Error(data?.error || "Could not update progress tracking.");
+      if (activeTrackingId === id && !data.enabled) activeTrackingId = null;
       rememberTrackingChoice(id, data.enabled);
       if (normalizePlayerId($("eid").value) === id)
         $("track-progress").checked = data.enabled;
-      if (state.profile.sourceEid === id) ProgressView.invalidate();
+      ProgressView.invalidate(id);
     } catch (error) {
       trackingChoices.delete(id);
       try {
@@ -173,9 +179,6 @@ export function createSession({ setProfile, showMessage, toast }) {
     $("eid").value = id;
     $("track-progress").checked =
       startTracking || (trackingChoice(id) ?? activeTrackingId === id);
-    try {
-      localStorage.setItem("egg-forge-eid", id);
-    } catch {}
     pendingChoices.delete(id);
     const seq = ++requestSeq;
     loadController?.abort();
@@ -191,11 +194,8 @@ export function createSession({ setProfile, showMessage, toast }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           eid: id,
-          trackProgress: startTracking
-            ? true
-            : trackingChoice(id) === false
-              ? false
-              : undefined,
+          // A remembered opt-out must never delete a newer enrollment.
+          trackProgress: startTracking ? true : undefined,
         }),
         signal: loadController.signal,
       });
@@ -208,12 +208,23 @@ export function createSession({ setProfile, showMessage, toast }) {
       if (seq !== requestSeq) return;
       const p = normalize(data);
       p.sourceEid = id;
+      if (data.tracking?.available && !data.tracking.enabled)
+        ProgressView.clearHistory(id);
       setProfile(p);
+      // Restoring or refreshing a prior farm must not override a switch
+      // made elsewhere while its request was in flight.
+      if (manual || (auto && bookmarkedPlayerId() === id)) {
+        try {
+          localStorage.setItem("egg-forge-eid", id);
+        } catch {}
+        try {
+          sessionStorage.setItem("bock-tools-eid", id);
+        } catch {}
+      }
       if (
         data.tracking?.available &&
         typeof data.tracking.enabled === "boolean"
       ) {
-        pendingChoices.delete(id);
         rememberTrackingChoice(id, data.tracking.enabled);
         if (normalizePlayerId($("eid").value) === id)
           $("track-progress").checked = data.tracking.enabled;
