@@ -91,8 +91,40 @@ function showCrafts(c) {
   showDetails(
     "Crafts by item",
     number(c.total) + " crafts · GE before sale discounts",
-    `<div class="craft-row columns"><span>Item</span><span>Crafts</span><span>Full price GE</span></div>${details}`,
+    `<div class="filters craft-filters"><input type="search" id="craft-search" aria-label="Search crafts" placeholder="Item or tier"><select id="craft-order" aria-label="Sort crafts"><option>Most crafted</option><option>Highest GE</option><option>Name A–Z</option></select></div><div role="status" id="craft-summary"></div><div class="craft-row columns"><span>Item</span><span>Crafts</span><span>Full price GE</span></div><div id="craft-results">${details}</div>`,
   );
+  const entries = c.rows.map((r, i) => ({
+    ...r,
+    el: $("craft-results").children[i],
+  }));
+  function filter() {
+    const query = $("craft-search").value.trim().toLowerCase();
+    const matches = entries.filter((r) =>
+      r.el.firstElementChild.textContent.toLowerCase().includes(query),
+    );
+    if ($("craft-order").selectedIndex === 1)
+      matches.sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1));
+    if ($("craft-order").selectedIndex === 2)
+      matches.sort((a, b) =>
+        (catalog.get(a.key)?.name || a.key).localeCompare(
+          catalog.get(b.key)?.name || b.key,
+        ),
+      );
+    $("craft-results").replaceChildren(...matches.map((r) => r.el));
+    $("craft-summary").textContent = matches.length
+      ? number(sum(matches, (r) => r.count)) +
+        (matches.length === 1 && matches[0].count === 1
+          ? " craft · "
+          : " crafts · ") +
+        number(matches.length) +
+        (matches.length === 1 ? " tier" : " tiers") +
+        (matches.every((r) => r.cost != null)
+          ? " · " + number(sum(matches, (r) => r.cost)) + " GE"
+          : "")
+      : "No matching crafts.";
+  }
+  $("craft-search").oninput = $("craft-order").onchange = filter;
+  filter();
 }
 function crafting(c) {
   const top = c.rows
@@ -149,7 +181,7 @@ function inventory(items, score) {
   });
   return `<section>${bar("Inventory", link("All items", "inventory"))}
     <div class="stock-line columns"><span>${score != null ? "Score " + number(Math.floor(score)) : ""}</span><span>Home</span><span>Virtue</span></div>
-    ${["Artifacts", RARITIES[3], RARITIES[2], RARITIES[1], "Loose stones", "Slotted stones", "Materials & fragments", "Est. GE from consuming", "Est. piggy fill"].map((label, i) => `<div class="stock-line"><span class="${i > 0 && i < 4 ? label : ""}">${label}</span>${columns.map((col) => `<b>${number(col?.[i])}</b>`).join("")}</div>`).join("")}</section>`;
+    ${["Artifacts", RARITIES[3], RARITIES[2], RARITIES[1], "Loose stones", "Slotted stones", "Materials & fragments", "Est. GE · demote + consume", "Est. piggy fill"].map((label, i) => `<div class="stock-line"><span class="${i > 0 && i < 4 ? label : ""}">${label}</span>${columns.map((col) => `<b>${number(col?.[i])}</b>`).join("")}</div>`).join("")}</section>`;
 }
 
 export function tankTierBar(level) {
