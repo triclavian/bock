@@ -2847,3 +2847,15 @@ img[src^="/assets/icon_piggy.png"] {
  .luck-highlights span {font-size:10px}
  .luck-highlights b {font-size:12px}
 }
+.tooltip-joke {
+ display:block;
+ margin-top:7px;
+ font-size:12px;
+ line-height:1.4;
+ font-style:italic;
+ font-weight:400;
+ color:var(--muted);
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+

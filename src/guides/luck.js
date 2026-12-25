@@ -6,7 +6,12 @@ import {
   distinctDistribution,
 } from "../domain/legendary-distribution.js";
 import { assetUrl } from "../ui/asset-url.js";
+import { FUN_NAMES } from "../ui/export-name.js";
+import { refreshJoke } from "../ui/tooltip-humor.js";
+import { nextJoke } from "../ui/tooltip-jokes.js";
 import { esc } from "./render.js";
+
+export { FUN_NAMES };
 
 const fmt = (n) => (n > 0 && n < 0.05 ? "<0.1" : n.toFixed(1));
 const delta = (n) =>
@@ -44,15 +49,6 @@ function histogramBins(mean, count, dist) {
     expected: Math.round(mean) >= i && Math.round(mean) < i + step,
   }));
 }
-
-export const FUN_NAMES = [
-  "Cluck Norris",
-  "Hen Solo",
-  "Egg Sheeran",
-  "Chick Jagger",
-  "Attila the Hen",
-  "Shellvis",
-];
 
 function histogram({ mean, owned: count, bins }) {
   const width = 324 / bins.length;
@@ -266,7 +262,7 @@ const DISTINCT_THRESHOLD = 15;
 
 export function mountLuck(root, farm, saveImage = downloadLuck) {
   if (!farm?.luck) {
-    root.innerHTML = `<div class="luck-connect"><h2>${farm ? "History unavailable" : "How lucky is your farm?"}</h2><p>${farm ? "Sync your farm and reload to check for crafting and mission history." : "Enter your Egg ID to compare your legendaries with your craft and mission history."}</p><button class="g-bock-btn">${farm ? "My farm" : "Enter Egg ID"}</button></div>`;
+    root.innerHTML = `<div class="luck-connect"><h2>${farm ? "History unavailable" : "How lucky is your farm?"}</h2><p>${farm ? "Sync your farm and reload to check for crafting and mission history." : "Enter your Egg ID to compare your legendaries with your craft and mission history."}<em class="tooltip-joke">${esc(nextJoke("legendaryLuck"))}</em></p><button class="g-bock-btn">${farm ? "My farm" : "Enter Egg ID"}</button></div>`;
     root.querySelector("button").onclick = () =>
       document.getElementById("guide-connect").click();
     return;
@@ -303,7 +299,7 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
  <div class="luck-overview">${overview(summary)}</div>
  <div class="luck-notice"><span role="status"></span><button type="button">Reset</button></div>
  <div class="luck-actions"><button type="button" class="luck-download" aria-haspopup="dialog" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
- <details><summary>How the odds work</summary>
+ <details data-joke-details="legendaryLuck"><summary>How the odds work</summary>
  <p>Expected counts combine each craft’s odds with completed missions. Crafting uses XP at each level and the repeat bonus for each recipe. Ship estimates use saved capacity when available and separate wasmegg drop fits before and after March 14, 2025, plus historical rates for pre-targeting extended Henerprise missions. Contract artifact cases are excluded because saves do not record item sources.</p>
  <p>Below ${DISTINCT_THRESHOLD} expected legendary copies, the calculator starts on All copies. At ${DISTINCT_THRESHOLD} or more, it starts on Unique artifacts and counts each legendary tier once. T3 and T4 Ankhs count separately. Both views include Virtue inventory.</p>
  <p>The All copies score compares your current inventory with lifetime odds. Demoting or consuming duplicates can lower your score. Only this view automatically excludes common artifacts below the 5th percentile with at least 3 fewer copies than expected.</p>
@@ -461,6 +457,7 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     if (!excluded.size) return;
     autoDialog.querySelector("h2").textContent =
       `${excluded.size} ${excluded.size === 1 ? "tier" : "tiers"} auto-excluded`;
+    refreshJoke(autoDialog.querySelector("#luck-auto-reason"), "legendaryLuck");
     autoDialog.querySelector("ul").innerHTML = summary.ranked
       .filter((r) => r.excluded)
       .map(

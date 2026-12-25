@@ -1,6 +1,7 @@
 import { mountArtifactGlow } from "../browser/artifact-glow.js";
 import { mountSiteNav } from "../ui/site-nav.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
+import { mountTooltipHumor } from "../ui/tooltip-humor.js";
 import { guideConnection } from "./connect.js";
 import { guideSetup, diamondDefaults } from "./diamond.js";
 import { mountLuck } from "./luck.js";
@@ -690,6 +691,7 @@ const siteNav = mountSiteNav({
   },
 });
 mountCommunityStats();
+mountTooltipHumor(document);
 
 const permitSelect = document.getElementById("guide-settings-permit");
 if (permitSelect) {

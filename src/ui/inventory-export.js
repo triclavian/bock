@@ -1,6 +1,6 @@
 import { inventoryPng, groupTitle } from "./inventory-png.js";
 import { CATALOG, STONE_FAMILIES, materialNames } from "../domain/catalog.js";
-import { bindExportName, defaultCardName } from "./export-name.js";
+import { FUN_NAMES, bindExportName, defaultCardName } from "./export-name.js";
 export { groupTitle };
 export const catalog = new Map(
   CATALOG.map((a) => [a.key, { ...a, kind: a.type ? "Stone" : "Artifact" }]),
@@ -84,7 +84,7 @@ export function openInventoryExport(items, profile) {
     <label for="inventory-name">Name on image</label>
     <div class="completion-export-field"><input id="inventory-name" maxlength="32" autocomplete="off" placeholder="Optional"><button type="button" class="completion-export-clear">Clear</button></div>
     <div class="completion-export-presets" role="group" aria-label="Fun names">
-      <button type="button">Cluck Norris</button><button type="button">Pluck Norris</button><button type="button">Hen Solo</button><button type="button">Egg Sheeran</button><button type="button">Chick Jagger</button><button type="button">Shellvis</button>
+      ${FUN_NAMES.map((n) => `<button type="button">${n}</button>`).join("")}
     </div>
     <label>Include<select id="export-rarity"><option value="0">All artifacts</option><option value="1">Rare or better</option><option value="3">Legendaries only</option></select></label>
     <label>Layout<select id="export-layout"><option>Portrait</option><option>Square</option></select></label>

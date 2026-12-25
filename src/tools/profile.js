@@ -21,6 +21,7 @@ import { icon } from "./inventory.js";
 import { mountResearch } from "./epic-research.js";
 import { mountTrophies } from "./wasmegg.js";
 import { eggIcon } from "../ui/eggs.js";
+import { stableJoke } from "../ui/tooltip-humor.js";
 
 const art = (file) =>
   `<img alt="" width="24" height="24" src="${assetUrl("/assets/" + file + ".png")}">`;
@@ -415,7 +416,7 @@ function realWorldCard(p, g) {
     "Real-world scale",
     entries,
     "",
-    '<p class="note">57 g, 5.7 cm egg · 53 cm³ 24K gold at $3,635/oz</p>',
+    `<p class="note">57 g, 5.7 cm egg · 53 cm³ 24K gold at $3,635/oz<em class="tooltip-joke">${esc(stableJoke(p, "realWorldScale", "realWorldScale"))}</em></p>`,
   );
 }
 

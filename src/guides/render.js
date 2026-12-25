@@ -16,6 +16,7 @@ import { displayNumber } from "../ui/display.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
+import { nextJoke } from "../ui/tooltip-jokes.js";
 import { POV_FACTS, shiftBudget } from "../domain/pov.js";
 import {
   CATEGORIES,
@@ -155,7 +156,7 @@ export function renderOverview(activeCategory = "all") {
     <section class="g-hero">
       <div>
         <h1>Simple Egg, Inc. Guides</h1>
-        <p>Choose a topic or search for a guide.</p>
+        <p>Straight answers for absurdly big chicken numbers.</p>
       </div>
       <div class="g-hero-icons" aria-hidden="true">${heroIcons}</div>
     </section>
@@ -168,7 +169,7 @@ export function renderSearchResults(query, matches) {
   if (!matches.length) {
     return (
       header +
-      `<div class="g-empty"><p>No guides matched “${esc(query)}”. Try terms like <strong>lunarstige</strong>, <strong>ships</strong>, <strong>epic research</strong>, <strong>soul mirror</strong>, <strong>PoV</strong>, or <strong>enlightenment</strong>.</p></div>`
+      `<div class="g-empty"><p>No guides matched “${esc(query)}”. Try terms like <strong>lunarstige</strong>, <strong>ships</strong>, <strong>epic research</strong>, <strong>soul mirror</strong>, <strong>PoV</strong>, or <strong>enlightenment</strong>.</p><em class="tooltip-joke">${esc(nextJoke("emptySearch"))}</em></div>`
     );
   }
   const items = matches
@@ -296,7 +297,7 @@ function renderShiftExplorer(shiftCount) {
 
   return `<div class="g-widget" id="shift-explorer-widget">
     <div class="g-widget-head">
-      <div><h3>Interactive Shift Cost Check</h3><p>Example starting at 1 s (10²¹) SE and 0 shifts, using Bock's exact shiftCost formula.</p></div>
+      <div><h3>Interactive Shift Cost Check</h3><p>Example starting at 1 s (10²¹) SE and 0 shifts, using Bock's exact shiftCost formula.<em class="tooltip-joke">${esc(nextJoke("shiftBudget"))}</em></p></div>
     </div>
     <strong class="g-shift-caption">Starting Soul Eggs left by shift count</strong>
     ${shiftChart(m)}
@@ -544,7 +545,7 @@ function socketPlan(state) {
     moves && `${moves} to move`,
     loose && `${loose} loose`,
   ].filter(Boolean);
-  return `<details class="end-notes socket-plan" ${state.socketsOpen ? "open" : ""}><summary>Planned sockets${changes.length ? " · " + changes.join(" · ") : ""}</summary>${rows.join("")}</details>`;
+  return `<details class="end-notes socket-plan" data-joke-details="stoneFees" ${state.socketsOpen ? "open" : ""}><summary>Planned sockets${changes.length ? " · " + changes.join(" · ") : ""}</summary>${rows.join("")}</details>`;
 }
 
 function advancedInputs(s, stones, awayOptions) {
@@ -647,7 +648,7 @@ export function endResults(state) {
  ${row("Platinum", "plat", "1B", run.platinum)}
  ${row("Diamond", "diamond", "10B", run.diamond)}
  </div><small class="end-assumptions">${mine != null ? "" : "Using the target EB. "}Assumes four open habs, full silos, 2× video and 70% off research. ${mine != null && ratio < 1 && !run.diamond.already ? "Allow extra time to afford Diamond housing." : ""}</small>
- <details class="end-notes estimate-notes" ${state.estimateOpen ? "open" : ""}><summary>How this is estimated</summary>Gear percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
+ <details class="end-notes estimate-notes" data-joke-details="enlightenment" ${state.estimateOpen ? "open" : ""}><summary>How this is estimated</summary>Gear percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
   );
 }
 

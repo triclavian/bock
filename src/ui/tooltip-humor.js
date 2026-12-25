@@ -61,7 +61,10 @@ export function mountTooltipHumor(doc) {
     (event) => {
       const details = event.target;
       if (details.matches?.("details[data-joke-details]") && details.open)
-        refreshJoke(details.querySelector("p"), details.dataset.jokeDetails);
+        refreshJoke(
+          details.querySelector("[data-joke-target]") || details,
+          details.dataset.jokeDetails,
+        );
     },
     true,
   );

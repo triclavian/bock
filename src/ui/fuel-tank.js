@@ -59,7 +59,7 @@ function fuelTankHtml(tank, virtue = false) {
     : 0;
   const emptyCard =
     empty > 0
-      ? `<div class="fuel-row fuel-empty" style="--fuel-color:#b9bfcc"><span class="fuel-empty-marker" aria-hidden="true"></span><div class="fuel-copy"><span class="fuel-name">Empty</span><span class="tank-amount" tabindex="0" aria-describedby="tank-${domain}-empty">${esc(displayNumber(empty))}<span class="tank-tip" role="tooltip" id="tank-${domain}-empty"><span class="craft-tip-title">Empty space</span><b class="tank-exact">${exact(empty)}</b></span></span></div></div>`
+      ? `<div class="fuel-row fuel-empty" style="--fuel-color:#b9bfcc"><span class="fuel-empty-marker" aria-hidden="true"></span><div class="fuel-copy"><span class="fuel-name">Empty</span><span class="tank-amount" data-joke="fuelTank" tabindex="0" aria-describedby="tank-${domain}-empty">${esc(displayNumber(empty))}<span class="tank-tip" role="tooltip" id="tank-${domain}-empty"><span class="craft-tip-title">Empty space</span><b class="tank-exact">${exact(empty)}</b></span></span></div></div>`
       : "";
   const barLabel = `${displayNumber(tank.total)} stored${tank.capacity === null ? "" : " of " + displayNumber(tank.capacity)}${empty > 0 ? ", " + displayNumber(empty) + " empty" : ""}`;
   return `<section class="fuel-tank" aria-label="${virtue ? "PoV fuel tank" : "Fuel tank"}">
@@ -71,7 +71,7 @@ function fuelTankHtml(tank, virtue = false) {
           const value = fuelAmount(f.amount, f.limit);
           const id = `tank-${domain}-${f.egg}`;
           const look = fuelAppearance(f.egg);
-          return `<div class="fuel-row" style="--fuel-color:${look.color}">${look.icon ? `<img class="fuel-egg" src="${look.icon}" width="28" height="32" alt="" loading="lazy">` : '<span class="fuel-egg-fallback" aria-hidden="true"></span>'}<div class="fuel-copy"><span class="fuel-name">${esc(f.name)}</span><span class="tank-amount${value.target === null ? "" : " is-short"}" tabindex="0" aria-describedby="${id}">${value.target === null ? esc(value.label) : "Just under " + esc(displayNumber(value.target))}<span class="tank-tip" role="tooltip" id="${id}"><span class="craft-tip-title">${esc(f.name)}</span><span class="craft-tip-heading">Stored eggs</span><b class="tank-exact">${exact(f.amount)}</b>${value.shortfall === null ? "" : `<span class="tank-shortfall">${displayNumber(value.shortfall)} short of ${displayNumber(value.target)}</span>`}</span></span></div></div>`;
+          return `<div class="fuel-row" style="--fuel-color:${look.color}">${look.icon ? `<img class="fuel-egg" src="${look.icon}" width="28" height="32" alt="" loading="lazy">` : '<span class="fuel-egg-fallback" aria-hidden="true"></span>'}<div class="fuel-copy"><span class="fuel-name">${esc(f.name)}</span><span class="tank-amount${value.target === null ? "" : " is-short"}" data-joke="fuelTank" tabindex="0" aria-describedby="${id}">${value.target === null ? esc(value.label) : "Just under " + esc(displayNumber(value.target))}<span class="tank-tip" role="tooltip" id="${id}"><span class="craft-tip-title">${esc(f.name)}</span><span class="craft-tip-heading">Stored eggs</span><b class="tank-exact">${exact(f.amount)}</b>${value.shortfall === null ? "" : `<span class="tank-shortfall">${displayNumber(value.shortfall)} short of ${displayNumber(value.target)}</span>`}</span></span></div></div>`;
         })
         .join("") + emptyCard || '<span class="tank-empty">Empty</span>'
     }</div>

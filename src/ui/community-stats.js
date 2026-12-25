@@ -1,5 +1,6 @@
 import { $, displayNumber, esc } from "./display.js";
 import { assetUrl } from "./asset-url.js";
+import { refreshJoke } from "./tooltip-humor.js";
 
 const charts = [
   ["eb", "Base earnings bonus (%)", "afx_book_of_basan_4"],
@@ -87,6 +88,7 @@ export function mountCommunityStats() {
       const response = await fetch("/api/community-stats");
       if (!response.ok) throw Error();
       content.innerHTML = renderStats(await response.json());
+      refreshJoke(content.querySelector(".community-note"), "communityStats");
     } catch {
       content.textContent =
         "Community stats are unavailable. Please try again later.";

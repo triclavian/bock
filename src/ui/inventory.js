@@ -304,7 +304,11 @@ function craftBadge(c, context) {
       ? '<span class="artifact-craft"'
       : '<span class="artifact-craft recipe-only"') +
     (tip
-      ? ' data-joke="craftTip" tabindex="0" aria-describedby="' + id + '"'
+      ? ' data-joke="' +
+        (hasCraftSection ? "craftTip" : "shipFlights") +
+        '" tabindex="0" aria-describedby="' +
+        id +
+        '"'
       : "") +
     (c.count
       ? ">Can craft " + displayNumber(c.count)
