@@ -217,7 +217,8 @@
 :root[data-theme="dark"] .bottleneck strong,
 :root[data-theme="dark"] .drone-summary > div:last-child b,
 :root[data-theme="dark"] .member-final-check-in,
-:root[data-theme="dark"] .shift-budget-detail .is-blocked {
+:root[data-theme="dark"] .shift-budget-detail .is-blocked,
+:root[data-theme="dark"] .settings-account-message {
   color: var(--red);
 }
 
@@ -786,10 +787,18 @@
   fill: rgba(79, 212, 153, 0.08);
 }
 
-:root[data-theme="dark"] #progress-view svg rect[fill="#fff"],
-:root[data-theme="dark"] #progress-view svg circle[fill="#fff"] {
+:root[data-theme="dark"] #progress-view svg rect[fill="#fff"] {
   fill: #191b26;
   stroke: #464a66;
+}
+
+:root[data-theme="dark"] #progress-view svg circle[fill="#fff"] {
+  fill: #191b26;
+}
+
+:root[data-theme="dark"] .g-truck-bed {
+  fill: rgba(110, 168, 254, 0.16);
+  stroke: var(--rare);
 }
 
 :root[data-theme="dark"] #progress-view svg [stroke="#fff"] {

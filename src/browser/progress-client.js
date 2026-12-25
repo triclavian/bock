@@ -20,8 +20,12 @@ export function createProgressClient(fetcher = fetch, maxAccounts = 4) {
           signal,
           body: JSON.stringify({ eid, before, after: after || undefined }),
         });
-        const data = await response.json();
-        if (!response.ok) throw Error(data.error || "Could not load progress.");
+        let data = null;
+        try {
+          data = await response.json();
+        } catch {}
+        if (!response.ok || !data)
+          throw Error(data?.error || "Could not load progress.");
         if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
         for (const row of data.snapshots) rows.set(row.t, row);
         if (data.nextCursor && before && data.nextCursor >= before)

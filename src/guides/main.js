@@ -256,6 +256,7 @@ function showToast(msg) {
 
 function setDrawer(open) {
   if (!sidebarEl || !navToggle || !navBackdrop) return;
+  if (open) siteNav?.setDrawerOpen?.(false);
   sidebarEl.classList.toggle("is-open", open);
   navToggle.setAttribute("aria-expanded", String(open));
   navBackdrop.hidden = !open;
@@ -400,7 +401,7 @@ document.addEventListener("click", (event) => {
       refreshPlan(true);
       document
         .querySelector('[data-mode][aria-pressed="true"]')
-        .focus({ preventScroll: true });
+        ?.focus({ preventScroll: true });
       return;
     }
     if (scope === "fuel") uiState.fuelCap = farm.tank / 1e12;
@@ -480,7 +481,7 @@ document.addEventListener("click", (event) => {
     if (event.detail === 0) {
       rootEl
         .querySelector(`[data-socket="${i}"]`)
-        .focus({ preventScroll: true });
+        ?.focus({ preventScroll: true });
     }
     return;
   }
@@ -495,7 +496,7 @@ document.addEventListener("click", (event) => {
     render();
     document
       .querySelector('[data-permit-choice][aria-pressed="true"]')
-      .focus({ preventScroll: true });
+      ?.focus({ preventScroll: true });
     return;
   }
 
@@ -505,7 +506,7 @@ document.addEventListener("click", (event) => {
     render();
     document
       .querySelector('[data-fuel-cap][aria-pressed="true"]')
-      .focus({ preventScroll: true });
+      ?.focus({ preventScroll: true });
     return;
   }
 
@@ -516,7 +517,7 @@ document.addEventListener("click", (event) => {
       refreshPlan(true);
       document
         .querySelector('[data-mode][aria-pressed="true"]')
-        .focus({ preventScroll: true });
+        ?.focus({ preventScroll: true });
       return;
     }
     const key = Object.keys(diamondDefaults).find((k) => k in choice.dataset);
@@ -535,7 +536,7 @@ document.addEventListener("click", (event) => {
     const attr = key === "endGusset" ? "end-gusset" : key;
     document
       .querySelector(`#end-checker-widget [data-${attr}][aria-pressed="true"]`)
-      .focus({ preventScroll: true });
+      ?.focus({ preventScroll: true });
     return;
   }
 
@@ -551,6 +552,7 @@ document.addEventListener("click", (event) => {
 
 function refreshPlan(full = false) {
   const widget = document.getElementById("end-checker-widget");
+  if (!widget) return;
   // A temporarily invalid field or a mode change can hide either disclosure.
   uiState.socketsOpen =
     widget.querySelector(".socket-plan")?.open ?? uiState.socketsOpen;
@@ -562,7 +564,7 @@ function refreshPlan(full = false) {
   }
   document.getElementById("end-output").innerHTML = endResults(uiState);
   const source = document.querySelector("#end-checker-widget .farm-source");
-  source.outerHTML = plannerSource(uiState);
+  if (source) source.outerHTML = plannerSource(uiState);
 }
 
 document.addEventListener("change", (event) => {
@@ -578,7 +580,7 @@ document.addEventListener("change", (event) => {
       refreshPlan(true);
       document
         .querySelector(`[data-plan="${key}"]`)
-        .focus({ preventScroll: true });
+        ?.focus({ preventScroll: true });
     } else refreshPlan();
     return;
   }
@@ -595,7 +597,7 @@ document.addEventListener("change", (event) => {
   if (event.target.id === "fuel-park-dm") {
     uiState.fuelParkDM = Boolean(event.target.checked);
     render();
-    document.getElementById("fuel-park-dm").focus({ preventScroll: true });
+    document.getElementById("fuel-park-dm")?.focus({ preventScroll: true });
   }
 });
 
@@ -675,13 +677,16 @@ window.addEventListener("popstate", () => {
   render(location.hash ? location.hash.slice(1) : "top");
 });
 
-mountSiteNav({
+const siteNav = mountSiteNav({
   onOpenSettings() {
     const permitSelect = document.getElementById("guide-settings-permit");
     if (permitSelect) {
       permitSelect.value = uiState.permit === "standard" ? "standard" : "pro";
       permitSelect.disabled = Boolean(uiState.farm);
     }
+  },
+  onOpenDrawer() {
+    setDrawer(false);
   },
 });
 mountCommunityStats();

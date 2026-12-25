@@ -101,8 +101,14 @@ function showArtifactSet(goal, optimizeStones) {
 }
 
 function showMessage(msg) {
-  $("message").textContent = msg;
-  $("message").style.display = msg ? "block" : "none";
+  const settingsMessage = $("settings-message");
+  const inSettings = Boolean(settingsMessage && $("settings-dialog")?.open);
+  $("message").textContent = inSettings ? "" : msg;
+  $("message").style.display = !inSettings && msg ? "block" : "none";
+  if (settingsMessage) {
+    settingsMessage.textContent = inSettings ? msg : "";
+    settingsMessage.hidden = !(inSettings && msg);
+  }
 }
 let toastTimer;
 function toast(msg) {
@@ -522,6 +528,13 @@ $("custom-comparison").onchange = (e) => {
 };
 const siteNav = mountSiteNav({
   onSelectTab: (tab) => ProgressView.selectTab?.(tab),
+  onOpenSettings: () => {
+    const el = $("settings-message");
+    if (el) {
+      el.textContent = "";
+      el.hidden = true;
+    }
+  },
 });
 if ($("connect-toggle"))
   $("connect-toggle").onclick = () => {

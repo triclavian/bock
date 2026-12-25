@@ -69,9 +69,12 @@ export function guideConnection(onFarm, toast) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ eid, readOnly: true }),
       });
-      const pref = await res.json();
+      let pref = null;
+      try {
+        pref = await res.json();
+      } catch {}
       if (seq !== preferenceRequest || current() !== eid) return;
-      if (!res.ok || !pref.available) throw Error();
+      if (!res.ok || !pref?.available) throw Error();
       checkedId = eid;
       enabled = pref.enabled;
       track.disabled = false;
@@ -99,11 +102,14 @@ export function guideConnection(onFarm, toast) {
     track.disabled = value || checkedId !== current();
     save.textContent = value ? "Loading…" : "Load farm";
   }
-  async function load(eid, auto) {
+  async function load(eid, { auto = false, refresh = false } = {}) {
     const seq = ++request;
-    const change = !auto && checkedId === eid && track.checked !== enabled;
+    const change =
+      !auto && !refresh && checkedId === eid && track.checked !== enabled;
     if (change && !track.checked && !remove.checked) return;
-    if (!auto) {
+    if (refresh) {
+      if (refreshBtn) refreshBtn.disabled = true;
+    } else if (!auto) {
       preferenceRequest++;
       busy(true);
     } else setLabel("Loading…");
@@ -117,17 +123,20 @@ export function guideConnection(onFarm, toast) {
           trackProgress: change ? track.checked : undefined,
         }),
       });
-      const data = await res.json();
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {}
       if (seq !== request) return;
-      if (!res.ok || !data.guide)
-        throw Error(data.error || "Could not load your farm.");
+      if (!res.ok || !data?.guide)
+        throw Error(data?.error || "Could not load your farm.");
       if (auto && stored(accountKey) !== eid) {
         showStatus(false);
         return;
       }
       id = eid;
       try {
-        if (!auto) localStorage.setItem(accountKey, id);
+        if (!auto && !refresh) localStorage.setItem(accountKey, id);
         if (data.tracking?.available && (!auto || data.tracking.enabled))
           localStorage.setItem(
             "egg-forge-tracking:" + id,
@@ -136,7 +145,9 @@ export function guideConnection(onFarm, toast) {
       } catch {}
       showStatus(true, data.name || data.guide.name);
       onFarm(data.guide);
-      if (!auto) {
+      if (refresh) {
+        toast("Farm refreshed");
+      } else if (!auto) {
         if (dialog.open) dialog.close();
         toast(
           data.tracking?.available === false
@@ -149,9 +160,16 @@ export function guideConnection(onFarm, toast) {
       if (auto) {
         showStatus(false);
         toast("Could not load your saved farm.");
+      } else if (refresh) {
+        toast(err.message || "Could not refresh your farm.");
       } else error.textContent = err.message;
     } finally {
-      if (!auto) busy(false);
+      if (seq === request) {
+        if (refresh) {
+          if (save.disabled) busy(false);
+          else if (refreshBtn) refreshBtn.disabled = false;
+        } else if (!auto) busy(false);
+      }
     }
   }
   if (validPlayerId(id)) setLabel("Load farm");
@@ -164,7 +182,7 @@ export function guideConnection(onFarm, toast) {
   };
   if (refreshBtn)
     refreshBtn.onclick = () => {
-      if (validPlayerId(id)) void load(id, false);
+      if (validPlayerId(id)) void load(id, { refresh: true });
     };
   if (settingsConnect)
     settingsConnect.onclick = () => {
@@ -201,13 +219,13 @@ export function guideConnection(onFarm, toast) {
     )
       return;
     attempted = true;
-    await load(eid, false);
+    await load(eid);
   };
   return function restore() {
     if (attempted) return;
     id = stored(accountKey);
     if (!validPlayerId(id)) return;
     attempted = true;
-    void load(id, true);
+    void load(id, { auto: true });
   };
 }

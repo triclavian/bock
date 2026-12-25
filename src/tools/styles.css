@@ -2452,6 +2452,7 @@ button.yield-line .item small {
   .heatmap-row {
     grid-template-columns: 36px repeat(12, minmax(0, 1fr)) 36px;
     gap: 2px;
+    min-width: 340px;
   }
   .heat-cell {
     min-height: 20px;
@@ -2609,7 +2610,7 @@ progress.progress-done::-webkit-progress-value {
 }
 .rocket-research {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   overflow: hidden;
 }
 .rocket-research-item {
@@ -2640,7 +2641,7 @@ progress.progress-done::-webkit-progress-value {
 }
 .rocket-tanks-body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 12px 24px;
   padding: 0 18px 14px;
 }

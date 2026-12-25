@@ -241,12 +241,16 @@ export function readComparison() {
     !params.get("se") ||
     !Number.isInteger(pe) ||
     pe < 0 ||
-    pe > max ||
+    pe > 1000 ||
     !Number.isFinite(se) ||
     se < 0
   )
     return null;
-  return { pe, se, te: Number.isSafeInteger(te) && te >= 0 ? te : null };
+  return {
+    pe: clamp(pe),
+    se,
+    te: Number.isSafeInteger(te) && te >= 0 ? te : null,
+  };
 }
 
 function plot(width, isTruth, extraCeiling) {
@@ -310,7 +314,7 @@ function parseTeInput(raw) {
 }
 
 export function mountComparison(root, farm) {
-  let pe = farm?.pe ?? 120,
+  let pe = clamp(farm?.pe ?? 120),
     isTruth = false,
     seText = farm?.se > 0 ? displayNumber(farm.se) : "",
     teText = farm && farm.te !== null ? String(farm.te) : "",

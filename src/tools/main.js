@@ -47,14 +47,19 @@ let researchPlan;
 let loading = false;
 
 function syncAccountUi(farmName) {
-  const connected = !!farmName;
+  const isConsumption = tool === "consumption";
+  const connected = !isConsumption && !!farmName;
   $("profile-pill")?.classList.toggle("is-connected", connected);
   $("name").textContent = farmName || "Connect ID";
   if ($("settings-farm-name"))
-    $("settings-farm-name").textContent = farmName || "Not connected";
+    $("settings-farm-name").textContent = isConsumption
+      ? "Not needed for this sheet"
+      : farmName || "Not connected";
+  if ($("change")) $("change").hidden = isConsumption;
 }
 
 async function load(eid) {
+  if (tool === "consumption") return;
   if (loading) return;
   if (!validPlayerId(eid)) {
     $("message").textContent = "Enter EI followed by 16 digits.";
@@ -161,6 +166,7 @@ async function load(eid) {
 }
 
 function switchFarm() {
+  if (tool === "consumption") return;
   current = null;
   researchPlan = undefined;
   $("message").textContent = "";

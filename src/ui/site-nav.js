@@ -1,5 +1,9 @@
 // Shared site navigation: Tools dropdown, mobile drawer, Settings & Donate dialogs.
-export function mountSiteNav({ onSelectTab, onOpenSettings } = {}) {
+export function mountSiteNav({
+  onSelectTab,
+  onOpenSettings,
+  onOpenDrawer,
+} = {}) {
   const byId = (id) => document.getElementById(id);
   const toolsBtn = byId("tools-menu-btn");
   const toolsMenu = byId("tools-menu");
@@ -26,6 +30,7 @@ export function mountSiteNav({ onSelectTab, onOpenSettings } = {}) {
 
   function setDrawerOpen(open, { restoreFocus = false } = {}) {
     if (!drawer || !backdrop || !menuBtn) return;
+    if (open) onOpenDrawer?.();
     drawer.hidden = !open;
     backdrop.hidden = !open;
     drawer.classList.toggle("is-open", open);

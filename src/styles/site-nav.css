@@ -789,6 +789,15 @@ body.drawer-open {
   text-decoration: underline;
 }
 
+.settings-account-message {
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 550;
+  color: #b63e2c;
+}
+
 /* Shared Donate dialog styles (also works on /guides and /tools) */
 .site-donate-dialog {
   max-width: 430px;

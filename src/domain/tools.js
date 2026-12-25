@@ -632,7 +632,8 @@ export function rocketReport(backup) {
     for (const group of db.lootGroups) {
       if (group.ship !== id) continue;
       completed += group.count;
-      counts[group.durationType] += group.count;
+      if (counts[group.durationType] != null)
+        counts[group.durationType] += group.count;
       capacity =
         capacity == null || group.capacity == null
           ? null
