@@ -236,6 +236,7 @@ const uiState = {
 
 mountArtifactGlow(document.defaultView);
 const sidebarEl = document.getElementById("guides-sidebar");
+const sidebarNavEl = document.getElementById("guides-nav") || sidebarEl;
 const rootEl = document.getElementById("guide-root");
 const searchInput = document.getElementById("guide-search");
 const navToggle = document.getElementById("nav-toggle");
@@ -303,8 +304,8 @@ function render(scrollTo = null) {
   }
   diagrams?.disconnect();
   disconnectComparison?.();
-  if (!sidebarEl || !rootEl) return;
-  sidebarEl.innerHTML = renderSidebar(uiState.query ? "" : uiState.slug);
+  if (!sidebarNavEl || !rootEl) return;
+  sidebarNavEl.innerHTML = renderSidebar(uiState.query ? "" : uiState.slug);
   if (uiState.query.trim()) {
     const matches = searchGuides(uiState.query);
     rootEl.innerHTML = renderSearchResults(uiState.query.trim(), matches);
@@ -641,8 +642,20 @@ document.addEventListener("keydown", (event) => {
     !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")
   ) {
     event.preventDefault();
+    if (
+      navToggle &&
+      window.getComputedStyle(navToggle).display !== "none" &&
+      !sidebarEl?.classList.contains("is-open")
+    )
+      setDrawer(true);
     searchInput.focus();
     searchInput.select();
+  } else if (
+    event.key === "Enter" &&
+    document.activeElement === searchInput &&
+    sidebarEl?.classList.contains("is-open")
+  ) {
+    setDrawer(false);
   } else if (event.key === "Escape") {
     if (sidebarEl?.classList.contains("is-open")) {
       setDrawer(false);

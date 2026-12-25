@@ -62,7 +62,8 @@ function positionAnchoredTooltip(tip, trigger, doc) {
 export function mountTooltipBounds(doc) {
   const triggers =
     ".tracking-help, .stat, .artifact-craft, .tank-amount, .socket-fee, .ship-flight-details";
-  const anchoredTips = ".artifact-craft-tip, .ship-flight-tip";
+  const anchoredTips =
+    ".artifact-craft-tip, .ship-flight-tip, .tracking-tooltip";
   let active;
   let hoveredAnchor;
   let focusedAnchor;

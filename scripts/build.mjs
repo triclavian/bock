@@ -25,6 +25,7 @@ const stylesheets = [
   "layout-pass.css",
   "community-stats.css",
   "site-nav.css",
+  "dark.css",
 ];
 const common = {
   absWorkingDir: root,
@@ -123,11 +124,18 @@ export async function buildSite() {
   const siteNavStyles = styles[stylesheets.indexOf("site-nav.css")];
   const communityStatsStyles =
     styles[stylesheets.indexOf("community-stats.css")];
+  const darkStyles = styles[stylesheets.indexOf("dark.css")];
   const toolsTemplate = (
     await readFile(path.join(root, "src/tools/page.html"), "utf8")
   )
     .replace("__STYLES__", () =>
-      [...shared, toolsStyles, communityStatsStyles, siteNavStyles].join("\n"),
+      [
+        ...shared,
+        toolsStyles,
+        communityStatsStyles,
+        siteNavStyles,
+        darkStyles,
+      ].join("\n"),
     )
     .replaceAll("/favicon.svg", "/favicon.svg?v=" + faviconVersion);
   const toolsScript = escapeInlineScript(toolsBrowser.outputFiles[0].text);
@@ -158,6 +166,7 @@ export async function buildSite() {
         guidesStyles,
         communityStatsStyles,
         siteNavStyles,
+        darkStyles,
       ].join("\n"),
     )
     .replace(/\/favicon\.svg\?v=[^"\s]+/, `/favicon.svg?v=${faviconVersion}`);

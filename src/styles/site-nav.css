@@ -560,7 +560,26 @@ body.drawer-open {
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 12px;
-  overflow: hidden;
+}
+
+.settings-card > :first-child {
+  border-top-left-radius: 11px;
+  border-top-right-radius: 11px;
+}
+
+.settings-card > :last-child {
+  border-bottom-left-radius: 11px;
+  border-bottom-right-radius: 11px;
+}
+
+.settings-section:has(.tracking-help:hover),
+.settings-section:has(.tracking-help:focus-within) {
+  position: relative;
+  z-index: 30;
+}
+
+.settings-row .tracking-tooltip {
+  left: 0;
 }
 
 .settings-row {
@@ -695,7 +714,7 @@ body.drawer-open {
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--panel);
+  background-color: var(--panel);
 }
 
 .settings-dialog .settings-grid select {
@@ -990,6 +1009,87 @@ body.drawer-open {
 
   .settings-account-form button {
     width: 100%;
+  }
+}
+
+/* Unified pure-CSS dropdown arrow (CSP-safe, safely inset inside border) */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--select-arrow, var(--muted)) 50%),
+    linear-gradient(135deg, var(--select-arrow, var(--muted)) 50%, transparent 50%);
+  background-position:
+    right 15px center,
+    right 11px center;
+  background-size:
+    4px 4px,
+    4px 4px;
+  background-repeat: no-repeat;
+}
+
+/* Uniform site footer across Dashboard, Tools, and Guides */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.site-footer.g-footer {
+  width: 100%;
+  max-width: 880px;
+  margin: 36px auto 0;
+}
+
+.site-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.site-footer-meta #profile-sync:not(:empty)::before {
+  content: "·";
+  margin-right: 8px;
+}
+
+.site-footer .footer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.site-footer .footer-link {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: inherit;
+}
+
+.site-footer .footer-link.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  color: var(--muted);
+}
+
+.site-footer .footer-link:hover,
+.site-footer .footer-link.text-button:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .site-footer {
+    font-size: 12px;
   }
 }
 

@@ -124,6 +124,9 @@ progress::-webkit-progress-value {
   padding: 7px 10px;
   min-height: 38px;
 }
+.filters select {
+  padding-right: 30px;
+}
 .note {
   padding: 0 18px 12px;
   font-size: 12px;
@@ -372,6 +375,9 @@ b {
   .filters > * {
     font-size: 13px;
     padding: 6px;
+  }
+  .filters select {
+    padding-right: 28px;
   }
   .note {
     padding: 0 12px 10px;
@@ -627,7 +633,7 @@ body:has(.detail[open]) {
 }
 .detail select {
   min-width: 0;
-  padding: 6px 8px;
+  padding: 6px 28px 6px 8px;
   min-height: 36px;
   font-size: 13px;
 }
@@ -1408,6 +1414,9 @@ button.yield-line .item small {
   min-width: 0;
   padding-inline: 9px;
 }
+.inventory-bar select {
+  padding-right: 30px;
+}
 .inventory-bar button {
   margin-left: auto;
 }
@@ -1425,6 +1434,10 @@ button.yield-line .item small {
   .inventory-bar button {
     font-size: 13px;
     padding-inline: 5px;
+  }
+  .inventory-bar select {
+    padding-left: 6px;
+    padding-right: 26px;
   }
 }
 .egg-table h3 {
@@ -1640,7 +1653,7 @@ button.yield-line .item small {
   padding: 0 18px 12px;
 }
 .profile-grid dl > div,
-.tank-level > div,
+.tank-level > div:first-child,
 .xp,
 .trophy-line,
 .loot-counts {
@@ -1858,7 +1871,7 @@ button.yield-line .item small {
 }
 .research-choice select {
   width: 100px;
-  padding: 4px 7px;
+  padding: 4px 28px 4px 8px;
   min-height: 34px;
   cursor: pointer;
 }
@@ -2144,11 +2157,14 @@ button.yield-line .item small {
 
 /* Fuel tank marked progress bar and segmented fuel bars */
 .tank-gauge {
+  display: block;
   width: 100%;
+  padding-inline: 6px;
   margin: 6px 0 2px;
 }
 .tank-track {
   position: relative;
+  width: 100%;
   height: 8px;
   border-radius: 6px;
   background: var(--soft);
@@ -2191,6 +2207,7 @@ button.yield-line .item small {
 }
 .tank-marks {
   position: relative;
+  width: 100%;
   height: 16px;
   margin-top: 4px;
 }
@@ -2219,6 +2236,25 @@ button.yield-line .item small {
   border-radius: 5px;
   overflow: hidden;
   background: var(--soft);
+}
+.tank-bar .fuel-tank-segment {
+  flex-shrink: 0;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fuel-color) 82%, white),
+    var(--fuel-color)
+  );
+  box-shadow: inset -1px 0 #ffffff80;
+}
+.tank-bar .fuel-tank-space {
+  flex-shrink: 0;
+  height: 100%;
+  background: repeating-linear-gradient(
+    135deg,
+    #e3e6ed 0 3px,
+    #f2f3f7 3px 7px
+  );
 }
 .tank-dot {
   width: 8px;
@@ -2605,7 +2641,7 @@ progress.progress-done::-webkit-progress-value {
 .rocket-tanks-body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 8px 18px;
+  gap: 12px 24px;
   padding: 0 18px 14px;
 }
 .rocket-tanks-body .tank-level {

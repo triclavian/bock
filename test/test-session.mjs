@@ -158,40 +158,30 @@ console.log(
 );
 
 assert.equal(
-  JSON.parse(automatic.calls[0].body).communityContracts,
-  false,
-  "direct is the default",
+  automatic.el("community-contracts"),
+  null,
+  "community contracts toggle is removed from settings",
 );
-const consented = boot(
+assert.equal(
+  JSON.parse(automatic.calls[0].body).communityContracts,
+  undefined,
+  "requests do not send communityContracts opt-in",
+);
+const legacy = boot(
   new Map([
     [key, id],
     ["egg-forge-community-eid", id],
   ]),
-  async () => response("Connected tracker"),
+  async () => response("Legacy storage ignored"),
 );
-await new Promise(setImmediate);
-assert.equal(JSON.parse(consented.calls[0].body).communityContracts, true);
-assert.equal(consented.el("community-contracts").checked, true);
-consented.el("community-contracts").checked = false;
-consented.el("community-contracts").onchange();
-await new Promise(setImmediate);
-assert.equal(JSON.parse(consented.calls.at(-1).body).communityContracts, false);
-const other = "EI0000000000000001",
-  isolated = boot(
-    new Map([
-      [key, other],
-      ["egg-forge-community-eid", id],
-    ]),
-    async () => response("Different account"),
-  );
 await new Promise(setImmediate);
 assert.equal(
-  JSON.parse(isolated.calls[0].body).communityContracts,
-  false,
-  "consent is scoped to the loaded ID",
+  JSON.parse(legacy.calls[0].body).communityContracts,
+  undefined,
+  "legacy localStorage community opt-in is ignored",
 );
 console.log(
-  "Community connection consent is explicit, remembered per ID, revocable and never enabled for another ID.",
+  "Community contracts setting removed and legacy localStorage key is ignored.",
 );
 
 for (const [n, want] of [

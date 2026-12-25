@@ -1,0 +1,591 @@
+/* Dark mode palette and surface overrides shared across Dashboard, Tools, and Guides. */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11121a;
+    --panel: #191b26;
+    --ink: #eceef8;
+    --ink-soft: #c5c8dc;
+    --muted: #989cb4;
+    --line: #2c2f42;
+    --line-soft: #232636;
+    --line-strong: #3a3e54;
+    --soft: #232636;
+    --accent: #8b7cf7;
+    --accent-hover: #a598ff;
+    --primary-tint: rgba(139, 124, 247, 0.16);
+    --accent-tint: rgba(139, 124, 247, 0.16);
+    --secondary: #a598ff;
+    --secondary-tint: rgba(139, 124, 247, 0.14);
+    --blue: #8b7cf7;
+    --rare: #6ea8fe;
+    --epic: #c084fc;
+    --legendary: #f2be5c;
+    --rare-soft: #9ec5fe;
+    --epic-soft: #d8b4fe;
+    --legendary-soft: #f5d380;
+    --rare-bg: radial-gradient(circle at 50% 45%, #1d2f4d 0 45%, #17233a 100%);
+    --epic-bg: radial-gradient(circle at 50% 45%, #2f2049 0 45%, #221636 100%);
+    --legendary-bg: radial-gradient(circle at 50% 45%, #3d3118 0 45%, #2c2211 100%);
+    --common-bg: #232636;
+    --soul: #a98ef5;
+    --prophecy: #f2be5c;
+    --truth: #4fd499;
+    --truth-deep: #4fd499;
+    --truth-tint: rgba(79, 212, 153, 0.14);
+    --earnings: #4fd499;
+    --green: #4fd499;
+    --green-tint: rgba(79, 212, 153, 0.14);
+    --gold: #f2be5c;
+    --gold-tint: rgba(242, 190, 92, 0.14);
+    --red: #ff8f9c;
+    --red-tint: rgba(255, 127, 143, 0.14);
+    --soul-tint: rgba(169, 142, 245, 0.16);
+    --socket-border: #484c66;
+    --socket-bg: #1e2030;
+    --rarity-bg: var(--common-bg);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11121a;
+  --panel: #191b26;
+  --ink: #eceef8;
+  --ink-soft: #c5c8dc;
+  --muted: #989cb4;
+  --line: #2c2f42;
+  --line-soft: #232636;
+  --line-strong: #3a3e54;
+  --soft: #232636;
+  --accent: #8b7cf7;
+  --accent-hover: #a598ff;
+  --primary-tint: rgba(139, 124, 247, 0.16);
+  --accent-tint: rgba(139, 124, 247, 0.16);
+  --secondary: #a598ff;
+  --secondary-tint: rgba(139, 124, 247, 0.14);
+  --blue: #8b7cf7;
+  --rare: #6ea8fe;
+  --epic: #c084fc;
+  --legendary: #f2be5c;
+  --rare-soft: #9ec5fe;
+  --epic-soft: #d8b4fe;
+  --legendary-soft: #f5d380;
+  --rare-bg: radial-gradient(circle at 50% 45%, #1d2f4d 0 45%, #17233a 100%);
+  --epic-bg: radial-gradient(circle at 50% 45%, #2f2049 0 45%, #221636 100%);
+  --legendary-bg: radial-gradient(circle at 50% 45%, #3d3118 0 45%, #2c2211 100%);
+  --common-bg: #232636;
+  --soul: #a98ef5;
+  --prophecy: #f2be5c;
+  --truth: #4fd499;
+  --truth-deep: #4fd499;
+  --truth-tint: rgba(79, 212, 153, 0.14);
+  --earnings: #4fd499;
+  --green: #4fd499;
+  --green-tint: rgba(79, 212, 153, 0.14);
+  --gold: #f2be5c;
+  --gold-tint: rgba(242, 190, 92, 0.14);
+  --red: #ff8f9c;
+  --red-tint: rgba(255, 127, 143, 0.14);
+  --soul-tint: rgba(169, 142, 245, 0.16);
+  --socket-border: #484c66;
+  --socket-bg: #1e2030;
+  --rarity-bg: var(--common-bg);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] header,
+:root[data-theme="dark"] .site-header {
+  background: rgba(21, 22, 34, 0.92);
+  border-bottom-color: var(--line);
+}
+
+:root[data-theme="dark"] .site-header .profile-pill:hover,
+:root[data-theme="dark"] .site-drawer-foot button:hover {
+  border-color: var(--line-strong);
+}
+
+:root[data-theme="dark"] button:hover {
+  border-color: var(--line-strong);
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  border-color: var(--line-strong);
+  background-color: var(--panel);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] input::placeholder {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] select:disabled {
+  background-color: var(--soft);
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] option {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .primary,
+:root[data-theme="dark"] .site-donate-dialog .donate-link,
+:root[data-theme="dark"] #guide-load,
+:root[data-theme="dark"] .luck-keep,
+:root[data-theme="dark"] .luck-export-submit {
+  background: #5654d7;
+  border-color: #5654d7;
+  color: #fff;
+}
+
+:root[data-theme="dark"] .primary:hover {
+  background: #6765e2;
+  border-color: #6765e2;
+}
+
+:root[data-theme="dark"] .settings-toggle input[type="checkbox"] {
+  background: #3a3e54;
+}
+
+:root[data-theme="dark"] .settings-toggle input[type="checkbox"]:checked,
+:root[data-theme="dark"] .socket-option input[type="checkbox"]:checked,
+:root[data-theme="dark"] .craft-options input[type="checkbox"]:checked {
+  background: #5654d7;
+}
+
+:root[data-theme="dark"] .socket-option input[type="checkbox"],
+:root[data-theme="dark"] .craft-options input[type="checkbox"] {
+  background: #3a3e54;
+}
+
+/* Dashboard hardcoded surface & text overrides */
+:root[data-theme="dark"] .message {
+  background: var(--soft);
+  border-color: var(--line-strong);
+}
+
+:root[data-theme="dark"] .overall .stat[data-stat="earnings"] {
+  background: linear-gradient(135deg, rgba(79, 212, 153, 0.14) 0%, var(--panel) 78%);
+}
+
+:root[data-theme="dark"] .overall .stat[data-stat="earnings"] .stat-value,
+:root[data-theme="dark"] .overall .stat[data-stat="earnings"] .stat-value .suffix {
+  color: var(--truth);
+}
+
+:root[data-theme="dark"] .overall .completion-stat {
+  background: linear-gradient(135deg, var(--panel) 15%, rgba(139, 124, 247, 0.16) 100%);
+}
+
+:root[data-theme="dark"] .overall .completion-stat:hover,
+:root[data-theme="dark"] .stat:has(.stat-tooltip):hover,
+:root[data-theme="dark"] .stat:has(.stat-tooltip):focus-within,
+:root[data-theme="dark"] .completion-stat:hover,
+:root[data-theme="dark"] .completion-stat:focus-visible {
+  background: #202334;
+  border-color: var(--accent);
+}
+
+:root[data-theme="dark"] .stat-tooltip {
+  background: var(--panel);
+  color: var(--ink-soft);
+  border-color: var(--line-strong);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .tracking-tooltip,
+:root[data-theme="dark"] .artifact-craft-tip,
+:root[data-theme="dark"] .tank-tip,
+:root[data-theme="dark"] .socket-fee-tip,
+:root[data-theme="dark"] .ship-flight-tip {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .farm-panel {
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] #farm-panel:not(.static-progress) .bottleneck,
+:root[data-theme="dark"] #farm-panel .bottleneck {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] #farm-panel .bottleneck[data-level="green"] {
+  --farm-status-color: var(--truth);
+}
+
+:root[data-theme="dark"] #farm-panel .bottleneck[data-level="yellow"] {
+  --farm-status-color: var(--gold);
+}
+
+:root[data-theme="dark"] #farm-panel .bottleneck[data-level="red"] {
+  --farm-status-color: var(--red);
+}
+
+:root[data-theme="dark"] .bottleneck,
+:root[data-theme="dark"] .team-controls {
+  background: #251c1a;
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .team-controls > span {
+  color: var(--red);
+}
+
+:root[data-theme="dark"] .upgrade-option button:hover,
+:root[data-theme="dark"] .pov-action button:hover {
+  background: rgba(139, 124, 247, 0.28);
+}
+
+:root[data-theme="dark"] .goal:hover:not(.active) {
+  background: var(--soft);
+}
+
+:root[data-theme="dark"] .loadout-summary-bar,
+:root[data-theme="dark"] .loadout-summary-bar #loadout-impact {
+  background: #1e2030;
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+
+:root[data-theme="dark"] .loadout .artifact,
+:root[data-theme="dark"] .inventory-card,
+:root[data-theme="dark"] .inventory-hub .inventory-toolbar,
+:root[data-theme="dark"] .inventory-family,
+:root[data-theme="dark"] .stone-family,
+:root[data-theme="dark"] .community-dialog section {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .inventory-family.has-selected {
+  background: linear-gradient(120deg, rgba(139, 124, 247, 0.14) 0%, var(--panel) 55%);
+  border-color: var(--accent);
+}
+
+:root[data-theme="dark"] .inventory-card.craft-preview {
+  background: linear-gradient(135deg, #1d1f2e, var(--panel) 75%);
+}
+
+:root[data-theme="dark"] .empty-artifact {
+  background: #161822;
+}
+
+:root[data-theme="dark"] .art-effect {
+  color: var(--ink-soft);
+}
+
+:root[data-theme="dark"] .stone-effect {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .artifact .stone-slots,
+:root[data-theme="dark"] .artifact .slot-caption,
+:root[data-theme="dark"] .craft-options {
+  border-top-color: var(--line-soft);
+}
+
+:root[data-theme="dark"] .stone-box,
+:root[data-theme="dark"] .stone-box.empty,
+:root[data-theme="dark"] .inventory-card .stone-box,
+:root[data-theme="dark"] .inventory-card .stone-box.empty {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .stone-code {
+  background: #2b2e44;
+  border-color: #3c405c;
+  color: #c2c5dc;
+}
+
+:root[data-theme="dark"] .stone-box.empty .stone-code {
+  background: transparent;
+}
+
+:root[data-theme="dark"] .family-variant,
+:root[data-theme="dark"] .family-variants,
+:root[data-theme="dark"] .family-detail,
+:root[data-theme="dark"] .tier-chip,
+:root[data-theme="dark"] .inventory-hub-head,
+:root[data-theme="dark"] .farm-more {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .tier-chip.rarity-3,
+:root[data-theme="dark"] .rarity-pill.rarity-3 {
+  background: rgba(242, 190, 92, 0.16);
+  color: var(--legendary);
+}
+
+:root[data-theme="dark"] .tier-chip.rarity-2,
+:root[data-theme="dark"] .rarity-pill.rarity-2 {
+  background: rgba(192, 132, 252, 0.16);
+  color: var(--epic);
+}
+
+:root[data-theme="dark"] .tier-chip.rarity-1,
+:root[data-theme="dark"] .rarity-pill.rarity-1 {
+  background: rgba(110, 168, 254, 0.16);
+  color: var(--rare);
+}
+
+:root[data-theme="dark"] .tier-chip.rarity-0,
+:root[data-theme="dark"] .rarity-pill.rarity-0 {
+  background: var(--soft);
+  color: var(--ink-soft);
+}
+
+:root[data-theme="dark"] .custom-notice {
+  background: rgba(242, 190, 92, 0.12);
+  border-color: rgba(242, 190, 92, 0.32);
+  color: var(--gold);
+}
+
+:root[data-theme="dark"] .custom-delta.gain {
+  color: var(--truth);
+}
+
+:root[data-theme="dark"] .fuel-tank-bar {
+  background: #232636;
+}
+
+:root[data-theme="dark"] .fuel-tank-space,
+:root[data-theme="dark"] .tank-bar .fuel-tank-space {
+  background: repeating-linear-gradient(
+    135deg,
+    #2b2e42 0 3px,
+    #202332 3px 7px
+  );
+}
+
+:root[data-theme="dark"] .fuel-row {
+  background: linear-gradient(135deg, var(--panel), #1e2130);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .fuel-empty {
+  background: #161822;
+}
+
+:root[data-theme="dark"] .fuel-egg-fallback {
+  background: var(--soft);
+}
+
+:root[data-theme="dark"] .fuel-empty-marker {
+  border-color: var(--line-strong);
+  background: repeating-linear-gradient(
+    135deg,
+    #26293b 0 3px,
+    transparent 3px 7px
+  );
+}
+
+:root[data-theme="dark"] .completion-bar,
+:root[data-theme="dark"] .community-bar {
+  background: var(--soft);
+}
+
+:root[data-theme="dark"] .completion-export-dialog,
+:root[data-theme="dark"] .completion-dialog,
+:root[data-theme="dark"] .delete-history-dialog,
+:root[data-theme="dark"] #help,
+:root[data-theme="dark"] .detail {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+:root[data-theme="dark"] .completion-export-presets button {
+  background: var(--soft);
+  color: var(--ink-soft);
+  border-color: var(--line-strong);
+}
+
+:root[data-theme="dark"] .community-summary > div,
+:root[data-theme="dark"] .community-chart,
+:root[data-theme="dark"] .community-stats li {
+  color: var(--ink-soft);
+}
+
+/* Progress view dark mode */
+:root[data-theme="dark"] #progress-view .seg {
+  background: var(--soft);
+}
+
+:root[data-theme="dark"] #progress-view .seg button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] #progress-view .pin-chip,
+:root[data-theme="dark"] #progress-view table thead th,
+:root[data-theme="dark"] #progress-view .table-box th {
+  background: var(--soft);
+  color: var(--ink-soft);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] #progress-view .role-chip {
+  background: rgba(79, 212, 153, 0.14);
+  color: var(--truth);
+}
+
+:root[data-theme="dark"] #progress-view .role-chip .ring {
+  background: conic-gradient(var(--truth) var(--p), #28413a 0);
+}
+
+:root[data-theme="dark"] #progress-view tr:hover td {
+  background: #202334;
+}
+
+:root[data-theme="dark"] #progress-view svg line[stroke="#f0f0f5"],
+:root[data-theme="dark"] #progress-view svg line[stroke="#ececf3"],
+:root[data-theme="dark"] #progress-view svg line[stroke="#efeff5"] {
+  stroke: #2c2f42;
+}
+
+:root[data-theme="dark"] #progress-view svg line[stroke="#c9cbd6"] {
+  stroke: #464a66;
+}
+
+:root[data-theme="dark"] #progress-view svg rect[fill="#f3faf6"] {
+  fill: rgba(79, 212, 153, 0.08);
+}
+
+:root[data-theme="dark"] #progress-view svg rect[fill="#fff"],
+:root[data-theme="dark"] #progress-view svg circle[fill="#fff"] {
+  fill: #191b26;
+  stroke: #464a66;
+}
+
+:root[data-theme="dark"] #progress-view svg [stroke="#fff"] {
+  stroke: #191b26;
+}
+
+:root[data-theme="dark"] .progress-advice textarea {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+/* Tools dark mode */
+:root[data-theme="dark"] #account,
+:root[data-theme="dark"] .note,
+:root[data-theme="dark"] .bar span,
+:root[data-theme="dark"] small,
+:root[data-theme="dark"] .empty,
+:root[data-theme="dark"] .metrics span,
+:root[data-theme="dark"] .detail dt {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .columns,
+:root[data-theme="dark"] .tier-labels {
+  background: #202334;
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .line:hover,
+:root[data-theme="dark"] .family:hover {
+  background: #202334;
+}
+
+:root[data-theme="dark"] .ship-flight-group li {
+  background: #1e2030;
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .status b {
+  background: var(--soft);
+  color: var(--ink-soft);
+}
+
+:root[data-theme="dark"] .status .Complete {
+  background: var(--truth-tint);
+  color: var(--truth);
+}
+
+:root[data-theme="dark"] .status .Active {
+  background: var(--primary-tint);
+  color: var(--accent);
+}
+
+:root[data-theme="dark"] .status .Partial {
+  background: var(--gold-tint);
+  color: var(--gold);
+}
+
+:root[data-theme="dark"] .eggs-fun > div {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+/* Guides dark mode */
+:root[data-theme="dark"] .g-sidebar {
+  background: var(--panel);
+  border-right-color: var(--line);
+}
+
+:root[data-theme="dark"] .g-table th {
+  background: #202334;
+}
+
+:root[data-theme="dark"] .loot-track {
+  background: var(--soft);
+}
+
+:root[data-theme="dark"] .loot-detail {
+  background: #1e2030;
+}
+
+:root[data-theme="dark"] .luck-table,
+:root[data-theme="dark"] .luck-connect {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .luck-table thead th,
+:root[data-theme="dark"] .luck-table .is-excluded {
+  background: #202334;
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .luck-export-field input {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+:root[data-theme="dark"] #loot-explorer [data-odd]:hover,
+:root[data-theme="dark"] #loot-explorer [aria-expanded="true"] {
+  background: color-mix(in srgb, var(--tone) 18%, var(--panel));
+}
+
+:root[data-theme="dark"] .g-callout {
+  background: var(--soft);
+  border-color: var(--line-strong);
+}
+
+:root[data-theme="dark"] .g-bock-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+:root[data-theme="dark"] .g-toast {
+  background: #2b2e44;
+  color: var(--ink);
+}

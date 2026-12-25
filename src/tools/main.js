@@ -52,13 +52,6 @@ function syncAccountUi(farmName) {
   $("name").textContent = farmName || "Connect ID";
   if ($("settings-farm-name"))
     $("settings-farm-name").textContent = farmName || "Not connected";
-  const community = $("tools-community-contracts");
-  if (community) {
-    community.disabled = !current;
-    community.checked =
-      !!current &&
-      stored("localStorage", "egg-forge-community-eid") === current;
-  }
 }
 
 async function load(eid) {
@@ -74,13 +67,10 @@ async function load(eid) {
   $("report").setAttribute("aria-busy", "true");
   $("report").inert = true;
   try {
-    const communityContracts =
-      ["profile", "contracts", "eggs-laid"].includes(tool) &&
-      stored("localStorage", "egg-forge-community-eid") === eid;
     const res = await fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ eid, tool, communityContracts }),
+      body: JSON.stringify({ eid, tool }),
     });
     const data = await res.json().catch(() => null);
     if (!data) throw Error("Could not load farm. Please retry.");
@@ -132,9 +122,6 @@ async function load(eid) {
             eid,
             tool,
             team,
-            communityContracts:
-              communityContracts &&
-              stored("localStorage", "egg-forge-community-eid") === eid,
           }),
         });
         if (!response.ok) throw Error();
@@ -204,21 +191,6 @@ if ($("connect-toggle")) {
       $("load").hidden = false;
       $("eid").focus();
     }
-  };
-}
-if ($("tools-community-contracts")) {
-  $("tools-community-contracts").onchange = () => {
-    if (!current) {
-      $("tools-community-contracts").checked = false;
-      return;
-    }
-    try {
-      if ($("tools-community-contracts").checked)
-        localStorage.setItem("egg-forge-community-eid", current);
-      else localStorage.removeItem("egg-forge-community-eid");
-    } catch {}
-    if (["profile", "contracts", "eggs-laid"].includes(tool))
-      void load(current);
   };
 }
 $("load").onsubmit = (e) => {

@@ -114,7 +114,6 @@ export function guideConnection(onFarm, toast) {
         body: JSON.stringify({
           eid,
           guidesOnly: true,
-          communityContracts: stored("egg-forge-community-eid") === eid,
           trackProgress: change ? track.checked : undefined,
         }),
       });
