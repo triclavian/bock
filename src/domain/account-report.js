@@ -1,4 +1,5 @@
-import { earningsBonus } from "./shared.js";
+import prices from "../data/enlightenment-prices.json" with { type: "json" };
+import { earningsBonus, ENLIGHTENMENT_EGG } from "./shared.js";
 import { shiftCost } from "./pov.js";
 import { savedFuelTanks } from "./fuel-tank.js";
 import { colleggtibleProgress } from "./farm.js";
@@ -55,6 +56,24 @@ function crafting(backup) {
         ? sum(rows.map((r) => r.cost))
         : null,
   };
+}
+
+// Only the current home farm records common research. Check each cap
+// separately so duplicate or extra levels cannot replace missing purchases.
+function acreProgress(farms) {
+  const home = farms?.find(
+    (f) => f.farmType === 2 && !f.contractId && f.eggType === ENLIGHTENMENT_EGG,
+  );
+  const levels = new Map(home?.commonResearch?.map((r) => [r.id, r.level]));
+  let total = 0,
+    purchased = 0;
+  for (const [id, curve] of Object.entries(prices.research)) {
+    const level = levels.get(id);
+    total += curve.length;
+    if (Number.isInteger(level) && level > 0)
+      purchased += Math.min(level, curve.length);
+  }
+  return { total, purchased: home?.commonResearch ? purchased : null };
 }
 
 // Return only player-facing counters. No raw save, identifiers, or team details.
@@ -162,6 +181,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
       gifts: g.dailyGifts,
       nextGift: g.nextGift,
       medals,
+      acre: acreProgress(backup.farms),
       eggPeaks: peaks.slice(0, 19),
       trophies: prophecy.trophies != null ? sum(medals.slice(0, 19)) : null,
       peak: populations.length ? Math.max(...populations) : null,

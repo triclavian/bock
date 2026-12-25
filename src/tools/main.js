@@ -6,6 +6,7 @@ import { mountTooltipHumor } from "../ui/tooltip-humor.js";
 import { mountSiteNav } from "../ui/site-nav.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { updateShipCountdowns } from "../ui/ship-flights.js";
+import { rememberAcre } from "./wasmegg.js";
 import { profileView } from "./profile.js";
 import { contractsView } from "./contracts.js";
 import { rocketsView } from "./rockets.js";
@@ -114,8 +115,13 @@ async function load(eid) {
           return (await response.json()).loot;
         },
       );
-    else if (tool === "profile") researchPlan = profileView(data, researchPlan);
-    else if (tool === "inventory") inventoryView(data);
+    else if (tool === "profile") {
+      const acre = await rememberAcre(data.progress.acre, eid);
+      researchPlan = profileView(
+        { ...data, progress: { ...data.progress, acre } },
+        researchPlan,
+      );
+    } else if (tool === "inventory") inventoryView(data);
     else if (tool === "eggs-laid") eggsView(data);
     else {
       const rosters = new Map();

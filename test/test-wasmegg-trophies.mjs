@@ -1,3 +1,5 @@
+import prices from "../src/data/enlightenment-prices.json" with { type: "json" };
+import { rememberAcre } from "../src/tools/wasmegg.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Window } from "happy-dom";
@@ -116,7 +118,7 @@ test("Profile separates the community timeline from farm progress and rerenders 
   }));
   b.artifacts = { craftingXp: 1e12 };
   profileView(report(b));
-  for (const code of ["NAH", "FED", "ASC", "ALC", "CL", "ZLC"]) {
+  for (const code of ["NAH", "ACRE", "FED", "ASC", "ALC", "CL", "ZLC"]) {
     const art = $(`[data-badge="${code}"] .badge-art`);
     assert.equal(art.alt, code);
     assert.ok(art.src.includes(`/assets/trophy_${code}.webp?v=`));
@@ -143,4 +145,58 @@ test("Profile separates the community timeline from farm progress and rerenders 
   profileView(report(backup(false)));
   assert.equal($("#wasmegg .held"), null);
   assert.doesNotMatch($("#wasmegg").textContent, /NaN|undefined/);
+});
+
+test("ACRE requires every common level on the Enlightenment home farm and survives prestige locally", async (t) => {
+  const $ = mount(t);
+  const b = backup();
+  const farm = {
+    farmType: 3,
+    eggType: 19,
+    commonResearch: Object.entries(prices.research).map(([id, curve]) => ({
+      id,
+      level: curve.length,
+    })),
+  };
+  b.farms = [farm];
+  assert.equal(report(b).progress.acre.purchased, null);
+  farm.farmType = 2;
+  farm.eggType = 18;
+  assert.equal(report(b).progress.acre.purchased, null);
+  farm.eggType = 19;
+  farm.commonResearch[0].level--;
+  farm.commonResearch.push(
+    { ...farm.commonResearch[1] },
+    { id: "extra", level: 100 },
+  );
+  assert.deepEqual(report(b).progress.acre, { purchased: 2329, total: 2330 });
+  profileView(report(b));
+  assert.ok($('[data-badge="ACRE"] .locked'));
+  farm.commonResearch[0].level++;
+  const data = report(b);
+  profileView(data);
+  assert.ok($('[data-badge="ACRE"].held'));
+  const old = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: document.defaultView.localStorage,
+  });
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, "localStorage", old);
+    else delete globalThis.localStorage;
+  });
+  await rememberAcre(data.progress.acre, "first");
+  b.farms = [];
+  const after = report(b);
+  after.progress.acre = await rememberAcre(after.progress.acre, "first");
+  profileView(after);
+  assert.ok($('[data-badge="ACRE"].held'));
+  profileView({
+    ...after,
+    progress: {
+      ...after.progress,
+      acre: await rememberAcre(report(b).progress.acre, "second"),
+    },
+  });
+  assert.ok($('[data-badge="ACRE"] .locked'));
 });

@@ -70,7 +70,31 @@ function listRow(picture, label, value) {
   return `<div class="badge-row">${picture || "<span></span>"}<span>${esc(label)}</span><b>${esc(value)}</b></div>`;
 }
 
+// Remember only a verified completion, scoped to this browser and farm.
+export async function rememberAcre(acre, eid) {
+  if (!acre) return acre;
+  try {
+    const hash = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode("bock-acre:" + eid),
+    );
+    const key =
+      "bock-acre-" +
+      Array.from(new Uint8Array(hash), (n) =>
+        n.toString(16).padStart(2, "0"),
+      ).join("");
+    if (acre.purchased === acre.total && acre.total > 0)
+      localStorage.setItem(key, "1");
+    return { ...acre, remembered: localStorage.getItem(key) === "1" };
+  } catch {
+    return acre;
+  }
+}
+
 function trophies(data) {
+  const acre = data.progress.acre;
+  const completed = acre?.total > 0 && acre.purchased === acre.total;
+  const earnedAcre = completed || !!acre?.remembered;
   const {
     eggs,
     enlightenment,
@@ -122,6 +146,32 @@ function trophies(data) {
             ? listRow("", "Still needed", number(nahTarget - peak))
             : "",
         ].join(""),
+    },
+    {
+      code: "ACRE",
+      title: "ACRE · Enlightenment Research",
+      name: "All Common Research on Enlightenment",
+      earned: earnedAcre,
+      status: earnedAcre
+        ? "Earned"
+        : acre?.purchased == null
+          ? "Unverified"
+          : number(acre.purchased) + " / " + number(acre.total) + " levels",
+      description:
+        "Buy every level of common research on Enlightenment. " +
+        (acre?.remembered
+          ? "This browser recorded your completion."
+          : completed
+            ? "Your current farm qualifies."
+            : "Open Profile after finishing and before prestiging so this browser can remember your trophy. Past runs aren’t in the save."),
+      details: () =>
+        acre?.purchased == null
+          ? ""
+          : listRow(
+              image("egg_enlightenment"),
+              "Current run",
+              number(acre.purchased) + " / " + number(acre.total),
+            ),
     },
     {
       code: "FED",
