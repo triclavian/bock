@@ -32,7 +32,7 @@ const GOALS = {
     name: "Prestige",
     short: "Prestige",
     icon: "✧",
-    desc: "Maximize the earnings × soul-egg collection factor for a single preloaded prestige.",
+    desc: "Maximize Soul Eggs for a preload or each leg of a multistige.",
     unit: "fresh soul-egg gain",
   },
   growth: {

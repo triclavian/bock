@@ -26,7 +26,7 @@ test("profile uses current farm research with snake case saves", () => {
 test("optimizer follows selected research, including fractional levels and blank overrides", async () => {
   const { window } = setupDom(readFileSync("src/page.html", "utf8"));
   try {
-    const { setProfile } = await import("../src/browser/app.js");
+    const { setProfile, selectGoal } = await import("../src/browser/app.js");
     const p = demoProfile();
     p.epic = epic;
     p.farms[1].commonResearch = common;
@@ -37,8 +37,13 @@ test("optimizer follows selected research, including fractional levels and blank
     select.onchange();
     assert.equal(input.value, "24.1");
     assert.equal(state.params.rcb, 24.1);
+    selectGoal("prestige");
+    assert.equal(state.params.rcb, 354);
+    assert.equal(input.value, "354");
     input.value = "10";
     input.onchange();
+    assert.equal(state.params.rcb, 10);
+    selectGoal("wealth");
     assert.equal(state.params.rcb, 10);
     input.value = "";
     input.onchange();

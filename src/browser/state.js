@@ -3,6 +3,7 @@ import { demoProfile } from "../domain/engine.js";
 // Mutable dashboard state. Views import this object; domain modules remain stateless.
 export function defaultFarmView() {
   return {
+    rcbOverride: null,
     prestigeEvent: 2,
     prestigeCalibration: 1,
     goal: "current",

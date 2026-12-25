@@ -13,6 +13,7 @@ function factors(items, enlightenment = false) {
     away: 1,
     feather: 1,
     hatch: 1,
+    hab: 1,
     boost: 1,
     duration: 1,
     cost: 1,
@@ -50,8 +51,17 @@ function factorValue(f, goal, p, upper = false) {
     : normalEarn;
   if (goal === "wealth") return earn;
   if (goal === "research") return earn / f.cost;
-  if (goal === "prestige")
-    return Math.pow(earn * f.feather * (p.soulBoost ? f.boost : 1), 0.21);
+  if (goal === "prestige") {
+    // Preloads fill the available habs. A fresh multistige leg grows for a
+    // fixed time, with the Monocle also boosting the Tachyon Prism.
+    const population = p.multistige
+      ? f.hatch * (p.feedBoost && p.soulBoost ? f.boost : 1)
+      : f.hab;
+    return Math.pow(
+      earn * f.feather * (p.soulBoost ? f.boost : 1) * population,
+      0.21,
+    );
+  }
   if (goal === "growth")
     return f.hatch * (p.virtueMode || p.enlightenment ? 1 : f.boost);
   if (goal === "duration") return f.duration;
@@ -114,6 +124,7 @@ function stonePlan(items, goal, p) {
               "lay",
               ...(p.virtueMode ? [] : ["soul", "prop"]),
               p.away ? "away" : "terra",
+              ...(goal === "prestige" && p.multistige ? ["hatch"] : []),
             ],
       1,
     );
@@ -154,12 +165,10 @@ function optimize(items, goal, p) {
   if (goal === "drones") return optimizeDrones(items, p);
   if (p.enlightenment)
     return optimizeEnlightenment(items, goal, p, factors, value, factorValue);
-  // A new prestige leg starts before the current farm's habitat constraint.
-  // Exclude Gussets before both candidate selection and plan simplification.
-  if (goal === "prestige" && p.multistige) {
-    items = items.filter((a) => a.id !== 8);
-    p = { ...p, requiredGussets: null };
-  }
+  // A fresh leg ignores the current population. A Gusset can still hold
+  // useful stones, but its capacity contributes nothing to multistige.
+  const multi = goal === "prestige" && p.multistige;
+  if (multi) p = { ...p, requiredGussets: null };
   const available = items;
   const deflectors = items.filter((a) => a.id === 26);
   p = {
@@ -209,7 +218,9 @@ function optimize(items, goal, p) {
                     : []),
                   p.away ? "away" : "terra",
                   ...(goal === "research" ? ["cost"] : []),
-                  ...(goal === "prestige" ? ["feather"] : []),
+                  ...(goal === "prestige"
+                    ? ["feather", p.multistige ? "hatch" : "hab"]
+                    : []),
                 ],
       ),
     );
@@ -263,7 +274,9 @@ function optimize(items, goal, p) {
                   ...(p.feedBoost || (goal === "prestige" && p.soulBoost)
                     ? [f.boost]
                     : []),
-                  ...(goal === "prestige" ? [f.feather] : []),
+                  ...(goal === "prestige"
+                    ? [f.feather, p.multistige ? f.hatch : f.hab]
+                    : []),
                   ...(goal === "research" ? [1 / f.cost] : []),
                 ];
       if (p.required) v.push(a.id === 26 ? 1 : 0);
@@ -388,9 +401,18 @@ function optimize(items, goal, p) {
       score = without;
     }
   }
+  // Prefer a Gusset-free leg whenever other carriers can match the score.
+  let candidates = available;
+  if (multi) {
+    const withoutGussets = available.filter((a) => a.id !== 8);
+    if (best.some((a) => a.id === 8)) {
+      const alternative = optimize(withoutGussets, goal, p);
+      if (alternative.score >= score * (1 - 1e-12)) return alternative;
+    } else candidates = withoutGussets;
+  }
   return simplifyPlan(
     { items: best, score, visited },
-    available,
+    candidates,
     goal,
     p,
     value,
