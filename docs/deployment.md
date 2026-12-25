@@ -45,15 +45,15 @@ Monitor usage against the [D1 storage limits](https://developers.cloudflare.com/
 
 Actual storage depends on inventory size, changes and sampling frequency. Freed pages can be reused, so the database file may stay the same size immediately after migration. History is never aged out automatically.
 
-## Custom eggs and contracts
+## Custom eggs, contracts, and seasons
 
-The **Sync wasmegg data** GitHub Actions workflow uses no Cloudflare trigger or player ID. It reads both public archives at one pinned wasmegg revision per poll. Between 16:00 and 18:59 UTC it checks at minutes 01–11, then every five minutes through 56. The first two jobs each poll five times a minute apart. At other hours it checks at 02 and 32. On Mondays a job also starts at 10:55 a.m. Central and waits until 11:02 for the release. Two UTC slots cover daylight saving time. Early jobs outside the seven-minute window exit and late jobs check immediately. GitHub can delay scheduled jobs by hours.
+The **Sync wasmegg data** GitHub Actions workflow uses no Cloudflare trigger or player ID. It reads `contracts.json`, `customeggs.json`, and `contractseasons.json` at one pinned wasmegg revision per poll, updating `assets.json`, `farm-facts.json`, `contract-facts.json`, `season-facts.json`, and the prophecy target in `completion-facts.json`. Between 16:00 and 18:59 UTC it checks at minutes 01–11, then every five minutes through 56. The first two jobs each poll five times a minute apart. At other hours it checks at 02 and 32. On Mondays a job also starts at 10:55 a.m. Central and waits until 11:02 for the release. Two UTC slots cover daylight saving time. Early jobs outside the seven-minute window exit and late jobs check immediately. GitHub can delay scheduled jobs by hours.
 
 The PR title and summary compare the final snapshot against the checked-out main branch, including every change still pending review. The public archive supplies history without putting a player ID in CI. Live farms can fetch missing details directly from Auxbrain before this snapshot ships.
 
-Enable **Allow GitHub Actions to create and approve pull requests** under Settings → Actions → General. The workflow uses the built-in token to maintain one review PR on `automation/wasmegg`. It never approves or merges. Run it manually on main for a single check. An unchanged snapshot or one already awaiting review does nothing.
+Enable **Allow GitHub Actions to create and approve pull requests** under Settings → Actions → General. The workflow uses the built-in token to open a PR on `automation/wasmegg` after `npm run verify` passes. When the diff is purely additive within safety bounds (only allowlisted data files changed, no existing eggs/contracts/seasons/prophecy entries modified or dropped, bounded additions, icon and bundle sizes under caps), it squash-merges the PR and dispatches `deploy.yml` on `main`. Any unexpected mutation or oversized change leaves the PR open with the guardrail reasons listed for manual review. Run it manually on main for a single check. An unchanged snapshot or one already awaiting review does nothing.
 
-New icons must match the Auxbrain URL and SHA-256 in the egg record. The importer retains repeated contract runs, skips future starts and rejects missing history. Review data changes after `npm run verify` passes. Merging uses the normal deployment workflow.
+New icons must match the Auxbrain URL and SHA-256 in the egg record. The importer retains repeated contract runs, skips future starts and rejects missing history.
 
 ## Nightly progress report
 

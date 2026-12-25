@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { decodeCustomEgg, wire, str } from "../src/server/protocol.js";
+import { decodeCustomEgg, wire, first, str } from "../src/server/protocol.js";
 import { updateContracts } from "./update-contract-facts.mjs";
+import { updateProphecyTarget } from "./update-prophecy-target.mjs";
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 
@@ -87,24 +88,74 @@ export async function mergeEggs(
   return { eggs: [...eggs.values()], icons };
 }
 
+export function mergeSeasons(rows, existing, cutoff) {
+  const seasons = [];
+  const seen = new Set();
+  for (const row of rows) {
+    if (!row?.id) continue;
+    const m = wire(Buffer.from(row.proto, "base64"));
+    const id = str(m, 1);
+    const name = str(m, 3);
+    const start = first(m, 4);
+    if (
+      !id ||
+      id !== row.id ||
+      !/^[a-z0-9_-]+$/.test(id) ||
+      !name.trim() ||
+      !Number.isFinite(start) ||
+      seen.has(id)
+    )
+      throw Error("Invalid or duplicate contract season");
+    if (start > cutoff) continue;
+    seen.add(id);
+    const grades = Object.fromEntries(
+      (m[2] || []).map((bytes) => {
+        const grade = wire(bytes);
+        return [
+          first(grade, 1),
+          (grade[2] || []).map((entry) => {
+            const g = wire(entry);
+            return {
+              score: first(g, 1),
+              rewardType: first(g, 3),
+              rewardAmount: first(g, 5),
+              rewardSubType: str(g, 4),
+            };
+          }),
+        ];
+      }),
+    );
+    seasons.push({ id, name, start, grades });
+  }
+  if (!seasons.length || existing.some((s) => !seen.has(s.id)))
+    throw Error("Incomplete contract season archive");
+  return seasons;
+}
+
 export async function syncArchive(
   directory,
   revision,
   cutoff = Date.now() / 1000,
 ) {
   const farm = "src/data/farm-facts.json",
-    assets = "src/data/assets.json";
+    assets = "src/data/assets.json",
+    seasonFile = "src/data/season-facts.json";
   const facts = read(farm);
   const { eggs, icons } = await mergeEggs(
     read(directory + "/customeggs.json"),
     facts.customEggs,
     read(assets),
   );
-  updateContracts(read(directory + "/contracts.json"), revision, cutoff);
+  const contractRows = read(directory + "/contracts.json");
+  const seasonRows = read(directory + "/contractseasons.json");
+  updateContracts(contractRows, revision, cutoff);
+  const seasons = mergeSeasons(seasonRows, read(seasonFile), cutoff);
+  updateProphecyTarget(contractRows, seasonRows, cutoff);
   facts.customEggs = eggs;
   for (const [file, data] of [
     [farm, facts],
     [assets, icons],
+    [seasonFile, seasons],
   ]) {
     const original = readFileSync(file, "utf8");
     if (JSON.stringify(data) !== original.trim())

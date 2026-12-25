@@ -209,15 +209,17 @@ const peCap = prophecyCompletionTarget(
 assert.equal(peCap.contracts, 163);
 assert.equal(peCap.seasons, 8);
 assert.equal(peCap.total, 235);
+const currentPE = prophecyCompletionTarget().total;
+assert.ok(currentPE >= peCap.total);
 const noPE = all();
 noPE.game.eggsOfProphecy = 0;
 assert.equal(normalize(noPE).completion.score, 90);
 assert.equal(row(normalize(noPE), "prophecy").done, 0);
 noPE.game.eggsOfProphecy = 117;
 assert.ok(
-  Math.abs(row(normalize(noPE), "prophecy").progress - 117 / 235) < 1e-10,
+  Math.abs(row(normalize(noPE), "prophecy").progress - 117 / currentPE) < 1e-10,
 );
-noPE.game.eggsOfProphecy = 236;
+noPE.game.eggsOfProphecy = currentPE + 1;
 assert.equal(
   normalize(noPE).completion.score,
   100,
@@ -236,7 +238,7 @@ future.push({
   released: Date.now() / 1000 + 86400,
   amount: 1,
 });
-assert.equal(prophecyCompletionTarget().total, 235);
+assert.equal(prophecyCompletionTarget().total, currentPE);
 future.pop();
 console.log(
   "Prophecy completion passes: deduplicated contract targets, trophy/calendar/season rewards, claimed counts, proportional credit, historical bonus eggs, snake_case saves, missing fields and excluding future rewards.",
