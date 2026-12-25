@@ -12,6 +12,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 concurrency:
   group: wasmegg-sync
@@ -29,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Check custom eggs and released contracts
+      - name: Check custom eggs, contracts, and seasons
         id: data
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,15 +57,21 @@ jobs:
             if ((i)); then sleep 60; fi
             sha=$(gh api repos/wasmegg-carpet/egg/commits/main --jq .sha)
             [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-            for file in contracts customeggs; do
+            for file in contracts customeggs contractseasons; do
               curl -fsS --retry 3 --max-time 30 \
                 "https://raw.githubusercontent.com/wasmegg-carpet/egg/$sha/periodicals/data/$file.json" \
                 -o "$tmp/$file.json"
             done
             node scripts/sync-wasmegg.mjs "$tmp" "$sha"
           done
-          files=(src/data/{assets,farm-facts,contract-facts}.json)
+          files=(src/data/{assets,farm-facts,contract-facts,season-facts,completion-facts}.json)
           if git diff --quiet -- "${files[@]}"; then exit 0; fi
+          allowed='^ M src/data/(assets|farm-facts|contract-facts|contract-facts-source|season-facts|completion-facts)\.json$'
+          if git status --porcelain | grep -Evq "$allowed"; then
+            echo "Unexpected files modified by sync" >&2
+            git status --porcelain >&2
+            exit 1
+          fi
           # An open PR may already have the same data from a prior poll.
           head=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=triclavian:automation/wasmegg" --jq '.[0].head.sha // empty')
           if [[ -n "$head" ]]; then
@@ -76,19 +83,23 @@ jobs:
             done
             if [[ "$same" == true ]]; then exit 0; fi
           fi
-          node scripts/describe-sync.mjs
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "revision=$sha" >> "$GITHUB_OUTPUT"
       - if: steps.data.outputs.changed == 'true'
         run: npm ci && npm run verify
+      - name: Describe changes and check auto-merge guardrails
+        id: describe
+        if: steps.data.outputs.changed == 'true'
+        run: node scripts/describe-sync.mjs
       - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        id: pr
         if: steps.data.outputs.changed == 'true'
         with:
           branch: automation/wasmegg
-          title: ${{ steps.data.outputs.title }}
+          title: ${{ steps.describe.outputs.title }}
           commit-message: Refresh bundled wasmegg data
           body: |
-            ${{ steps.data.outputs.body }}
+            ${{ steps.describe.outputs.body }}
 
             Updated from [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg/tree/${{ steps.data.outputs.revision }}/periodicals/data).
             Verification passed before opening this PR.
@@ -97,3 +108,21 @@ jobs:
             src/data/farm-facts.json
             src/data/contract-facts.json
             src/data/contract-facts-source.json
+            src/data/season-facts.json
+            src/data/completion-facts.json
+      - name: Auto-merge and trigger deploy
+        if: steps.data.outputs.changed == 'true' && steps.describe.outputs.auto_merge == 'true' && steps.pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh pr merge "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --squash --delete-branch; then
+              gh workflow run deploy.yml -R "$GITHUB_REPOSITORY" --ref main
+              exit 0
+            fi
+            if ((attempt < 3)); then sleep 5; fi
+          done
+          exit 1
