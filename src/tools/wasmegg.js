@@ -94,7 +94,6 @@ function trophies(data) {
       code: "NAH",
       title: "Animal Husbandry",
       name: "Nobel Prize in Animal Husbandry",
-      file: "egg_enlightenment",
       earned: met || legacy,
       legacy,
       status: legacy
@@ -127,7 +126,6 @@ function trophies(data) {
     {
       code: "FED",
       title: "Full Egg Dedication",
-      file: "ei_hab_icon_chicken_universe",
       earned: full === eggs.length,
       status: eggs.every((e) => e.peak == null)
         ? unknown
@@ -152,7 +150,6 @@ function trophies(data) {
     {
       code: "ASC",
       title: "All Star Club",
-      file: "afx_ship_atreggies",
       earned:
         data.artifactsRecorded &&
         rockets.stars === rockets.max &&
@@ -178,7 +175,6 @@ function trophies(data) {
     {
       code: "ALC",
       title: "All Legendaries Club",
-      file: "afx_book_of_basan_4",
       earned: distinct === total,
       status: distinct == null ? unknown : `${distinct} / ${total} types`,
       description:
@@ -198,7 +194,6 @@ function trophies(data) {
     {
       code: "CL",
       title: "Crafting Legend",
-      file: "afx_gold_meteorite_3",
       earned: level >= 30,
       status: level == null ? unknown : `Level ${level} / 30`,
       description:
@@ -214,7 +209,6 @@ function trophies(data) {
     {
       code: "ZLC",
       title: "Zero Legendary Club",
-      file: "afx_ship_henerprise",
       earned: zero,
       status: zero
         ? "Member" + (variant ? " · " + variant : "")
@@ -243,6 +237,9 @@ function trophies(data) {
   ];
 }
 
+const trophyArt = ({ code, earned }) =>
+  `<img class="badge-art${earned ? "" : " locked"}" alt="${code}" width="90" height="144" src="${assetUrl("/assets/trophy_" + code + ".webp")}">`;
+
 export function mountTrophies(root, data) {
   const badges = trophies(data);
   const earned = badges.filter((b) => b.earned).length;
@@ -252,7 +249,7 @@ export function mountTrophies(root, data) {
         (
           b,
         ) => `<button aria-haspopup="dialog" data-badge="${b.code}" class="${b.earned ? (b.legacy ? "held legacy" : "held") : ""}">
-    <span class="badge-art">${image(b.file)}<b>${b.code}</b></span>
+    ${trophyArt(b)}
     <span><strong>${b.title}</strong><small>${b.earned ? "✓ " : ""}${b.status}</small></span></button>`,
       )
       .join("")}</div>`;
@@ -262,7 +259,7 @@ export function mountTrophies(root, data) {
       showDetails(
         b.name || b.title,
         `${b.code} · ${b.status}`,
-        `<div class="badge-info"><p>${b.description}</p>${b.details()}</div>`,
+        `<div class="badge-info">${trophyArt(b)}<p>${b.description}</p>${b.details()}</div>`,
       );
   }
 }

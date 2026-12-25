@@ -116,16 +116,27 @@ test("Profile separates the community timeline from farm progress and rerenders 
   }));
   b.artifacts = { craftingXp: 1e12 };
   profileView(report(b));
+  for (const code of ["NAH", "FED", "ASC", "ALC", "CL", "ZLC"]) {
+    const art = $(`[data-badge="${code}"] .badge-art`);
+    assert.equal(art.alt, code);
+    assert.ok(art.src.includes(`/assets/trophy_${code}.webp?v=`));
+  }
   assert.ok($('[data-badge="ASC"].held'));
   assert.ok($('[data-badge="CL"].held'));
   assert.ok($('[data-badge="NAH"].legacy'));
   assert.equal($('[data-badge="FED"].held'), null);
+  assert.ok($('[data-badge="FED"] .badge-art.locked'));
+  assert.equal($('[data-badge="NAH"] .badge-art.locked'), null);
+  $('[data-badge="ASC"]').click();
+  assert.ok($("dialog[open] .badge-art:not(.locked)"));
+  $("dialog[open] button").click();
   $("#badge-history").click();
   assert.match($("dialog").textContent, /Unofficial trophy history/);
   assert.match($("dialog").textContent, /Jul 2026/);
   assert.match($("dialog").textContent, /Legacy NAH/);
   $("dialog button").click();
   $('[data-badge="FED"]').click();
+  assert.ok($("dialog[open] .badge-art.locked"));
   assert.match($("dialog[open] .badge-row").textContent, /Enlightenment/);
   assert.equal(document.querySelectorAll("dialog[open] .badge-row").length, 19);
   $("dialog[open] button").click();

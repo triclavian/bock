@@ -1492,30 +1492,18 @@ button.yield-line .item small {
   font-weight: 650;
 }
 .badge-art {
-  position: relative;
   flex: none;
-  display: grid;
-  place-items: start center;
-  width: 48px;
-  height: 50px;
+  object-fit: contain;
 }
-.badge-art img,
+.badge-info .badge-art {
+  display: block;
+  width: 130px;
+  height: 208px;
+  margin: 0 auto 12px;
+}
 .badge-story img,
 .badge-row img {
   object-fit: contain;
-}
-.badge-art b {
-  position: absolute;
-  bottom: 0;
-  padding: 1px 6px;
-  background: var(--soft);
-  color: var(--ink);
-  border-radius: 5px;
-  font-size: 11px;
-  letter-spacing: .6px;
-}
-.held:not(.legacy) .badge-art b {
-  background: var(--legendary-soft);
 }
 .badge-grid .held small {
   color: var(--truth-deep);
@@ -2138,12 +2126,9 @@ button.yield-line .item small {
   background: var(--soft);
   color: var(--muted);
 }
-.badge-grid button:not(.held) .badge-art img {
-  filter: grayscale(1);
-  opacity: 0.42;
-}
-.badge-grid button:not(.held) .badge-art b {
-  color: var(--muted);
+.badge-art.locked {
+  filter: grayscale(1) blur(5px);
+  opacity: 0.62;
 }
 .badge-grid button.held {
   background: var(--panel);
