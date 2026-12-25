@@ -45,7 +45,11 @@ export function mountSiteNav({
     setToolsOpen(false);
     setDrawerOpen(false);
     onOpenSettings?.();
-    if (settingsDialog && !settingsDialog.open) settingsDialog.showModal();
+    if (settingsDialog && !settingsDialog.open) {
+      settingsDialog.showModal();
+      const body = settingsDialog.querySelector(".settings-dialog-body");
+      if (body) body.scrollTop = 0;
+    }
   }
 
   function openDonate() {

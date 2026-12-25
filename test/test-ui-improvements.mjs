@@ -31,7 +31,7 @@ async function bootPage(path, { themePref } = {}) {
   return win;
 }
 
-test("dark mode selector sits at bottom of Settings and persists across /, /guides, and /tools", async (t) => {
+test("Theme follows account controls and persists across /, /guides, and /tools", async (t) => {
   for (const path of ["/", "/guides", "/tools/consumption"]) {
     const win = await bootPage(path);
     t.after(() => win.close());
@@ -40,9 +40,21 @@ test("dark mode selector sits at bottom of Settings and persists across /, /guid
       "#settings-dialog .settings-dialog-body > .settings-section",
     );
     assert.ok(sections.length >= 2, `${path}: has settings sections`);
-    const last = sections[sections.length - 1];
-    const select = last.querySelector("#theme-select");
-    assert.ok(select, `${path}: #theme-select is in last settings section`);
+    const account = sections[0].querySelector(
+      "#track-progress, #guide-settings-connect, #change",
+    );
+    assert.ok(account, `${path}: account controls come first`);
+    const select = sections[1].querySelector(
+      ".settings-card > .settings-row:first-child #theme-select",
+    );
+    assert.ok(select, `${path}: Theme is the first setting below Account`);
+    assert.equal(doc.querySelectorAll("#theme-select").length, 1);
+    const body = doc.querySelector("#settings-dialog .settings-dialog-body");
+    doc.getElementById("settings-btn").click();
+    body.scrollTop = 280;
+    doc.getElementById("close-settings").click();
+    doc.getElementById("settings-btn").click();
+    assert.equal(body.scrollTop, 0);
     assert.equal(select.value, "system");
     assert.equal(doc.documentElement.dataset.themePreference, "system");
 
