@@ -72,9 +72,13 @@ test("Dashboard Settings dialog shows inline farm load errors, survives non-JSON
   assert.equal($("settings-message").hidden, false);
   assert.match($("settings-message").textContent, /Could not load your farm/i);
   assert.doesNotMatch($("settings-message").textContent, /JSON|Unexpected/i);
+  assert.equal($("message").textContent, "");
+  assert.equal($("message").style.display, "none");
 
   $("close-settings").click();
   assert.equal($("settings-dialog").open, false);
+  assert.equal($("message").textContent, "");
+  assert.equal($("message").style.display, "none");
 
   $("settings-btn").click();
   assert.equal($("settings-message").hidden, true);
@@ -174,6 +178,82 @@ test("Guides #guide-refresh never mutates tracking and reports non-JSON errors v
   assert.equal($("guide-error").textContent, "");
   assert.match($("g-toast").textContent, /Could not load your farm/i);
   assert.equal($("guide-refresh").disabled, false);
+});
+
+test("Guides superseded #guide-refresh does not re-enable button while manual load is in flight", async (t) => {
+  const eid = "EI0000000000000000";
+  const pending = [];
+  const win = await bootPage("/guides/legendary-luck", {
+    storage: { "egg-forge-eid": eid },
+    fetchImpl: (url) => {
+      if (url === "/api/profile") {
+        return new Promise((resolve) => pending.push(resolve));
+      }
+      return Promise.resolve(
+        new win.Response(JSON.stringify({ available: true, enabled: false }), {
+          status: 200,
+        }),
+      );
+    },
+  });
+  t.after(() => win.close());
+  const $ = (id) => win.document.getElementById(id);
+  const okProfile = () =>
+    new win.Response(
+      JSON.stringify({
+        name: "Test Farm",
+        guide: {
+          name: "Test Farm",
+          permit: "pro",
+          epicDone: [],
+          gear: {},
+          buffs: { 1: 1, 2: 1, 3: 1, 4: 1, 6: 1, 9: 1 },
+          eb: 1e20,
+          te: 0,
+          epicHatch: 20,
+          calm: 20,
+          lifePct: 0,
+          lab: 10,
+          layingLevel: 20,
+          luck: { rows: [], missions: 0, level: 1 },
+        },
+        tracking: { available: true, enabled: false },
+      }),
+      { status: 200 },
+    );
+
+  // Resolve initial auto-load
+  pending.shift()(okProfile());
+  await wait();
+
+  // Start #guide-refresh (request 1)
+  $("guide-refresh").click();
+  assert.equal($("guide-refresh").disabled, true);
+  assert.equal(pending.length, 1);
+
+  // Open dialog and submit manual load while refresh is still in flight (request 2)
+  $("guide-connect").click();
+  await wait();
+  $("guide-farm-form").dispatchEvent(
+    new win.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await wait();
+  assert.equal(pending.length, 2);
+  assert.equal($("guide-load").disabled, true);
+  assert.equal($("guide-refresh").disabled, true);
+
+  // Superseded refresh completes first: refresh button must stay disabled
+  pending.shift()(okProfile());
+  await wait();
+  assert.equal($("guide-load").disabled, true);
+  assert.equal($("guide-refresh").disabled, true);
+
+  // Active manual load completes: controls reset
+  pending.shift()(okProfile());
+  await wait();
+  assert.equal($("guide-load").disabled, false);
+  assert.equal($("guide-refresh").disabled, false);
+  assert.equal($("farm-dialog").open, false);
 });
 
 test("dark mode preserves Progress chart dot strokes and Guides SVGs use theme-safe variables", () => {

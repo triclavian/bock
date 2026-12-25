@@ -164,9 +164,12 @@ export function guideConnection(onFarm, toast) {
         toast(err.message || "Could not refresh your farm.");
       } else error.textContent = err.message;
     } finally {
-      if (refresh) {
-        if (refreshBtn) refreshBtn.disabled = false;
-      } else if (!auto) busy(false);
+      if (seq === request) {
+        if (refresh) {
+          if (save.disabled) busy(false);
+          else if (refreshBtn) refreshBtn.disabled = false;
+        } else if (!auto) busy(false);
+      }
     }
   }
   if (validPlayerId(id)) setLabel("Load farm");

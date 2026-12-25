@@ -101,13 +101,13 @@ function showArtifactSet(goal, optimizeStones) {
 }
 
 function showMessage(msg) {
-  $("message").textContent = msg;
-  $("message").style.display = msg ? "block" : "none";
   const settingsMessage = $("settings-message");
+  const inSettings = Boolean(settingsMessage && $("settings-dialog")?.open);
+  $("message").textContent = inSettings ? "" : msg;
+  $("message").style.display = !inSettings && msg ? "block" : "none";
   if (settingsMessage) {
-    const showInSettings = Boolean(msg && $("settings-dialog")?.open);
-    settingsMessage.textContent = showInSettings ? msg : "";
-    settingsMessage.hidden = !showInSettings;
+    settingsMessage.textContent = inSettings ? msg : "";
+    settingsMessage.hidden = !(inSettings && msg);
   }
 }
 let toastTimer;
