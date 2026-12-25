@@ -34,24 +34,31 @@ export function equipmentRows(items = []) {
     .join("");
 }
 
-export function outcomes(key) {
+export function outcomes(key, count = 1) {
   const f = facts[key];
   if (!f) return "";
+  const scale = Math.max(1, Math.floor(Number(count) || 1));
+  const scaled = (obj) =>
+    Object.fromEntries(Object.entries(obj).map(([k, n]) => [k, n * scale]));
+  const heading =
+    scale === 1 ? "Expected per item" : `Expected for ${number(scale)} items`;
   if (f.demote != null)
     return (
-      group("Demotion", { "Golden Eggs": f.demote, Result: "Common copy" }) +
-      "<small>Direct consumption data unavailable for this rarity.</small>"
+      group("Demotion", {
+        "Golden Eggs": number(f.demote * scale),
+        Result: scale === 1 ? "Common copy" : number(scale) + " common copies",
+      }) + "<small>Direct consumption data unavailable for this rarity.</small>"
     );
   return (
-    group("Expected per item", {
-      "Immediate reward": payout(f.direct),
-      "Full consumption": payout(f.full),
+    group(heading, {
+      "Immediate reward": payout(scaled(f.direct)),
+      "Full consumption": payout(scaled(f.full)),
     }) +
     Object.entries(f.products)
       .map(([k, n]) => {
         const a = catalog.get(k);
         return a
-          ? `<div class="product">${icon(a, 28)}${esc(title(a))}<b>× ${precise(n)}</b></div>`
+          ? `<div class="product">${icon(a, 28)}${esc(title(a))}<b>× ${precise(n * scale)}</b></div>`
           : "";
       })
       .join("")
@@ -60,7 +67,9 @@ export function outcomes(key) {
 export function itemDetails(item) {
   const a = catalog.get(item.key);
   if (!a) return;
-  showDetails(
+  const initialQty = item.quantity > 1 ? item.quantity : 1;
+  const hasFacts = !!facts[item.key];
+  const dialog = showDetails(
     a.name,
     [gearCode(a), RARITIES[a.rarity], item.farm].filter(Boolean).join(" · "),
     `<div class="product">${icon(a, 56)}<strong>${esc(a.effect || a.kind)}</strong></div>` +
@@ -77,8 +86,20 @@ export function itemDetails(item) {
             `<div class="product">${icon(t, 26)}${esc(title(t))}<b>${esc(t.effect)}</b></div>`,
         )
         .join("") +
-      outcomes(item.key),
+      (hasFacts
+        ? `<div class="batch-bar"><label for="batch-qty">Batch estimate</label><input type="number" id="batch-qty" min="1" max="1000000" value="${initialQty}"></div><div id="batch-outcomes">${outcomes(item.key, initialQty)}</div>`
+        : ""),
   );
+  const input = dialog.querySelector("#batch-qty");
+  if (input) {
+    input.oninput = () => {
+      const n = Math.max(
+        1,
+        Math.min(1e6, Math.floor(Number(input.value) || 1)),
+      );
+      dialog.querySelector("#batch-outcomes").innerHTML = outcomes(item.key, n);
+    };
+  }
 }
 
 function tile(t) {
@@ -112,8 +133,17 @@ function mountCollection(data) {
     }
     const owned = tiers.filter((t) => t.quantity).length;
     const found = tiers.filter((t) => t.found).length;
+    const shinyTiers = [3, 2, 1]
+      .map((r) => {
+        const count = tiers.filter((t) => t.rarity === r).length;
+        return count
+          ? `<b class="${RARITIES[r]}">${count} ${RARITIES[r]}</b>`
+          : "";
+      })
+      .filter(Boolean)
+      .join(" · ");
     $("collection-totals").innerHTML =
-      `<b>${selector.value} · ${owned}/${tiers.length} tiers owned</b> · ${found} discovered · ${number(tiers.reduce((n, t) => n + t.quantity, 0))} artifacts<progress aria-label="Tiers owned" value="${owned}" max="${tiers.length}"></progress>`;
+      `<b>${selector.value} · ${owned}/${tiers.length} tiers owned</b> · ${found} discovered · ${number(tiers.reduce((n, t) => n + t.quantity, 0))} artifacts${shinyTiers ? " · Best tier: " + shinyTiers : ""}<progress aria-label="Tiers owned" value="${owned}" max="${tiers.length}"></progress>`;
     document.querySelector(".collection").innerHTML = `
     ${'<div class="family tier-labels"><span>Artifact</span><span>Tier 1</span><span>Tier 2</span><span>Tier 3</span><span>Tier 4</span></div>'.repeat(2)}
     ${[...families].map(([family, items]) => `<div class="family"><b>${esc(family)}</b>${items.map(tile).join("")}</div>`).join("")}`;
@@ -128,6 +158,17 @@ function mountCollection(data) {
     const base = variants.find((a) => !a.rarity);
     if (!base) return;
     const copies = (data.items || []).filter((x) => x.farm === selector.value);
+    const recipeHtml = tier.ingredients?.length
+      ? `<div class="detail-group"><h3>Direct recipe${tier.directCraftable ? ` · ${number(tier.directCraftable)} craftable` : ""}</h3>` +
+        tier.ingredients
+          .map(({ key, count, have }) => {
+            const ing = catalog.get(key);
+            const enough = have >= count;
+            return `<div class="product">${ing ? icon(ing, 28) : "<span></span>"}<span>${esc(ing ? title(ing) : key)}</span><b class="${enough ? "earned" : ""}">${number(have)} / ${number(count)}</b></div>`;
+          })
+          .join("") +
+        "</div>"
+      : "";
     showDetails(
       base.name,
       selector.value + " · " + tier.family + " · T" + tier.tier,
@@ -135,6 +176,8 @@ function mountCollection(data) {
         Discovered: tier.found,
         Owned: tier.quantity,
         "Lifetime crafts": tier.crafts,
+        "Next craft GE": tier.nextCost != null ? number(tier.nextCost) : null,
+        "Direct craftable": tier.directCraftable ?? null,
         "Recipe discovered": tier.recipeDiscovered,
       }) +
         `<div class="detail-group"><h3>Rarities</h3>` +
@@ -147,6 +190,7 @@ function mountCollection(data) {
           })
           .join("") +
         "</div>" +
+        recipeHtml +
         equipmentRows(
           copies.filter(
             (x) => x.stones.length && variants.some((a) => a.key === x.key),
@@ -179,6 +223,8 @@ export function inventoryView(data) {
  <p class="note" id="inventory-note" role="status"></p><div id="inventory-grid"></div><button id="show-more" class="more">Show more items</button></section>`;
   const renderCollection = collection ? mountCollection(data) : null;
   let visible;
+  const hasArtifacts = (list) =>
+    list.some((x) => catalog.get(x.key)?.kind === "Artifact");
   const order = new Map([...catalog.keys()].map((key, i) => [key, i]));
   function render() {
     const farm = $("farm-filter").value;
@@ -212,7 +258,7 @@ export function inventoryView(data) {
       if (overview) {
         renderCollection();
         visible = stored;
-        $("download").disabled = !visible.length;
+        $("download").disabled = !hasArtifacts(visible);
         return;
       }
     }
@@ -245,7 +291,7 @@ export function inventoryView(data) {
               ? b.quantity - a.quantity
               : 0) || order.get(a.key) - order.get(b.key),
       );
-    $("download").disabled = !visible.length;
+    $("download").disabled = !hasArtifacts(visible);
 
     const unknown = items.filter(
       (i) => i.farm === farm && !catalog.has(i.key),

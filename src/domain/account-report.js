@@ -1,6 +1,7 @@
 import { earningsBonus } from "./shared.js";
 import { shiftCost } from "./pov.js";
 import { savedFuelTanks } from "./fuel-tank.js";
+import { colleggtibleProgress } from "./farm.js";
 import {
   savedCraftCounts,
   singleCraftCost,
@@ -14,6 +15,9 @@ import { inventoryReport, rocketReport, seasonPE } from "./tools.js";
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 const balance = (earned, spent) =>
   earned != null && spent != null ? earned - spent : null;
+const level30Xp = sum(
+  CRAFTING_FACTS.levels.slice(0, 29).map((l) => l.xpRequired),
+);
 function crafting(backup) {
   const xp = backup.artifacts?.craftingXp ?? null;
   const level = craftingExperienceLevel(xp);
@@ -43,6 +47,7 @@ function crafting(backup) {
     ...level,
     start,
     next,
+    maxXp: level30Xp,
     rows: rows.sort((a, b) => b.count - a.count),
     total: counts.size ? sum(rows.map((r) => r.count)) : null,
     cost:
@@ -93,6 +98,34 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
     values.filter((n, i) => n != null && i !== 19 && i < 25);
   const known = recorded(eggTotals);
   const populations = recorded(peaks);
+  const trophiesMax = COMPLETION_FACTS.prophecy.trophies;
+  const calendarMax = COMPLETION_FACTS.prophecy.calendar;
+  const contractMax = rows.length ? sum(rows.map((r) => r.pe ?? 0)) : null;
+  const seasonGoals = (s) =>
+    s.goals?.length ? s.goals : s.previews?.[5] || [];
+  const seasonMax = seasons.length
+    ? sum(
+        seasons.map((s) =>
+          seasonGoals(s)
+            .filter((goal) => goal.rewardType === 4)
+            .reduce((n, goal) => n + goal.rewardAmount, 0),
+        ),
+      )
+    : null;
+  const totalMax =
+    contractMax != null && seasonMax != null
+      ? contractMax + seasonMax + trophiesMax + calendarMax
+      : null;
+  const colleggtibles = colleggtibleProgress(backup.contracts).map(
+    ({ id, name, tier, buffs }) => ({
+      id,
+      name,
+      tier,
+      dimension: buffs[0]?.dimension ?? null,
+      value: tier > 0 ? (buffs[tier - 1]?.value ?? null) : null,
+      maxValue: buffs.at(-1)?.value ?? null,
+    }),
+  );
   return {
     se,
     pe,
@@ -100,6 +133,7 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
     eb,
     activity,
     research,
+    colleggtibles,
     economy: {
       ge: balance(g.goldenEggsEarned, g.goldenEggsSpent),
       earned: g.goldenEggsEarned,
@@ -180,6 +214,11 @@ export function accountReport(backup, rows, player, seasons, prophecy) {
         ? sum(evaluated.map((r) => r.evaluation.cxp))
         : null,
       ...prophecy,
+      trophiesMax,
+      calendarMax,
+      contractMax,
+      seasonMax,
+      totalMax,
       contractPE: sum(rows.map((r) => r.earned ?? 0)),
       seasonAwards: seasons.flatMap((s) => {
         const count = seasonPE(s);

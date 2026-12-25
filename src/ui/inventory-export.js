@@ -38,7 +38,8 @@ export function exportStacks(items, rarity, sockets) {
   const groups = new Map();
   for (const item of items) {
     const a = catalog.get(item.key);
-    if (!a || a.rarity < rarity || !item.quantity) continue;
+    if (!a || a.kind !== "Artifact" || a.rarity < rarity || !item.quantity)
+      continue;
     const stones = sockets ? item.stones.toSorted() : [];
     const key = JSON.stringify([item.key, stones, sockets && !!item.equipped]);
     if (!groups.has(key))
@@ -85,7 +86,7 @@ export function openInventoryExport(items, profile) {
     <div class="completion-export-presets" role="group" aria-label="Fun names">
       <button type="button">Cluck Norris</button><button type="button">Pluck Norris</button><button type="button">Hen Solo</button><button type="button">Egg Sheeran</button><button type="button">Chick Jagger</button><button type="button">Shellvis</button>
     </div>
-    <label>Include<select id="export-rarity"><option value="0">All selected items</option><option value="1">Rare or better</option><option value="3">Legendaries only</option></select></label>
+    <label>Include<select id="export-rarity"><option value="0">All artifacts</option><option value="1">Rare or better</option><option value="3">Legendaries only</option></select></label>
     <label>Layout<select id="export-layout"><option>Portrait</option><option>Square</option></select></label>
     <label><input type="checkbox" checked id="export-sockets"> Show stones and equipped markers</label>
     <label hidden>Image<select id="export-page"></select></label>

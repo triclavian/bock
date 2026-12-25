@@ -6,6 +6,7 @@ import { RARITIES, gearCode } from "../domain/catalog.js";
 import { orderedBoosts } from "../domain/boosts.js";
 import { researchSpent } from "../domain/epic-research.js";
 import { TANK_CAPACITIES } from "../domain/fuel-tank.js";
+import { POV_FACTS, pendingTruthEggs } from "../domain/pov.js";
 import {
   realWorldEggStats,
   realWorldGoldStats,
@@ -56,6 +57,30 @@ const formatLength = (m) =>
 const formatRatio = (comp) =>
   comp ? `${displayNumber(comp.ratio)}× ${comp.label}` : "";
 
+const COLLEGGTIBLE_DIMS = [
+  "",
+  "Earnings",
+  "Away",
+  "IHR",
+  "Laying",
+  "Shipping",
+  "Hab cap",
+  "Vehicle cost",
+  "Hab cost",
+  "Research cost",
+];
+function formatBuff(dim, value) {
+  if (value == null) return "—";
+  const label = COLLEGGTIBLE_DIMS[dim] || "";
+  const pct =
+    value < 1
+      ? "-" + Math.round((1 - value) * 100) + "%"
+      : value >= 2
+        ? value + "×"
+        : "+" + Math.round((value - 1) * 100) + "%";
+  return `${pct} ${label}`.trim();
+}
+
 function showCrafts(c) {
   const details = c.rows
     .map(({ key, count, cost }) => {
@@ -79,8 +104,21 @@ function crafting(c) {
         : "";
     })
     .join("");
+  const maxXp = c.maxXp;
+  const lv30 =
+    c.xp != null && maxXp > 0
+      ? (() => {
+          const clamped = Math.min(c.xp, maxXp);
+          const pct = ((100 * clamped) / maxXp).toFixed(
+            clamped >= maxXp ? 0 : 1,
+          );
+          const done = c.xp >= maxXp;
+          return `<div class="xp-goal"><span>Level 30 · ${pct}%</span><span>${done ? "Reached" : number(maxXp - c.xp) + " left"}</span><progress class="${done ? "progress-done" : ""}" max="${maxXp}" value="${clamped}" aria-label="Progress to crafting level 30"></progress></div>`;
+        })()
+      : "";
   return `<section class="craft-card">${bar("Crafting", c.level ? `<b>Level ${c.level}</b>` : "")}
-    <div class="xp"><strong>${number(c.xp)} XP</strong>${c.next ? `<span>${number(c.next - c.xp)} to level ${c.level + 1}</span><progress max="${c.next - c.start}" value="${c.xp - c.start}" aria-label="Crafting level progress"></progress>` : c.level ? "Max level" : ""}</div>
+    <div class="xp"><strong>${number(c.xp)} XP</strong>${c.next ? `<span>${number(c.next - c.xp)} to level ${c.level + 1}</span><progress max="${c.next - c.start}" value="${c.xp - c.start}" aria-label="Crafting level progress"></progress>` : c.level ? "<span>Max level</span>" : ""}</div>
+    ${lv30}
     ${stats({ "Rarity multiplier": c.mult ? c.mult + "×" : null, "Lifetime crafts": c.total, "Crafting GE at full price": c.cost })}
     ${top ? `<button id="all-crafts" aria-haspopup="dialog"><span>Most crafted</span><b>All ${c.rows.length} tiers ›</b><span class="top-crafts">${top}</span></button>` : ""}
     <div class="card-link">${luckLink()}</div></section>`;
@@ -114,22 +152,32 @@ function inventory(items, score) {
     ${["Artifacts", RARITIES[3], RARITIES[2], RARITIES[1], "Loose stones", "Slotted stones", "Materials & fragments", "Est. GE from consuming", "Est. piggy fill"].map((label, i) => `<div class="stock-line"><span class="${i > 0 && i < 4 ? label : ""}">${label}</span>${columns.map((col) => `<b>${number(col?.[i])}</b>`).join("")}</div>`).join("")}</section>`;
 }
 
-function tankTierBar(level) {
+export function tankTierBar(level) {
   if (level == null) return "";
   const max = TANK_CAPACITIES.length - 1;
-  const segments = TANK_CAPACITIES.map((cap, i) => {
-    const filled = i <= level;
-    const label = displayNumber(cap).replace(" ", "");
-    return `<span class="tank-tier${filled ? " filled" : ""}${level === max && filled ? " maxed" : ""}" title="Level ${i}: ${esc(displayNumber(cap))}">${esc(label)}</span>`;
+  const pct = (100 * level) / max;
+  const maxed = level === max;
+  const ticks = TANK_CAPACITIES.map((cap, i) => {
+    const pos = (100 * i) / max;
+    const state = i === level ? " current" : i < level ? " passed" : "";
+    return `<span class="tank-tick${state}" style="left:${pos}%" title="Level ${i}: ${esc(displayNumber(cap))}"></span>`;
   }).join("");
+  const marks = [0, 2, 3, 5, 7].map((i) => {
+    const pos = (100 * i) / max;
+    const label = displayNumber(TANK_CAPACITIES[i]).replace(" ", "");
+    const align = i === 0 ? " start" : i === max ? " end" : "";
+    const active = i === level ? " current" : "";
+    return `<span class="tank-mark${align}${active}" style="left:${pos}%">${esc(label)}</span>`;
+  });
   return `<div class="tank-level"><div><b>Fuel tank · Level ${level} / ${max}</b><span>${displayNumber(TANK_CAPACITIES[level])}</span></div>
-    <div class="tank-tiers" role="img" aria-label="Fuel tank level ${level} of ${max}, ${esc(displayNumber(TANK_CAPACITIES[level]))} capacity">${segments}</div></div>`;
+    <div class="tank-gauge" role="img" aria-label="Fuel tank level ${level} of ${max}, ${esc(displayNumber(TANK_CAPACITIES[level]))} capacity">
+      <div class="tank-track"><span class="tank-fill${maxed ? " maxed" : ""}" style="width:${pct}%"></span>${ticks}</div>
+      <div class="tank-marks">${marks.join("")}</div>
+    </div></div>`;
 }
 
-function tanks(rockets, savedAt) {
-  const tankLevel =
-    rockets.tanks.normal?.level ?? rockets.tanks.virtue?.level ?? null;
-  const fuel = Object.entries(rockets.tanks)
+export function fuelBarsHtml(tanksMap) {
+  return Object.entries(tanksMap || {})
     .map(([key, t]) => {
       if (!t) return "";
       const basis = Math.max(t.capacity || 0, t.total);
@@ -155,6 +203,11 @@ function tanks(rockets, savedAt) {
       return `<div class="tank-level"><div><b>${key === "normal" ? "Home" : "Virtue"} fuel</b><span>${displayNumber(t.total)}${t.capacity != null ? " / " + displayNumber(t.capacity) : ""}</span></div>${barHtml}${chips}</div>`;
     })
     .join("");
+}
+
+function tanks(rockets, savedAt) {
+  const tankLevel =
+    rockets.tanks.normal?.level ?? rockets.tanks.virtue?.level ?? null;
   return panel(
     "Ships & fuel",
     {
@@ -175,7 +228,7 @@ function tanks(rockets, savedAt) {
           : undefined,
     },
     link("Missions", "rockets"),
-    tankTierBar(tankLevel) + fuel,
+    tankTierBar(tankLevel) + fuelBarsHtml(rockets.tanks),
   );
 }
 
@@ -185,10 +238,15 @@ function prophecyPanel(c) {
       ? c.total - c.calendar - c.trophies - c.awarded - c.contractPE
       : null;
   const sources = [
-    ["Contract goals", c.contractPE, "egg_of_prophecy"],
-    ["Seasons", c.seasonEvidence ? c.awarded : null, "icon_afx_chest_3"],
-    ["Trophies", c.trophies, "icon_trophy_diamond"],
-    ["Daily gifts", c.calendar, "icon_golden_egg"],
+    ["Contract goals", c.contractPE, c.contractMax, "egg_of_prophecy"],
+    [
+      "Seasons",
+      c.seasonEvidence ? c.awarded : null,
+      c.seasonMax,
+      "icon_afx_chest_3",
+    ],
+    ["Trophies", c.trophies, c.trophiesMax, "icon_trophy_diamond"],
+    ["Daily gifts", c.calendar, c.calendarMax, "icon_golden_egg"],
   ];
   if (balance)
     sources.push([
@@ -198,17 +256,86 @@ function prophecyPanel(c) {
           ? "Unattributed"
           : "Source unknown",
       Math.abs(balance),
+      null,
     ]);
   const paid = c.seasonAwards
     .map(
       (s) =>
-        `<a href="/tools/contracts?season=${encodeURIComponent(s.id)}">${esc(s.name)} · ${number(s.count)} PE</a>`,
+        `<a href="/tools/contracts?season=${encodeURIComponent(s.id)}">${esc(s.name)}${s.count > 1 ? " · " + number(s.count) + " PE" : ""}</a>`,
     )
     .join("");
-  return `<section class="source-panel">${bar("Prophecy Egg sources")}
-    <div class="source-list">${sources.map(([label, n, img]) => `<div>${img ? art(img) : ""}<span><small>${label}</small><b>${number(n)}</b></span></div>`).join("")}</div>
+  const totalSummary =
+    c.total != null && c.totalMax > 0
+      ? `<span>${number(c.total)} / ${number(c.totalMax)}</span>`
+      : "";
+  const totalProgress =
+    c.total != null && c.totalMax > 0
+      ? `<div class="source-progress"><progress class="${c.total >= c.totalMax ? "progress-done" : ""}" max="${c.totalMax}" value="${Math.min(c.total, c.totalMax)}" aria-label="Prophecy Eggs collected"></progress></div>`
+      : "";
+  return `<section class="source-panel">${bar("Prophecy Egg sources", totalSummary)}${totalProgress}
+    <div class="source-list">${sources
+      .map(
+        ([label, n, max, img]) =>
+          `<div>${img ? art(img) : ""}<span><small>${label}</small><b>${number(n)}${n != null && max != null ? `<span class="source-max"> / ${number(max)}</span>` : ""}</b></span></div>`,
+      )
+      .join("")}</div>
     ${paid ? `<div class="season-links"><span>Season awards</span>${paid}</div>` : !c.seasonEvidence ? `<p class="note">Season records unavailable. Unmatched PE may include season rewards.</p>` : ""}
   </section>`;
+}
+
+function colleggtiblesCard(list) {
+  if (!list?.length || list.every((c) => c.tier == null)) return "";
+  const maxed = list.filter((c) => c.tier === 4).length;
+  const rows = list
+    .map((c) => {
+      const url = eggIcon(200, c.id);
+      const pips = Array.from(
+        { length: 4 },
+        (_, i) =>
+          `<i class="tier-pip${c.tier != null && i < c.tier ? (c.tier === 4 ? " maxed" : " filled") : ""}"></i>`,
+      ).join("");
+      const bonus =
+        c.tier == null
+          ? "—"
+          : c.tier === 0
+            ? "Locked"
+            : formatBuff(c.dimension, c.value);
+      return `<div class="colleggtible-row">
+        <span class="colleggtible-name">${url ? `<img width="20" height="20" alt="" src="${esc(url)}">` : ""}${esc(c.name)}</span>
+        <span class="tier-pips" role="img" aria-label="${c.tier == null ? "Unknown tier" : `Tier ${c.tier} of 4`}" title="${esc(c.tier == null ? "Unknown" : `Tier ${c.tier}/4 · Max ${formatBuff(c.dimension, c.maxValue)}`)}">${pips}</span>
+        <b class="${c.tier === 4 ? "earned" : ""}">${esc(bonus)}</b>
+      </div>`;
+    })
+    .join("");
+  return `<section>${bar("Colleggtibles", `<span>${maxed} / ${list.length} maxed</span>`)}<div class="colleggtible-list">${rows}</div></section>`;
+}
+
+function virtueCard(v) {
+  if (!v) return "";
+  const thresholds = POV_FACTS.thresholds;
+  const rows = Array.from({ length: 5 }, (_, i) => {
+    const delivered = v.delivered[i] ?? 0;
+    const earned = v.earned[i] ?? 0;
+    const pending = pendingTruthEggs(delivered, earned);
+    const total = earned + pending;
+    const prev = total > 0 ? (thresholds[total - 1] ?? 0) : 0;
+    const next = thresholds[total] ?? null;
+    const barHtml =
+      next != null
+        ? `<progress max="${next - prev}" value="${Math.max(0, delivered - prev)}" aria-label="${esc(eggName(50 + i))} next Truth Egg progress"></progress>`
+        : "";
+    return `<div class="stock-line virtue-line"><span><img alt="" src="${esc(eggIcon(50 + i))}" width="22" height="22"><span>${esc(eggName(50 + i))}${barHtml}</span></span><b>${displayNumber(delivered)}</b><b>${number(earned)}${pending > 0 ? `<small class="earned">+${pending}</small>` : ""}</b></div>`;
+  }).join("");
+  return panel(
+    "Path of Virtue",
+    {
+      Shifts: v.shifts,
+      Resets: v.resets,
+      "Next shift": v.cost == null ? null : displayNumber(v.cost) + " SE",
+    },
+    art("egg_truth"),
+    `<div class="stock-line columns"><span>Egg</span><span>Delivered</span><span>TE</span></div>${rows}`,
+  );
 }
 
 function realWorldCard(p, g) {
@@ -270,6 +397,7 @@ export function profileView(data, plan) {
     virtue: v,
     research,
     boosts,
+    colleggtibles,
   } = data;
   const grade = ["", "C", "B", "A", "AA", "AAA"][c.grade];
   const permit =
@@ -352,6 +480,8 @@ export function profileView(data, plan) {
     },
     link("History", "contracts"),
   )}
+  ${colleggtiblesCard(colleggtibles)}
+  ${virtueCard(v)}
   ${panel("Activity", {
     "Drones downed": a.drones,
     "Elite drones": a.eliteDrones,
@@ -368,20 +498,6 @@ export function profileView(data, plan) {
     "Unclaimed SE": displayNumber(p.pendingSE),
     "Unclaimed PE": p.pendingPE,
   })}
-  ${
-    v
-      ? panel(
-          "Path of Virtue",
-          {
-            Shifts: v.shifts,
-            Resets: v.resets,
-            "Next shift": v.cost == null ? null : displayNumber(v.cost) + " SE",
-          },
-          art("egg_truth"),
-          `<div class="stock-line columns"><span>Egg</span><span>Delivered</span><span>TE</span></div>${Array.from({ length: 5 }, (_, i) => `<div class="stock-line"><span><img alt="" src="${esc(eggIcon(50 + i))}" width="22" height="22">${esc(eggName(50 + i))}</span><b>${displayNumber(v.delivered[i])}</b><b>${number(v.earned[i])}</b></div>`).join("")}`,
-        )
-      : ""
-  }
   ${panel("Shell tickets", { Balance: g.tickets, Earned: g.ticketsEarned, Spent: g.ticketsSpent, Unclaimed: g.ticketsPending }, art("icon_shell_script_colored"))}
   ${realWorldCard(p, g)}
   </div>

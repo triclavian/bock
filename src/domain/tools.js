@@ -3,13 +3,30 @@ import {
   CRAFTING_FACTS,
   craftingExperienceLevel,
   craftingRarityOdds,
+  nextCraftCost,
 } from "./crafting.js";
 import { CATALOG } from "./catalog.js";
 import { COMPLETION_FACTS, shipStarProgress } from "./completion.js";
 import { FUEL_SHIPS } from "./fuel-planner.js";
+import { savedFuelTanks } from "./fuel-tank.js";
+import { missionPoints } from "./shared.js";
 import { savedShipFlights } from "./ship-flights.js";
 
 import seasonFacts from "../data/season-facts.json" with { type: "json" };
+
+// Required total launches on each ship to unlock the next ship (wasmegg lib/missions.ts).
+export const SHIP_UNLOCK_LAUNCHES = {
+  0: 4,
+  1: 6,
+  2: 12,
+  3: 15,
+  4: 18,
+  5: 21,
+  6: 24,
+  7: 27,
+  8: 30,
+  9: 40,
+};
 
 function hasGoals(def) {
   return (
@@ -505,29 +522,106 @@ function collection(db, xp, lifetime) {
   }
   // Unlocks are farm-specific. Both farms use the same lifetime craft
   // counter and XP when calculating the next craft's rarity odds.
+  const craftMap = new Map();
   for (const { spec, count } of lifetime) {
     const tier = lookup(spec);
     if (!tier) continue;
     tier.crafts = count;
+    craftMap.set(tier.key, count);
     const recipe = CRAFTING_FACTS.tiers.find((r) => r.key === tier.key);
     if (recipe && count != null)
       tier.odds = craftingRarityOdds(recipe, xp, count)?.outcomes;
   }
+  const equipped = new Set(
+    (db.activeArtifactSets || [db.activeArtifacts]).flatMap(
+      (s) => s?.slots.filter((x) => x.occupied).map((x) => x.itemId) || [],
+    ),
+  );
+  const commonPool = new Map();
   for (const {
-    artifact: { spec },
+    itemId,
+    artifact: { spec, stones },
     quantity,
   } of db.inventoryItems) {
+    if (!(quantity > 0)) continue;
     const tier = lookup(spec);
-    if (!tier || !(quantity > 0)) continue;
-    tier.quantity += quantity;
-    tier.found = true;
-    tier.rarity = Math.max(tier.rarity ?? 0, spec.rarity);
+    if (tier) {
+      tier.quantity += quantity;
+      tier.found = true;
+      tier.rarity = Math.max(tier.rarity ?? 0, spec.rarity);
+    }
+    if (spec.rarity === 0 && !(stones || []).length) {
+      const k = specKey(spec);
+      const avail = Math.max(0, quantity - (equipped.has(itemId) ? 1 : 0));
+      if (avail > 0) commonPool.set(k, (commonPool.get(k) || 0) + avail);
+    }
+  }
+  for (const recipe of CRAFTING_FACTS.tiers) {
+    const [name, level] = recipe.key.split(":");
+    const tier = tiers.get(name + ":" + level);
+    if (!tier) continue;
+    const cost = nextCraftCost(
+      recipe.key,
+      craftMap.get(recipe.key) ?? 0,
+      false,
+    );
+    if (cost) tier.nextCost = cost.item;
+    if (recipe.ingredients?.length) {
+      tier.ingredients = recipe.ingredients.map((i) => ({
+        key: i.key,
+        count: i.count,
+        have: commonPool.get(i.key) || 0,
+      }));
+      tier.directCraftable = Math.floor(
+        Math.min(...tier.ingredients.map((i) => i.have / i.count)),
+      );
+    }
   }
   return [...tiers.values()];
 }
 
+export function filterShipHistory(ships, missions = [], scope = "both") {
+  if (scope === "both") return ships;
+  const targetType = scope === "virtue" ? 1 : 0;
+  return ships.map((s) => {
+    const counts = [0, 0, 0, 0];
+    let completed = 0,
+      capacity = 0,
+      points = 0,
+      flightSeconds = 0,
+      flightComplete = true;
+    for (const m of missions) {
+      if (m.ship !== s.id || m.type !== targetType) continue;
+      if (m.status >= 10 && m.status < 30) {
+        points += missionPoints(m.durationType);
+      }
+      if (m.status === 20 || m.status === 25) {
+        completed++;
+        if (counts[m.durationType] != null) counts[m.durationType]++;
+        capacity =
+          capacity == null || m.capacity == null ? null : capacity + m.capacity;
+        if (m.durationSeconds > 0) flightSeconds += m.durationSeconds;
+        else flightComplete = false;
+      }
+    }
+    return {
+      ...s,
+      counts,
+      completed,
+      capacity,
+      points,
+      flightSeconds:
+        completed === 0 ? 0 : flightComplete ? flightSeconds : null,
+    };
+  });
+}
+
 export function rocketReport(backup) {
   const { artifactsDb: db, approxTime, game } = backup;
+  const missions = db.missions || [];
+  const epic = game?.epicResearch || [];
+  const epicLevel = (id, max) =>
+    Math.max(0, Math.min(max, epic.find((r) => r.id === id)?.level ?? 0));
   const ships = FUEL_SHIPS.map(({ id, name }) => {
     const facts = COMPLETION_FACTS.ships.find((s) => s.id === id);
     const saved = db.allMissionProgress.find((s) => s.ship === id);
@@ -574,10 +668,47 @@ export function rocketReport(backup) {
       flightSeconds,
     };
   });
+  const launchedCount = (id) => {
+    const activeAndDone = missions.filter(
+      (m) =>
+        m.ship === id &&
+        m.status >= 10 &&
+        m.status < 30 &&
+        (m.type === 0 || m.type === 1),
+    ).length;
+    const ship = ships.find((s) => s.id === id);
+    return Math.max(activeAndDone, ship?.completed ?? 0);
+  };
+  const highest = ships.findLast(
+    (s) => s.completed > 0 || s.points > 0 || s.stars?.launched,
+  );
+  const nextShip =
+    highest && highest.id < 10
+      ? (() => {
+          const required = SHIP_UNLOCK_LAUNCHES[highest.id];
+          const done = launchedCount(highest.id);
+          const next = FUEL_SHIPS.find((s) => s.id === highest.id + 1);
+          return next && required
+            ? {
+                from: highest.name,
+                to: next.name,
+                done,
+                required,
+                remaining: Math.max(0, required - done),
+              }
+            : null;
+        })()
+      : null;
   return {
-    missions: db.missions || [],
+    missions,
     flights: savedShipFlights(db, approxTime, game),
     ships,
+    research: {
+      ftl: epicLevel("afx_mission_time", 60),
+      zeroG: epicLevel("afx_mission_capacity", 10),
+    },
+    tanks: savedFuelTanks(backup),
+    nextShip,
   };
 }
 

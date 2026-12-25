@@ -1658,7 +1658,6 @@ button.yield-line .item small {
     gap: 8px;
   }
 }
-.profile-grid,
 .research-grid,
 .boost-grid,
 .loot-grid {
@@ -1667,9 +1666,16 @@ button.yield-line .item small {
   gap: 16px;
 }
 .profile-grid {
-  align-items: start;
+  display: block;
+  column-count: 3;
+  column-gap: 16px;
 }
-.profile-grid section {
+.profile-grid > section {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
+  break-inside: avoid;
+  margin-bottom: 16px;
   overflow: hidden;
 }
 .profile-grid h2 {
@@ -1970,14 +1976,21 @@ button.yield-line .item small {
   font-size: 12px;
 }
 @media (max-width: 1020px) {
-  .profile-grid,
+  .profile-grid {
+    column-count: 2;
+  }
   .research-grid,
   .boost-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 700px) {
-  .profile-grid,
+  .profile-grid {
+    column-count: 1;
+  }
+  .profile-grid > section {
+    margin-bottom: 10px;
+  }
   .research-grid,
   .boost-grid {
     grid-template-columns: 1fr;
@@ -1993,6 +2006,7 @@ button.yield-line .item small {
     padding-inline: 12px;
   }
   .xp,
+  .xp-goal,
   .trophy-line,
   .tank-level,
   .card-link {
@@ -2059,22 +2073,15 @@ button.yield-line .item small {
   text-align: center;
 }
 .loot-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
+  display: grid;
   gap: 4px;
+  align-content: start;
   padding: 15px 20px;
   border-radius: 14px 0 0 14px;
   border-right: 1px solid var(--line);
 }
-.loot-link > div {
-  display: grid;
-  gap: 4px;
-}
 .loot-link b {
   font-size: 12px;
-  padding-bottom: 5px;
 }
 .shiny-totals button {
   display: flex;
@@ -2107,7 +2114,7 @@ button.yield-line .item small {
 }
 @media (max-width: 960px) {
   .loot-link {
-    padding: 10px 12px;
+    padding: 12px;
   }
 }
 @media (max-width: 760px) {
@@ -2118,6 +2125,8 @@ button.yield-line .item small {
     grid-column: 1/-1;
   }
   .loot-link {
+    padding: 10px 12px;
+    gap: 2px;
     border-radius: 14px 0 0 0;
   }
   .shiny-totals button {
@@ -2179,33 +2188,74 @@ button.yield-line .item small {
   border-top: 1px solid var(--line);
 }
 
-/* Fuel tank level gauge and segmented fuel bars */
-.tank-tiers {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 3px;
+/* Fuel tank marked progress bar and segmented fuel bars */
+.tank-gauge {
   width: 100%;
+  margin: 6px 0 2px;
+}
+.tank-track {
+  position: relative;
+  height: 8px;
+  border-radius: 6px;
+  background: var(--soft);
+  margin: 4px 0;
+}
+.tank-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+  background: var(--accent);
+}
+.tank-fill.maxed {
+  background: var(--truth-deep);
+}
+.tank-tick {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--panel);
+  border: 2px solid var(--line);
+}
+.tank-tick.passed {
+  border-color: var(--accent);
+}
+.tank-tick.current {
+  width: 11px;
+  height: 11px;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.tank-track:has(.maxed) .tank-tick.passed {
+  border-color: var(--truth-deep);
+}
+.tank-track:has(.maxed) .tank-tick.current {
+  border-color: var(--truth-deep);
+  background: var(--truth-deep);
+}
+.tank-marks {
+  position: relative;
+  height: 16px;
   margin-top: 4px;
 }
-.tank-tier {
-  display: grid;
-  place-items: center;
-  min-height: 22px;
-  border-radius: 4px;
-  background: var(--soft);
-  color: var(--muted);
+.tank-mark {
+  position: absolute;
+  transform: translateX(-50%);
   font-size: 10px;
   font-weight: 600;
-  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
 }
-.tank-tier.filled {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--panel);
+.tank-mark.start {
+  transform: none;
 }
-.tank-tier.maxed {
-  background: var(--truth-deep);
-  border-color: var(--truth-deep);
+.tank-mark.end {
+  transform: translateX(-100%);
+}
+.tank-mark.current {
+  color: var(--accent);
 }
 .tank-bar {
   display: flex;
@@ -2424,3 +2474,259 @@ button.yield-line .item small {
     font-size: 9px;
   }
 }
+
+/* Completed semantic progress bars */
+progress.progress-done {
+  accent-color: var(--truth-deep);
+}
+progress.progress-done::-webkit-progress-value {
+  background: var(--truth-deep);
+}
+
+/* Wasmegg trophies count */
+.trophy-count {
+  background: var(--primary-tint);
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+#wasmegg #badge-history {
+  margin-left: auto;
+}
+
+/* Crafting level 30 bar */
+.xp-goal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: -4px 18px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xp-goal progress {
+  height: 6px;
+}
+
+/* Prophecy Egg total progress & denominators */
+.source-progress {
+  padding: 0 18px 12px;
+}
+.source-max {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Colleggtibles card */
+.colleggtible-list {
+  padding: 0 18px 12px;
+}
+.colleggtible-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+.colleggtible-row + .colleggtible-row {
+  border-top: 1px solid var(--line);
+}
+.colleggtible-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.colleggtible-name img {
+  object-fit: contain;
+  flex: none;
+}
+.colleggtible-row b {
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.tier-pips {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.tier-pip {
+  display: inline-block;
+  width: 9px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.tier-pip.filled {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tier-pip.maxed {
+  background: var(--truth-deep);
+  border-color: var(--truth-deep);
+}
+
+/* Path of Virtue TE progress bar */
+.virtue-line > :first-child {
+  align-items: center;
+}
+.virtue-line > :first-child > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.virtue-line progress {
+  height: 4px;
+}
+.virtue-line small.earned {
+  display: inline;
+  margin-left: 3px;
+  font-size: 11px;
+}
+
+/* Rockets mission history farm scope tabs, FTL/Zero-G strip, fuel tank, share bar */
+.scope-tabs {
+  display: inline-flex;
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 2px;
+}
+.scope-tabs button {
+  border: 0;
+  background: transparent;
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  color: var(--muted);
+  min-height: 28px;
+}
+.scope-tabs button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #20212714;
+}
+.rocket-research {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  overflow: hidden;
+}
+.rocket-research-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+}
+.rocket-research-item + .rocket-research-item {
+  border-left: 1px solid var(--line);
+}
+.rocket-research-item img {
+  object-fit: contain;
+}
+.rocket-research-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.rocket-research-head span {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rocket-tanks-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px 18px;
+  padding: 0 18px 14px;
+}
+.rocket-tanks-body .tank-level {
+  margin: 0;
+}
+.ship .total .ship-share {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+}
+@media (max-width: 760px) {
+  .rocket-research {
+    grid-template-columns: 1fr;
+  }
+  .rocket-research-item + .rocket-research-item {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .rocket-research-item {
+    padding: 10px 12px;
+  }
+  .rocket-tanks-body {
+    padding: 0 12px 12px;
+  }
+  .ship .total .ship-share {
+    display: none;
+  }
+  .colleggtible-list {
+    padding: 0 12px 10px;
+  }
+  .source-progress {
+    padding: 0 12px 10px;
+  }
+}
+
+/* Solo contract tag, FED/NAH indicator, Consumption batch estimator */
+.solo-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--primary-tint);
+  color: var(--accent);
+  vertical-align: middle;
+}
+.fed-met {
+  color: var(--truth-deep);
+  font-weight: 600;
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.batch-bar label {
+  margin: 0;
+}
+.batch-bar input {
+  width: 110px;
+  padding: 5px 8px;
+  min-height: 34px;
+  font-size: 13px;
+  text-align: right;
+}
+#batch-outcomes > .detail-group:first-child {
+  margin-top: 8px;
+  border-top: 0;
+  padding-top: 0;
+}
+

@@ -245,7 +245,8 @@ function trophies(data) {
 
 export function mountTrophies(root, data) {
   const badges = trophies(data);
-  root.innerHTML = `<div class="bar"><h2>Wasmegg trophies</h2><button class="text-button" aria-haspopup="dialog" id="badge-history">Trophy history ›</button></div>
+  const earned = badges.filter((b) => b.earned).length;
+  root.innerHTML = `<div class="bar"><h2>Wasmegg trophies</h2><span class="trophy-count">${earned}/${badges.length}</span><button class="text-button" aria-haspopup="dialog" id="badge-history">Trophy history ›</button></div>
     <div class="badge-grid">${badges
       .map(
         (
