@@ -234,7 +234,7 @@
     }
   ],
   "prophecy": {
-    "verifiedAt": "2026-10-24",
+    "verifiedAt": "2026-12-25",
     "trophies": 40,
     "calendar": 24,
     "contracts": [
@@ -1063,6 +1063,11 @@
       {
         "id": "fall_2026",
         "released": 1790002800,
+        "amount": 1
+      },
+      {
+        "id": "winter_2027",
+        "released": 1797865200,
         "amount": 1
       }
     ]
