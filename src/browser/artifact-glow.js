@@ -48,12 +48,12 @@ function flare(u, v) {
 // Draw directly on the hovered icon so its neighbors keep their normal loop.
 function burst(ctx, spark, progress) {
   ctx.save();
-  for (let i = 0; i < 9; i++) {
-    const t = Math.max(0, (progress - 0.08 * (i % 3)) / 0.84);
-    const angle = (TAU * i) / 9 + 0.4 * t;
+  for (let i = 0; i < 11; i++) {
+    const t = Math.max(0, (progress - 0.07 * (i % 3)) / 0.86);
+    const angle = (TAU * i) / 11 + 0.55 * t;
     const distance =
-      SIZE * (0.14 + (0.29 - 0.05 * (i % 2)) * (1 - (1 - t) ** 3));
-    const size = SIZE * (i % 2 ? 0.24 : 0.32) * (1 - t * 0.55);
+      SIZE * (0.18 + (0.27 - 0.04 * (i % 2)) * (1 - (1 - t) ** 3));
+    const size = SIZE * (i % 2 ? 0.22 : 0.29) * (1 - t * 0.5);
     const start = (SIZE - size) / 2;
     ctx.globalAlpha = Math.sin(t * Math.PI);
     ctx.drawImage(
@@ -68,6 +68,7 @@ function burst(ctx, spark, progress) {
 }
 
 function makeFrame(doc, rarity) {
+  const level = Number(rarity);
   const color = palettes[rarity];
   const back = layer(doc);
   const beam = sprite(doc, color, plume);
@@ -75,33 +76,41 @@ function makeFrame(doc, rarity) {
   back.fillStyle = "white";
 
   function draw(time) {
-    const phase = time + 1.75 * rarity;
+    const phase = time + 1.75 * level;
     back.fillRect(0, 0, SIZE, SIZE);
-    const count = 9 + 2 * rarity;
+    const count = 9 + 2 * level;
+    const spin = phase * (1.2 + 0.15 * level);
     for (let i = 0; i < count; i++) {
       const wave = Math.sin(phase * (2 + (i % 3)) + i * 2.4);
-      const drift = Math.sin(phase + i) * (i % 2 ? 0.12 : -0.14);
-      const length = SIZE * (0.455 - (i % 3) * 0.018 + 0.025 * wave);
-      const width = length * (0.78 + 0.13 * Math.cos(i * 4));
+      const drift = Math.sin(phase + i) * (i % 2 ? 0.09 : -0.1);
+      const length =
+        SIZE * (0.5 + 0.008 * level - (i % 3) * 0.024 + 0.025 * wave);
+      const width = length * (0.72 + 0.12 * Math.cos(i * 4));
       back.save();
       back.translate(SIZE / 2, SIZE / 2);
-      back.rotate((i * TAU) / count + drift + 0.07 * wave);
-      back.globalAlpha = 0.39 + 0.09 * wave;
+      back.rotate((i * TAU) / count + spin + drift + 0.06 * wave);
+      back.globalAlpha = 0.42 + 0.02 * level + 0.1 * wave;
       back.drawImage(beam, 0, -width / 2, length, width);
       back.restore();
     }
 
     back.save();
-    for (let i = 0; i < 4 + 2 * rarity; i++) {
+    for (let i = 0; i < 6 + 3 * level; i++) {
       const life = ((phase / TAU) * (5 + (i % 4)) + i * 0.618) % 1;
-      const angle = 2.4 * i + 0.75 * Math.sin(phase * 2 + i);
-      const distance = SIZE * (0.14 + 0.28 * (1 - (1 - life) ** 1.65));
-      const light = Math.sin(life * Math.PI) ** 1.35;
-      const size = SIZE * (i % 3 ? 0.29 : 0.18) * (0.4 + 0.6 * light);
+      const angle =
+        2.4 * i +
+        phase * (0.85 + 0.15 * (i % 3)) +
+        0.35 * Math.sin(phase * 2 + i);
+      const distance = SIZE * (0.17 + 0.275 * (1 - (1 - life) ** 1.85));
+      const light = Math.sin(life * Math.PI) ** 1.25;
+      const size =
+        SIZE *
+        (i % 3 === 0 ? 0.29 : i % 3 === 1 ? 0.23 : 0.16) *
+        (0.42 + 0.58 * light);
       const start = (SIZE - size) / 2;
       const x = start + Math.cos(angle) * distance;
       const y = start + Math.sin(angle) * distance;
-      back.globalAlpha = light * 0.97;
+      back.globalAlpha = light * 0.98;
       back.drawImage(spark, x, y, size, size);
     }
     back.restore();
