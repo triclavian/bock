@@ -345,6 +345,9 @@
   align-items: end;
 }
 .pov-play-controls label {
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 4px;
   font-size: 0.8125rem;
@@ -352,6 +355,8 @@
 }
 .pov-play-controls select,
 .pov-play-controls input[type="number"] {
+  min-width: 0;
+  max-width: 100%;
   min-height: 36px;
   padding: 6px 10px;
   font-size: 0.875rem;
@@ -598,13 +603,17 @@
   .pov-play-controls {
     gap: 8px 12px;
   }
+  .pov-plan-rules {
+    padding-inline: 0;
+    overflow-wrap: anywhere;
+  }
 }
 @media (max-width: 600px) {
-  .pov-times {
+  .pov-shop {
     table-layout: fixed;
   }
-  .pov-times td,
-  .pov-times th {
+  .pov-shop td,
+  .pov-shop th {
     font-size: 0.8125rem;
     padding: 0.55rem 0.2rem;
     overflow-wrap: anywhere;
@@ -614,5 +623,23 @@
   .pov-action .metric-pairs {
     flex-basis: 100%;
     order: 1;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 960px), (max-width: 410px) {
+  .pov-egg {
+    padding: 9px;
+  }
+  .pov-egg-heading {
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
+  }
+  .pov-egg-target b {
+    white-space: normal;
+  }
+  .pov-egg-heading,
+  .pov-egg-target {
+    overflow-wrap: anywhere;
   }
 }

@@ -335,7 +335,8 @@ export function mountEnlightenmentPlanner(panel, dialog) {
     const diamond = trophies.at(-1);
     const now = Date.now();
     start.textContent = displayNumber(model.stats.population) + " chickens now";
-    main.innerHTML = `<div><b>Diamond</b><small>10B chickens</small></div><strong>${growthEta(diamond.minutes, now)}</strong>
+    const gap = diamond.target - model.growthCapacity;
+    main.innerHTML = `<div><b>Diamond</b><small>10B chickens</small>${gap > 0 && !diamond.claimed && diamond.minutes ? `<small>Need ${displayNumber(gap)} more hab space</small>` : ""}</div><strong>${diamond.claimed ? "Claimed" : growthEta(diamond.minutes, now)}</strong>
       <div class="enlightenment-hatch-rates">
         <small>${esc(displayNumber(model.growthRate * 60))} chickens/hr</small>
         <small>${esc(displayNumber(model.growthRate * 1440))} chickens/day</small>

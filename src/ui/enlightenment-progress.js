@@ -98,6 +98,9 @@ export function progressHtml(model, plan, now) {
  <span>${esc(plan.gear)} · <abbr title="Wormhole Dampening">WD</abbr> ${plan.wd}</span>
  <span>EB ${displayNumber(plan.actualEB).replace(" ", "")}% · <a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">Guide target ${formatDiamondEB(plan.eb)} ↗</a></span></div></div>`;
   }
+  const gap = target - model.growthCapacity;
+  if (gap > 0 && pop < target)
+    detail += `<div class="enlightenment-gap">${goal} needs ${displayNumber(gap)} more hab space</div>`;
   return `<div class="enlightenment-goal"><b>${goal} · ${displayNumber(pop)} / ${nah ? (target / 1e9).toFixed(2) + "B" : "10B"}</b>
  <progress aria-label="${goal} population" max="100" value="${percent}"></progress>
  <b>${Math.floor(percent)}%</b></div>${detail}`;

@@ -761,6 +761,7 @@ test("Enlightenment strip separates claimed trophies from projections and uses o
     [1, 2, 3, 5, 10],
   );
   const html = progressHtml(model, plan, 0);
+  assert.match(html, /more hab space/);
   assert.equal(html.match(/✓ Earned/g).length, 3);
   assert.equal(html.match(/<time /g).length, 2);
   assert.equal(html.match(/\d+:\d{2} (AM|PM)<\/span>/g).length, 2);
@@ -798,6 +799,7 @@ test("Claimed Diamond switches to max housing using PEGG and normal Clarity stoc
   assert.equal(plan.target, 20837250000);
   assert.deepEqual(plan.missing, ["1 more T4 Clarity stone"]);
   const html = progressHtml(model, plan, 0);
+  assert.match(html, /more hab space/);
   assert.match(html, /NAH/);
   assert.doesNotMatch(html, /<ol>/);
   assert.match(html, /21 PE/);

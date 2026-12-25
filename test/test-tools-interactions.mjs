@@ -12,6 +12,7 @@ import { matchingRun, contractsView } from "../src/tools/contracts.js";
 import { inventoryView, consumptionView } from "../src/tools/inventory.js";
 import { eggsView, productionRows } from "../src/tools/eggs.js";
 import { rocketsView } from "../src/tools/rockets.js";
+import { profileView } from "../src/tools/profile.js";
 import { duration } from "../src/tools/details.js";
 import { metric } from "../src/tools/grid.js";
 import { accountReport } from "../src/domain/account-report.js";
@@ -216,6 +217,27 @@ test("Profile totals and peaks ignore reserved positions and preserve real zeros
   b.stats.peaks[20] = 103;
   assert.equal(report().peak, 103);
   assert.equal(report().laid, 103);
+});
+
+test("Profile craft search and sort recalculate matching subtotals", (t) => {
+  const $ = mount(t),
+    b = backup();
+  b.artifactsDb.artifactStatus = [1, 2].map((level) => ({
+    spec: { name: 23, level },
+    count: level,
+  }));
+  const data = accountReport(b, [], {}, [], { trophies: null });
+  profileView(data);
+  $("#all-crafts").click();
+  $("#craft-search").value = "T2";
+  $("#craft-search").oninput();
+  assert.equal($("#craft-results").children.length, 1);
+  assert.match($("#craft-summary").textContent, /^1 craft · 1 tier/);
+  $("#craft-search").value = "";
+  $("#craft-order").selectedIndex = 2;
+  $("#craft-order").onchange();
+  assert.equal($("#craft-results").children.length, 2);
+  assert.match($("#craft-summary").textContent, /^3 crafts · 2 tiers/);
 });
 
 test("Consumption source order describes the selected yield and clears with the product", (t) => {

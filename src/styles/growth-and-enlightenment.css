@@ -505,3 +505,9 @@
 @media (max-width: 365px) {
   .milestone-status time span { font-size: .68rem; }
 }
+.enlightenment-gap {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+

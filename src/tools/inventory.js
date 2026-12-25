@@ -216,7 +216,7 @@ export function inventoryView(data) {
   $("report").innerHTML =
     `<div class="inventory-bar"><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select>${collection ? `<select id="inventory-mode" aria-label="Inventory view"><option>Collection</option><option>Items &amp; stones</option></select>` : ""}<a class="inventory-link" href="/guides/legendary-luck">Legendary luck ›</a><button id="download" aria-haspopup="dialog">Save PNG</button></div><div id="totals" class="metrics"></div>${collection}<section id="items-view">
  <div class="bar"><h2>Items &amp; stones</h2></div>
- <div class="filters"><input type="search" id="search" aria-label="Search inventory" placeholder="Item, tier or effect">
+ <div class="filters"><input type="search" id="search" aria-label="Search inventory" placeholder="Item, tier, effect or socket">
  <select id="kind" aria-label="Item type"><option value="">All types</option><option>Artifact</option><option>Stone</option><option>Fragment</option><option>Material</option></select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option><option value="shiny">Rare or better</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Inventory order"><option>By rarity</option><option>Catalog order</option><option>Most copies</option><option>Equipped only</option></select></div>
