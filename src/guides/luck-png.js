@@ -115,7 +115,9 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
     label(name, pillX + pillW / 2, 51, 20, muted, 700, "center", 264);
   }
   label(
-    (summary.distinct ? "Distinct tiers" : "All copies") + " · " + summary.meta,
+    (summary.distinct ? "Unique artifacts" : "All copies") +
+      " · " +
+      summary.meta,
     titleX,
     79,
     17,

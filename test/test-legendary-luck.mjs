@@ -140,42 +140,77 @@ test("Targeting reserves extra slots without counting the normal target share tw
   const voyage = model.ships[10].voyages[2];
   const ankhFamily = model.artifacts.find((a) => a.id === 12);
   const slots = mission.count * mission.capacity;
+  const uCal = calibration.post.untargeted["10:2"];
   assert.equal(
     normal,
-    slots * untargetedItemRate(model.constants, voyage, 8, ankhFamily, 3, 3),
+    slots *
+      (uCal.byTier["12:2"] ?? uCal.pooled) *
+      (uCal.byStar[8] ?? 1) *
+      untargetedItemRate(model.constants, voyage, 8, ankhFamily, 3, 3),
   );
   assert.equal(
     ships(12),
     slots * targetedItemRate(model.constants, voyage, 8, ankhFamily, 3, 3),
   );
   const reserved = offTargetScale(model, voyage, 8, 17);
-  assert.ok(Math.abs(reserved - (1 - 0.327) / (1 - 0.072)) < 0.002);
+  assert.ok(Math.abs(reserved - (1 - 0.317) / (1 - 0.071)) < 0.002);
   assert.ok(ships(17) < normal * reserved);
   assert.equal(ships(10000), normal);
   assert.ok(ships(0) < normal);
   assert.notEqual(ships(33), ships(46));
 });
-test("Legendary estimates track the original wasmegg extended Henliner buckets", () => {
+test("Legendary estimates track post-crossover and pre-crossover wasmegg extended Henliner buckets", () => {
   assert.equal(calibration.revision, model.revision);
-  // Aggregate slot counts, including off-target drops. No farm data.
-  for (const [level, target, capacity, observed] of [
-    [3, 17, 4880141, 842],
-    [6, 10, 31540411, 9498],
-    [8, 10, 71784474, 28149],
-    [8, 17, 8113959, 2201],
+  // Aggregate slot counts across untargeted and targeted buckets. No farm data.
+  for (const [pre, level, target, capacity, observed] of [
+    [false, 3, null, 19439721, 6981],
+    [false, 6, null, 30806266, 14281],
+    [false, 8, null, 30372088, 14767],
+    [false, 6, 10, 7948831, 2948],
+    [false, 8, 10, 66246122, 25934],
+    [false, 8, 17, 7437309, 2018],
+    [true, 3, null, 28465928, 7327],
+    [true, 6, null, 28347194, 8438],
+    [true, 6, 10, 20239202, 5315],
   ]) {
     const { rows } = legendaryLuck(profile, {
       ...backup,
       artifactsDb: {
-        lootGroups: [{ ...mission, level, target, capacity, count: 1 }],
+        lootGroups: [
+          {
+            ...mission,
+            level,
+            target,
+            capacity,
+            ...(pre && { pre: true }),
+            count: 1,
+          },
+        ],
       },
     });
     const predicted = rows.reduce((n, r) => n + r.ships, 0);
     assert.ok(
       Math.abs(predicted / observed - 1) < 0.06,
-      `${level} stars, target ${target}: ${predicted} vs ${observed}`,
+      `${pre ? "pre" : "post"} ${level} stars, target ${target}: ${predicted} vs ${observed}`,
     );
   }
+  const totalFor = (lootGroups) =>
+    legendaryLuck(profile, {
+      ...backup,
+      artifactsDb: { lootGroups },
+    }).rows.reduce((n, r) => n + r.ships, 0);
+  const preSum = totalFor([{ ...mission, level: 5, pre: true }]);
+  const postSum = totalFor([{ ...mission, level: 5 }]);
+  assert.ok(postSum > preSum * 1.25);
+  assert.ok(
+    Math.abs(
+      totalFor([
+        { ...mission, level: 5, pre: true },
+        { ...mission, level: 5 },
+      ]) -
+        (preSum + postSum),
+    ) < 1e-12,
+  );
 });
 test("Archived extended Henerprise uses the pre-targeting drops only", () => {
   const group = {
@@ -254,7 +289,13 @@ test("Export and guide share expected values and collection-wide markers", () =>
   mountLuck(root, null);
   assert.equal(root.querySelector(".luck-download"), null);
   mountLuck(root, { luck });
-  root.querySelector('[data-mode="distinct"]').click();
+  const distinctBtn = root.querySelector('[data-mode="distinct"]');
+  assert.equal(distinctBtn.textContent, "Unique artifacts");
+  distinctBtn.click();
+  assert.equal(
+    root.querySelector(".luck-meta strong").textContent,
+    "Unique artifacts",
+  );
   assert.equal(
     root.querySelector(".luck-average").textContent,
     "Expected " + summary.expected,

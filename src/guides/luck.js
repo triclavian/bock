@@ -248,7 +248,7 @@ function comparison(summary) {
 function overview(summary) {
   const { percentile } = summary;
   return `<div class="luck-hero">
- <div class="luck-meta"><strong>${summary.distinct ? "Distinct tiers" : "All copies"}</strong><span>${summary.meta}</span></div>
+ <div class="luck-meta"><strong>${summary.distinct ? "Unique artifacts" : "All copies"}</strong><span>${summary.meta}</span></div>
  <div class="luck-grid"><div class="luck-comparison">${comparison(summary)}
  </div><div class="luck-chart">${percentile ? `<strong>Luck distribution</strong><span class="luck-average">Expected ${summary.expected}</span>${histogram(summary)}` : summary.emptyMessage}</div></div>${highlightCards(summary.highlights)}</div>`;
 }
@@ -298,16 +298,16 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
   };
 
   root.innerHTML = `<div class="luck-mode g-segmented" role="group" aria-label="Overall luck">
- <button type="button" data-mode="distinct" aria-pressed="${mode === "distinct"}">Distinct tiers</button>
+ <button type="button" data-mode="distinct" aria-pressed="${mode === "distinct"}">Unique artifacts</button>
  <button type="button" data-mode="copies" aria-pressed="${mode === "copies"}">All copies</button></div>
  <div class="luck-overview">${overview(summary)}</div>
  <div class="luck-notice"><span role="status"></span><button type="button">Reset</button></div>
  <div class="luck-actions"><button type="button" class="luck-download" aria-haspopup="dialog" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
  <details><summary>How the odds work</summary>
- <p>Expected counts combine each craft’s odds with completed missions. Crafting uses XP at each level and the repeat bonus for each recipe. Ship estimates use saved capacity when available and wasmegg drop logs to account for fewer off-target legendaries. Older extended Henerprise missions use historical rates when identifiable.</p>
- <p>Below ${DISTINCT_THRESHOLD} expected legendary copies, the calculator starts on All copies. At ${DISTINCT_THRESHOLD} or more, it starts on Distinct tiers and counts each legendary tier once. T3 and T4 Ankhs count separately. Both views include Virtue inventory.</p>
+ <p>Expected counts combine each craft’s odds with completed missions. Crafting uses XP at each level and the repeat bonus for each recipe. Ship estimates use saved capacity when available and separate wasmegg drop fits before and after March 14, 2025, plus historical rates for pre-targeting extended Henerprise missions. Contract artifact cases are excluded because saves do not record item sources.</p>
+ <p>Below ${DISTINCT_THRESHOLD} expected legendary copies, the calculator starts on All copies. At ${DISTINCT_THRESHOLD} or more, it starts on Unique artifacts and counts each legendary tier once. T3 and T4 Ankhs count separately. Both views include Virtue inventory.</p>
  <p>The All copies score compares your current inventory with lifetime odds. Demoting or consuming duplicates can lower your score. Only this view automatically excludes common artifacts below the 5th percentile with at least 3 fewer copies than expected.</p>
- <p>The table always shows copy counts. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. We use a Poisson model for copies and combine first-copy probabilities for distinct tiers.</p></details><div role="status"></div></div>
+ <p>The table always shows copy counts. Your percentile estimates how often a similar farm would have fewer legendaries, counting half of ties. We use a Poisson model for copies and combine first-copy probabilities for unique artifacts.</p></details><div role="status"></div></div>
  <dialog class="luck-dialog luck-auto-dialog" aria-labelledby="luck-auto-title" aria-describedby="luck-auto-reason">
  <h2 id="luck-auto-title"></h2>
  <p id="luck-auto-reason">These counts are unusually low. We left them out of All copies because you may have demoted or consumed duplicates.</p>
