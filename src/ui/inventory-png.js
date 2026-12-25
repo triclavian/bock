@@ -34,7 +34,10 @@ export async function inventoryPng(
     for (const key of [item.key, ...item.stones])
       if (catalog.has(key)) preload(catalog.get(key).image);
   }
-  await Promise.all([...images.values()].map((img) => img.decode()));
+  await Promise.all([
+    ...[...images.values()].map((img) => img.decode()),
+    document.fonts?.ready,
+  ]);
   const sections = [...groups].sort(
     ([, a], [, b]) =>
       catalog.get(b[0].key).rarity - catalog.get(a[0].key).rarity,
@@ -78,6 +81,7 @@ export async function inventoryPng(
   ctx.scale(scale, scale);
   const style = getComputedStyle(document.body);
   const color = (k) => style.getPropertyValue("--" + k).trim();
+  const font = '"Google Sans Flex", ui-sans-serif, system-ui, sans-serif';
   function box(x, y, w, h, r, fill) {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, r);
@@ -85,7 +89,7 @@ export async function inventoryPng(
     ctx.fill();
   }
   function label(text, x, y, size, fill, align = "left", max = width) {
-    ctx.font = "bold " + size + "px system-ui, sans-serif";
+    ctx.font = `650 ${size}px ${font}`;
     ctx.fillStyle = color(fill);
     ctx.textAlign = align;
     ctx.fillText(text, x, y, max);

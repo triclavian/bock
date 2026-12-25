@@ -131,7 +131,7 @@ option {
   font-size: 19px;
   font-weight: 600;
   color: #b63e2c;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.1px;
 }
 .farm-detail-grid {
   grid-template-columns: repeat(3, 1fr);

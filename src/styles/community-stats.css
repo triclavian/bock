@@ -50,7 +50,7 @@
 .community-summary b {
   display: block;
   font-size: 29px;
-  letter-spacing: -0.8px;
+  letter-spacing: -0.3px;
   line-height: 1.2;
 }
 .community-summary span {
@@ -68,7 +68,7 @@
   align-items: center;
   gap: 8px;
   font-size: 16px;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.05px;
 }
 .community-charts img {
   width: 26px;

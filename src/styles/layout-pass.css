@@ -23,7 +23,7 @@ header {
 }
 .identity h1 {
   font-size: 17.5px;
-  letter-spacing: -0.45px;
+  letter-spacing: -0.2px;
   white-space: nowrap;
 }
 .header-actions {
@@ -257,8 +257,8 @@ footer .footer-link.text-button:hover {
 .overall .stat-value {
   line-height: 1.35;
   font-size: clamp(17px, 1.6vw, 22px);
-  font-weight: 650;
-  letter-spacing: -0.65px;
+  font-weight: 600;
+  letter-spacing: -0.25px;
 }
 
 /* ---------- 3. Farm Command Panel: Midnight-Indigo Gradient & Balanced Actions ---------- */
@@ -428,7 +428,7 @@ footer .footer-link.text-button:hover {
 #farm-panel:not(.static-progress) .farm-metric .value {
   font-size: 32px;
   font-weight: 600;
-  letter-spacing: -0.8px;
+  letter-spacing: -0.3px;
 }
 
 /* Balanced Unified Light Next Actions Tray (replaces dark/light mismatch) */
@@ -669,9 +669,9 @@ abbr.art-grade {
 }
 .loadout-summary-bar .multiplier {
   font-size: 32px;
-  font-weight: 700;
+  font-weight: 650;
   color: var(--accent);
-  letter-spacing: -1px;
+  letter-spacing: -0.4px;
 }
 .loadout-summary-bar #loadout-impact {
   display: block;
@@ -1296,7 +1296,7 @@ abbr.art-grade {
   .identity h1 {
     white-space: normal;
     font-size: clamp(13px, 4vw, 14.5px);
-    letter-spacing: -0.4px;
+    letter-spacing: -0.15px;
   }
   .header-actions {
     display: contents !important;
@@ -1364,7 +1364,7 @@ abbr.art-grade {
   }
   .overall .stat .stat-value {
     font-size: clamp(12px, 16cqi, 17px);
-    letter-spacing: -0.3px;
+    letter-spacing: -0.1px;
     gap: 3px;
   }
   .overall .stat .stat-icon {

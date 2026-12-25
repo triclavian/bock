@@ -52,7 +52,7 @@ export function pageWithScript(template, script) {
   const digest = createHash("sha256").update(embedded).digest("base64");
   return {
     PAGE,
-    CSP: `default-src 'self'; script-src 'sha256-${digest}'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
+    CSP: `default-src 'self'; script-src 'sha256-${digest}'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
   };
 }
 export const escapeInlineScript = (script) =>

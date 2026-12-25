@@ -51,6 +51,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
     ).catch(() => null),
     ...icons.map((icon) => loadImage(assetUrl("/assets/" + icon))),
   ]);
+  await document.fonts?.ready;
   const width = 720,
     pad = 32,
     inner = width - pad * 2;
@@ -83,6 +84,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
     ctx.roundRect(x, y, w, h, r);
     ctx.fill();
   }
+  const font = '"Google Sans Flex", ui-sans-serif, system-ui, sans-serif';
   function label(
     value,
     x,
@@ -93,7 +95,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
     align = "left",
     limit = width,
   ) {
-    ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+    ctx.font = `${weight} ${size}px ${font}`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.fillText(value, x, y, limit);
@@ -105,14 +107,14 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
   box(0, 0, width, headerH, 0, background);
   if (logo) ctx.drawImage(logo, pad, 26, 54, 54);
   const titleX = logo ? pad + 68 : pad;
-  label("Legendary Luck", titleX, 55, 33, white, 750);
+  label("Legendary Luck", titleX, 55, 33, white, 650);
   if (name) {
-    ctx.font = "700 20px system-ui, sans-serif";
+    ctx.font = `650 20px ${font}`;
     const nameW = Math.min(264, ctx.measureText(name).width);
     const pillW = nameW + 26,
       pillX = width - pad - pillW;
     box(pillX, 27, pillW, 34, 17, "#ffffff16");
-    label(name, pillX + pillW / 2, 51, 20, muted, 700, "center", 264);
+    label(name, pillX + pillW / 2, 51, 20, muted, 650, "center", 264);
   }
   label(
     (summary.distinct ? "Unique artifacts" : "All copies") +
@@ -134,7 +136,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
         ? "#ffa5ae"
         : white;
   if (summary.percentile) {
-    label(summary.verdict, pad, 144, 30, accent, 750, "left", 380);
+    label(summary.verdict, pad, 144, 30, accent, 650, "left", 380);
     label(summary.percentile, width - pad, 144, 23, white, 600, "right", 250);
     const { ownedWidth, expectedWidth, craftShare } = comparisonBars(summary);
     const barX = pad + 128,
@@ -149,7 +151,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
       [252, "Expected", summary.expected, expectedWidth, white],
     ]) {
       label(title, pad, y + 17, 20, muted);
-      label(value, pad, y + barH, metricSize, color, 750, "left", 118);
+      label(value, pad, y + barH, metricSize, color, 650, "left", 118);
       const filled = barW * fraction;
       if (title === "Owned") {
         box(barX, y, filled, barH, 0, gold);
@@ -165,7 +167,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
       ctx.setLineDash([5, 4]);
       ctx.strokeRect(barX + filled + 1, y + 1, gap - 2, barH - 2);
       ctx.restore();
-      ctx.font = `750 ${metricSize}px system-ui, sans-serif`;
+      ctx.font = `650 ${metricSize}px ${font}`;
       if (gap >= ctx.measureText(summary.difference).width + 20) {
         const center = barX + filled + gap / 2;
         label(
@@ -174,7 +176,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
           y + (barH + metricSize * 0.72) / 2,
           metricSize,
           accent,
-          750,
+          650,
           "center",
         );
       }
@@ -231,10 +233,10 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
       ),
     );
     const expText = "Expected · " + summary.expected;
-    ctx.font = "650 17px system-ui, sans-serif";
+    ctx.font = `600 17px ${font}`;
     const expHalf = Math.min(180, ctx.measureText(expText).width) / 2;
     const youText = "You · " + summary.owned;
-    ctx.font = "700 18px system-ui, sans-serif";
+    ctx.font = `650 18px ${font}`;
     const youHalf = Math.min(140, ctx.measureText(youText).width) / 2;
     const markers = [
       {
@@ -243,7 +245,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
         half: expHalf,
         color: "#e1dbff",
         size: 17,
-        weight: 650,
+        weight: 600,
         limit: 180,
       },
       {
@@ -252,7 +254,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
         half: youHalf,
         color: gold,
         size: 18,
-        weight: 700,
+        weight: 650,
         limit: 140,
       },
     ].sort((a, b) => a.anchor - b.anchor);

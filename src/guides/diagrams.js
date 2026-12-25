@@ -1,7 +1,7 @@
 // Small viewBoxes keep labels readable when the grid wraps on phones.
 // All labels and paths are fixed guide content.
 function figure(width, height, label, drawing) {
-  return `<svg width="100%" style="max-width:${width}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}" font-family="system-ui, sans-serif" text-anchor="middle" font-size="12" fill="#0f172a">${drawing}</svg>`;
+  return `<svg width="100%" style="max-width:${width}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}" font-family="'Google Sans Flex', ui-sans-serif, system-ui, sans-serif" text-anchor="middle" font-size="12" fill="#0f172a">${drawing}</svg>`;
 }
 
 function card(title, value, note, color = "var(--ink)") {
@@ -11,8 +11,8 @@ function card(title, value, note, color = "var(--ink)") {
     h,
     [title, value, note].join(". "),
     `<rect x="1" y="1" width="178" height="${h - 2}" rx="9" fill="#f8fafc" stroke="#dbe3ee"/>
-    <text x="90" y="22" font-weight="650">${title}</text>
-    <text x="90" y="${h - 33}" font-size="14" font-weight="750" fill="${color}">${value}</text>
+    <text x="90" y="22" font-weight="600">${title}</text>
+    <text x="90" y="${h - 33}" font-size="14" font-weight="650" fill="${color}">${value}</text>
     <text x="90" y="${h - 13}" fill="#475569">${note}</text>`,
   );
 }
@@ -40,8 +40,8 @@ export const diagrams = {
       "Grow with Chalice and Life Stones. Buy research on sale. Add the Gusset near capacity.",
       `<rect y="6" width="336" height="29" rx="6" fill="var(--green-tint)"/>
       <rect y="6" width="263" height="29" rx="6" fill="var(--soft)"/>
-      <text x="131" y="25" font-weight="650">Chalice + Life Stones</text>
-      <text x="300" y="25" font-weight="650">Gusset</text>
+      <text x="131" y="25" font-weight="600">Chalice + Life Stones</text>
+      <text x="300" y="25" font-weight="600">Gusset</text>
       <path d="M45 31v12M130 31v12M215 31v12" stroke="var(--ink-soft)" stroke-width="3"/>
       <text x="131" y="59">Friday sales · Buy WD</text>
       <text x="300" y="59" fill="var(--green)">→ 10B</text>`,
@@ -57,9 +57,9 @@ export const diagrams = {
       "T4L means tier four and legendary rarity. Tier sets base power. Rarity improves stats and adds sockets.",
       `<rect x="122" y="6" width="92" height="56" rx="10" fill="#f1f5f9"/>
       <path d="M94 31H130M206 31H244" stroke="#64748b" stroke-width="1.5"/>
-      <text x="168" y="43" font-size="26" font-weight="800" fill="var(--ink)">T4<tspan fill="#92400e">L</tspan></text>
-      <text x="48" y="22" font-weight="700">Tier 1–4</text><text x="48" y="50">Base power</text>
-      <text x="288" y="22" font-weight="700">Rarity</text><text x="288" y="50">Stats + slots</text>`,
+      <text x="168" y="43" font-size="26" font-weight="700" fill="var(--ink)">T4<tspan fill="#92400e">L</tspan></text>
+      <text x="48" y="22" font-weight="650">Tier 1–4</text><text x="48" y="50">Base power</text>
+      <text x="288" y="22" font-weight="650">Rarity</text><text x="288" y="50">Stats + slots</text>`,
     ),
     strip(
       "Typical sockets by rarity. Common zero, rare one, epic two, legendary up to three. Check the actual artifact.",

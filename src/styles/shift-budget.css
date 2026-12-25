@@ -43,7 +43,7 @@
 .shift-budget-heading h2 {
   margin: 0;
   font-size: 23px;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.2px;
 }
 .shift-budget-heading p {
   margin: 5px 0 0;
@@ -95,8 +95,8 @@
   color: var(--accent);
   font-size: 48px;
   line-height: 1;
-  font-weight: 650;
-  letter-spacing: -2px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
 }
 .shift-budget-total span {
   margin-top: 7px;
