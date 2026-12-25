@@ -7,6 +7,7 @@ import {
   shipRow,
   updateShipCountdowns,
 } from "../ui/ship-flights.js";
+import { stableJoke } from "../ui/tooltip-humor.js";
 import { flightTime } from "./details.js";
 import { metric, number } from "./grid.js";
 import { tankTierBar, fuelBarsHtml } from "./profile.js";
@@ -89,7 +90,7 @@ export function rocketsView(data, loadLoot) {
   ${researchStrip(research, nextShip)}
   <section id="ship-flights">
     <div class="bar"><h2>Active missions</h2><span id="ship-flights-count"></span></div>
-    ${flights.length ? `<div class="ship-flight-group"><ul>${flights.map(activeFlight).join("")}</ul></div>` : '<p class="empty">No active missions in this save.</p>'}
+    ${flights.length ? `<div class="ship-flight-group"><ul>${flights.map(activeFlight).join("")}</ul></div>` : `<p class="empty">No active missions in this save.<em class="tooltip-joke">${esc(stableJoke(data, "idleLaunchpads", "idleLaunchpads"))}</em></p>`}
   </section>
   ${rocketTanksSection(tanks)}
   <section id="mission-history">

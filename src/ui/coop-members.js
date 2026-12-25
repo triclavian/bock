@@ -107,6 +107,7 @@ export function createCoopMemberView(container) {
     sortKey = "shipped",
     sortDirection = "descending";
   const tips = new Map();
+  const tipJokes = new Map();
   const tooltipId = container.id + "-rate-tip";
   let activeRate = null,
     hideTimer;
@@ -127,11 +128,7 @@ export function createCoopMemberView(container) {
         : null;
     activeRate = trigger;
     tip.innerHTML = content();
-    const jokeKey = trigger.dataset.rateTip.endsWith("-shipped")
-      ? "teamContribution"
-      : trigger.dataset.rateTip.endsWith("-eb")
-        ? "earningsBonus"
-        : null;
+    const jokeKey = tipJokes.get(trigger.dataset.rateTip) || null;
     if (jokeKey) {
       if (oldJoke) tip.append(oldJoke);
       else refreshJoke(tip, jokeKey);
@@ -334,6 +331,7 @@ export function createCoopMemberView(container) {
     }
     hideTip();
     tips.clear();
+    tipJokes.clear();
     source = next;
     contract = farm?.contractId;
     container.hidden = !members?.length;
@@ -377,12 +375,28 @@ export function createCoopMemberView(container) {
           const items = m.artifacts?.map(resolveMemberArtifact);
           const rowId = "member-gear-" + m.index;
           const rates = memberRates(m);
-          for (const kind of ["lay", "ship", "delivered"])
+          const rateJoke =
+            rates.productionDelivered && rates.shippingDelivered
+              ? "contractConnection"
+              : rates.shippingDelivered
+                ? "shippingLimited"
+                : rates.productionDelivered
+                  ? Number.isFinite(m.population) &&
+                    m.capacity > 0 &&
+                    m.population >= m.capacity * 0.999
+                    ? "habitatsFull"
+                    : "layingLimited"
+                  : null;
+          for (const kind of ["lay", "ship", "delivered"]) {
             tips.set(m.index + "-" + kind, () =>
               memberRateDetails(m, items, farm, kind, rates),
             );
+            if (rateJoke) tipJokes.set(m.index + "-" + kind, rateJoke);
+          }
           tips.set(m.index + "-eb", () => memberEarningsDetails(m, items));
+          tipJokes.set(m.index + "-eb", "earningsBonus");
           tips.set(m.index + "-shipped", () => memberShippedDetails(m, next));
+          tipJokes.set(m.index + "-shipped", "teamContribution");
           const hasCheckInTime = validTime(m.lastFarmSaveAt);
           const finalCheckIn = finished
             ? checkedInAfterFinish(m, next)

@@ -2,6 +2,7 @@ import { mountArtifactGlow } from "../browser/artifact-glow.js";
 import { $ } from "../ui/display.js";
 import { validPlayerId } from "../domain/shared.js";
 import { mountTooltipBounds } from "../browser/tooltip-bounds.js";
+import { mountTooltipHumor } from "../ui/tooltip-humor.js";
 import { mountSiteNav } from "../ui/site-nav.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { updateShipCountdowns } from "../ui/ship-flights.js";
@@ -26,6 +27,7 @@ $("title").textContent = {
 }[tool];
 document.title = $("title").textContent + " · The Bock Stops Here";
 mountTooltipBounds(document);
+mountTooltipHumor(document);
 const siteNav = mountSiteNav();
 mountCommunityStats();
 if (tool !== "eggs-laid") mountArtifactGlow(document.defaultView);

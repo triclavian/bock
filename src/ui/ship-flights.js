@@ -91,7 +91,7 @@ export function shipRow(flight, index, showDetails = false) {
   return `<li>
     <div class="ship-flight-info">
       ${shipImage(name, 42)}
-      <span class="ship-flight-details" tabindex="0" aria-describedby="${id}">
+      <span class="ship-flight-details" data-joke="shipFlights" tabindex="0" aria-describedby="${id}">
         <strong>${esc(name)}</strong>
         ${shipStars(flight)}
         ${shipFlightTip(flight, id)}

@@ -188,6 +188,10 @@ export function renderSecondaryCharts({
     if (view.list.some((s) => s.te.some((n) => n == null))) {
       $("te-chart").innerHTML =
         '<div class="progress-chart-empty">No claimed egg breakdown yet</div>';
+      setJoke(
+        $("te-chart").querySelector(".progress-chart-empty"),
+        stableJoke(jokeContext, "truthEggs", "emptyHistory"),
+      );
       $("te-legend").innerHTML = "";
       charts.delete("te-chart");
       return;

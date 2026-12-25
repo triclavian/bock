@@ -5,7 +5,7 @@ import { mountEnlightenmentPlanner } from "../ui/enlightenment-planner.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { mountUnitsHelp } from "../ui/units-help.js";
 import { mountSiteNav } from "../ui/site-nav.js";
-import { refreshJoke } from "../ui/tooltip-humor.js";
+import { refreshJoke, setJoke, stableJoke } from "../ui/tooltip-humor.js";
 import { stoneSettingPlan } from "../domain/stone-setting.js";
 import { POV_DRONE_RULES, povDroneEstimate } from "../domain/drones.js";
 import {
@@ -374,13 +374,13 @@ function render() {
   $("drone-summary").classList.toggle("hidden", !droneHtml);
   $("drone-summary").innerHTML = droneHtml;
   const assumption = $("drone-assumption");
-  const assumptionWasHidden = assumption.classList.contains("hidden");
-  assumption.classList.toggle(
-    "hidden",
-    state.goal !== "drones" || !selectedPov || !!droneHtml,
-  );
-  if (assumptionWasHidden && !assumption.classList.contains("hidden"))
-    refreshJoke(assumption, "povDroneAssumption");
+  const hideAssumption = state.goal !== "drones" || !selectedPov || !!droneHtml;
+  assumption.classList.toggle("hidden", hideAssumption);
+  if (!hideAssumption)
+    setJoke(
+      assumption,
+      stableJoke(state.profile, "droneAssumption", "povDroneAssumption"),
+    );
 
   const duration = $("duration-summary");
   duration.hidden = state.goal !== "duration";

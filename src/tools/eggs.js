@@ -5,6 +5,7 @@ import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
 import { fedTarget, nahTarget } from "../domain/wasmegg.js";
 import { eggName, showDetails, timestamp, group } from "./details.js";
 import { eggIcon } from "../ui/eggs.js";
+import { stableJoke } from "../ui/tooltip-humor.js";
 import { metric, number } from "./grid.js";
 
 const LIGHT_YEAR_M = 9.4607304725808e15;
@@ -91,7 +92,7 @@ export function eggsView({ eggs, source }) {
   const allEggs = items.reduce((n, x) => n + (x.total ?? 0), 0);
   const fun = realWorldEggStats(allEggs);
   const funStrip = fun
-    ? `<section class="eggs-fun"><div><span>Total mass</span><strong>${esc(formatMass(fun.massKg))}</strong>${fun.massComparison ? `<small class="fun-sub">${esc(formatRatio(fun.massComparison))}</small>` : ""}</div><div><span>End-to-end length</span><strong>${esc(formatLength(fun.lengthM))}</strong>${fun.lengthComparison ? `<small class="fun-sub">${esc(formatRatio(fun.lengthComparison))}</small>` : ""}</div><div><span>World egg supply</span><strong>${esc(displayNumber(fun.worldYears))} yr</strong><small class="fun-sub">at ~1.6 T eggs / year</small></div></section>`
+    ? `<section class="eggs-fun"><div><span>Total mass</span><strong>${esc(formatMass(fun.massKg))}</strong>${fun.massComparison ? `<small class="fun-sub">${esc(formatRatio(fun.massComparison))}</small>` : ""}</div><div><span>End-to-end length</span><strong>${esc(formatLength(fun.lengthM))}</strong>${fun.lengthComparison ? `<small class="fun-sub">${esc(formatRatio(fun.lengthComparison))}</small>` : ""}</div><div><span>World egg supply</span><strong>${esc(displayNumber(fun.worldYears))} yr</strong><small class="fun-sub">at ~1.6 T eggs / year</small></div><em class="tooltip-joke eggs-fun-joke">${esc(stableJoke(eggs, "realWorldScale", "realWorldScale"))}</em></section>`
     : "";
   const missing = items.filter((i) => i.total == null);
   $("report").innerHTML =

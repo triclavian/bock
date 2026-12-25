@@ -1181,15 +1181,28 @@ const ProgressView = (() => {
     state.animate = true;
     $("content").hidden = SNAPS.length < 2;
     $("empty").hidden = SNAPS.length >= 2;
+    const trackingOn =
+      SNAPS.length > 0 ||
+      (!!account?.sourceEid &&
+        document.getElementById("track-progress").checked);
     $("empty").textContent = SNAPS.length
       ? "Charts appear after your second snapshot."
       : account?.sourceEid
-        ? document.getElementById("track-progress").checked
+        ? trackingOn
           ? "Your first tracked snapshot will appear here."
           : "Enable progress tracking to start collecting snapshots."
         : "Load a farm to see your progress.";
-    if (SNAPS.length < 2)
-      setJoke($("empty"), stableJoke(jokeContext, "progress", "emptyHistory"));
+    if (SNAPS.length < 2) {
+      const emptyKey = trackingOn
+        ? "emptyHistory"
+        : account?.sourceEid
+          ? "trackProgress"
+          : "eggId";
+      setJoke(
+        $("empty"),
+        stableJoke(jokeContext, "progress-" + emptyKey, emptyKey),
+      );
+    }
     if (SNAPS.length >= 2) renderAll();
     else
       $("coverage").textContent = SNAPS.length

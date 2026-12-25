@@ -1167,7 +1167,7 @@ test("PNG export keeps 500 different stone arrangements and bounds larger collec
   const name = doc.querySelector("#inventory-name");
   assert.equal(name.value, "Farm name");
   doc.querySelector(".completion-export-presets button:nth-child(2)").click();
-  assert.equal(name.value, "Pluck Norris");
+  assert.equal(name.value, "Hen Solo");
   doc.querySelector(".completion-export-clear").click();
   assert.equal(name.value, "");
   assert.equal(doc.querySelector("#export-page").options.length, 2);

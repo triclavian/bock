@@ -1,3 +1,12 @@
+export const FUN_NAMES = [
+  "Cluck Norris",
+  "Hen Solo",
+  "Egg Sheeran",
+  "Chick Jagger",
+  "Attila the Hen",
+  "Shellvis",
+];
+
 export function defaultCardName(profile) {
   const raw = typeof profile?.name === "string" ? profile.name.trim() : "";
   return raw && raw !== "Your farm" ? raw : "";

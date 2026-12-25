@@ -1,4 +1,5 @@
 import { validPlayerId } from "../domain/shared.js";
+import { refreshJoke } from "../ui/tooltip-humor.js";
 
 function stored(key) {
   try {
@@ -49,9 +50,11 @@ export function guideConnection(onFarm, toast) {
       settingsConnect.textContent = connected ? "Switch ID" : "Connect ID";
   }
   function confirm() {
+    const wasHidden = warning.hidden;
     warning.hidden = !(enabled && !track.checked);
     remove.checked = false;
     remove.required = !warning.hidden;
+    if (wasHidden && !warning.hidden) refreshJoke(warning, "deleteHistory");
   }
   async function preference() {
     const eid = current(),
@@ -176,6 +179,7 @@ export function guideConnection(onFarm, toast) {
   button.onclick = () => {
     newFarmChoice = true;
     input.value = validPlayerId(id) ? id : "";
+    refreshJoke(get("find-id"), "eggId");
     dialog.showModal();
     input.select();
     pendingPreference = preference();

@@ -1,9 +1,8 @@
-// Rotating chicken jokes for The Bock Stops Here tooltips.
+// Rotating chicken jokes for The Bock Stops Here tooltips, disclosures, and empty states.
 // Show the real help text as-is, then one joke underneath as a small italic line.
 // nextJoke(key) shuffles the pool and won't repeat a joke until all 20 have been shown.
 export const TOOLTIP_JOKES = {
-  // "Track my progress" ⓘ
-  // "Save progress and check your game save daily. Uncheck to delete your Egg ID and all saved history."
+  // "Track my progress" ⓘ and Progress empty state when tracking is off
   trackProgress: [
     "We check in daily. Think of it as a chicken check.",
     "Daily check-ins, no egg-sceptions.",
@@ -14,32 +13,31 @@ export const TOOLTIP_JOKES = {
     "Brooding over your stats, professionally.",
     "Fresh progress daily. Like eggs, but sturdier.",
     "We keep a close peck on things.",
-    "Tracking your farm one egg at a time.",
+    "Tracking your farm one quadrillion eggs at a time.",
     "The pecking order, updated daily.",
     "A daily cluck-in on your farm.",
     "Coop-dates delivered daily.",
     "Free-range progress, carefully fenced.",
     "Hatching a new data point every day.",
     "Hindsight is 20/20. Hen-sight is a line chart.",
-    "Like a diary, but for your hens.",
+    "Dear diary: the hens laid another septillion today.",
     "Every day is egg-xamination day.",
-    "Don't chicken out on tracking.",
+    "Don't chicken out on tracking. Your future charts will thank you.",
     "Unchecking is no yolk. It really deletes everything.",
   ],
 
-  // Egg, Inc. ID / Find ID
-  // "Settings → Privacy & Data. Copy the ID starting with EI, followed by 16 digits."
+  // Egg, Inc. ID / Find ID / Connect farm dialogs
   eggId: [
     "E-I-E-I-O? Just the EI, then 16 digits.",
     "Every chicken gets a leg band. This is yours.",
     "Nest-ed under Settings → Privacy & Data.",
     "Peck around in Settings → Privacy & Data.",
-    "Scratch around in Settings. It's in there.",
+    "Buried under Settings → Privacy & Data like a prize worm.",
     "EI plus 16 digits. No yolk.",
     "Your farm's egg-dentification number.",
     "Your farm's poultry passport.",
     "Even roosters need a username.",
-    "No ID, no entry to the coop.",
+    "Bouncer's orders: no EI, no entry to the coop.",
     "Copy carefully. A typo here is fowl play.",
     "Don't scramble the digits.",
     "Easier to find than which came first.",
@@ -49,17 +47,16 @@ export const TOOLTIP_JOKES = {
     "Sixteen digits. Hens don't count that high.",
     "Hatch a plan: Settings, then Privacy & Data.",
     "Copy, paste, cock-a-doodle-done.",
-    "Starts with EI. Ends with egg-cellent stats.",
+    "Starts with EI. Ends with questioning how many hours you've played.",
   ],
 
-  // Contract connection
-  // "Shares your Egg ID and co-op code with the community tracker."
+  // Co-op balanced rate / contract teamwork
   contractConnection: [
-    "Birds of a feather track together.",
+    "Birds of a feather boost together.",
     "It takes a village. Or at least a coop.",
     "Co-op: like a coop, but with a hyphen and a deadline.",
-    "Join the flock.",
-    "Flocking together, officially.",
+    "Synchronized laying at its finest.",
+    "Deflectors up, shipping locked in.",
     "Teamwork makes the egg dream work.",
     "No hen is an island.",
     "Like a neighborhood watch, but for hens.",
@@ -72,13 +69,12 @@ export const TOOLTIP_JOKES = {
     "Peer review, but make it poultry.",
     "A group project where everybody lays.",
     "Clucks well with others.",
-    "The more hens, the merrier.",
-    "Your co-op code, now with a bigger coop.",
-    "Let your co-op code roam free-range.",
+    "Every deflector helps. Even the blue ones.",
+    "Co-op harmony: nobody's hoarding tokens.",
+    "Everyone pulled their weight. Check the receipts.",
   ],
 
-  // Require deflector / Path of Virtue drone assumption
-  // "Assumes drone artifacts work on PoV like on the home farm. PoV drop sizes are unknown."
+  // Path of Virtue drone assumption
   povDroneAssumption: [
     "We're winging it here. Responsibly.",
     "Drop sizes unknown. Best guess: egg-shaped.",
@@ -92,18 +88,17 @@ export const TOOLTIP_JOKES = {
     "If it flies like a drone and drops like a drone…",
     "The data hasn't hatched yet.",
     "Pending further egg-speriments.",
-    "Some facts are still in the shell.",
+    "Precision guesswork, now with Virtue-grade humility.",
     "Your mileage may vary. Your eggage, too.",
     "We'd tell you the drop sizes, but the drones flew the coop.",
     "Hard-boiled facts are hard to find out here.",
     "An educated guess. Our chickens went to college.",
     "Don't count your drops before they hatch.",
     "The real Path of Virtue was the guesses we made along the way.",
-    "Drones gonna drone.",
+    "Even the elite drones won't sign an NDA.",
   ],
 
-  // Your shift budget
-  // "Assumes no SE are added."
+  // Your shift budget / PoV shift cost explorer
   shiftBudget: [
     "Shift happens. Budget accordingly.",
     "A bird in the hand is worth two in the shift.",
@@ -121,9 +116,9 @@ export const TOOLTIP_JOKES = {
     "Your soul is priceless. Your soul eggs are not.",
     "The most fiscally responsible thing a chicken has ever done.",
     "Shift work: no overtime for hens.",
-    "Shifting gears, not adding eggs.",
+    "Each shift costs a piece of your soul. Literally.",
     "Budget your eggs. Don't scramble your savings.",
-    "Spend like a chicken: one peck at a time.",
+    "Soul eggs don't grow on trees. They grow on prestiges.",
     "Every egg accounted for. The accountant is a hen.",
   ],
 
@@ -138,9 +133,9 @@ export const TOOLTIP_JOKES = {
     "It's okay to chicken out. That's what Cancel is for.",
     "This is an egg-sit with no re-entry.",
     "Last call before the omelet.",
-    "Clean slate. Empty nest.",
+    "Clean slate. Empty nest. Zero backups.",
     "No take-backs. No shell-backs.",
-    "Scrambled forever.",
+    "Scrambled beyond all recovery.",
     "Fried. Not over easy. Over, period.",
     "Gone the way of the dodo. Also a bird.",
     "Even the rooster can't wake this data back up.",
@@ -152,11 +147,11 @@ export const TOOLTIP_JOKES = {
     "Misclick? No yolk. Hit Cancel.",
   ],
 
-  // Inventory legend: "Identical artifacts combined · ✓ In set"
+  // Inventory legend: "Identical copies share a card."
   inSet: [
     "Hen-picked for your set.",
     "Made the cut. Made the coop.",
-    "Part of the flock.",
+    "First-string poultry. Everyone else warms the perch.",
     "Duplicates combined, like a double-yolker.",
     "Game, set, cluck.",
     "In the set, in the nest.",
@@ -167,18 +162,16 @@ export const TOOLTIP_JOKES = {
     "Picked first in gym class.",
     "Copies combined. No clones were harmed.",
     "Suited up and egg-quipped.",
-    "Ready to roost.",
+    "No benchwarmers in this four-slot lineup.",
     "Cream of the crop. (The chicken kind of crop.)",
     "Matching set, like a dozen eggs.",
     "Checked, matched, and hatched.",
     "Clucking good picks.",
     "Spring chickens need not apply.",
-    "Front of the flock.",
+    "Four slots, fierce competition.",
   ],
 
-  // Dashboard bottleneck banner: "Shipping limited"
-  // Today: `${x} eggs / h can't catch a ride. The backyard is getting crowded.`
-  // Use:   `${x} eggs / h can't catch a ride. ${nextJoke("shippingLimited")}`
+  // Shipping-limited rate tooltips
   shippingLimited: [
     "The backyard is getting crowded.",
     "The hens are lapping the trucks.",
@@ -188,32 +181,30 @@ export const TOOLTIP_JOKES = {
     "The eggs are hitchhiking.",
     "Rush hour at the coop.",
     'The hens lay faster than you can say "hyperloop."',
-    "Time to upgrade the fleet.",
-    "Every truck is spoken for.",
+    "Time for another Hyperloop car. Or three.",
+    "The Quantum stones are doing everything they can.",
     "Standing room only on the trucks.",
     "Overbooked, like an egg-conomy flight.",
     "The hens did their part. Your move, trucks.",
     "The hens are working overtime. The trucks are not.",
     "The eggs are lined up at the curb.",
     "Hens: 1. Trucks: 0.",
-    "All dressed up and nowhere to go.",
+    "Great laying rate. Shame about the traffic jam.",
     "The eggs missed the bus.",
     "Less supply chain, more supply clog.",
     "The eggs are piling up like laundry.",
   ],
 
-  // Dashboard bottleneck banner: "Habitats full"
-  // Today: "No vacancies in the hen hotel. Delivery is limited by laying."
-  // Use:   `${nextJoke("habitatsFull")} Delivery is limited by laying.`
+  // Habitats-full rate tooltips
   habitatsFull: [
     "No vacancies in the hen hotel.",
-    "The coop is at capacity.",
+    "Four Chicken Universes and still no elbow room.",
     "Waitlist only at the henhouse.",
     "Every perch is taken.",
     "The hens are packed like a carton.",
     "Full house. Literally.",
     "The roost is fully booked.",
-    "Sorry, the nest is full.",
+    "Even Wormhole Dampening has its limits.",
     "Not one more chick fits.",
     "Max occupancy reached. The fire marshal is a rooster.",
     "The hens have run out of wing room.",
@@ -225,16 +216,14 @@ export const TOOLTIP_JOKES = {
     "The neighbors are complaining about the clucking.",
     "Shoulder to shoulder, beak to beak.",
     "The chicken count has hit the ceiling.",
-    "Bigger habs, or bust.",
+    "Time to hunt down a shinier Gusset.",
   ],
 
-  // Dashboard bottleneck banner: "Laying limited"
-  // Today: `The trucks have room for ${x} more eggs / h. Your move, chickens.`
-  // Use:   `The trucks have room for ${x} more eggs / h. ${nextJoke("layingLimited")}`
+  // Laying-limited rate tooltips
   layingLimited: [
     "Your move, chickens.",
-    "The trucks are idling.",
-    "Lay it on us, hens.",
+    "Hyperloop trains idling at the station.",
+    "Plenty of train cars, waiting on the Metronome.",
     "The drivers are on a coffee break.",
     "Cargo space available. Eggs not included.",
     "The fleet is ready when the flock is.",
@@ -242,7 +231,7 @@ export const TOOLTIP_JOKES = {
     "Plenty of trucks. Not enough clucks.",
     "The trucks are honking politely.",
     "All aboard, whenever you're ready, eggs.",
-    "More hens, please.",
+    "Swap in a Tachyon stone. The drivers are getting lonely.",
     "The trucks are bored. Feed them eggs.",
     "The bottleneck has feathers.",
     "Time to hatch some reinforcements.",
@@ -255,16 +244,14 @@ export const TOOLTIP_JOKES = {
   ],
 
   // Team production → Contract rules, when there are no modifiers
-  // Today: "Standard rules. No plot twists."
-  // Use:   `Standard rules. ${nextJoke("contractStandardRules")}`
   contractStandardRules: [
     "No plot twists.",
-    "No curveballs.",
+    "No mystery modifiers hiding under the straw.",
     "Just eggs and deadlines.",
     "What you see is what you lay.",
     "Plain and simple, like a hard-boiled egg.",
     "Plain vanilla. Well, plain egg.",
-    "No fine print.",
+    "No 10× hab cost ambushes today.",
     "No tricks, just chicks.",
     "Nothing up our sleeves. Chickens don't have sleeves.",
     "No surprises in this carton.",
@@ -275,7 +262,7 @@ export const TOOLTIP_JOKES = {
     "The classic recipe. No secret ingredients.",
     "No hidden yolks.",
     "Sunny side up, as usual.",
-    "Just lay and deliver.",
+    "Just hatch, boost, deflect, and deliver.",
     "Easy rules. Hard work.",
     "Nothing scrambled about it.",
   ],
@@ -297,14 +284,14 @@ export const TOOLTIP_JOKES = {
     "The chickens did the math. We double-checked.",
     "Your cheat sheet for counting the uncountable.",
     "Zero, zero, zero… the hens are getting dizzy.",
-    "Small eggs, big numbers.",
+    'When "trillion" is basically pocket change.',
     "Every step is ×1,000. The hens don't do anything halfway.",
     "Bigger than any henhouse has ever counted.",
     "Thousand, million, billion… then things get weird.",
     "Vigintillions: for when quadrillions feel small.",
   ],
 
-  // "Can craft N" craft tooltip (inventory rows, artifact cards, stones)
+  // "Can craft N" / "Recipe" craft tooltip (inventory rows, artifact cards, stones)
   craftTip: [
     "Some assembly required.",
     "Hen-made, with love.",
@@ -314,27 +301,26 @@ export const TOOLTIP_JOKES = {
     "From chicken scratch to masterpiece.",
     "Cluck, craft, repeat.",
     "Arts and crafts, chicken edition.",
-    "Feeling crafty?",
-    "The workshop is open.",
+    "One more craft. Surely this one glows.",
+    "Golden eggs in, mostly commons out.",
     "A little glue, a lot of feathers.",
     "Crafty chickens make better artifacts.",
     "Your inventory called. It wants an upgrade.",
     "Fingers crossed for Legendary. Hens can't cross anything.",
     "Smash some commons, see what happens.",
     "The forge is hot. The hens are ready.",
-    "Hatch something new.",
+    "Crafting level up, golden egg balance down.",
     "Turn your pile of parts into a pile of pride.",
-    "Upcycling, egg style.",
+    "Feeding the crafting XP bar, one common at a time.",
     "Three commons walk into a forge…",
   ],
 
-  // Co-op table → Shipped cell → "Team contribution" tooltip (shows on every teammate's row,
-  // so these stay positive and never single anyone out)
+  // Co-op table → Shipped cell → "Team contribution" tooltip (positive for every teammate)
   teamContribution: [
     "MVP: Most Valuable Poultry.",
     "Your slice of the omelet.",
     "Your share of the carton.",
-    "Teamwork, quantified.",
+    "Carrying eggs, not just vibes.",
     "Pulling your weight, one egg at a time.",
     "Every egg counts.",
     "Not all heroes wear capes. Some wear feathers.",
@@ -346,9 +332,9 @@ export const TOOLTIP_JOKES = {
     "Eggs delivered, receipts provided.",
     "Laying the groundwork for a win.",
     "Co-op math: your eggs + their eggs = done.",
-    "The whole flock is in on this.",
+    "Deflector on, silos full, flock proud.",
     "Team player, by the numbers.",
-    "Doing your part for the flock.",
+    "Shipping eggs and keeping the co-op on pace.",
     "The flock appreciates you.",
     "Eggs out the door, points on the board.",
   ],
@@ -361,7 +347,7 @@ export const TOOLTIP_JOKES = {
     "Prophecy says: more eggs.",
     "All your eggs in one number.",
     "Your farm's résumé, in one line.",
-    "A farmer's report card.",
+    "Powered by soul eggs, prophecy, and sheer stubbornness.",
     "It's not bragging if it's math.",
     "Three kinds of eggs walk into a bonus…",
     "Like a raise, but for hens.",
@@ -369,16 +355,15 @@ export const TOOLTIP_JOKES = {
     "Your hens' street cred.",
     "Soul food for your farm.",
     "Big number energy.",
-    "Your hens' combined karma.",
-    "Rank up, cluck loud.",
+    "Years of contracts, compressed into one percent sign.",
+    "One more PE and that multiplier jumps again.",
     "Soul eggs: no actual souls involved.",
     "Every soul egg counts. Literally, it's in the formula.",
     "Compound interest, chicken style.",
     "Spiritual eggs, very material gains.",
   ],
 
-  // Empty states: "GE history begins with your next update" / "Progress appears after your second snapshot"
-  // Written to work under either message.
+  // Empty states when history is actively collecting snapshots
   emptyHistory: [
     "Good things come to those who wait. Ask any egg.",
     "Patience: the first stage of incubation.",
@@ -391,10 +376,10 @@ export const TOOLTIP_JOKES = {
     "Under construction. The foreman is a hen.",
     "The data's in the nest.",
     "Nothing to see yet but a very determined hen.",
-    "Coming soon to a coop near you.",
+    "Check back tomorrow—the trend line is still warming up.",
     "The chicks are still in their shells.",
     "Hold your horses. Or your hens.",
-    "Keep calm and cluck on.",
+    "One snapshot is a dot. Two makes a plot.",
     "History is being laid as we speak.",
     "Too early to count your chickens.",
     "Blank for now. Egg-citing later.",
@@ -402,7 +387,7 @@ export const TOOLTIP_JOKES = {
     "The rooster hasn't crowed on this one yet.",
   ],
 
-  // Artifact card → "Stone setting fees · Per stone in this artifact" tooltip
+  // Artifact card → "Stone setting fees" tooltip & Enlightenment planned sockets
   stoneFees: [
     "Leave no stone unset.",
     "Sticks and stones cost golden eggs.",
@@ -411,7 +396,7 @@ export const TOOLTIP_JOKES = {
     "The Stone Age was cheaper.",
     'We don\'t say "two birds, one stone" around here.',
     "Chickens love shiny things. Wallets don't.",
-    "Bling has a price.",
+    "Wait for a 50% off event, or live dangerously.",
     "Bedazzle responsibly.",
     "Your artifact is getting a glow-up.",
     "Fancy rocks, fancy fees.",
@@ -420,10 +405,226 @@ export const TOOLTIP_JOKES = {
     "The jeweler is a chicken. She charges in golden eggs.",
     "A rolling stone gathers no golden eggs.",
     "Sparkle has a surcharge.",
-    "Rock-solid investment.",
+    "Expensive jewelry for your favorite space junk.",
     "Every socket deserves a stone. Every stone sends a bill.",
     "Gilding the egg.",
-    "Accessorize wisely.",
+    "Swap stones twice, cry once.",
+  ],
+
+  // Active ship flight tooltips (Dashboard + /tools/rockets) and Drops-only badges
+  shipFlights: [
+    "In space, no one can hear you cluck.",
+    "Boldly going where no hen has scratched before.",
+    "Mission control says it's bringing back T3 beaks.",
+    "One small peck for hen, one giant haul for the coop.",
+    "Two days in deep space for a shiny maybe.",
+    "Zero-G makes the feathers float everywhere.",
+    "Houston, we have a Henliner.",
+    "Powered by trillions of eggs and pure optimism.",
+    "Targeting dreams, hauling souvenirs.",
+    "Ground control to Major Cluck.",
+    "Out past Mars, hunting for gold glow.",
+    "The astronauts are chickens. Don't overthink it.",
+    "Returning soon with a fresh pile of space junk.",
+    "Every star is a few dozen more launches.",
+    "Cleared for takeoff. Snacks are mostly birdseed.",
+    "Deep-space foraging at relativistic speeds.",
+    "May the drop table be ever in your favor.",
+    "Somewhere out there, a Legendary is waiting to hitch a ride.",
+    "All systems go. Combustible egg fuel nominal.",
+    "Bringing home artifacts and suspiciously warm stones.",
+  ],
+
+  // /tools/rockets empty active missions state
+  idleLaunchpads: [
+    "All launchpads quiet. The hens are on shore leave.",
+    "Zero rockets in orbit. Space junk is resting peacefully.",
+    "The fuel tank is sitting around wondering what it's for.",
+    "Grounded for now. Even Henliners need a nap.",
+    "No ships in flight. The stars aren't going to earn themselves.",
+    "Mission control is playing solitaire.",
+    "Three empty pads, zero excuses.",
+    "The astronauts are back in the coop pecking at the gravel.",
+    "Flight deck clear. Ready whenever you are, commander.",
+    "Not a single hen in low Earth orbit.",
+    "Your ships are parked. No meter maids on the launchpad.",
+    "Deep space misses you.",
+    "T-minus whenever you feel like launching.",
+    "The Artifact Hall is suspiciously calm.",
+    "Zero flights out, zero shiny surprises coming back.",
+    "Houston, we have a coffee break.",
+    "Launches paused. The hens are enjoying gravity.",
+    "No rockets aloft. The sky is temporarily chicken-free.",
+    "Idle pads don't drop Legendaries.",
+    "Clear skies, empty radar, rested pilots.",
+  ],
+
+  // Fuel tank tooltips (stored eggs & empty space)
+  fuelTank: [
+    "Unleaded, diesel, or Tachyon eggs?",
+    "Turns out eggs make terrible omelets and great rocket fuel.",
+    "Nothing hurts quite like being 0.01% short of one more launch.",
+    "Siphoned fresh from the farm.",
+    "Premium high-octane poultry propellant.",
+    "Check the gauge before prestiging.",
+    "Topped off and ready for liftoff.",
+    "Stored at room temperature in a giant egg silo.",
+    "A balanced diet of Tachyon, Dilithium, Antimatter, and Dark Matter.",
+    "Fueling a starship with breakfast.",
+    "Warning: do not scramble contents under pressure.",
+    "Rounding error? Never heard of her.",
+    "Enough eggs to launch a Henliner—or feed a small moon.",
+    "Space-grade eggs only.",
+    "The gas station is just another farm.",
+    "Just under the slider? Classic Egg, Inc.",
+    "Reserve tank: for when you forget to refill before Enlightenment.",
+    "Zero miles per gallon, millions of miles per trillion eggs.",
+    "Stored safely away from the trucks.",
+    "Keep it topped up—Henliners are thirsty.",
+  ],
+
+  // Community stats dialog note (shared across /, /tools, and /guides)
+  communityStats: [
+    "A census of very dedicated chickens.",
+    "Everyone's anonymous. No pecking out individual farms.",
+    "Turns out you're not the only one still chasing Legendaries.",
+    "Peer pressure, gently anonymized.",
+    "See where your flock sits in the pecking order.",
+    "Aggregated daily from farms across the galaxy.",
+    "All the bragging rights, none of the Egg IDs.",
+    "Small buckets merged so no hen stands alone.",
+    "Compare notes without comparing Egg IDs.",
+    "Proof that chicken math is a team sport.",
+    "Counted, bucketed, and kept strictly confidential.",
+    "Some of these farms have been running since the Stone Age.",
+    "Strength in numbers—especially the octillion kind.",
+    "A bird's-eye view of the whole community.",
+    "No roosters were doxxed in the making of these charts.",
+    "Yes, somebody really does have more prestiges than you.",
+    "Your daily reminder that there's always a bigger coop.",
+    "Privacy-first poultry analytics.",
+    "Rounded for privacy, impressive at any precision.",
+    "The collective output of way too many chickens.",
+  ],
+
+  // Real-world scale fun stats (/tools/profile and /tools/eggs-laid)
+  realWorldScale: [
+    "Physics was never consulted during the making of this farm.",
+    "Somewhere, an astrophysicist just dropped their coffee.",
+    "At this mass, your eggs have their own gravitational pull.",
+    "Good news: you've crashed the global 24K gold market.",
+    "Turns out chickens really can outnumber humanity.",
+    "Please store your solar-system-sized omelet responsibly.",
+    "Not even Fort Knox has this much breakfast.",
+    "Your hens are violating several laws of thermodynamics.",
+    "The real endgame is turning the Milky Way into albumen.",
+    "Actual chickens are deeply intimidated by these numbers.",
+    "We checked the math twice. Still completely absurd.",
+    "Shipping not included for interstellar egg chains.",
+    "If these eggs hatched, Earth would need a bigger coop.",
+    "NASA called. They want to know how you stacked them.",
+    "Solid gold eggs: terrible for baking, great for net worth.",
+    "Real hens lay about 300 eggs a year. Yours have no chill.",
+    "At this scale, Mount Everest is basically a speed bump.",
+    "Technically still a backyard hobby.",
+    "Your farm is now visible from Andromeda.",
+    "Who needs dark matter when you have this many eggs?",
+  ],
+
+  // Consumption & demotion sheet (/tools/consumption)
+  consumption: [
+    "One hen's trash is another piggy's treasure.",
+    "Turning hundreds of spare artifacts into pocket change.",
+    "Demote the shinies, keep the common, feed the piggy.",
+    "Spring cleaning, Egg, Inc. edition.",
+    "Yes, you really do have 400 extra necklaces.",
+    "Recycling: because the Artifact Hall has finite vibes.",
+    "Crack open a Rare, watch the golden eggs trickle out.",
+    "Nothing says endgame like mass-demoting Epics.",
+    "Reduce, reuse, demote, consume.",
+    "Your piggy bank approves this message.",
+    "Clearing out the clutter one T2 brooch at a time.",
+    "Every common had a good run. Time to become fragments.",
+    "Mass consumption: therapeutic and mildly lucrative.",
+    "Are you sure you need 17 Rare totems? Thought so.",
+    "Turning space junk back into shiny currency.",
+    "The garage sale of the Artifact Hall.",
+    "Demotion hurts their feelings, not their common backup.",
+    "Wait—check your crafting recipes before smashing that.",
+    "Everything must go (except that one shiny you might need someday).",
+    "Piggy fill goes up, inventory scroll bar gets shorter.",
+  ],
+
+  // Legendary Luck (/guides/legendary-luck)
+  legendaryLuck: [
+    "Statistics don't care how badly you want a T4L Deflector.",
+    "The Poisson distribution has never been accused of mercy.",
+    "Remember: expected value is not a warranty.",
+    "Crafting level 30 still can't bribe RNGesus.",
+    "Every extra T4L Brooch is the universe practicing comedy.",
+    "Small comfort: somewhere, someone is even unluckier.",
+    "RNG giveth, and RNG mostly giveth Commons.",
+    "A 99th-percentile farm is just a 1st-percentile farm's villain origin story.",
+    "Math says it'll even out eventually. Math has lots of time.",
+    "If you demoted five duplicate Legendaries, we won't judge.",
+    "Variance is a fancy word for emotional damage.",
+    "Good luck is skill; bad luck is definitely a bug.",
+    "The odds were calculated. The feelings are yours.",
+    "One day that craft button will glow gold. Probably.",
+    "Ships bring hope. Usually wrapped in a T4C.",
+    "Your percentile is not legally binding.",
+    "Probability: where 95% still misses right when it counts.",
+    "The curve doesn't lie, even when we wish it would.",
+    "Count your Legendaries, not your heartbreak.",
+    "May your next craft beat the curve.",
+  ],
+
+  // Diamond Enlightenment (/guides/enlightenment-diamond & Dashboard forecast details)
+  enlightenment: [
+    "Ten billion chickens on a $0.0000001 egg. Totally reasonable.",
+    "Two months of pure patience and very shiny Clarity stones.",
+    "The ultimate test of checking your silos and touching grass.",
+    "No boosts allowed. Just vibes, Chalices, and calendar math.",
+    "A T4L Gusset turns a nightmare into a leisurely stroll.",
+    "Enlightenment: where 70% research Fridays feel like holidays.",
+    "Set your Life stones, close the app, see you next month.",
+    "The hens are meditating. Mostly by filling four Chicken Universes.",
+    "Turns out inner peace takes roughly 50 to 70 days.",
+    "Don't forget to swap back to your Chalice after buying research.",
+    "Your fuel tank will definitely run dry before day 30.",
+    "Nothing builds character like waiting on Wormhole Dampening.",
+    "Diamond trophy first, questioning your life choices second.",
+    "Clarity stones: because regular artifacts forgot how to work here.",
+    "Every chicken counts—especially the last ten million.",
+    "The slowest victory lap in Egg, Inc.",
+    "Silos full, Light shining, patience maxed.",
+    "Who needs boosts when you have sheer stubbornness?",
+    "Ten billion chickens can't be wrong. Just very, very patient.",
+    "True enlightenment is realizing you still have three weeks left.",
+  ],
+
+  // Empty search results (/guides)
+  emptySearch: [
+    "Even the chickens couldn't scratch that one up.",
+    "Nothing in the coop matches that.",
+    "No guide for that yet. You're officially free-ranging.",
+    "We checked under every nest. Nothing.",
+    "Zero matches. Must be a secret egg.",
+    "The hens stared blankly at that query.",
+    "Nothing hatched from that search.",
+    "Looks like that topic flew the coop.",
+    "Even our smartest rooster drew a blank.",
+    "No hits. Try a word with fewer feathers.",
+    "Scratch that—try another term.",
+    "Empty nest. Maybe a shorter keyword?",
+    "That search came back completely unhatched.",
+    "No guides here, just tumbling hay.",
+    "Our librarians are chickens. Try simpler words.",
+    "Zero results, 100% mystery.",
+    "Not even a stray feather matched.",
+    "Couldn't find it. Did a drone carry it off?",
+    "No matches in the Almanac of Poultry.",
+    "Try again—maybe it's hiding under a different egg.",
   ],
 };
 

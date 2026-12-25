@@ -8,6 +8,7 @@ import facts from "../data/consumption-facts.json" with { type: "json" };
 import { assetUrl } from "../ui/asset-url.js";
 import { glowIcon } from "../ui/artifact-glow.js";
 import { $, esc } from "../ui/display.js";
+import { nextJoke } from "../ui/tooltip-jokes.js";
 import { group, showDetails } from "./details.js";
 import { metric, number } from "./grid.js";
 
@@ -407,7 +408,7 @@ export function consumptionView() {
  <select id="product" aria-label="Find sources"><option value="">All products</option>${products.map((k) => `<option value="${k}">Yields ${esc(title(catalog.get(k)))}</option>`).join("")}</select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Order"><option>Catalog order</option><option>Highest GE</option><option>Highest piggy</option><option>Demotion GE</option></select></div>
- <p class="note">Estimates per item · Full yield includes consuming all drops. Demotion keeps a common copy.</p>
+ <p class="note">Estimates per item · Full yield includes consuming all drops. Demotion keeps a common copy.<em class="tooltip-joke">${esc(nextJoke("consumption"))}</em></p>
  <div class="yield-line columns"><span>Item</span><span id="output">Direct</span><span>Full yield</span></div><div id="yields"></div></section>`;
   let visible;
   function render() {

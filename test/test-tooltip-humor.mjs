@@ -110,3 +110,62 @@ test("dialog jokes preserve the deletion warning and remain below it", async () 
     await window.happyDOM.close();
   }
 });
+
+test("details[data-joke-details] appends one rotating joke on open across single-p, multi-p, and bare disclosures", async () => {
+  const { window } = setupDom(
+    `<details id="multi" data-joke-details="legendaryLuck"><summary>How the odds work</summary><p>First.</p><p>Second.</p></details>
+     <details id="bare" data-joke-details="enlightenment"><summary>How this is estimated</summary>Plain text notes.</details>`,
+    new Map(),
+    "https://example.test/",
+    false,
+  );
+  try {
+    mountTooltipHumor(window.document);
+    for (const [id, key] of [
+      ["multi", "legendaryLuck"],
+      ["bare", "enlightenment"],
+    ]) {
+      const details = window.document.getElementById(id);
+      const toggle = (open) => {
+        details.open = open;
+        details.dispatchEvent(new window.Event("toggle"));
+      };
+      toggle(true);
+      const first = details.querySelector(".tooltip-joke");
+      assert.ok(first);
+      assert.equal(details.lastElementChild, first);
+      assert.ok(TOOLTIP_JOKES[key].includes(first.textContent));
+      const firstText = first.textContent;
+      toggle(false);
+      toggle(true);
+      assert.equal(details.querySelectorAll(".tooltip-joke").length, 1);
+      assert.notEqual(
+        details.querySelector(".tooltip-joke").textContent,
+        firstText,
+      );
+    }
+  } finally {
+    await window.happyDOM.close();
+  }
+});
+
+test("all PNG export dialogs share the same deduplicated FUN_NAMES roster", async () => {
+  const { FUN_NAMES } = await import("../src/ui/export-name.js");
+  const { FUN_NAMES: luckNames } = await import("../src/guides/luck.js");
+  assert.deepEqual(luckNames, FUN_NAMES);
+  assert.equal(new Set(FUN_NAMES).size, FUN_NAMES.length);
+  const { window } = setupDom(
+    readFileSync("src/page.html", "utf8"),
+    new Map(),
+    "https://example.test/",
+    false,
+  );
+  try {
+    const htmlNames = [
+      ...window.document.querySelectorAll(".completion-export-presets button"),
+    ].map((b) => b.textContent);
+    assert.deepEqual(htmlNames, FUN_NAMES);
+  } finally {
+    await window.happyDOM.close();
+  }
+});
