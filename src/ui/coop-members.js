@@ -36,7 +36,7 @@ function memberBoosts(boosts) {
     ([name, { boostId, count }]) =>
       `<span>${rewardIcon({ rewardType: 9, rewardSubType: boostId })}${esc(name)}${count > 1 ? ` <b>×${count}</b>` : ""}</span>`,
   ).join("");
-  return `<div class="member-boosts">Boosts at check-in${list || " · None"}</div>`;
+  return list ? `<div class="member-boosts">${list}</div>` : "";
 }
 function miniGear(items) {
   return items
