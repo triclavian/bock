@@ -21,6 +21,10 @@ import {
   publicCoopRequest,
 } from "../src/server/upstream.js";
 import { decodeCoop } from "../src/server/protocol.js";
+import {
+  comparisonCurves,
+  invertSePercentile,
+} from "../src/domain/soul-comparison.js";
 import { validPlayerId } from "../src/domain/shared.js";
 import {
   inferredTruthEggs,
@@ -669,81 +673,9 @@ function fitAllModels({ seTuples, teTuples }, maxPE, opts) {
   };
 }
 
-function pchipAt(values, pe, step) {
-  const n = values.length;
-  const x = Math.max(0, Math.min(n - 1, pe / step));
-  const i = Math.min(n - 2, Math.floor(x));
-  const t = x - i;
-  if (t === 0) return values[i];
-  const d = [];
-  for (let k = 0; k < n - 1; k++) d.push(values[k + 1] - values[k]);
-  const m = new Array(n).fill(0);
-  if (n === 2) {
-    m[0] = d[0];
-    m[1] = d[0];
-  } else {
-    for (let k = 1; k < n - 1; k++) {
-      if (d[k - 1] * d[k] > 0) m[k] = 2 / (1 / d[k - 1] + 1 / d[k]);
-    }
-    const edge = (d0, d1) => {
-      let val = (3 * d0 - d1) / 2;
-      if (Math.sign(val) !== Math.sign(d0)) val = 0;
-      else if (Math.abs(val) > 3 * Math.abs(d0)) val = 3 * d0;
-      return val;
-    };
-    m[0] = edge(d[0], d[1]);
-    m[n - 1] = edge(d[n - 2], d[n - 3]);
-  }
-  const t2 = t * t,
-    t3 = t2 * t;
-  return (
-    (2 * t3 - 3 * t2 + 1) * values[i] +
-    (t3 - 2 * t2 + t) * m[i] +
-    (-2 * t3 + 3 * t2) * values[i + 1] +
-    (t3 - t2) * m[i + 1]
-  );
-}
-
-const logit = (p) => Math.log(p / (1 - p));
-const sigmoid = (z) => 1 / (1 + Math.exp(-z));
-
-function invertSePercentile(summary, pe, logVal) {
-  const ps = summary.percentiles;
-  const qs = ps.map((_, j) =>
-    pchipAt(
-      summary.logSE.map((row) => row[j]),
-      pe,
-      summary.step,
-    ),
-  );
-  if (logVal <= qs[0]) {
-    const slope = (logit(ps[1] / 100) - logit(ps[0] / 100)) / (qs[1] - qs[0]);
-    return 100 * sigmoid(logit(ps[0] / 100) + slope * (logVal - qs[0]));
-  }
-  const last = qs.length - 1;
-  if (logVal >= qs[last]) {
-    const slope =
-      (logit(ps[last] / 100) - logit(ps[last - 1] / 100)) /
-      (qs[last] - qs[last - 1]);
-    return 100 * sigmoid(logit(ps[last] / 100) + slope * (logVal - qs[last]));
-  }
-  for (let k = 0; k < last; k++) {
-    if (logVal <= qs[k + 1]) {
-      const f = (logVal - qs[k]) / (qs[k + 1] - qs[k]);
-      return (
-        100 *
-        sigmoid(
-          logit(ps[k] / 100) +
-            f * (logit(ps[k + 1] / 100) - logit(ps[k] / 100)),
-        )
-      );
-    }
-  }
-  return 50;
-}
-
 function printFitDiagnostics({ seTuples, teTuples }, summary) {
   const maxPE = summary.maxPE;
+  const { seCurves, zeroCurve, tePosCurves } = comparisonCurves(summary);
   const seErr20 = [],
     seErr50 = [],
     seErr80 = [],
@@ -754,12 +686,7 @@ function printFitDiagnostics({ seTuples, teTuples }, summary) {
     if (subSe.length >= 30) {
       const meanPe = subSe.reduce((a, r) => a + r[0], 0) / subSe.length;
       const seVals = subSe.map((r) => r[1]).sort((a, b) => a - b);
-      const qAt = (idx) =>
-        pchipAt(
-          summary.logSE.map((r) => r[idx]),
-          meanPe,
-          summary.step,
-        );
+      const qAt = (idx) => seCurves[idx](meanPe);
       seErr20.push(
         Math.abs(qAt(summary.percentiles.indexOf(20)) - quantile(seVals, 0.2)),
       );
@@ -774,7 +701,7 @@ function printFitDiagnostics({ seTuples, teTuples }, summary) {
     if (teVals.length >= 30) {
       const meanPe = teVals.reduce((a, r) => a + r[0], 0) / teVals.length;
       const empZ = teVals.filter((r) => r[1] === 0).length / teVals.length;
-      const fitZ = pchipAt(summary.truth.zero, meanPe, summary.step);
+      const fitZ = zeroCurve(meanPe);
       zErr.push(Math.abs(fitZ - empZ));
     }
   }
@@ -805,7 +732,11 @@ function printFitDiagnostics({ seTuples, teTuples }, summary) {
   for (const [label, lo, hi] of bands) {
     const sub = seTuples.filter((r) => r[0] >= lo && r[0] <= hi);
     const ests = sub.map(([pe, logSE]) =>
-      invertSePercentile(summary, pe, logSE),
+      invertSePercentile(
+        logSE,
+        seCurves.map((fn) => fn(pe)),
+        summary.percentiles,
+      ),
     );
     const vals = checks.map((t) =>
       ((100 * ests.filter((e) => e <= t).length) / ests.length)
@@ -819,13 +750,7 @@ function printFitDiagnostics({ seTuples, teTuples }, summary) {
   const tePos = teTuples.filter((r) => r[1] > 0);
   const posEsts = tePos.map(([pe, te]) => {
     const ps = summary.truth.percentiles;
-    const qs = ps.map((_, j) =>
-      pchipAt(
-        summary.truth.pos.map((row) => row[j]),
-        pe,
-        summary.step,
-      ),
-    );
+    const qs = tePosCurves.map((fn) => fn(pe));
     if (te <= qs[0]) return (ps[0] * te) / qs[0];
     const last = qs.length - 1;
     if (te >= qs[last])

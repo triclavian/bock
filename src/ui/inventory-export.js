@@ -1,3 +1,4 @@
+import { pngBlob, downloadBlob } from "./download.js";
 import { inventoryPng, groupTitle } from "./inventory-png.js";
 import { CATALOG, STONE_FAMILIES, materialNames } from "../domain/catalog.js";
 import {
@@ -65,14 +66,10 @@ export function exportStacks(items, rarity, sockets) {
   });
 }
 
-async function pngBlob(items, options) {
+async function inventoryBlob(items, options) {
   const canvas = await inventoryPng(items, catalog, options);
   try {
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/png"),
-    );
-    if (!blob) throw Error();
-    return blob;
+    return await pngBlob(canvas);
   } finally {
     canvas.width = canvas.height = 0;
   }
@@ -173,7 +170,7 @@ export function openInventoryExport(items, profile) {
     for (const el of form.elements) el.disabled = true;
     error.textContent = "";
     try {
-      const blob = pngBlob(selection, {
+      const blob = inventoryBlob(selection, {
         name,
         details: find("#export-sockets").checked,
         square: find("#export-layout").selectedIndex === 1,
@@ -184,16 +181,11 @@ export function openInventoryExport(items, profile) {
           new ClipboardItem({ "image/png": blob }),
         ]);
       } else {
-        const link = document.createElement("a");
-        link.download =
-          "bock-" +
-          items[0].farm.toLowerCase() +
-          "-inventory" +
-          (multiple ? "-" + (part + 1) : "") +
-          ".png";
-        link.href = URL.createObjectURL(await blob);
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        const suffix = multiple ? "-" + (part + 1) : "";
+        downloadBlob(
+          await blob,
+          `bock-${items[0].farm.toLowerCase()}-inventory${suffix}.png`,
+        );
       }
       if (part + 1 < page.options.length) page.selectedIndex++;
       else dialog.close();

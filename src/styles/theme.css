@@ -290,10 +290,8 @@
   --line: #e6e6ef;
   --accent: #5654d7;
   --primary-tint: #efedff;
-  --secondary: #8b7cf7;
   --secondary-tint: #f3f0ff;
   --soft: #f2f2f7;
-  --blue: #5654d7;
   --rare: #2f6fd0;
   --epic: #8a4fe0;
   --legendary: #a66c08;
@@ -319,7 +317,6 @@
   --socket-bg: #fafafc;
   --rarity-bg: var(--common-bg);
   --glow: var(--accent);
-  --glow-soft: var(--secondary);
 }
 body {
   font-size: 16px;
@@ -352,15 +349,6 @@ h3 {
 }
 .identity > span {
   font-size: 13px;
-}
-.identity > .permit-badge {
-  padding: 3px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--soft);
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
 }
 .tag {
   border: 0;
@@ -890,17 +878,14 @@ select:focus-visible {
 .rarity-1 {
   --rarity-bg: var(--rare-bg);
   --glow: var(--rare);
-  --glow-soft: var(--rare-soft);
 }
 .rarity-2 {
   --rarity-bg: var(--epic-bg);
   --glow: var(--epic);
-  --glow-soft: var(--epic-soft);
 }
 .rarity-3 {
   --rarity-bg: var(--legendary-bg);
   --glow: var(--legendary);
-  --glow-soft: var(--legendary-soft);
 }
 .rarity-0 {
   font-weight: 450;
@@ -1026,12 +1011,8 @@ select:focus-visible {
 .stone-tier-title > span {
   margin-left: 3px;
 }
-.stone-tier-effect,
-.stone-stock {
+.stone-tier-effect {
   color: var(--muted);
-}
-.stone-stock > span {
-  color: var(--accent);
 }
 .stone-craft {
   font-weight: 550;

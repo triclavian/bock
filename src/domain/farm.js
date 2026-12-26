@@ -1,5 +1,5 @@
 import { applyEffect, artifactClarity } from "./effects.js";
-import { isVirtueEgg, ENLIGHTENMENT_EGG } from "./shared.js";
+import { isVirtueEgg, ENLIGHTENMENT_EGG, CUSTOM_EGG } from "./shared.js";
 import shop from "../data/pov-shop-facts.json" with { type: "json" };
 import FARM_FACTS from "../data/farm-facts.json" with { type: "json" };
 
@@ -63,7 +63,7 @@ function unresolvedColleggtibleContract(local) {
   return (
     !read(spec, "customEggId", "custom_egg_id", "") &&
     (population == null || population >= COLLEGGTIBLE_THRESHOLDS[0]) &&
-    (!spec?.egg || spec.egg === 200 || spec.egg === "CUSTOM_EGG")
+    (!spec?.egg || spec.egg === CUSTOM_EGG || spec.egg === "CUSTOM_EGG")
   );
 }
 
@@ -169,7 +169,7 @@ function farmContext(b, items = []) {
         eggId =
           typeof egg === "string"
             ? (egg === "CUSTOM_EGG"
-                ? 200
+                ? CUSTOM_EGG
                 : FARM_FACTS.eggs.find((x) => x.enum === egg)?.id) || 0
             : egg;
       const contractId = read(f, "contractId", "contract_id", ""),

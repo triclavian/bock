@@ -1,6 +1,6 @@
 import { MAX_OFFLINE_SECONDS } from "./shared.js";
 
-const nonnegative = (n) => Number.isFinite(n) && n >= 0;
+export const nonnegative = (n) => Number.isFinite(n) && n >= 0;
 function contractComplete(coop) {
   return (
     !!coop.allGoalsAchieved ||

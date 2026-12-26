@@ -221,7 +221,6 @@ assert.equal(
 console.log(
   "PoV checks pass: separate inventories, TE thresholds/pending/prestige, shift costs, exact growth integration, sharing, shipping, silo limits, ceilings and Virtue-only earnings.",
 );
-export { raw as povFixture };
 
 const { povIncome } = await import("../src/domain/pov-income.js");
 const { shopTargets } = await import("../src/domain/pov-shop.js");

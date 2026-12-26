@@ -55,8 +55,7 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.stone-tier-effect,
-.stone-stock {
+.stone-tier-effect {
   font-size: 11px;
   line-height: 1.3;
   margin-top: 1px;
@@ -103,8 +102,7 @@
   .stone-tier-title {
     font-size: 14px;
   }
-  .stone-tier-effect,
-  .stone-stock {
+  .stone-tier-effect {
     font-size: 12px;
   }
 }
@@ -184,22 +182,6 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.preload-reference {
-  padding: 9px 0;
-  border: 0;
-  background: none;
-  margin: 8px 0 0;
-}
-.preload-reference summary {
-  font-size: 12px;
-  color: var(--muted);
-}
-.preload-reference p {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 8px;
-  max-width: 850px;
-}
 @media (max-width: 650px) {
   .preload-stats {
     grid-template-columns: 1fr;
@@ -211,12 +193,6 @@
 /* Compact family overview, with the existing socket cards on demand. */
 .inventory-tools {
   grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(0, 1fr));
-}
-.inventory-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
 }
 .inventory-badges {
   display: flex;
@@ -280,13 +256,6 @@
   width: 44px;
   height: 48px;
   flex-shrink: 0;
-}
-.family-copy {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 7px;
 }
 .family-title {
   font-size: 16px;
@@ -376,8 +345,6 @@
   .inventory-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 650px) {
-  .inventory-actions { width: 100%; }
-  .inventory-actions select { flex: 1 1 40%; }
   #clear-inventory-filters { flex-basis: 100%; text-align: left; }
   .inventory-tools { gap: 8px; }
   .family-expand {

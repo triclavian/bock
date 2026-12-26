@@ -1,7 +1,8 @@
+import { dbl as double } from "./helpers/wire.mjs";
 import assert from "node:assert/strict";
 import { test, mock } from "node:test";
 import worker from "./helpers/worker.mjs";
-import { field, varint } from "../src/server/protocol.js";
+import { field } from "../src/server/protocol.js";
 import { setTracking, trackingSettings } from "../src/server/tracking.js";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
 import { createBackupCache } from "../src/server/profile-access.js";
@@ -12,11 +13,6 @@ const request = (path, body, headers = {}) =>
     headers,
     body: JSON.stringify(body),
   });
-const double = (key, value) => {
-  const bytes = new Uint8Array(8);
-  new DataView(bytes.buffer).setFloat64(0, value, true);
-  return [...varint(key * 8 + 1), ...bytes];
-};
 const backupResponse = (eid) =>
   new Response(
     Buffer.from(

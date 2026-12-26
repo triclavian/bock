@@ -11,7 +11,7 @@ import { GUIDE_MAP } from "../src/guides/content/index.js";
 import { diamondDefaults, diamondEstimate } from "../src/guides/diamond.js";
 import { readComparison, mountComparison } from "../src/guides/comparison.js";
 import { shiftBudgetTicks } from "../src/ui/shift-budget.js";
-import { rocketReport } from "../src/domain/tools.js";
+import { rocketReport } from "../src/domain/rocket-report.js";
 import { setupDom } from "./helpers/dom.mjs";
 
 const darkCss = await readFile("src/styles/dark.css", "utf8");

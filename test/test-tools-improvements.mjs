@@ -14,8 +14,8 @@ import {
 import {
   contractHeatmap,
   contractReport,
-  rocketReport,
-} from "../src/domain/tools.js";
+} from "../src/domain/contract-report.js";
+import { rocketReport } from "../src/domain/rocket-report.js";
 import { decodeBackup, field } from "../src/server/protocol.js";
 import { loadTool } from "../src/server/tools.js";
 import { reward } from "../src/tools/contract-details.js";

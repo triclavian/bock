@@ -65,7 +65,7 @@ export function outcomes(key, count = 1) {
       .join("")
   );
 }
-export function itemDetails(item) {
+function itemDetails(item) {
   const a = catalog.get(item.key);
   if (!a) return;
   const initialQty = item.quantity > 1 ? item.quantity : 1;

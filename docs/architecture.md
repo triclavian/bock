@@ -13,15 +13,16 @@ ESLint enforces strict module boundaries:
 | `src/browser/` | Entry point (`main.js`), controller (`app.js`), session, state   | Owns browser state, fetch, persistence |
 | `src/ui/`      | View markup builders and modal/panel controllers                 | Takes state/inputs; escapes user text  |
 | `src/guides/`  | Concise Egg, Inc. guides site served at `/guides` & `/guides/*`  | Separate IIFE bundle with own CSP      |
+| `src/tools/`   | Reports and views at `/tools` and `/tools/*`                     | Separate IIFE bundle with own CSP      |
 | `src/styles/`  | Feature stylesheets concatenated in `scripts/build.mjs` order    | Register new files in `stylesheets`    |
 | `src/data/`    | Static JSON tables (catalog, contracts, crafting, assets)        | Read-only bundled data                 |
 
 ## Build, CSP, and caching
 
-- `scripts/build.mjs` bundles `src/browser/main.js` as an IIFE, inlines it and `src/styles/*.css` into `src/page.html`, and computes a `sha256` CSP hash of the exact inline script.
+- `buildPage` in `scripts/build.mjs` bundles each entry point (dashboard, guides, tools) as an IIFE. It inlines the script and ordered styles in the page template, then computes the script’s CSP hash and the page’s ETag.
 - Inline event handlers and framing (`frame-ancestors 'none'`) are disallowed. Build-time assertions reject unsafe inline script sequences (`</script`, `<!--`, U+2028/U+2029).
 - `src/server/worker.js` is bundled separately as ESM (`build/worker.js`, copied to `dist/server/index.js` on `--package`).
-- `/` uses a content-derived ETag with `private, no-cache`. Bundled images and `favicon.svg` are hashed per file and served at `?v=<hash>` with `public, max-age=31536000, immutable` (unversioned URLs fall back to `max-age=86400` + ETag). API routes return `Cache-Control: no-store`.
+- Each HTML page uses a content-derived ETag with `private, no-cache`. Bundled images and `favicon.svg` are hashed per file and served at `?v=<hash>` with `public, max-age=31536000, immutable` (unversioned URLs fall back to `max-age=86400` + ETag). API routes return `Cache-Control: no-store`.
 - `/api/*` routes enforce same-origin checks, size-capped streaming reads, per-isolate rate limits (30/min per Egg ID, 120/min per IP, optional `PROFILE_RATE_LIMITER`), and bounded 30-second upstream micro-caches (`PROFILE_CACHE_TTL_SECONDS=0` disables caching in tests).
 
 ## Key invariants

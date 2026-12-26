@@ -83,7 +83,7 @@ function deliveryTrack(goals, achieved, delivered) {
   return `<div class="delivery-track"><div>${value != null ? (delivered == null ? "At least " : "") + displayNumber(value) + (percent || " delivered") : "Delivery goals"}<span>${displayNumber(goals.at(-1).targetAmount)} eggs</span></div>${track}</div>`;
 }
 
-export function goalDetails(set, achieved, length, egg, delivered) {
+function goalDetails(set, achieved, length, egg, delivered) {
   const { goals, modifiers } = set;
   return (
     deliveryTrack(goals, achieved, delivered) +

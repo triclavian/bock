@@ -23,7 +23,6 @@ import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
 import CORE_ASSETS from "../data/assets.json" with { type: "json" };
 import TOOL_ASSETS from "../data/tool-assets.json" with { type: "json" };
-const ASSET_FILES = { ...CORE_ASSETS, ...TOOL_ASSETS };
 import {
   loadProgress,
   saveProgress,
@@ -314,8 +313,31 @@ async function handleProfile(req, env) {
   }
 }
 
+function versionHeaders(url, version) {
+  return {
+    "cache-control":
+      url.searchParams.get("v") === version
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=86400",
+    etag: `"${version}"`,
+  };
+}
+
+function servePage(req, html, etag, csp, extraHeaders) {
+  return cachedResponse(req, html, {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "private, no-cache",
+    etag,
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "content-security-policy": csp,
+    ...extraHeaders,
+  });
+}
+
+const ASSET_FILES = { ...CORE_ASSETS, ...TOOL_ASSETS };
 const decodedAssets = new Map();
-function serveAsset(req, env, url) {
+function serveAsset(req, url) {
   const name = url.pathname.slice(8);
   if (!Object.hasOwn(ASSET_FILES, name))
     return new Response("Not found", { status: 404 });
@@ -328,11 +350,7 @@ function serveAsset(req, env, url) {
     );
   return cachedResponse(req, decodedAssets.get(name), {
     "content-type": name.endsWith(".webp") ? "image/webp" : "image/png",
-    "cache-control":
-      url.searchParams.get("v") === ASSET_VERSIONS[name]
-        ? "public, max-age=31536000, immutable"
-        : "public, max-age=86400",
-    etag: `"${ASSET_VERSIONS[name]}"`,
+    ...versionHeaders(url, ASSET_VERSIONS[name]),
     "x-content-type-options": "nosniff",
   });
 }
@@ -350,7 +368,7 @@ function isGuidesRoute(pathname) {
   }
 }
 
-const routes = new Map([
+const apiRoutes = new Map([
   ["/api/community-stats", handleCommunityStats],
   ["/api/tracking", handleTracking],
   ["/api/progress", handleProgress],
@@ -359,21 +377,16 @@ const routes = new Map([
 export default {
   fetch(req, env, ctx) {
     const url = new URL(req.url);
-    const handler = routes.get(url.pathname);
+    const handler = apiRoutes.get(url.pathname);
     if (handler) {
-      if (url.pathname.startsWith("/api/") && !isSameOrigin(req))
-        return json({ error: "Invalid origin." }, 403);
+      if (!isSameOrigin(req)) return json({ error: "Invalid origin." }, 403);
       return handler(req, env, url, ctx);
     }
-    if (url.pathname.startsWith("/assets/")) return serveAsset(req, env, url);
+    if (url.pathname.startsWith("/assets/")) return serveAsset(req, url);
     if (url.pathname === "/favicon.svg")
       return cachedResponse(req, FAVICON, {
         "content-type": "image/svg+xml",
-        "cache-control":
-          url.searchParams.get("v") === FAVICON_VERSION
-            ? "public, max-age=31536000, immutable"
-            : "public, max-age=86400",
-        etag: `"${FAVICON_VERSION}"`,
+        ...versionHeaders(url, FAVICON_VERSION),
       });
     if (url.pathname === "/guide-data/legendary-luck.pdf")
       return cachedResponse(
@@ -397,32 +410,12 @@ export default {
         url.pathname,
       )
     )
-      return cachedResponse(req, TOOLS_PAGE, {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "private, no-cache",
-        etag: TOOLS_ETAG,
-        "x-content-type-options": "nosniff",
+      return servePage(req, TOOLS_PAGE, TOOLS_ETAG, TOOLS_CSP, {
         "x-robots-tag": "noindex, nofollow",
-        "referrer-policy": "no-referrer",
-        "content-security-policy": TOOLS_CSP,
       });
     if (isGuidesRoute(url.pathname))
-      return cachedResponse(req, GUIDES_PAGE, {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "private, no-cache",
-        etag: GUIDES_ETAG,
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "no-referrer",
-        "content-security-policy": GUIDES_CSP,
-      });
-    if (url.pathname !== "/") return new Response("Not found", { status: 404 });
-    return cachedResponse(req, PAGE, {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "private, no-cache",
-      etag: PAGE_ETAG,
-      "x-content-type-options": "nosniff",
-      "referrer-policy": "no-referrer",
-      "content-security-policy": CSP,
-    });
+      return servePage(req, GUIDES_PAGE, GUIDES_ETAG, GUIDES_CSP);
+    if (url.pathname === "/") return servePage(req, PAGE, PAGE_ETAG, CSP);
+    return new Response("Not found", { status: 404 });
   },
 };

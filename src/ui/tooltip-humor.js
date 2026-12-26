@@ -1,6 +1,6 @@
 import { nextJoke } from "./tooltip-jokes.js";
 
-export function setJoke(container, text) {
+function setJoke(container, text) {
   if (!container) return;
   let line = container.querySelector(".tooltip-joke");
   if (!line) {

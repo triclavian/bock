@@ -1,11 +1,17 @@
+import { reportWindow } from "./helpers/tool-report.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import worker from "./helpers/worker.mjs";
 import {
   contractReport,
-  rocketReport,
+  seasonReport,
+  prophecySources,
+} from "../src/domain/contract-report.js";
+import { rocketReport } from "../src/domain/rocket-report.js";
+import {
   inventoryTool,
-} from "../src/domain/tools.js";
+  inventoryReport,
+} from "../src/domain/inventory-report.js";
 import {
   decodeBackup,
   decodeLocalContract,
@@ -305,17 +311,10 @@ test("rocket details include fuel, logs and all statuses, preserving the active 
 });
 
 test("details escape free text and distinguish earned goals from grade previews", async (t) => {
-  const { Window } = await import("happy-dom");
   const { showContract } = await import("../src/tools/contract-details.js");
   const { missionDetails } = await import("../src/tools/missions.js");
-  const window = new Window();
+  const window = reportWindow(t);
   const doc = window.document;
-  globalThis.document = doc;
-  t.after(() => {
-    delete globalThis.document;
-    window.close();
-  });
-  doc.body.innerHTML = '<div id="report"></div>';
   const definition = {
     description: "<img>",
     gradeSpecs: [
@@ -440,8 +439,6 @@ test("Compact runs match the accepted release, never guess a league or borrow ne
 });
 
 test("Season progress uses the starting grade, distinguishes last award from score and keeps replay links", async () => {
-  const { seasonReport, prophecySources } =
-    await import("../src/domain/tools.js");
   const season = "winter_2027";
   const player = field(15, [
     ...field(1, season),
@@ -562,7 +559,6 @@ test("Egg statistics skip the reserved slot and keep personal deliveries apart f
 });
 
 test("Inventory groups matching stones per farm without inventory IDs and consumption separates demotion", async () => {
-  const { inventoryReport } = await import("../src/domain/tools.js");
   const { outcomes } = await import("../src/tools/inventory.js");
   const spec = { name: 23, level: 1, rarity: 2 };
   const item = {
@@ -657,18 +653,11 @@ test("Saved co-op lookup verifies the selected attempt before returning gear wit
 });
 
 test("Tool grids, loadouts, tier and item details use the shared animated rarity viewer", async (t) => {
-  const { Window } = await import("happy-dom");
   const { inventoryView, consumptionView, equipmentRows } =
     await import("../src/tools/inventory.js");
   const { rocketsView } = await import("../src/tools/rockets.js");
-  const window = new Window(),
-    doc = window.document;
-  globalThis.document = doc;
-  t.after(() => {
-    delete globalThis.document;
-    window.close();
-  });
-  doc.body.innerHTML = '<div id="report"></div>';
+  const window = reportWindow(t);
+  const doc = window.document;
   const items = [0, 1, 2, 3].map((r) => ({
     key: "23:3:" + r,
     quantity: 1,
@@ -872,16 +861,9 @@ test("Every published goal and milestone uses versioned artwork and all tools us
 });
 
 test("Virtue collection and tier dialog use only Virtue copies and animate their rarity", async (t) => {
-  const { Window } = await import("happy-dom");
   const { inventoryView } = await import("../src/tools/inventory.js");
-  const win = new Window();
+  const win = reportWindow(t);
   const doc = win.document;
-  globalThis.document = doc;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  doc.body.innerHTML = '<div id="report"></div>';
   const backup = decodeBackup(Uint8Array.from(field(1, [])), "rockets");
   const item = (quantity, rarity) => ({
     quantity,
@@ -917,16 +899,9 @@ test("Virtue collection and tier dialog use only Virtue copies and animate their
 });
 
 test("Opening a run automatically loads its team and shows delivery progress", async (t) => {
-  const { Window } = await import("happy-dom");
   const { showContract } = await import("../src/tools/contract-details.js");
-  const win = new Window();
+  const win = reportWindow(t);
   const doc = win.document;
-  globalThis.document = doc;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  doc.body.innerHTML = '<div id="report"></div>';
   const definition = {
     identifier: "test",
     egg: 5,
@@ -962,16 +937,9 @@ test("Opening a run automatically loads its team and shows delivery progress", a
 });
 
 test("Season PE links open the paying season and the backup view prioritizes personal deliveries", async (t) => {
-  const { Window } = await import("happy-dom");
   const { contractsView } = await import("../src/tools/contracts.js");
-  const win = new Window();
+  const win = reportWindow(t);
   const doc = win.document;
-  globalThis.document = doc;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  doc.body.innerHTML = '<div id="report"></div>';
   const rows = [1, 2].map((n) => ({
     id: "sample" + n,
     name: "Sample " + n,
@@ -1084,16 +1052,9 @@ test("Tracked tools recover two season PE from game records when the backup has 
 });
 
 test("Egg tables join legacy and custom deliveries, keep zeroes, and show precise peaks", async (t) => {
-  const { Window } = await import("happy-dom");
   const { productionRows, eggsView } = await import("../src/tools/eggs.js");
-  const win = new Window(),
-    doc = win.document;
-  globalThis.document = doc;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  doc.body.innerHTML = '<div id="report"></div>';
+  const win = reportWindow(t);
+  const doc = win.document;
   const eggs = [
     { egg: 1, total: 0, peak: 10220000000 },
     { egg: 100, total: 10, peak: 30, runs: [{ name: "First" }] },
@@ -1123,8 +1084,6 @@ test("Egg tables join legacy and custom deliveries, keep zeroes, and show precis
 });
 
 test("Counted evaluations recover two season milestones across promotions without double-counting replays", async () => {
-  const { seasonReport, prophecySources } =
-    await import("../src/domain/tools.js");
   const row = (seasonId, ...scores) => ({
     runs: scores.map(([grade, cxp, time, countedInSeason = true]) => ({
       timeAccepted: 999,
@@ -1349,14 +1308,7 @@ test("Profile shows account counters, crafting spend and both farms without priv
   assert.equal(data.contracts.calendar, 2);
   assert.deepEqual(data.rockets.counts, [0, 1]);
   assert.equal(data.activity.numPrestiges, null);
-  const { Window } = await import("happy-dom");
-  const win = new Window();
-  globalThis.document = win.document;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  document.body.innerHTML = '<div id="report"></div>';
+  reportWindow(t);
   const { profileView } = await import("../src/tools/profile.js");
   profileView(data);
   assert.match(document.body.textContent, /Drones downed500/);

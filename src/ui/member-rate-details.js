@@ -1,12 +1,12 @@
+import { nonnegative } from "../domain/contract-shipping.js";
 import { FARM_FACTS } from "../domain/farm.js";
 import { effectOf } from "../domain/effects.js";
 import { bonusPercent, displayNumber, esc } from "./display.js";
 
-const valid = (n) => Number.isFinite(n) && n >= 0;
 const row = (label, value) =>
   `<div class="craft-tip-row"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
 const amount = (label, n, unit = "") =>
-  valid(n) ? row(label, displayNumber(n) + unit) : "";
+  nonnegative(n) ? row(label, displayNumber(n) + unit) : "";
 const bonus = (label, n) =>
   Number.isFinite(n) && Math.abs(n - 1) > 1e-9
     ? row(label, bonusPercent(n))
@@ -28,16 +28,16 @@ function memberRateDetails(member, items, farm, kind, rates) {
   } else if (kind === "lay") {
     body += amount("Chickens", member.population);
     body += amount("Hab capacity", member.capacity);
-    body += valid(member.ihr)
+    body += nonnegative(member.ihr)
       ? amount("IHR/hab/min", member.ihr * 60)
       : row("IHR/hab/min", "—");
-    if (valid(member.population) && member.capacity > 0)
+    if (nonnegative(member.population) && member.capacity > 0)
       body += row(
         "Habs full",
         displayNumber((100 * member.population) / member.capacity) + "%",
       );
     body += amount("Eggs/hen/min", member.lay * 60);
-    if (valid(member.lay) && valid(member.capacity))
+    if (nonnegative(member.lay) && nonnegative(member.capacity))
       body += amount(
         "Laying at full habs/hr",
         member.lay * member.capacity * 3600,
@@ -84,7 +84,7 @@ function memberRateDetails(member, items, farm, kind, rates) {
         let base = 0,
           researched = 0;
         for (const [i, id] of details.vehicles.entries()) {
-          if (!Number.isInteger(id) || !valid(FARM_FACTS.vehicles[id]))
+          if (!Number.isInteger(id) || !nonnegative(FARM_FACTS.vehicles[id]))
             continue;
           const capacity =
             FARM_FACTS.vehicles[id] *
@@ -143,7 +143,7 @@ function memberRateDetails(member, items, farm, kind, rates) {
         : rates.shippingDelivered
           ? "Shipping limited"
           : "";
-  return `<span class="craft-tip-title">${title}/hr</span><strong class="member-rate-total">${valid(rate) ? esc(displayNumber(rate)) : "—"}</strong>${body}${limit ? `<span class="member-rate-limit">${limit}</span>` : ""}`;
+  return `<span class="craft-tip-title">${title}/hr</span><strong class="member-rate-total">${nonnegative(rate) ? esc(displayNumber(rate)) : "—"}</strong>${body}${limit ? `<span class="member-rate-limit">${limit}</span>` : ""}`;
 }
 
 export { memberRateDetails };

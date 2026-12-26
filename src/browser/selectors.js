@@ -1,15 +1,15 @@
 import { state } from "./state.js";
 import { isPov } from "../domain/pov.js";
 
+function forFarm(items, farm) {
+  const domain = isPov(farm) ? "virtue" : "normal";
+  return items.filter((item) => (item.domain || "normal") === domain);
+}
 function farmItems(farm = chosenFarm()) {
-  return state.profile.items.filter(
-    (a) => (a.domain || "normal") === (isPov(farm) ? "virtue" : "normal"),
-  );
+  return forFarm(state.profile.items, farm);
 }
 function farmStones(farm = chosenFarm()) {
-  return (state.profile.stonePool || []).filter(
-    (a) => (a.domain || "normal") === (isPov(farm) ? "virtue" : "normal"),
-  );
+  return forFarm(state.profile.stonePool || [], farm);
 }
 function chosenFarm() {
   const f = state.profile.farms?.find(

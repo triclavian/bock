@@ -192,7 +192,7 @@ const SEARCH_INDEX = GUIDES.map((guide) => {
   };
 });
 
-export function searchGuides(query) {
+function searchGuides(query) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   const results = [];
@@ -547,7 +547,6 @@ document.addEventListener("click", (event) => {
     if (!uiState.farm) saveEpicDone(uiState.epicDone);
     render();
     showToast("Checklist reset");
-    return;
   }
 });
 

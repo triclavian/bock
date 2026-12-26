@@ -595,11 +595,6 @@
   color: var(--accent);
   min-height: 40px;
 }
-#progress-view .foot {
-  color: var(--faint);
-  font-size: 12px;
-  margin-top: 14px;
-}
 
 @keyframes draw {
   from {
@@ -669,25 +664,6 @@
 
 [hidden] {
   display: none !important;
-}
-.section-tabs {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--soft);
-}
-.section-tabs button {
-  border: 0;
-  background: transparent;
-  font-size: 14px;
-  padding: 6px 13px;
-  color: var(--muted);
-}
-.section-tabs button[aria-selected="true"] {
-  background: var(--panel);
-  color: var(--ink);
-  box-shadow: 0 1px 3px #20212714;
 }
 .progress-page-controls {
   display: flex;
@@ -853,9 +829,6 @@
     animation: progress-trace 0.8s cubic-bezier(0.2, 0.6, 0.3, 1) backwards;
     animation-delay: var(--enter-delay, 0ms);
   }
-  #progress-view .progress-area {
-    animation: progress-reveal 0.7s cubic-bezier(0.2, 0.6, 0.3, 1) backwards;
-  }
   #progress-view .progress-bar {
     animation: progress-grow 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     animation-delay: var(--enter-delay, 0ms);
@@ -898,16 +871,6 @@
   }
   to {
     stroke-dashoffset: 0;
-  }
-}
-@keyframes progress-reveal {
-  from {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.3;
-  }
-  to {
-    clip-path: inset(0);
-    opacity: 1;
   }
 }
 @keyframes progress-grow {

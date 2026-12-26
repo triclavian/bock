@@ -1,3 +1,4 @@
+import { esc } from "./display.js";
 import { ProgressData } from "../domain/progress-data.js";
 import {
   linScale,
@@ -10,7 +11,11 @@ import {
 import { egg, int, fmtDate, fmtDateTime } from "./progress-format.js";
 import { setJokeTip, stableJoke } from "./tooltip-humor.js";
 
-const VIRTUE = ProgressData.virtueNames.map((name) => ({ name }));
+const VIRTUE = ProgressData.virtueNames;
+
+export function renderChart(el, width, height, label, svg) {
+  el.innerHTML = `<svg viewBox="0 0 ${width} ${height}" height="${height}" role="img" aria-label="${esc(label)}">${svg}<g class="cursor"></g></svg><div class="tip"></div>`;
+}
 
 function frame(el) {
   const W = Math.max(220, el.clientWidth),
@@ -20,37 +25,20 @@ function frame(el) {
 function axisX(f, x, from, to) {
   return timeTicks(from, to, f.W)
     .map(
-      (tk) =>
-        '<text x="' +
-        x(tk.t) +
-        '" y="' +
-        (f.H - 5) +
-        '" text-anchor="middle" font-size="11" fill="#868998">' +
-        tk.label +
-        "</text>",
+      (tick) =>
+        `<text x="${x(tick.t)}" y="${f.H - 5}" text-anchor="middle" font-size="11" fill="#868998">${tick.label}</text>`,
     )
     .join("");
 }
 function axisY(f, ticks, y, fmt) {
   return ticks
-    .map(
-      (v) =>
-        '<line x1="' +
-        f.l +
-        '" x2="' +
-        (f.W - f.r) +
-        '" y1="' +
-        y(v) +
-        '" y2="' +
-        y(v) +
-        '" stroke="#efeff5"/><text x="' +
-        (f.l - 6) +
-        '" y="' +
-        (y(v) + 4) +
-        '" text-anchor="end" font-size="11" fill="#868998">' +
-        fmt(v) +
-        "</text>",
-    )
+    .map((value) => {
+      const py = y(value);
+      return (
+        `<line x1="${f.l}" x2="${f.W - f.r}" y1="${py}" y2="${py}" stroke="#efeff5"/>` +
+        `<text x="${f.l - 6}" y="${py + 4}" text-anchor="end" font-size="11" fill="#868998">${fmt(value)}</text>`
+      );
+    })
     .join("");
 }
 
@@ -62,11 +50,7 @@ export function renderSecondaryCharts({
   charts,
   jokeContext,
 }) {
-  // Carry the last observation into the range for both step charts.
-  const { before, from, to, list } = view;
-  const series = ProgressData.thin(
-    (before ? [{ ...before, t: from, events: [] }] : []).concat(list),
-  );
+  const { before, from, to, list, series } = view;
   renderRarity();
   renderTE();
   renderGE();
@@ -139,17 +123,13 @@ export function renderSecondaryCharts({
       }
       svg += "</g>";
     }
-    svg += '<g class="cursor"></g>';
-    el.innerHTML =
-      '<svg viewBox="0 0 ' +
-      f.W +
-      " " +
-      f.H +
-      '" height="' +
-      f.H +
-      '" role="img" aria-label="Artifact counts over time, each rarity on its own scale">' +
-      svg +
-      '</svg><div class="tip"></div>';
+    renderChart(
+      el,
+      f.W,
+      f.H,
+      "Artifact counts over time, each rarity on its own scale",
+      svg,
+    );
     $("rar-legend").textContent = "Separate scale per rarity";
     attachHover("rar-chart", {
       w: f.W,
@@ -216,7 +196,7 @@ export function renderSecondaryCharts({
       f.t,
     );
     let svg = axisY(f, ticks, y, int) + axisX(f, x, from, to);
-    VIRTUE.forEach((v, i) => {
+    VIRTUE.forEach((_, i) => {
       svg +=
         '<path class="progress-trace" pathLength="1" style="--enter-delay:' +
         i * 65 +
@@ -233,10 +213,10 @@ export function renderSecondaryCharts({
     const latestTe = list.at(-1)?.te;
     if (latestTe && f.W >= 260) {
       const byVal = new Map();
-      VIRTUE.forEach((v, i) => {
+      VIRTUE.forEach((name, i) => {
         const val = latestTe[i];
         if (!byVal.has(val)) byVal.set(val, []);
-        byVal.get(val).push({ name: v.name, color: colors[i], val });
+        byVal.get(val).push({ name, color: colors[i], val });
       });
       const tags = [...byVal.values()]
         .map((group) => ({
@@ -269,25 +249,15 @@ export function renderSecondaryCharts({
           "</text>";
       }
     }
-    svg += '<g class="cursor"></g>';
-    el.innerHTML =
-      '<svg viewBox="0 0 ' +
-      f.W +
-      " " +
-      f.H +
-      '" height="' +
-      f.H +
-      '" role="img" aria-label="Truth Eggs by virtue egg over time">' +
-      svg +
-      '</svg><div class="tip"></div>';
+    renderChart(el, f.W, f.H, "Truth Eggs by virtue egg over time", svg);
     const end = list.at(-1),
       start = before || list[0];
     $("te-legend").innerHTML = VIRTUE.map(
-      (v, i) =>
+      (name, i) =>
         '<span><i style="background:' +
         colors[i] +
         ';border-radius:50%"></i>' +
-        v.name +
+        name +
         " <b>" +
         end.te[i] +
         "</b>" +
@@ -315,11 +285,11 @@ export function renderSecondaryCharts({
         s.teTotal +
         " Truth Eggs</div>" +
         VIRTUE.map(
-          (v, i) =>
+          (name, i) =>
             '<div class="t-row"><span><i class="sw" style="background:' +
             colors[i] +
             '"></i>' +
-            v.name +
+            name +
             "</span><span>" +
             s.te[i] +
             " / 98</span></div>",
@@ -371,60 +341,15 @@ export function renderSecondaryCharts({
       );
     let svg = axisY(f, ticks, y, fmtTick) + axisX(f, x, from, to);
     for (const [index, w] of weeks.entries()) {
-      const barMotion =
-        ' class="progress-bar" style="transform-origin:0 ' +
-        y(0) +
-        "px;--enter-delay:" +
-        Math.min(index, 15) * 14 +
-        'ms"';
-      const x0 = x(w.start) + 1.5,
-        bw = Math.max(1, x(w.end) - x(w.start) - 3);
-      svg +=
-        "<rect" +
-        barMotion +
-        ' x="' +
-        x0 +
-        '" y="' +
-        y(w.earned) +
-        '" width="' +
-        bw +
-        '" height="' +
-        Math.max(0.5, y(0) - y(w.earned)) +
-        '" rx="2" fill="#c9a227"/>';
-      if (w.spent)
-        svg +=
-          "<rect" +
-          barMotion +
-          ' x="' +
-          x0 +
-          '" y="' +
-          y(0) +
-          '" width="' +
-          bw +
-          '" height="' +
-          Math.max(0.5, y(-w.spent) - y(0)) +
-          '" rx="2" fill="#b9bccb"/>';
+      const x0 = x(w.start) + 1.5;
+      const width = Math.max(1, x(w.end) - x(w.start) - 3);
+      const bar = (top, bottom, color) =>
+        `<rect class="progress-bar" style="transform-origin:0 ${y(0)}px;--enter-delay:${Math.min(index, 15) * 14}ms" x="${x0}" y="${top}" width="${width}" height="${Math.max(0.5, bottom - top)}" rx="2" fill="${color}"/>`;
+      svg += bar(y(w.earned), y(0), "#c9a227");
+      if (w.spent) svg += bar(y(0), y(-w.spent), "#b9bccb");
     }
-    svg +=
-      '<line x1="' +
-      f.l +
-      '" x2="' +
-      (f.W - f.r) +
-      '" y1="' +
-      y(0) +
-      '" y2="' +
-      y(0) +
-      '" stroke="#c9cbd6"/><g class="cursor"></g>';
-    el.innerHTML =
-      '<svg viewBox="0 0 ' +
-      f.W +
-      " " +
-      f.H +
-      '" height="' +
-      f.H +
-      '" role="img" aria-label="Golden eggs earned and spent per week">' +
-      svg +
-      '</svg><div class="tip"></div>';
+    svg += `<line x1="${f.l}" x2="${f.W - f.r}" y1="${y(0)}" y2="${y(0)}" stroke="#c9cbd6"/>`;
+    renderChart(el, f.W, f.H, "Golden eggs earned and spent per week", svg);
     const earned = weeks.reduce((n, w) => n + w.earned, 0),
       spent = weeks.reduce((n, w) => n + w.spent, 0);
     $("ge-legend").innerHTML =

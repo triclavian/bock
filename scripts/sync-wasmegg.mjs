@@ -88,6 +88,26 @@ export async function mergeEggs(
   return { eggs: [...eggs.values()], icons };
 }
 
+export function seasonGrades(entries) {
+  return Object.fromEntries(
+    entries.map((bytes) => {
+      const grade = wire(bytes);
+      return [
+        first(grade, 1),
+        (grade[2] || []).map((entry) => {
+          const g = wire(entry);
+          return {
+            score: first(g, 1),
+            rewardType: first(g, 3),
+            rewardAmount: first(g, 5),
+            rewardSubType: str(g, 4),
+          };
+        }),
+      ];
+    }),
+  );
+}
+
 export function mergeSeasons(rows, existing, cutoff) {
   const seasons = [];
   const seen = new Set();
@@ -108,23 +128,7 @@ export function mergeSeasons(rows, existing, cutoff) {
       throw Error("Invalid or duplicate contract season");
     if (start > cutoff) continue;
     seen.add(id);
-    const grades = Object.fromEntries(
-      (m[2] || []).map((bytes) => {
-        const grade = wire(bytes);
-        return [
-          first(grade, 1),
-          (grade[2] || []).map((entry) => {
-            const g = wire(entry);
-            return {
-              score: first(g, 1),
-              rewardType: first(g, 3),
-              rewardAmount: first(g, 5),
-              rewardSubType: str(g, 4),
-            };
-          }),
-        ];
-      }),
-    );
+    const grades = seasonGrades(m[2] || []);
     seasons.push({ id, name, start, grades });
   }
   if (!seasons.length || existing.some((s) => !seen.has(s.id)))
@@ -132,11 +136,7 @@ export function mergeSeasons(rows, existing, cutoff) {
   return seasons;
 }
 
-export async function syncArchive(
-  directory,
-  revision,
-  cutoff = Date.now() / 1000,
-) {
+async function syncArchive(directory, revision, cutoff = Date.now() / 1000) {
   const farm = "src/data/farm-facts.json",
     assets = "src/data/assets.json",
     seasonFile = "src/data/season-facts.json";

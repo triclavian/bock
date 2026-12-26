@@ -7,7 +7,7 @@ import {
   trophyTiers,
 } from "../src/domain/bock-trophies.js";
 import { accountReport } from "../src/domain/account-report.js";
-import { seasonReport } from "../src/domain/tools.js";
+import { seasonReport } from "../src/domain/contract-report.js";
 import { decodeBackup, field } from "../src/server/protocol.js";
 import { mountBockTrophies } from "../src/tools/bock-trophies.js";
 import { setupDom } from "./helpers/dom.mjs";

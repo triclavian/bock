@@ -204,12 +204,6 @@ option {
   padding: 5px 9px;
   font-size: 13px;
 }
-.upgrade-note {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 5px;
-}
 .bottleneck {
   border-radius: 0;
 }

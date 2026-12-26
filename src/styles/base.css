@@ -78,9 +78,6 @@ h2 {
   border-color: var(--accent);
   color: #fff;
 }
-.secondary {
-  font-size: 14px;
-}
 .text-button {
   padding: 0;
   border: 0;
@@ -168,28 +165,6 @@ main {
   margin-left: auto;
 }
 
-.tracking-control {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.tracking-choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-}
-.tracking-choice input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  padding: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
 .tracking-help {
   position: relative;
   display: inline-flex;
@@ -759,12 +734,6 @@ main {
 .loadout-empty {
   grid-column: 1 / -1;
 }
-.loadout-notes {
-  font-size: 14px;
-  color: var(--muted);
-  margin-top: 14px;
-  line-height: 1.6;
-}
 .duration-summary {
   margin-top: 10px;
   font-size: 14px;
@@ -775,18 +744,6 @@ main {
   color: var(--ink);
   font-weight: 550;
 }
-.saved-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.saved-chip {
-  font-size: 14px;
-  background: var(--soft);
-}
-#saved-wrap {
-  margin-top: 15px;
-}
 .inventory-section {
   margin-top: 30px;
 }
@@ -795,8 +752,7 @@ main {
   gap: 9px;
   margin-bottom: 15px;
 }
-.inventory-tools > *,
-.inventory-actions select {
+.inventory-tools > * {
   font-size: 14px;
   min-width: 0;
 }
@@ -885,16 +841,6 @@ summary {
 }
 .settings-grid input[aria-invalid="true"] {
   border-color: #b52c3b;
-}
-.details-copy {
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--muted);
-  margin-top: 16px;
-  max-width: 900px;
-}
-.details-copy p + p {
-  margin-top: 9px;
 }
 dialog {
   max-width: 580px;
@@ -1083,10 +1029,6 @@ footer {
     gap: 8px;
     margin-left: auto;
   }
-  .section-tabs button {
-    padding: 5px 9px;
-    font-size: 12.5px;
-  }
   .connect {
     flex-wrap: wrap;
     gap: 10px 12px;
@@ -1212,10 +1154,6 @@ footer {
   }
   .inventory-card .stone-box.empty {
     min-height: 44px;
-  }
-  .header-actions .secondary {
-    font-size: 13px;
-    padding: 7px 10px;
   }
   footer {
     font-size: 12px;

@@ -12,7 +12,7 @@ import {
   awayMultiplier,
   formatDiamondEB,
 } from "./diamond.js";
-import { displayNumber } from "../ui/display.js";
+import { esc, displayNumber } from "../ui/display.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
@@ -24,19 +24,6 @@ import {
   epicChecklist,
   BOOST_COMBOS,
 } from "./content/index.js";
-
-export const esc = (s) =>
-  String(s).replace(
-    /[&<>"']/g,
-    (c) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[c],
-  );
 
 const iconImg = (file, cls = "") =>
   `<img src="${esc(assetUrl("/assets/" + file))}" alt="" loading="lazy"${cls ? ` class="${cls}"` : ""}>`;
@@ -66,7 +53,7 @@ export function shiftMetrics(count) {
 
 const FUEL_TANK_SIZES = [0.002, 0.2, 10, 100, 200, 300, 400, 500];
 
-export function fuelTankPlan(capacityT, parkDarkMatter) {
+function fuelTankPlan(capacityT, parkDarkMatter) {
   const cap = FUEL_TANK_SIZES.includes(Number(capacityT))
     ? Number(capacityT)
     : 100;

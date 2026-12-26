@@ -3,7 +3,7 @@ import { readFileSync, appendFileSync, statSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
-export function snapshot(ref) {
+function snapshot(ref) {
   const load = (name) => {
     const path = "src/data/" + name + ".json";
     return JSON.parse(

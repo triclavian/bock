@@ -59,140 +59,117 @@ export function pageWithScript(template, script) {
 }
 export const escapeInlineScript = (script) =>
   script.replaceAll("<!--", "\\x3c!--");
+const readSource = (file) => readFile(path.join(root, "src", file), "utf8");
+
+async function writeModule(file, values) {
+  const code = Object.entries(values)
+    .map(([name, value]) => `export const ${name} = ${JSON.stringify(value)};`)
+    .join("\n");
+  await writeFile(path.join(root, "build", file), code);
+}
+
+async function buildPage(entry, template, output, styles, faviconVersion) {
+  const bundle = await build({
+    ...common,
+    entryPoints: [`src/${entry}/main.js`],
+    format: "iife",
+    write: false,
+  });
+  const script = escapeInlineScript(bundle.outputFiles[0].text);
+  const html = (await readSource(template))
+    .replace("__STYLES__", () => styles.join("\n"))
+    .replace(
+      /\/favicon\.svg(?:\?v=[^"\s]+)?/,
+      `/favicon.svg?v=${faviconVersion}`,
+    );
+  const { PAGE, CSP } = pageWithScript(html, script);
+  await writeFile(path.join(root, "build", output), script);
+  return { PAGE, CSP, PAGE_ETAG: `"${contentVersion(PAGE)}"` };
+}
+
 export async function buildSite() {
   await mkdir(path.join(root, "build"), { recursive: true });
-  const assets = JSON.parse(
-    await readFile(path.join(root, "src/data/assets.json"), "utf8"),
-  );
-  Object.assign(
-    assets,
-    JSON.parse(
-      await readFile(path.join(root, "src/data/tool-assets.json"), "utf8"),
-    ),
-  );
+  const assets = JSON.parse(await readSource("data/assets.json"));
+  Object.assign(assets, JSON.parse(await readSource("data/tool-assets.json")));
   await writeFile(
     path.join(root, "build/asset-versions.js"),
     `export default ${JSON.stringify(assetVersions(assets))};\n`,
   );
-  const favicon = await readFile(path.join(root, "src/favicon.svg"), "utf8");
+  const favicon = await readSource("favicon.svg");
   const faviconVersion = contentVersion(favicon);
-  const browser = await build({
-    ...common,
-    entryPoints: ["src/browser/main.js"],
-    format: "iife",
-    write: false,
-  });
-  const script = escapeInlineScript(browser.outputFiles[0].text);
-  const styles = await Promise.all(
-    stylesheets.map((file) =>
-      readFile(path.join(root, "src/styles", file), "utf8"),
+  const styles = new Map(
+    await Promise.all(
+      stylesheets.map(async (file) => [
+        file,
+        await readSource("styles/" + file),
+      ]),
     ),
   );
-  const template = (await readFile(path.join(root, "src/page.html"), "utf8"))
-    .replace("__STYLES__", () => styles.join("\n"))
-    .replace(/\/favicon\.svg\?v=[^"\s]+/, `/favicon.svg?v=${faviconVersion}`);
-  const page = pageWithScript(template, script);
-  page.FAVICON = favicon;
-  page.FAVICON_VERSION = faviconVersion;
-  page.PAGE_ETAG = `"${contentVersion(page.PAGE)}"`;
-  await writeFile(
-    path.join(root, "build/page.js"),
-    Object.entries(page)
-      .map(([n, v]) => `export const ${n} = ${JSON.stringify(v)};`)
-      .join("\n"),
+  const sharedEnd = [
+    styles.get("community-stats.css"),
+    styles.get("site-nav.css"),
+    styles.get("dark.css"),
+  ];
+  const page = await buildPage(
+    "browser",
+    "page.html",
+    "browser.js",
+    [...styles.values()],
+    faviconVersion,
   );
-  await writeFile(path.join(root, "build/browser.js"), script);
-  const toolsBrowser = await build({
-    ...common,
-    entryPoints: ["src/tools/main.js"],
-    format: "iife",
-    write: false,
+  await writeModule("page.js", {
+    ...page,
+    FAVICON: favicon,
+    FAVICON_VERSION: faviconVersion,
   });
-  const toolsStyles = await readFile(
-    path.join(root, "src/tools/styles.css"),
-    "utf8",
+
+  const tools = await buildPage(
+    "tools",
+    "tools/page.html",
+    "tools-browser.js",
+    [
+      styles.get("base.css"),
+      styles.get("artifact-glow.css"),
+      styles.get("theme.css"),
+      styles.get("stats-and-tooltips.css"),
+      styles.get("coop-members.css"),
+      styles.get("completion.css"),
+      styles.get("ships.css"),
+      await readSource("tools/styles.css"),
+      ...sharedEnd,
+    ],
+    faviconVersion,
   );
-  const shared = [
-    "base.css",
-    "artifact-glow.css",
-    "theme.css",
-    "stats-and-tooltips.css",
-    "coop-members.css",
-    "completion.css",
-    "ships.css",
-  ].map((file) => styles[stylesheets.indexOf(file)]);
-  const siteNavStyles = styles[stylesheets.indexOf("site-nav.css")];
-  const communityStatsStyles =
-    styles[stylesheets.indexOf("community-stats.css")];
-  const darkStyles = styles[stylesheets.indexOf("dark.css")];
-  const toolsTemplate = (
-    await readFile(path.join(root, "src/tools/page.html"), "utf8")
-  )
-    .replace("__STYLES__", () =>
-      [
-        ...shared,
-        toolsStyles,
-        communityStatsStyles,
-        siteNavStyles,
-        darkStyles,
-      ].join("\n"),
-    )
-    .replaceAll("/favicon.svg", "/favicon.svg?v=" + faviconVersion);
-  const toolsScript = escapeInlineScript(toolsBrowser.outputFiles[0].text);
-  const toolsPage = pageWithScript(toolsTemplate, toolsScript);
-  await writeFile(
-    path.join(root, "build/tools.js"),
-    `export const TOOLS_PAGE = ${JSON.stringify(toolsPage.PAGE)}, TOOLS_CSP = ${JSON.stringify(toolsPage.CSP)}, TOOLS_ETAG = '"${contentVersion(toolsPage.PAGE)}"';\n`,
-  );
-  await writeFile(path.join(root, "build/tools-browser.js"), toolsScript);
+  await writeModule("tools.js", {
+    TOOLS_PAGE: tools.PAGE,
+    TOOLS_CSP: tools.CSP,
+    TOOLS_ETAG: tools.PAGE_ETAG,
+  });
+
   const { GUIDE_SLUGS } = await import("../src/guides/content/index.js");
-  const guidesBrowser = await build({
-    ...common,
-    entryPoints: ["src/guides/main.js"],
-    format: "iife",
-    write: false,
-  });
-  const guidesScript = escapeInlineScript(guidesBrowser.outputFiles[0].text);
-  const guidesStyles = await readFile(
-    path.join(root, "src/guides/styles.css"),
-    "utf8",
+  const guides = await buildPage(
+    "guides",
+    "guides/page.html",
+    "guides-browser.js",
+    [
+      styles.get("artifact-glow.css"),
+      await readSource("guides/styles.css"),
+      ...sharedEnd,
+    ],
+    faviconVersion,
   );
-  const guidesTemplate = (
-    await readFile(path.join(root, "src/guides/page.html"), "utf8")
-  )
-    .replace("__STYLES__", () =>
-      [
-        styles[stylesheets.indexOf("artifact-glow.css")],
-        guidesStyles,
-        communityStatsStyles,
-        siteNavStyles,
-        darkStyles,
-      ].join("\n"),
-    )
-    .replace(/\/favicon\.svg\?v=[^"\s]+/, `/favicon.svg?v=${faviconVersion}`);
-  const guidesPage = pageWithScript(guidesTemplate, guidesScript);
-  const loot = await readFile(
-    path.join(root, "src/data/guide-loot.json"),
-    "utf8",
-  );
+  const loot = await readSource("data/guide-loot.json");
   const report = await readFile(path.join(root, "src/data/legendary-luck.pdf"));
-  const guidesModule = {
+  await writeModule("guides.js", {
     LUCK_REPORT: report.toString("base64"),
     LUCK_REPORT_ETAG: `"${contentVersion(report)}"`,
     GUIDE_LOOT: loot,
     GUIDE_LOOT_ETAG: `"${contentVersion(loot)}"`,
-    GUIDES_PAGE: guidesPage.PAGE,
-    GUIDES_CSP: guidesPage.CSP,
-    GUIDES_ETAG: `"${contentVersion(guidesPage.PAGE)}"`,
+    GUIDES_PAGE: guides.PAGE,
+    GUIDES_CSP: guides.CSP,
+    GUIDES_ETAG: guides.PAGE_ETAG,
     GUIDES_SLUGS: GUIDE_SLUGS,
-  };
-  await writeFile(
-    path.join(root, "build/guides.js"),
-    Object.entries(guidesModule)
-      .map(([n, v]) => `export const ${n} = ${JSON.stringify(v)};`)
-      .join("\n"),
-  );
-  await writeFile(path.join(root, "build/guides-browser.js"), guidesScript);
+  });
   await build({
     ...common,
     entryPoints: ["src/server/worker.js"],

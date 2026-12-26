@@ -1,18 +1,13 @@
+import { dbl as double, int as scalar } from "./helpers/wire.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { decodeCoop, field, varint } from "../src/server/protocol.js";
+import { decodeCoop, field } from "../src/server/protocol.js";
 import { createCoopMemberView, memberRates } from "../src/ui/coop-members.js";
 import { memberRateDetails } from "../src/ui/member-rate-details.js";
 import { memberEarningsDetails } from "../src/ui/member-eb.js";
 import { catalogMap } from "../src/domain/catalog.js";
 import { setupDom } from "./helpers/dom.mjs";
-const double = (key, value) => {
-  const bytes = new Uint8Array(8);
-  new DataView(bytes.buffer).setFloat64(0, value, true);
-  return [...varint(key * 8 + 1), ...bytes];
-};
-const scalar = (key, n) => [...varint(key * 8), ...varint(n)];
 const spec = (name, level, rarity = 0) => [
   ...scalar(1, name),
   ...scalar(2, level),

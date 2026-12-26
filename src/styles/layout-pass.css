@@ -1217,8 +1217,7 @@ abbr.art-grade {
     padding: 9px 2px;
     min-width: 0;
   }
-  .goal-full,
-  .materials-label {
+  .goal-full {
     display: none;
   }
   .goal-short {

@@ -1,7 +1,8 @@
+import { dbl as double } from "./helpers/wire.mjs";
 import { assessAutoMerge, describeSync } from "../scripts/describe-sync.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { field, varint } from "../src/server/protocol.js";
+import { field } from "../src/server/protocol.js";
 import {
   iconSource,
   mergeEggs,
@@ -18,11 +19,6 @@ test("missing icon metadata reports an invalid source", () => {
   );
 });
 
-function double(n, value) {
-  const b = Buffer.alloc(8);
-  b.writeDoubleLE(value);
-  return [...varint(n * 8 + 1), ...b];
-}
 function egg(
   id = "test-egg",
   url = "https://www.auxbrain.com/dlc/eggs/test.png",

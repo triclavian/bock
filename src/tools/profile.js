@@ -1,3 +1,4 @@
+import { CUSTOM_EGG } from "../domain/shared.js";
 import { $, esc, displayNumber } from "../ui/display.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { catalog } from "../ui/inventory-export.js";
@@ -14,7 +15,13 @@ import {
 } from "../domain/fun-stats.js";
 import { fuelAppearance } from "../ui/fuel-tank.js";
 import yields from "../data/consumption-facts.json" with { type: "json" };
-import { metric, number } from "./grid.js";
+import {
+  metric,
+  number,
+  formatMass,
+  formatLength,
+  formatRatio,
+} from "./grid.js";
 import { eggName, flightTime, timestamp, showDetails } from "./details.js";
 import { reward, rewardIcon } from "./contract-details.js";
 import { icon } from "./inventory.js";
@@ -45,18 +52,6 @@ const stats = (entries) =>
 const panel = (title, entries, extra = "", body = "") =>
   `<section>${bar(title, extra)}${stats(entries)}${body}</section>`;
 const sum = (array, fn) => array.reduce((n, x) => n + fn(x), 0);
-
-const LIGHT_YEAR_M = 9.4607304725808e15;
-const formatMass = (kg) =>
-  kg >= 1000 ? displayNumber(kg / 1000) + " tons" : displayNumber(kg) + " kg";
-const formatLength = (m) =>
-  m >= LIGHT_YEAR_M * 0.1
-    ? displayNumber(m / LIGHT_YEAR_M) + " ly"
-    : m >= 1000
-      ? displayNumber(m / 1000) + " km"
-      : displayNumber(m) + " m";
-const formatRatio = (comp) =>
-  comp ? `${displayNumber(comp.ratio)}× ${comp.label}` : "";
 
 const COLLEGGTIBLE_DIMS = [
   "",
@@ -321,7 +316,7 @@ function colleggtiblesCard(list) {
   const maxed = list.filter((c) => c.tier === 4).length;
   const rows = list
     .map((c) => {
-      const url = eggIcon(200, c.id);
+      const url = eggIcon(CUSTOM_EGG, c.id);
       const pips = Array.from(
         { length: 4 },
         (_, i) =>

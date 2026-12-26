@@ -1,3 +1,4 @@
+import { downloadBlob } from "../ui/download.js";
 // Export the chart projection already in memory. Never fetch or expose raw backups.
 const number = (value) => (Number.isFinite(value) ? String(value) : "");
 const columns = [
@@ -39,17 +40,9 @@ export function progressCsv(snapshots) {
   );
 }
 export function downloadProgressCsv(snapshots, name) {
-  const url = URL.createObjectURL(
+  downloadBlob(
     new Blob([progressCsv(snapshots)], { type: "text/csv;charset=utf-8" }),
+    name,
+    1000,
   );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  try {
-    link.click();
-  } finally {
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
 }

@@ -800,7 +800,6 @@ function basicInfo(eid) {
   ]);
 }
 export {
-  textDecoder,
   wire,
   first,
   integerId,

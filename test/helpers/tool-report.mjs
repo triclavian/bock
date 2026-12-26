@@ -1,7 +1,7 @@
 import { Window } from "happy-dom";
 import { decodeBackup, field } from "../../src/server/protocol.js";
 
-export function mount(t) {
+export function reportWindow(t) {
   const win = new Window();
   globalThis.document = win.document;
   t.after(() => {
@@ -9,6 +9,11 @@ export function mount(t) {
     win.close();
   });
   document.body.innerHTML = '<div id="report"></div>';
+  return win;
+}
+
+export function mount(t) {
+  const { document } = reportWindow(t);
   return (selector) => document.querySelector(selector);
 }
 
