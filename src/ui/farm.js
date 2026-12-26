@@ -1,3 +1,4 @@
+import { reward, rewardIcon } from "./contract-rewards.js";
 import { createCoopMemberView } from "./coop-members.js";
 import { estimateBacklog } from "../domain/contract-shipping.js";
 import { productionStatus } from "../domain/advice.js";
@@ -468,6 +469,31 @@ function contractFinish(f) {
     c,
   };
 }
+function contractPrizes(c, shipped) {
+  const lanes = [];
+  const markers = (c.goals || [])
+    .map((g) => {
+      const target = g.targetAmount;
+      if (!(target > 0 && target <= c.target && g.rewardType)) return "";
+      const pos = 100 * (target / c.target);
+      let lane = lanes.findIndex((last) => pos - last >= 12);
+      if (lane < 0) lane = lanes.length;
+      lanes[lane] = pos;
+      const reached = c.allGoalsAchieved || shipped >= target;
+      const label = esc(
+        reward(g) +
+          " · " +
+          displayNumber(target) +
+          " eggs" +
+          (reached ? " · Reached" : ""),
+      );
+      return `<button type="button" class="contract-prize${reached ? " reached" : ""}" style="left:${pos}%;bottom:${lane * 31}px" aria-label="${label}">${rewardIcon(g)}<span style="transform:translateX(-${pos}%)">${label}</span></button>`;
+    })
+    .join("");
+  return markers
+    ? `<div class="contract-prizes" style="height:${lanes.length * 31}px">${markers}</div>`
+    : "";
+}
 function contractProgressHtml(a, now = Date.now() / 1000) {
   const c = a.c,
     target = c.target;
@@ -539,6 +565,7 @@ function contractProgressHtml(a, now = Date.now() / 1000) {
       ? displayNumber(projectedTotal) + " projected"
       : fmt((shipped / target) * 100) + "%") +
     "</b></div>" +
+    contractPrizes(c, shipped) +
     '<div class="contract-progress-track" role="progressbar" aria-label="Contract completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
     percent(shipped) +
     '" aria-valuetext="' +

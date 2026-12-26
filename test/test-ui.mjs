@@ -2468,3 +2468,26 @@ console.log(
 );
 
 await window.happyDOM.close();
+
+progressBar.innerHTML = contractProgressHtml(
+  {
+    ...shadedForecast,
+    c: {
+      ...shadedForecast.c,
+      target: 100,
+      totalAmount: 20,
+      goals: [10, 21, 100].map((targetAmount) => ({
+        targetAmount,
+        rewardType: 4,
+        rewardAmount: 1,
+      })),
+    },
+  },
+  chartNow,
+);
+const prizes = progressBar.querySelectorAll(".contract-prize");
+assert.equal(prizes.length, 3);
+assert.equal(progressBar.querySelectorAll(".contract-prize.reached").length, 1);
+assert.equal(prizes[1].style.left, "21%");
+assert.equal(prizes[1].style.bottom, "31px");
+assert.match(prizes[2].getAttribute("aria-label"), /Prophecy Egg · 100 eggs/);
