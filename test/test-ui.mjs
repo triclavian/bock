@@ -213,6 +213,10 @@ assert.equal(el("farm-metrics").textContent.match(/100%/g)?.length, 1);
 assert.ok(
   el("farm-details").querySelector("#contract-rules-tip .tooltip-joke"),
 );
+assert.match(
+  el("farm-details").querySelector("#contract-rules-tip").textContent,
+  /Contracts can have special rules/,
+);
 assert.match(el("bottleneck").innerHTML, /farm-status-light/);
 assert.doesNotMatch(
   el("bottleneck").textContent,
@@ -443,10 +447,7 @@ el("slot-filter").value = "all";
 el("slot-filter").onchange();
 assert.ok(!el("pov-panel").classList.contains("hidden"));
 assert.equal(el("pov-caption").textContent, "");
-assert.match(
-  el("pov-shifts").textContent,
-  /TE\/shift overall.*Total shifts120/,
-);
+assert.match(el("pov-shifts").textContent, /TE\/shift\d.*Total shifts120/);
 for (const purpose of [
   "Research",
   "Habitats",
@@ -780,11 +781,8 @@ assert.match(
 assert.equal(el("farm-select").value, "1");
 el("farm-select").value = "-1";
 el("farm-select").onchange();
-assert.equal(el("pov-caption").textContent, "Saved progress");
-assert.match(
-  el("pov-shifts").textContent,
-  /TE\/shift overall.*Total shifts120/,
-);
+assert.equal(el("pov-caption").textContent, "");
+assert.match(el("pov-shifts").textContent, /TE\/shift\d.*Total shifts120/);
 assert.match(el("pov-content").innerHTML, /pov-purpose/);
 assert.ok(!el("pov-panel").classList.contains("hidden"));
 assert.match(el("pov-content").innerHTML, /58/);
