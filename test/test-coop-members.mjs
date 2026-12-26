@@ -543,11 +543,13 @@ test("member production and shipping highlights follow the actual limiting capac
   assert.equal(rates.shippingDelivered, false);
 });
 
-test("shared boosts can expand without gear and preserve check-in time", () => {
+test("group active boosts without gear and omit timers", () => {
   const boost = (s) =>
     field(15, [...field(1, "tachyon_prism_orange"), ...double(2, s)]);
   const coop = decodeCoop(
-    new Uint8Array(field(4, field(18, [...boost(384), ...boost(0)]))),
+    new Uint8Array(
+      field(4, field(18, [...boost(384), ...boost(372), ...boost(0)])),
+    ),
     [],
   );
   const { window } = setupDom('<div id="members"></div>');
@@ -557,6 +559,7 @@ test("shared boosts can expand without gear and preserve check-in time", () => {
   assert.ok(row.hidden);
   root.querySelector("[data-member-row]").click();
   assert.equal(row.hidden, false);
-  assert.match(row.textContent, /1000× Tachyon Prism 6m 24s/);
+  assert.match(row.textContent, /1000× Tachyon Prism ×2/);
+  assert.doesNotMatch(row.textContent, /6m|10m/);
   assert.equal(row.querySelectorAll("img").length, 1);
 });

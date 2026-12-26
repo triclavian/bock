@@ -2467,8 +2467,6 @@ console.log(
   "UI cleanup passes: PoV Truth Egg icon, contract/co-op pill labels, green Habitats full indicator and T1-T4 overview columns.",
 );
 
-await window.happyDOM.close();
-
 progressBar.innerHTML = contractProgressHtml(
   {
     ...shadedForecast,
@@ -2478,8 +2476,8 @@ progressBar.innerHTML = contractProgressHtml(
       totalAmount: 20,
       goals: [10, 21, 100].map((targetAmount) => ({
         targetAmount,
-        rewardType: 4,
-        rewardAmount: 1,
+        rewardType: targetAmount === 10 ? 12 : 4,
+        rewardAmount: targetAmount === 10 ? 120 : 1,
       })),
     },
   },
@@ -2491,3 +2489,8 @@ assert.equal(progressBar.querySelectorAll(".contract-prize.reached").length, 1);
 assert.equal(prizes[1].style.left, "21%");
 assert.equal(prizes[1].style.bottom, "31px");
 assert.match(prizes[2].getAttribute("aria-label"), /Prophecy Egg · 100 eggs/);
+assert.equal(
+  prizes[0].querySelector(".contract-prize-tip strong").textContent,
+  "120 artifacts in case",
+);
+await window.happyDOM.close();

@@ -480,14 +480,11 @@ function contractPrizes(c, shipped) {
       if (lane < 0) lane = lanes.length;
       lanes[lane] = pos;
       const reached = c.allGoalsAchieved || shipped >= target;
-      const label = esc(
-        reward(g) +
-          " · " +
-          displayNumber(target) +
-          " eggs" +
-          (reached ? " · Reached" : ""),
+      const prize = esc(reward(g));
+      const detail = esc(
+        displayNumber(target) + " eggs" + (reached ? " · Reached" : ""),
       );
-      return `<button type="button" class="contract-prize${reached ? " reached" : ""}" style="left:${pos}%;bottom:${lane * 31}px" aria-label="${label}">${rewardIcon(g)}<span style="transform:translateX(-${pos}%)">${label}</span></button>`;
+      return `<button type="button" class="contract-prize${reached ? " reached" : ""}" style="left:${pos}%;bottom:${lane * 31}px" aria-label="${prize} · ${detail}">${rewardIcon(g)}<span class="contract-prize-tip" role="tooltip" style="transform:translateX(-${pos}%)"><strong>${prize}</strong>${detail}</span></button>`;
     })
     .join("");
   return markers

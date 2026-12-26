@@ -1,6 +1,5 @@
 import { BOOST_MAP } from "../domain/boosts.js";
 import { rewardIcon, words } from "./contract-rewards.js";
-import { duration } from "./duration.js";
 import { memberRateDetails } from "./member-rate-details.js";
 import { refreshJoke } from "./tooltip-humor.js";
 import { memberEarningsDetails } from "./member-eb.js";
@@ -22,15 +21,21 @@ const number = (value, suffix = "") =>
     : "—";
 function memberBoosts(boosts) {
   if (!boosts) return "";
-  const list = boosts
-    .map(({ boostId, timeRemaining }) => {
-      const name =
-        BOOST_MAP.get(boostId)?.name.split(" · ")[0] ||
-        words(boostId) ||
-        "Unknown boost";
-      return `<span>${rewardIcon({ rewardType: 9, rewardSubType: boostId })}${esc(name)}${Number.isFinite(timeRemaining) ? ` <b>${duration(timeRemaining)}</b>` : ""}</span>`;
-    })
-    .join("");
+  const groups = new Map();
+  for (const { boostId } of boosts) {
+    const name =
+      BOOST_MAP.get(boostId)?.name.split(" · ")[0] ||
+      words(boostId) ||
+      "Unknown boost";
+    const group = groups.get(name);
+    if (group) group.count++;
+    else groups.set(name, { boostId, count: 1 });
+  }
+  const list = Array.from(
+    groups,
+    ([name, { boostId, count }]) =>
+      `<span>${rewardIcon({ rewardType: 9, rewardSubType: boostId })}${esc(name)}${count > 1 ? ` <b>×${count}</b>` : ""}</span>`,
+  ).join("");
   return `<div class="member-boosts">Boosts at check-in${list || " · None"}</div>`;
 }
 function miniGear(items) {
@@ -495,10 +500,10 @@ export function createCoopMemberView(container) {
               ? '<tr id="' +
                 rowId +
                 '" class="member-gear-row" hidden><td colspan="8">' +
-                memberBoosts(boosts) +
                 (items?.length
                   ? gearCards(items, m.artifactSlots || items.length)
                   : "") +
+                memberBoosts(boosts) +
                 "</td></tr>"
               : "")
           );
