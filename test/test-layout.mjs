@@ -10,7 +10,7 @@ import { shipRow } from "../src/ui/ship-flights.js";
 import { PAGE } from "../build/page.js";
 
 test("dashboard aligns labels and values at responsive widths", (t) => {
-  const chrome = "/usr/bin/google-chrome";
+  const chrome = process.env.CHROME_PATH || "/usr/bin/google-chrome";
   if (!existsSync(chrome)) return t.skip("Chrome is unavailable");
   const dir = mkdtempSync(join(tmpdir(), "bock-layout-"));
   try {
@@ -52,6 +52,11 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       doc.open();
       doc.write("<!doctype html>" + document.getElementById("dashboard").innerHTML);
       doc.close();
+      get('[data-farm-index="1"]').click();
+      get('#bottleneck [data-upgrade="artifacts"]').click();
+      const comparison = get("#metric-unit");
+      if (comparison.textContent !== "Delivery vs equipped" || get("#multiplier").textContent !== "+34%")
+        report.push("delivery comparison");
       const strip = get("#enlightenment-progress");
       strip.hidden = false;
       strip.innerHTML = ${JSON.stringify(trophies)};
@@ -71,6 +76,9 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
         frame.width = width;
         const rows = new Map();
         const errors = [];
+        const lineHeight = parseFloat(frame.contentWindow.getComputedStyle(comparison).lineHeight);
+        if (!comparison.clientWidth || box(comparison).height > lineHeight + 1)
+          errors.push("delivery comparison wrapped");
         if (!card.clientWidth || card.scrollWidth > card.clientWidth+1 || Math.abs(box(chip).right - box(card).right)>1 || Math.abs(box(chip).top-box(card).top)>1 || box(get(".ship-stars")).right > box(chip).left)
           errors.push("voyage chip placement");
         const medals = [...strip.querySelectorAll("li")];

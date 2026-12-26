@@ -246,6 +246,7 @@ main {
   visibility: visible;
   transform: translateY(0);
 }
+.tracking-tooltip > .tooltip-joke:only-child { margin-top: 0; }
 .tooltip-joke {
   display: block;
   margin-top: 7px;
@@ -443,7 +444,7 @@ main {
   padding-top: 15px;
   font-size: 14px;
 }
-.farm-detail-grid span {
+.farm-detail-grid > div > span {
   display: block;
   color: var(--muted);
   margin-bottom: 4px;
@@ -462,11 +463,6 @@ main {
   font-size: 12px;
   line-height: 1.5;
   margin-top: 5px;
-}
-.farm-detail-note .tooltip-joke {
-  display: inline;
-  margin: 0;
-  font-size: inherit;
 }
 .section-heading {
   display: flex;

@@ -327,7 +327,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "A shift keeps the farm you’ve built. Buy larger habs on Integrity, then move to Kindness and the new habs keep filling while you buy trucks. To expand the habs again you’ll need another visit to Integrity, so check how much space you’ll need before leaving.",
+            text: "Buy enough hab space before leaving Integrity. Your habs keep filling while you buy trucks on Kindness, but expanding again takes another shift back to Integrity.",
           },
         ],
       },
@@ -339,7 +339,7 @@ export const povGuides = [
           { type: "diagram", name: "virtue" },
           {
             type: "p",
-            text: "A shift keeps your research, habs, vehicles and silos. Each move costs more Soul Eggs. A Virtue prestige resets the farm but keeps your ship unlocks and lifetime deliveries.",
+            text: "Shifts keep research, habs, vehicles and silos. Each costs more Soul Eggs. A Virtue prestige resets the farm but preserves ship unlocks and lifetime deliveries.",
           },
           {
             type: "bullets",
@@ -354,7 +354,7 @@ export const povGuides = [
               },
               {
                 lead: "Before you Ascend:",
-                text: "1) Prestige any unclaimed Home SE first (Ascending forfeits unclaimed SE). 2) Unequip Home artifacts so you can still use them in Contracts!",
+                text: "Prestige first to claim pending Home SE or lose them on ascension. Unequip Home artifacts so they’re available for contracts.",
               },
               {
                 lead: "Contracts & Weekly Events still work:",

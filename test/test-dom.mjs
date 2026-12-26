@@ -107,11 +107,11 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     $("goals").querySelector('[data-goal="prestige"]').click();
     $("multistige").click();
     assert.match($("prestige-estimate").textContent, /hatchery growth/);
-    assert.doesNotMatch($("prestige-estimate").textContent, /single preload/);
+    assert.doesNotMatch($("prestige-estimate").textContent, /Preload estimate/);
     $("multistige").click();
-    assert.match($("prestige-estimate").textContent, /single preload/);
+    assert.match($("prestige-estimate").textContent, /Preload estimate/);
     $("play-mode").querySelector('[data-away="true"]').click();
-    assert.match($("prestige-estimate").textContent, /lunar preload/);
+    assert.match($("prestige-estimate").textContent, /Lunar preload estimate/);
     $("play-mode").querySelector('[data-away="false"]').click();
     const earnings = $("goals").querySelector('[data-goal="wealth"]');
     earnings.focus();
@@ -119,11 +119,11 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     assert.equal(window.document.activeElement, earnings);
     assert.equal(earnings.getAttribute("aria-pressed"), "true");
     assert.match($("loadout-impact").textContent, /1 swap/);
-    assert.doesNotMatch($("loadout-impact").textContent, /eggs \/ h/);
+    assert.doesNotMatch($("loadout-impact").textContent, /eggs\/hr/);
     $("goals").querySelector('[data-goal="delivery"]').click();
-    assert.match($("loadout-impact").textContent, /eggs \/ h delivery/);
+    assert.match($("loadout-impact").textContent, /eggs\/hr/);
     $("goals").querySelector('[data-goal="drones"]').click();
-    assert.doesNotMatch($("loadout-impact").textContent, /Stone setting: 0 GE/);
+    assert.doesNotMatch($("loadout-impact").textContent, /\b0 GE/);
     $("goals").querySelector('[data-goal="current"]').click();
     assert.equal($("loadout-impact").textContent, "");
     for (const [filter, value] of [
@@ -193,7 +193,7 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
         .getAttribute("aria-pressed"),
       "true",
     );
-    assert.match($("drone-summary").textContent, /GE \/ hour/);
+    assert.match($("drone-summary").textContent, /GE\/hr/);
     $("completion-open").click();
     assert.equal($("completion-dialog").open, true);
     $("close-completion").click();
@@ -222,7 +222,7 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     assert.ok($("drone-summary").classList.contains("hidden"));
     assert.ok(!$("drone-assumption").classList.contains("hidden"));
     assert.ok($("stone-optimization").classList.contains("hidden"));
-    assert.match($("metric-unit").textContent, /vs\. currently equipped/);
+    assert.match($("metric-unit").textContent, /vs equipped/);
     $("tab-progress").click();
     const advice = $("progress-advice");
     advice.open = true;

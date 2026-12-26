@@ -20,11 +20,11 @@ function setHtml(items) {
 function growthDuration(minutes) {
   const seconds = Math.max(1, Math.round(minutes * 60));
   return [
-    Math.floor(seconds / 3600) ? Math.floor(seconds / 3600) + " hr" : "",
+    Math.floor(seconds / 3600) ? Math.floor(seconds / 3600) + "h" : "",
     Math.floor((seconds % 3600) / 60)
-      ? Math.floor((seconds % 3600) / 60) + " min"
+      ? Math.floor((seconds % 3600) / 60) + "m"
       : "",
-    seconds < 3600 && seconds % 60 ? (seconds % 60) + " sec" : "",
+    seconds < 3600 && seconds % 60 ? (seconds % 60) + "s" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -48,7 +48,7 @@ export function growthResultsHtml(rows) {
     return '<p class="growth-plan-note">Load a farm with saved habitats and equipment.</p>';
   const usesTokens = rows.some((row) => row.usesTokens);
   return (
-    `<table class="growth-comparison${usesTokens ? " growth-with-tokens" : ""}" aria-label="Boost mixes, Golden Egg cost${usesTokens ? ", tokens" : ""} and total chickens"><colgroup><col class="growth-tachyon-col"><col class="growth-boost-col"><col class="growth-cost-col">${usesTokens ? '<col class="growth-token-col">' : ""}<col class="growth-total-col"></colgroup><thead><tr><th scope="col">Tachyon</th><th scope="col">Boost</th><th scope="col" class="growth-plan-cost" title="Regular shop cost for the Tachyons and Boost, before bulk discounts.">GE</th>${usesTokens ? '<th scope="col" class="growth-plan-tokens" title="Boost tokens needed to start this run.">Tokens</th>' : ""}<th scope="col">Total chickens</th></tr></thead><tbody>` +
+    `<table class="growth-comparison${usesTokens ? " growth-with-tokens" : ""}" aria-label="Boost mixes, Golden Egg cost${usesTokens ? ", tokens" : ""} and total chickens"><colgroup><col class="growth-tachyon-col"><col class="growth-boost-col"><col class="growth-cost-col">${usesTokens ? '<col class="growth-token-col">' : ""}<col class="growth-total-col"></colgroup><thead><tr><th scope="col">Tachyon</th><th scope="col">Boost</th><th scope="col" class="growth-plan-cost" title="Regular shop cost for the Tachyons and Boost, before bulk discounts.">GE</th>${usesTokens ? '<th scope="col" class="growth-plan-tokens" title="Boost tokens needed to start this run.">Tokens</th>' : ""}<th scope="col">Population</th></tr></thead><tbody>` +
     rows
       .map((row) => {
         const full = row.population >= row.capacity * (1 - 1e-8);
@@ -90,7 +90,7 @@ export function mountGrowthPlanner(dialog) {
     result.innerHTML = growthResultsHtml(rows);
     inputs.dilithium.parentElement.hidden = !context?.canBoost;
     find("growth-plan-start").textContent = context
-      ? `${displayNumber(context.stats.population)} now · up to ${displayNumber(Math.max(context.stats.capacity, ...rows.map((r) => r.capacity)))} chickens`
+      ? `${displayNumber(context.stats.population)} / ${displayNumber(Math.max(context.stats.capacity, ...rows.map((r) => r.capacity)))}`
       : "Saved farm data unavailable";
     const fresh = rows?.find((r) => !r.existing);
     const growing = fresh || rows?.[0];
@@ -103,7 +103,7 @@ export function mountGrowthPlanner(dialog) {
         ? `Dilithium adds ${bonusPercent(context.durationFactor).replace(/^\+/, "")} duration to new boosts.`
         : resocket
           ? "No Dilithium duration bonus available."
-          : "No slotted Dilithium. Enable Allow stone changes to include loose stones.";
+          : "Enable stone changes to use loose Dilithium.";
     find("growth-plan-sets").innerHTML = !context
       ? ""
       : (context.canBoost && fresh
@@ -138,7 +138,7 @@ export function mountGrowthPlanner(dialog) {
     inputs.dilithium.checked = true;
     inputs.resocket.checked = false;
     inputs.window.value = "30";
-    find("growth-plan-title").textContent = "Chicken growth planner";
+    find("growth-plan-title").textContent = "Growth planner";
     find("growth-plan-options").open = false;
     render();
     dialog.showModal();

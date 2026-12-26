@@ -1,3 +1,4 @@
+import { stoneChanges } from "./plan-effort.js";
 import { ENLIGHTENMENT_EGG } from "./shared.js";
 import { meaningfulGain as hasGain } from "./comparison.js";
 import {
@@ -70,7 +71,14 @@ function productionAdvice(farm, p, available = p.items) {
       requiredGussets: habitatGussets(farm, p, available),
     });
     const stats = farmStats(farm, p, plan.items);
-    artifacts = { ...stats, items: plan.items };
+    artifacts = {
+      ...stats,
+      items: plan.items,
+      changesStones: plan.items.some((item) => {
+        const original = available.find((a) => a.uid === item.uid);
+        return original && stoneChanges(original.stones, item.stones) > 0;
+      }),
+    };
   }
   const hyperloop = !!p.hyperloop || farm.vehicles?.includes(11),
     fleetSlots = Math.max(
@@ -186,12 +194,7 @@ function productionStatus(advice, farm) {
       action: "Build habitats so your population can grow.",
     };
   const options = [
-    [
-      "artifacts",
-      "Switch artifacts or stones",
-      "artifacts",
-      "See delivery set",
-    ],
+    ["artifacts", "Switch artifacts or stones", "artifacts", "Delivery set"],
     ["vehicles", "Upgrade vehicles or trains"],
     ["research", "Finish production research"],
     ["futureFleet", "Finish fleet research and upgrade trains"],
@@ -258,7 +261,7 @@ function productionStatus(advice, farm) {
       baseline: c.delivery,
       naturalGrowth: true,
       target: c.growth > 0 ? undefined : "growth",
-      button: "See hatchery set",
+      button: "Hatchery set",
     };
   return {
     level: "green",

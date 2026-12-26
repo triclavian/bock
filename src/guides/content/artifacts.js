@@ -57,7 +57,7 @@ export const artifactsGuides = [
           { type: "diagram", name: "anatomy" },
           {
             type: "p",
-            text: "Think of a contract as three jobs. Earn cash to buy research, grow chickens while your Prism runs, then ship eggs until the finish. With two slots, take the two pieces that help most right now. A Chalice can come off as soon as the habs fill.",
+            text: "Earn cash for research, grow while the Prism runs, then focus on delivery. With two slots, swap gear as priorities change. Drop the Chalice when habs fill.",
           },
           {
             type: "loadout-list",
@@ -193,7 +193,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Select your farm and goal in Bock to compare the gear you own. Check the gain before paying to move stones. A lower-tier shiny with useful sockets can beat a higher-tier common.",
+            text: "Choose your farm and goal. Compare the gain with the cost of moving stones. A lower-tier shiny with good sockets can beat a higher-tier common.",
           },
         ],
       },
@@ -506,7 +506,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Toggle 'Crafting Sale (-30%)' in Bock's Inventory panel to see exact craft prices and how many copies your current ingredients can build.",
+            text: "Turn on Crafting sale in Inventory to see prices at 30% off and how many copies you can craft.",
           },
         ],
       },

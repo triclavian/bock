@@ -11,9 +11,9 @@ export function droneSummaryHtml(state, selectedPov, rules = POV_DRONE_RULES) {
     const estimate = povDroneEstimate(state.result.items, state.params, rules);
     if (!estimate) return "";
     return [
-      ["Rewards / hour", estimate.perHour],
+      ["Rewards/hr", estimate.perHour],
       ["Regular drop", estimate.regularDrop],
-      ["Typical elite drop", estimate.eliteDrop],
+      ["Elite drop", estimate.eliteDrop],
     ]
       .map(
         ([label, value]) =>
@@ -27,7 +27,7 @@ export function droneSummaryHtml(state, selectedPov, rules = POV_DRONE_RULES) {
   return (
     [
       [
-        "GE / hour",
+        "GE/hr",
         displayNumber(
           (HOME_DRONE_RULES.regularPerHour +
             HOME_DRONE_RULES.elitePerHour *
@@ -37,30 +37,27 @@ export function droneSummaryHtml(state, selectedPov, rules = POV_DRONE_RULES) {
             drop,
         ) + " GE",
       ],
-      ["Regular gold drop", displayNumber(drop) + " GE"],
+      ["Regular drop", displayNumber(drop) + " GE"],
       [
-        "Typical elite drop",
+        "Elite drop",
         displayNumber(drop * HOME_DRONE_RULES.eliteRewardMultiplier) + " GE",
       ],
       [
-        "Avg. arrival",
-        "Every " +
-          fmt(
-            3600 /
-              ((HOME_DRONE_RULES.regularPerHour +
-                HOME_DRONE_RULES.elitePerHour) *
-                d.frequency),
-          ) +
-          " s",
+        "Avg. interval",
+        fmt(
+          3600 /
+            ((HOME_DRONE_RULES.regularPerHour + HOME_DRONE_RULES.elitePerHour) *
+              d.frequency),
+        ) + "s",
       ],
-      ["Gold drop chance", fmt(d.goldChance * 100) + "%"],
+      ["Gold chance", fmt(d.goldChance * 100) + "%"],
     ]
       .map(
         ([name, value]) =>
           "<div><span>" + name + "</span><b>" + value + "</b></div>",
       )
       .join("") +
-    '<div class="drone-inputs"><label>Base GE / drop <select aria-label="Base drone gold" data-drone-base>' +
+    '<div class="drone-inputs"><label>Base GE/drop <select aria-label="Base drone gold" data-drone-base>' +
     [3, 6, 12, 24]
       .map(
         (n) =>

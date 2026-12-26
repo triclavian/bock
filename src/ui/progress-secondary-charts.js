@@ -8,7 +8,7 @@ import {
   nearest,
 } from "./progress-geometry.js";
 import { egg, int, fmtDate, fmtDateTime } from "./progress-format.js";
-import { setJoke, stableJoke } from "./tooltip-humor.js";
+import { setJokeTip, stableJoke } from "./tooltip-humor.js";
 
 const VIRTUE = ProgressData.virtueNames.map((name) => ({ name }));
 
@@ -77,7 +77,11 @@ export function renderSecondaryCharts({
     $("ge-legend").innerHTML = "";
     charts.delete("ge-chart");
     copy.textContent = "GE history begins with your next update";
-    setJoke(copy, stableJoke(jokeContext, "goldenEggs", "emptyHistory"));
+    setJokeTip(
+      copy,
+      "ge-empty-tip",
+      stableJoke(jokeContext, "goldenEggs", "emptyHistory"),
+    );
   }
   function renderRarity() {
     const el = $("rar-chart"),
@@ -188,8 +192,9 @@ export function renderSecondaryCharts({
     if (view.list.some((s) => s.te.some((n) => n == null))) {
       $("te-chart").innerHTML =
         '<div class="progress-chart-empty">No claimed egg breakdown yet</div>';
-      setJoke(
+      setJokeTip(
         $("te-chart").querySelector(".progress-chart-empty"),
+        "te-empty-tip",
         stableJoke(jokeContext, "truthEggs", "emptyHistory"),
       );
       $("te-legend").innerHTML = "";

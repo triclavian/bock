@@ -68,13 +68,13 @@ export const homeFarmGuides = [
           },
           {
             type: "p",
-            text: "Start with the red bar. If your trucks are full, faster laying just leaves more eggs at the depot. Buy a vehicle, then check again. Once the trucks have room, more chickens or faster laying will raise your income.",
+            text: "If trucks are full, extra eggs sit at the depot. Add a vehicle first. Once you have shipping space, more chickens or faster laying will raise income.",
           },
           {
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Load your Egg ID in Bock to see a traffic light showing your exact active bottleneck and the cheapest upgrade to break through it.",
+            text: "Load your Egg ID to see what’s limiting production and which upgrade will help.",
           },
         ],
       },
@@ -248,7 +248,7 @@ export const homeFarmGuides = [
                 icon: "icon_trophy_diamond.png",
                 slug: "enlightenment-diamond",
                 title: "7. Plan Enlightenment Diamond",
-                text: "Check your gear and earnings in Bock before committing to a long run. You need room for 10B chickens and enough cash to buy the research that gets you there.",
+                text: "Before a long run, check that you can house 10B chickens and afford the required research.",
               },
               {
                 icon: "afx_ship_atreggies.png",

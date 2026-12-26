@@ -136,12 +136,12 @@ test("empty sockets show representative fees; optimized sets show a compact GE t
     selectGoal("duration");
     assert.match(
       window.document.getElementById("loadout-impact").textContent,
-      /Stone setting: [\d,]+ GE/,
+      /[\d,]+ GE/,
     );
     selectGoal("current");
     assert.doesNotMatch(
       window.document.getElementById("loadout-impact").textContent,
-      /Stone setting:/,
+      /[\d,]+ GE/,
     );
   } finally {
     await window.happyDOM.close();

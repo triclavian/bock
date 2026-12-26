@@ -5,7 +5,7 @@ import { mountEnlightenmentPlanner } from "../ui/enlightenment-planner.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { mountUnitsHelp } from "../ui/units-help.js";
 import { mountSiteNav } from "../ui/site-nav.js";
-import { refreshJoke, setJoke, stableJoke } from "../ui/tooltip-humor.js";
+import { refreshJoke, setJokeTip, stableJoke } from "../ui/tooltip-humor.js";
 import { stoneSettingPlan } from "../domain/stone-setting.js";
 import { POV_DRONE_RULES, povDroneEstimate } from "../domain/drones.js";
 import {
@@ -352,13 +352,7 @@ function render() {
   const sameAsEquipped =
     hasEquippedBaseline && Math.abs(equippedRatio - 1) < 0.0001;
   const goalUnit =
-    state.goal === "duration"
-      ? "boost duration"
-      : state.goal === "drones"
-        ? selectedPov
-          ? "drone yield"
-          : "Golden Egg yield"
-        : g.unit;
+    state.goal === "drones" && selectedPov ? "Drone yield" : g.unit;
 
   $("multiplier").textContent = custom
     ? state.result.items.length + " / " + customSlots.length
@@ -372,14 +366,14 @@ function render() {
           : bonusPercent(equippedRatio)
         : bonusPercent(state.result.score);
   $("metric-unit").textContent = custom
-    ? "custom artifacts"
+    ? "Custom artifacts"
     : current
-      ? "currently equipped"
+      ? "Equipped"
       : hasEquippedBaseline
-        ? goalUnit + " vs. currently equipped"
+        ? goalUnit + " vs equipped"
         : state.goal === "duration"
-          ? "boost duration"
-          : goalUnit + " vs. no artifacts";
+          ? goalUnit
+          : goalUnit + " vs no artifacts";
 
   const droneHtml = droneSummaryHtml(state, selectedPov);
   $("drone-summary").classList.toggle("hidden", !droneHtml);
@@ -388,8 +382,9 @@ function render() {
   const hideAssumption = state.goal !== "drones" || !selectedPov || !!droneHtml;
   assumption.classList.toggle("hidden", hideAssumption);
   if (!hideAssumption)
-    setJoke(
+    setJokeTip(
       assumption,
+      "drone-tip",
       stableJoke(state.profile, "droneAssumption", "povDroneAssumption"),
     );
 
@@ -404,7 +399,8 @@ function render() {
   const configurationNote =
     differences?.summary ||
     (state.params.resocket ? "Stones reassigned" : "Current sockets");
-  const impact = [];
+  const impact = [],
+    changes = [];
   if (!current && !custom) {
     if (stats && !enlightenment && !multistige && state.goal !== "drones") {
       const projected = farmStats(selected, state.profile, state.result.items);
@@ -413,9 +409,9 @@ function render() {
         state.goal === "delivery" ||
         delivery !== displayNumber(stats.delivery * 60)
       )
-        impact.push(delivery + " eggs / h delivery");
+        impact.push(delivery + " eggs/hr");
     }
-    impact.push(configurationNote);
+    changes.push(configurationNote);
   }
   if (
     selectedPov &&
@@ -424,9 +420,9 @@ function render() {
     !current &&
     !differences?.unchanged
   )
-    impact.push("Change equipment on Humility");
+    changes.push("Change gear on Humility");
   if (hasEquippedBaseline && Math.abs(equippedScore - 1) >= 0.0001) {
-    impact.push(bonusPercent(state.result.score) + " vs. no artifacts");
+    impact.push(bonusPercent(state.result.score) + " vs no artifacts");
   }
   if (!current && state.params.resocket) {
     const setting = stoneSettingPlan(
@@ -435,11 +431,10 @@ function render() {
       equipmentKnown ? equipped : [],
     );
     if (setting.insertions || setting.total === null)
-      impact.push(
-        "Stone setting: " +
-          (setting.total === null
-            ? "unavailable"
-            : setting.total.toLocaleString("en-US") + " GE"),
+      changes.push(
+        setting.total === null
+          ? "Stone cost unavailable"
+          : setting.total.toLocaleString("en-US") + " GE",
       );
   }
   if (custom) {
@@ -469,7 +464,10 @@ function render() {
     });
     impact.push(differences?.summary || "Equipped comparison unavailable");
   } else $("custom-comparison").innerHTML = "";
-  $("loadout-impact").textContent = impact.join(" · ");
+  $("loadout-impact").textContent = [impact, changes]
+    .filter((row) => row.length)
+    .map((row) => row.join(" · "))
+    .join("\n");
   renderInventory();
   renderStones();
   renderPrestigeEstimate();

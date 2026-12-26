@@ -27,7 +27,7 @@ import { esc, statIcon } from "./display.js";
 import { ProgressData } from "../domain/progress-data.js";
 import { progressChanged } from "../domain/comparison.js";
 import { progressDemo } from "../domain/progress-demo.js";
-import { setJoke, stableJoke } from "./tooltip-humor.js";
+import { setJokeTip, stableJoke } from "./tooltip-humor.js";
 const ProgressView = (() => {
   const root = document.getElementById("progress-view");
   if (!root?.addEventListener)
@@ -934,7 +934,7 @@ const ProgressView = (() => {
                 "</span>",
             )
             .join("") +
-          '</div><span class="hero-event-hint">Click any marker to pin</span>';
+          '</div><span class="hero-event-hint">Tap to pin</span>';
       }
     }
     const path = el.querySelector(".hero-line");
@@ -1201,8 +1201,9 @@ const ProgressView = (() => {
         : account?.sourceEid
           ? "trackProgress"
           : "eggId";
-      setJoke(
+      setJokeTip(
         $("empty"),
+        "progress-empty-tip",
         stableJoke(jokeContext, "progress-" + emptyKey, emptyKey),
       );
     }

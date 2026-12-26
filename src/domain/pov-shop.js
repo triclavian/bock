@@ -7,11 +7,13 @@ export const POV_ACTIONS = {
   50: {
     shop: "Common research",
     sale: "70% research sale",
+    saleLabel: "Research sale",
     discount: 0.3,
   },
   51: {
     shop: "Habitats",
     sale: "80% habitat sale",
+    saleLabel: "Hab sale",
     discount: 0.2,
   },
   52: {
@@ -21,6 +23,7 @@ export const POV_ACTIONS = {
   54: {
     shop: "Vehicles and train cars",
     sale: "75% vehicle sale",
+    saleLabel: "Vehicle sale",
     discount: 0.25,
   },
 };
