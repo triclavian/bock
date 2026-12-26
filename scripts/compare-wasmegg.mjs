@@ -1,6 +1,7 @@
 // Optional, offline reference run. See docs/calculations.md for checkout and setup.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { comparePlanners } from "./compare-planners.mjs";
 import { build } from "esbuild";
 import { FUEL_SHIPS } from "../src/domain/fuel-planner.js";
 import {
@@ -29,9 +30,13 @@ if (!process.argv[2]) throw Error("Pass the path to wasmegg-carpet/egg");
 const root = resolve(process.argv[2]);
 const lib = resolve(root, "lib");
 // Isolate the reference math from the website, network and unrelated contract
-// history. Synthetic saves already supply a PE count and no Virtue farms.
+// history. Synthetic saves already supply a PE count and only use the shared Farm class on home farms.
 const adapters = {
   barrel: `export * from './artifacts'; export * from './missions'; export * from './proto'; export * from './farm';
+    export {default as allResearches} from './researches.json';
+    export * from './virtue';
+    // The companion uses a base egg value of one for all five Virtue eggs.
+    export const eggValue=id=>{if(id>=50&&id<=54)return 1;throw Error("Expected a Virtue egg")};
     export * from './collegtibles'; export * from './earning_bonus'; export * from './prophecy_eggs';`,
   pe: "export const getNumProphecyEggs = b => b.game.eggsOfProphecy;",
   eggs: `import {ei} from './proto'; import data from './customeggs.json';
@@ -44,6 +49,11 @@ await build({
     resolveDir: root,
     contents: `export * from 'lib';
     export * from './wasmegg/virtue-companion/src/lib/virtue';
+    export {farmEarningRate} from './wasmegg/virtue-companion/src/lib/farmcalc/earnings';
+    export {calculateDroneValues} from './wasmegg/virtue-companion/src/lib/farmcalc/drones';
+    export {calculateFarmValue} from './wasmegg/virtue-companion/src/lib/farmcalc/farm_value';
+    export * from './wasmegg/virtue-companion/src/lib/farmcalc/internal_hatchery';
+    export * from './wasmegg/virtue-companion/src/lib/farmcalc/research_price';
     export {default as consumption} from './lib/artifacts/consumption.json';
     export * from './wasmegg/smart-assistant/src/lib/artifact_set';
     export * from './wasmegg/smart-assistant/src/lib/recommendation';`,
@@ -263,6 +273,7 @@ for (const peak of [1e7, 1e8, 1e9, 1e10].flatMap((n) => [n - 1, n])) {
     );
   }
 }
+comparePlanners(w, check, equip);
 let seed = 0xb0c2026;
 const rand = (n) =>
   Math.floor(
@@ -467,6 +478,7 @@ const modes = [
   { slots: 4, away: true },
 ];
 const improvements = [];
+const extraHolders = [];
 const outcomes = modes.map((_, index) => ({
   strategy: w.Strategy[index],
   equal: 0,
@@ -516,32 +528,91 @@ for (let i = 0; i < 500; i++) {
         artifact: complete(a),
       })),
     };
-    const evaluate = (loadout) => {
-      const mods = w.calculateArtifactModifiers(loadout);
-      const layRate = lay * mods.eggLayingRate.totalMultiplier,
-        shipRate = ship * mods.shippingRate.totalMultiplier;
-      return { layRate, shipRate, elr: Math.min(layRate, shipRate) };
-    };
-    const elr = w.recommendElrSet(
-      { artifactsDb: { virtueAfxDb: db } },
-      w.Strategy.PRO_PERMIT_VIRTUE_ELR,
-      { evaluate },
-    );
-    const plan = optimize(p.items, "delivery", {
-      ...p,
-      slots: 4,
-      resocket: true,
-      virtueMode: true,
-      stonePool: pool,
-      lay,
-      ship,
-    });
-    check(
-      "Pro delivery",
-      plan.score * Math.min(lay, ship),
-      evaluate(elr).elr,
-      i,
-    );
+    for (const slots of [2, 4]) {
+      // Wasmegg clothed TE omits laying. Compare equivalent away research
+      // objectives by leaving Metronomes and Tachyon Stones out of both pools.
+      for (const includeHolders of [false, true]) {
+        const exclude = includeHolders ? [24, 1] : [24, 1, 7, 10];
+        const cteBackup = {
+          artifactsDb: {
+            virtueAfxDb: {
+              inventoryItems: db.inventoryItems.filter(
+                (x) => !exclude.includes(x.artifact.spec.name),
+              ),
+            },
+          },
+        };
+        const cte = w.recommendArtifactSet(
+          cteBackup,
+          slots === 2
+            ? w.Strategy.STANDARD_PERMIT_VIRTUE_CTE
+            : w.Strategy.PRO_PERMIT_VIRTUE_CTE,
+        );
+        const buy = optimize(
+          p.items.filter((a) => !exclude.includes(a.id)),
+          "research",
+          {
+            ...p,
+            virtueMode: true,
+            slots,
+            resocket: true,
+            away: true,
+            stonePool: pool.filter((a) => !exclude.includes(a.id)),
+          },
+        );
+        if (!includeHolders)
+          check("Virtue away research", buy.score, cte.effectMultiplier, [
+            i,
+            slots,
+          ]);
+        else {
+          const ratio = buy.score / cte.effectMultiplier;
+          assert.ok(Number.isFinite(ratio) && ratio >= 1 - 1e-10);
+          if (ratio > 1 + 1e-10) {
+            assert.ok(
+              buy.items.some((a) => [7, 10].includes(a.id) && a.stones.length),
+            );
+            extraHolders.push({
+              i,
+              slots,
+              ratio,
+              gear: buy.items.map((a) => a.key).join(","),
+            });
+          }
+        }
+      }
+      const evaluate = (loadout) => {
+        // The shared ELR search always considers four slots.
+        if (loadout.filter((a) => a.artifactId).length > slots)
+          return { layRate: 0, shipRate: 0, elr: 0 };
+        const mods = w.calculateArtifactModifiers(loadout);
+        const layRate = lay * mods.eggLayingRate.totalMultiplier,
+          shipRate = ship * mods.shippingRate.totalMultiplier;
+        return { layRate, shipRate, elr: Math.min(layRate, shipRate) };
+      };
+      const elr = w.recommendElrSet(
+        { artifactsDb: { virtueAfxDb: db } },
+        slots === 2
+          ? w.Strategy.STANDARD_PERMIT_VIRTUE_ELR
+          : w.Strategy.PRO_PERMIT_VIRTUE_ELR,
+        { evaluate },
+      );
+      const plan = optimize(p.items, "delivery", {
+        ...p,
+        slots,
+        resocket: true,
+        virtueMode: true,
+        stonePool: pool,
+        lay,
+        ship,
+      });
+      check(
+        "Virtue delivery",
+        plan.score * Math.min(lay, ship),
+        evaluate(elr).elr,
+        [i, slots],
+      );
+    }
   }
   for (const [strategy, mode] of modes.entries()) {
     const params = {
@@ -598,6 +669,10 @@ for (let i = 0; i < 500; i++) {
 }
 console.log({ habDiff, refHabErrors, maxError, shipDiff });
 console.table(outcomes);
+console.log(
+  "Virtue research differences with extra stone holders",
+  extraHolders,
+);
 if (improvements.length) {
   improvements.sort((a, b) => a - b);
   const mid = (improvements.length - 1) / 2;

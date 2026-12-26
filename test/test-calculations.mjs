@@ -12,10 +12,17 @@ import {
   curveDelivery,
   curveMinutes,
 } from "../src/domain/index.js";
+import {
+  enlightenmentCapacity,
+  nahPlan,
+} from "../src/domain/enlightenment-capacity.js";
+import enlightenmentPrices from "../src/data/enlightenment-prices.json" with { type: "json" };
 import { normalMissionCapacity } from "../src/domain/mission-capacity.js";
 import { missionDropChance } from "../src/domain/ship-drops.js";
 import { teamShipping } from "../src/domain/contract-shipping.js";
 import { projectChickenGrowth } from "../src/domain/growth-planner.js";
+import { inferredTruthEggs } from "../src/domain/member-progress.js";
+import { researchPlan } from "../src/domain/pov-research-plan.js";
 import { povIncome } from "../src/domain/pov-income.js";
 import { preloadEstimate } from "../src/ui/preload.js";
 
@@ -250,17 +257,19 @@ function score(goal, parts, p) {
         Math.min(p.lay, p.ship)
       );
     case "growth":
-      return multiply(9, 38, 28);
+      return p.virtueMode ? multiply(9, 38) : multiply(9, 38, 28);
     case "duration":
       return multiply(31);
     case "drones":
       return (multiply(3, 21) * Math.min(1, 0.3 * multiply(4))) / 0.3;
   }
   const cash =
-    multiply(6, 12, 32, 28) *
+    (p.virtueMode
+      ? multiply(6, 12, 32)
+      : multiply(6, 12, 32, 28) *
+        (1 + add(34) / p.soulBase) *
+        (1 + add(10, 39) / (1 + p.prophecyBase)) ** p.pe) *
     lay *
-    (1 + add(34) / p.soulBase) *
-    (1 + add(10, 39) / (1 + p.prophecyBase)) ** p.pe *
     (p.away ? multiply(0, 33) : 1 + add(7, 37) / p.rcb);
   if (goal === "wealth") return cash;
   if (goal === "research") return cash / multiply(23);
@@ -299,74 +308,229 @@ const cases = {
   drones: [[3, 4, 21, 6, 8], []],
 };
 for (const [goal, [ids, gems]] of Object.entries(cases)) {
-  test(goal + " recommendations match exhaustive search", () => {
-    const variants = {
-      8: "8:2:1",
-      9: "9:2:1",
-      10: "10:3:2",
-      12: "12:2:1",
-      28: "28:3:2",
-    };
-    const items = ids.map((id) => gear(variants[id] ?? id + ":3:1"));
-    const stones = gems.map((id) => gear(id + ":2:0"));
-    for (const slots of [2, 4])
-      for (const resocket of [true, false])
-        for (let i = 0; i < 4; i++) {
-          const p = {
-            ...base,
-            slots,
-            resocket,
-            away: !!(i % 2),
-            multistige: i > 1,
-            lay: 100,
-            ship: [65, 97, 105, 160][i],
-            pe: [0, 40, 100, 220][i],
-            stonePool: stones,
-          };
-          const inventory = items.map((a, j) => ({
-            ...a,
-            stones: stones.slice(j, j + 1),
-          }));
-          let best = 1;
-          for (const set of subsets(inventory, slots)) {
-            const options = resocket
-              ? subsets(
-                  stones,
-                  set.reduce((n, a) => n + a.slots, 0),
-                )
-              : [set.flatMap((a) => a.stones)];
-            for (const socketed of options)
-              best = Math.max(best, score(goal, [...set, ...socketed], p));
-          }
-          const plan = optimize(inventory, goal, p);
-          const used = plan.items.flatMap((a) => a.stones);
-          assert.ok(
-            plan.items.length <= slots &&
-              new Set(plan.items.map((a) => a.id)).size === plan.items.length,
-          );
-          const remaining = stones.map((s) => s.key);
-          for (const a of plan.items) {
-            assert.ok(
-              inventory.some((x) => x.key === a.key) &&
-                a.stones.length <= a.slots,
-            );
-            if (!resocket)
-              assert.deepEqual(
-                a.stones,
-                inventory.find((x) => x.uid === a.uid).stones,
+  for (const virtueMode of ["duration", "prestige"].includes(goal)
+    ? [false]
+    : [false, true])
+    test(
+      (virtueMode ? "Virtue " : "") +
+        goal +
+        " recommendations match exhaustive search",
+      () => {
+        const variants = {
+          8: "8:2:1",
+          9: "9:2:1",
+          10: "10:3:2",
+          12: "12:2:1",
+          28: "28:3:2",
+        };
+        const items = ids
+          .filter((id) => !virtueMode || ![10, 28].includes(id))
+          .map((id) => gear(variants[id] ?? id + ":3:1"));
+        const available = virtueMode
+          ? gems.map((id) => ({ 34: 37, 39: 1 })[id] ?? id)
+          : gems;
+        for (const slots of [2, 4])
+          for (const resocket of [true, false])
+            for (let i = 0; i < 4; i++) {
+              const stones = available.map((id, j) =>
+                gear(id + (j < i ? ":1:0" : ":2:0")),
               );
-          }
-          for (const s of used) {
-            const index = remaining.indexOf(s.key);
-            assert.ok(index >= 0);
-            remaining.splice(index, 1);
-          }
-          near(
-            score(goal, [...plan.items, ...used], p),
-            best,
-            [goal, slots, resocket, i].join("/"),
-          );
-          near(plan.score, best);
-        }
-  });
+              const p = {
+                ...base,
+                virtueMode,
+                feedBoost: !virtueMode,
+                soulBoost: !virtueMode,
+                slots,
+                resocket,
+                away: !!(i % 2),
+                multistige: i > 1,
+                lay: 100,
+                ship: [65, 97, 105, 160][i],
+                pe: [0, 40, 100, 220][i],
+                stonePool: stones,
+              };
+              const inventory = items.map((a, j) => ({
+                ...a,
+                stones: stones.slice(j, j + 1),
+              }));
+              let best = 1;
+              for (const set of subsets(inventory, slots)) {
+                const options = resocket
+                  ? subsets(
+                      stones,
+                      set.reduce((n, a) => n + a.slots, 0),
+                    )
+                  : [set.flatMap((a) => a.stones)];
+                for (const socketed of options)
+                  best = Math.max(best, score(goal, [...set, ...socketed], p));
+              }
+              const plan = optimize(inventory, goal, p);
+              const used = plan.items.flatMap((a) => a.stones);
+              assert.ok(
+                plan.items.length <= slots &&
+                  new Set(plan.items.map((a) => a.id)).size ===
+                    plan.items.length,
+              );
+              const remaining = stones.map((s) => s.key);
+              for (const a of plan.items) {
+                assert.ok(
+                  inventory.some((x) => x.key === a.key) &&
+                    a.stones.length <= a.slots,
+                );
+                if (!resocket)
+                  assert.deepEqual(
+                    a.stones,
+                    inventory.find((x) => x.uid === a.uid).stones,
+                  );
+              }
+              for (const s of used) {
+                const index = remaining.indexOf(s.key);
+                assert.ok(index >= 0);
+                remaining.splice(index, 1);
+              }
+              near(
+                score(goal, [...plan.items, ...used], p),
+                best,
+                [goal, slots, resocket, i].join("/"),
+              );
+              near(plan.score, best);
+            }
+      },
+    );
 }
+
+test("Enlightenment Diamond capacity and minimum Wormhole Dampening with and without a Gusset", () => {
+  for (const pegg of [100, 105]) {
+    const profile = { ...base, collectibles: { 6: pegg / 100 } };
+    assert.equal(nahPlan(profile).target, (19845000000 * pegg) / 100);
+    for (const [key, percent, n] of [
+      [null, 0, 0],
+      ["8:1:2", 12, 2],
+      ["8:2:1", 16, 1],
+      ["8:3:2", 22, 2],
+      ["8:3:3", 25, 3],
+    ]) {
+      const items = key
+        ? [{ ...gear(key), stones: Array(n).fill(gear("40:1:0")) }]
+        : [];
+      // Four universes after the three earlier housing upgrades. Each T3
+      // Clarity activates half the Gusset. All products are exact integers.
+      const capacity = (level) =>
+        (((((7560000000 * (100 + 2 * level)) / 100) * (200 + percent * n)) /
+          200) *
+          pegg) /
+        100;
+      let minimum = 0;
+      while (capacity(minimum) < 1e10) minimum++;
+      for (let wd = 0; wd <= 25; wd++) {
+        const commonResearch = Object.entries(enlightenmentPrices.research).map(
+          ([id, levels]) => ({
+            id,
+            level: id === "wormhole_dampening" ? wd : levels.length,
+          }),
+        );
+        const model = {
+          farm: {
+            ...farm,
+            eggId: 19,
+            habs: [18, 18, 18, 18],
+            commonResearch,
+            equippedIds: items.map((a) => a.uid),
+          },
+          researchPrice: () => 1,
+          wait: (minutes) => minutes,
+        };
+        const result = enlightenmentCapacity(
+          model,
+          { ...profile, items },
+          [{ name: "Diamond", target: 1e10 }],
+          "equipped",
+        );
+        assert.equal(result.capacity, capacity(wd));
+        const plan = result.plans[0];
+        assert.equal(Boolean(plan.room), wd >= minimum);
+        if (wd < minimum) assert.equal(plan.price, minimum - wd);
+      }
+    }
+  }
+});
+
+test("co-op Truth Egg inference recovers each valid count and rejects fractional counts", () => {
+  const member = {
+    se: 1e15,
+    pe: 60,
+    rateDetails: {
+      research: [
+        { id: "soul_eggs", level: 140 },
+        { id: "prophecy_bonus", level: 5 },
+      ],
+    },
+    artifacts: [],
+  };
+  const infer = (te) =>
+    inferredTruthEggs({ ...member, eb: 1.5e17 * 1.1 ** 60 * 1.01 ** te }, []);
+  for (let te = 0; te <= 490; te++) {
+    assert.equal(infer(te), te);
+    assert.equal(infer(te + 0.25), null);
+  }
+});
+
+test("Curiosity ranks five purchases by wait and payback, including a shipping bottleneck", () => {
+  // In tier one only nests and supplements can raise idle income.
+  const prices = [
+    [14.25, 89.31, 179, 293, 429],
+    [61.03, 514, 1118, 1907, 2983],
+  ];
+  for (const population of [100, 2200, 3000])
+    for (const sale of [true, false])
+      for (const funds of [0, 25, 10000])
+        for (const te of [0, 10]) {
+          const f = {
+            ...farm,
+            eggId: 50,
+            habs: [8],
+            habPopulation: [population],
+            numChickens: population,
+            commonResearch: [],
+            cashEarned: funds,
+          };
+          const profile = { ...base, te, slots: 4 };
+          const { steps } = researchPlan(f, profile, povIncome(f, profile), {
+            play: "idle",
+            catchRate: 0,
+            giftRate: 0,
+            video: false,
+            sale,
+          });
+          assert.equal(steps.length, 5);
+          const levels = [0, 0];
+          let elapsed = 0,
+            cash = funds;
+          const rate = ([n, s]) =>
+            Math.min(5000, population * (2 + 0.2 * n)) *
+            (1 + 0.25 * s) *
+            1.1 ** te;
+          for (const step of steps) {
+            const before = rate(levels);
+            const choices = prices.map((row, id) => {
+              const price = Math.ceil(row[levels[id]] * (sale ? 0.3 : 1));
+              const delay = Math.max(0, (price - cash) / before);
+              const gain =
+                rate(levels.map((n, k) => n + Number(k === id))) - before;
+              return { price, delay, gain, id, score: delay + price / gain };
+            });
+            const best = choices.sort((a, b) => a.score - b.score)[0];
+            elapsed += best.delay;
+            cash = Math.max(0, cash + before * best.delay - best.price);
+            assert.equal(
+              step.name,
+              ["Comfortable Nests", "Nutritional Supplements"][best.id],
+            );
+            assert.equal(step.price, best.price);
+            levels[best.id]++;
+            assert.equal(step.level, levels[best.id]);
+            near(step.minutes, elapsed);
+            near(step.gain, 60 * best.gain);
+          }
+        }
+});
