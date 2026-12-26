@@ -1,8 +1,8 @@
 import { COMPLETION_FACTS, shipStarProgress } from "./completion.js";
-import { FUEL_SHIPS } from "./fuel-planner.js";
+import { FUEL_SHIPS, voyageSeconds } from "./fuel-planner.js";
 import { savedFuelTanks } from "./fuel-tank.js";
 import { missionPoints } from "./shared.js";
-import { savedShipFlights } from "./ship-flights.js";
+import { savedShipFlights, starMilestones } from "./ship-flights.js";
 
 // Required total launches on each ship to unlock the next ship (wasmegg lib/missions.ts).
 const SHIP_UNLOCK_LAUNCHES = [4, 6, 12, 15, 18, 21, 24, 27, 30, 40];
@@ -131,5 +131,32 @@ export function rocketReport(backup) {
     },
     tanks: savedFuelTanks(backup),
     nextShip: nextShipUnlock(ships, missions),
+  };
+}
+
+// Stars are awarded at launch. The first batch can leave immediately.
+export function starForecast(ship, voyage, slots, ftl) {
+  const facts = COMPLETION_FACTS.ships.find((s) => s.id === ship.id);
+  const seconds = voyageSeconds(
+    ship.id,
+    ["short", "long", "epic"][voyage],
+    ftl,
+  );
+  if (!facts || !seconds || !ship.stars || ship.stars.stars === ship.stars.max)
+    return null;
+  const { next, maximum } = starMilestones(
+    facts,
+    { points: ship.points, level: ship.stars.stars },
+    voyage,
+    seconds,
+  );
+  const estimate = ({ flights }) => ({
+    flights,
+    wait: Math.floor((flights - 1) / slots) * seconds,
+  });
+  return {
+    required: facts.requirements[ship.stars.stars],
+    next: estimate(next),
+    maximum: estimate(maximum),
   };
 }

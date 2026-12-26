@@ -256,7 +256,7 @@ test("Rockets compute and display cumulative flight time and omit empty capacity
 
   $("#state-filter").value = "Exploring";
   $("#state-filter").onchange();
-  assert.doesNotMatch($("#summary").textContent, /Capacity unavailable/);
+  assert.doesNotMatch($("#summary").textContent, /Loot slots unavailable/);
 
   profileView(profileData);
   assert.match(document.body.textContent, /Total flight time5d/);

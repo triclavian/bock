@@ -12,13 +12,11 @@ function shipFlightTip(
 ) {
   const rows = [
     tipRow("Stars at launch", launchStars == null ? "—" : launchStars + "★"),
-    tipRow("Saved launch capacity", artifacts == null ? "—" : count(artifacts)),
+    tipRow("Loot slots at launch", artifacts == null ? "—" : count(artifacts)),
   ];
   if (zeroG != null) rows.push(tipRow("Current Zero-G (Epic)", zeroG + "/10"));
   if (normalCapacity != null && normalCapacity !== artifacts)
-    rows.push(
-      tipRow("Regular capacity at current Zero-G", count(normalCapacity)),
-    );
+    rows.push(tipRow("Regular slots at current Zero-G", count(normalCapacity)));
   if (milestones) {
     const { stars, max, next, maximum } = milestones;
     rows.push(tipRow("Unlocked stars", `${stars}/${max}★`));
@@ -97,7 +95,7 @@ export function shipRow(flight, index, showDetails = false) {
         ${shipFlightTip(flight, id)}
       </span>
       ${voyage ? `<span class="flight-voyage">${esc(voyage)}</span>` : ""}
-      ${showDetails ? `<div class="ship-flight-meta">${flight.virtue ? "Virtue" : "Home"} · Capacity <b>${flight.artifacts ?? "—"}</b> · Target <b>${esc(target || "None")}</b></div>` : target ? `<div class="ship-flight-meta">Target <b>${esc(target)}</b></div>` : ""}
+      ${showDetails ? `<div class="ship-flight-meta">${flight.virtue ? "Virtue" : "Home"} · Loot slots <b>${flight.artifacts ?? "—"}</b> · Target <b>${esc(target || "None")}</b></div>` : target ? `<div class="ship-flight-meta">Target <b>${esc(target)}</b></div>` : ""}
     </div>
     ${timing}
     <strong class="ship-flight-ready"${returned ? "" : " hidden"}>Ready to collect</strong>

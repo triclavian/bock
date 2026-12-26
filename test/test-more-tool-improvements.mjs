@@ -7,6 +7,7 @@ import { contractReport } from "../src/domain/contract-report.js";
 import {
   filterShipHistory,
   rocketReport,
+  starForecast,
 } from "../src/domain/rocket-report.js";
 import { inventoryTool } from "../src/domain/inventory-report.js";
 import { fedTarget, nahTarget } from "../src/domain/wasmegg.js";
@@ -134,7 +135,7 @@ test("Rockets aligns Completed flights metric, switches Home/Virtue/Both history
   assert.equal($(".loot-link > div"), null);
   assert.equal($(".loot-link strong").textContent, "3");
   assert.match($(".rocket-research").textContent, /45 \/ 60 · -45% time/);
-  assert.match($(".rocket-research").textContent, /8 \/ 10 · \+40% cap/);
+  assert.match($(".rocket-research").textContent, /8 \/ 10 · \+40% slots/);
   assert.match($(".rocket-research").textContent, /Unlock Atreggies Henliner/);
   assert.ok($(".rocket-tanks .tank-gauge"));
 
@@ -254,4 +255,34 @@ test("Contracts mark solo runs and Eggs Laid marks FED/NAH completion", (t) => {
     ],
   });
   assert.equal(document.querySelectorAll(".fed-met").length, 2);
+});
+
+test("Ship stars use launch batches, saved FTL and independent farm filters", (t) => {
+  const $ = mount(t);
+  const data = rocketReport(baseBackup());
+  const hen = data.ships.at(-1);
+  hen.points = 848;
+  hen.stars = { ...hen.stars, stars: 6, next: 0.76 };
+  data.research.ftl = 60;
+  assert.deepEqual(starForecast(hen, 2, 3, 60), {
+    required: 300,
+    next: { flights: 40, wait: 13 * 138240 },
+    maximum: { flights: 318, wait: 105 * 138240 },
+  });
+  assert.equal(starForecast(hen, 2, 1, 60).next.wait, 39 * 138240);
+  assert.equal(starForecast({ ...hen, points: 914.6 }, 2, 3, 60).next.wait, 0);
+  const maxed = data.ships[1];
+  maxed.stars.stars = maxed.stars.max;
+  rocketsView(data);
+  assert.match($("#rocket-stars summary").textContent, /1 maxed ship/);
+  assert.match($("#ship-history-rows .rocket-rating").textContent, /6 \/ 8/);
+  assert.match($("#mission-history .columns").textContent, /Total slots/);
+  const goal = () => $("#star-estimates .star-goal").textContent;
+  assert.match(goal(), /20d 19h40 launches/);
+  $('[data-slots="1"]').click();
+  assert.match(goal(), /62d 10h40 launches/);
+  $('[data-voyage="0"]').click();
+  assert.match(goal(), /56d 19h72 launches/);
+  $('[data-history-scope="virtue"]').click();
+  assert.match(goal(), /56d 19h72 launches/);
 });
