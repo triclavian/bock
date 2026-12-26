@@ -31,11 +31,13 @@ function memberBoosts(boosts) {
     if (group) group.count++;
     else groups.set(name, { boostId, count: 1 });
   }
-  const list = Array.from(
-    groups,
-    ([name, { boostId, count }]) =>
-      `<span>${rewardIcon({ rewardType: 9, rewardSubType: boostId })}${esc(name)}${count > 1 ? ` <b>×${count}</b>` : ""}</span>`,
-  ).join("");
+  const list = Array.from(groups, ([name, { boostId, count }]) => {
+    const multiplier = /^(\d+)× /.exec(name);
+    const label = multiplier
+      ? name.replace(/^\d+/, String(Number(multiplier[1]) * count))
+      : name;
+    return `<span>${rewardIcon({ rewardType: 9, rewardSubType: boostId })}${esc(label)}${!multiplier && count > 1 ? ` <b>×${count}</b>` : ""}</span>`;
+  }).join("");
   return list ? `<div class="member-boosts">${list}</div>` : "";
 }
 function miniGear(items) {
