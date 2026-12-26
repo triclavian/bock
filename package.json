@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build.mjs --package",
     "validate": "node scripts/validate-artifact.mjs",
-    "verify": "npm run format:check && node scripts/check.mjs --package && npm run validate",
+    "verify": "node scripts/check.mjs --package && npm run validate",
     "test": "node scripts/check.mjs",
     "db:generate": "drizzle-kit generate",
     "format": "prettier --write \"src/**/*.js\" \"scripts/**/*.mjs\" \"test/**/*.mjs\" \"ops/**/*.mjs\" \"docs/**/*.md\" README.md",

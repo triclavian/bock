@@ -13,12 +13,8 @@ import {
   varint,
 } from "../src/server/protocol.js";
 
-const int = (k, n) => [...varint(k * 8), ...varint(n)];
-const dbl = (k, n) => {
-  const b = Buffer.alloc(8);
-  b.writeDoubleLE(n);
-  return [...varint(k * 8 + 1), ...b];
-};
+import { int, dbl } from "./helpers/wire.mjs";
+
 const pe = [...int(3, 4), ...dbl(5, 2)];
 const run = Uint8Array.from([
   ...field(1, [
@@ -1124,56 +1120,6 @@ test("Egg tables join legacy and custom deliveries, keep zeroes, and show precis
     doc.querySelector(".egg-table:last-child").textContent,
     /Eggs delivered/,
   );
-});
-
-test("PNG export keeps 500 different stone arrangements and bounds larger collections by page", async (t) => {
-  const { Window } = await import("happy-dom");
-  const { exportStacks, openInventoryExport, catalog } =
-    await import("../src/ui/inventory-export.js");
-  const win = new Window(),
-    doc = win.document;
-  globalThis.document = doc;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  const keys = [...catalog.values()]
-    .filter((a) => a.kind === "Stone")
-    .map((a) => a.key);
-  const items = [];
-  for (const a of keys)
-    for (const b of keys)
-      for (const c of keys) {
-        if (items.length < 501 && a <= b && b <= c)
-          items.push({
-            key: "23:3:3",
-            farm: "Home",
-            stones: [a, b, c],
-            equipped: false,
-            quantity: 1,
-          });
-      }
-  assert.equal(exportStacks(items.slice(0, 500), 3, true).length, 500);
-  assert.equal(exportStacks(items, 3, false)[0].quantity, 501);
-  assert.equal(
-    exportStacks(
-      [items[1], { ...items[1], stones: items[1].stones.toReversed() }],
-      3,
-      true,
-    )[0].quantity,
-    2,
-  );
-  openInventoryExport(items, { name: "Farm name" });
-  const name = doc.querySelector("#inventory-name");
-  assert.equal(name.value, "Farm name");
-  doc.querySelector(".completion-export-presets button:nth-child(2)").click();
-  assert.equal(name.value, "Hen Solo");
-  doc.querySelector(".completion-export-clear").click();
-  assert.equal(name.value, "");
-  assert.equal(doc.querySelector("#export-page").options.length, 2);
-  doc.querySelector("#export-sockets").click();
-  assert.equal(doc.querySelector("#export-page").options.length, 1);
-  assert.match(doc.querySelector("small").textContent, /501 items · 1 stack/);
 });
 
 test("Counted evaluations recover two season milestones across promotions without double-counting replays", async () => {

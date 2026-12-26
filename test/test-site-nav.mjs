@@ -1,33 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Window } from "happy-dom";
-import worker from "../build/worker.js";
+import { bootPage } from "./helpers/page.mjs";
 
-async function bootPage(path, { fetchImpl } = {}) {
-  const res = await worker.fetch(new Request("https://example.test" + path));
-  assert.equal(res.status, 200);
-  const html = await res.text();
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  const win = new Window({
-    url: "https://example.test" + path,
-    settings: {
-      enableJavaScriptEvaluation: true,
-      suppressInsecureJavaScriptEnvironmentWarning: true,
-      disableJavaScriptFileLoading: true,
-      disableCSSFileLoading: true,
-      disableComputedStyleRendering: true,
-    },
-  });
-  win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, ""));
-  win.setInterval = () => 0;
-  win.fetch =
-    fetchImpl ||
-    (async () => new win.Response(JSON.stringify({}), { status: 200 }));
-  win.eval(script);
-  return win;
-}
-
-test("uniform header, Tools dropdown, mobile drawer, Settings, and Donate work across Dashboard, Guides, and Tools", async (t) => {
+test("uniform header and footer, Tools dropdown, mobile drawer, Settings, and Donate work across Dashboard, Guides, and Tools", async (t) => {
   for (const path of ["/", "/guides", "/tools/consumption"]) {
     const win = await bootPage(path);
     t.after(() => win.close());
@@ -46,6 +21,21 @@ test("uniform header, Tools dropdown, mobile drawer, Settings, and Donate work a
       `${path}: tools dropdown lists all 6 tools plus Community stats`,
     );
     assert.ok($("community-dialog"), `${path}: community dialog exists`);
+
+    const footer = win.document.querySelector("footer.site-footer");
+    assert.ok(footer, `${path}: uses .site-footer`);
+    assert.ok(
+      footer.querySelector('a[href="https://github.com/triclavian/bock"]'),
+    );
+    assert.ok(
+      footer.querySelector(
+        'a[href="https://github.com/triclavian/bock/blob/main/docs/tracking.md"]',
+      ),
+    );
+    assert.ok(footer.querySelector("#donate-btn"));
+    assert.equal(footer.querySelector('a[href="/guides"]'), null);
+    assert.equal(footer.querySelector("#community-btn"), null);
+    assert.equal(footer.querySelector('a[href="/"]'), null);
 
     // Tools dropdown opens, closes on Escape
     assert.equal($("tools-menu").hidden, true);

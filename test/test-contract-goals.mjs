@@ -59,16 +59,18 @@ console.log(
   "Contract goals pass: legacy and grade protobuf fields, metadata-only recovery, incomplete detection and all bundled definitions.",
 );
 
+const observedAt = 1_800_000_000;
 const offline = api.decodeCoop(
   new Uint8Array(
     f(4, [...dbl(6, 2), ...f(18, [...dbl(22, -7200), ...vi(13 * 8), 1])]),
   ),
   [],
+  observedAt,
 );
 assert.equal(offline.production[0].offlineSeconds, 3600);
-assert.ok(
-  Math.abs(offline.production[0].lastFarmSaveAt - (Date.now() / 1000 - 7200)) <
-    2,
+assert.equal(
+  offline.production[0].lastFarmSaveAt,
+  observedAt - 7200,
   "check-in evidence keeps the uncapped farm-save time",
 );
 assert.equal(offline.production[0].siloSeconds, 3600);

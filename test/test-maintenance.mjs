@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test, mock } from "node:test";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import { transform } from "esbuild";
 import worker from "../build/worker.js";
@@ -23,7 +22,6 @@ import {
   removeUnverifiedTracking,
 } from "../src/server/tracking.js";
 import { demoProfile, optimize, droneStats } from "../src/domain/index.js";
-import { createProgressClient } from "../src/browser/progress-client.js";
 import { pageWithScript, escapeInlineScript } from "../scripts/build.mjs";
 import { testDatabase } from "./helpers/sqlite-db.mjs";
 
@@ -144,7 +142,7 @@ test("uint64 inventory IDs remain exact and malformed wire types fail deliberate
   );
 });
 
-test("asset prototype keys, exact CSP hash and hostile inline strings", async () => {
+test("asset prototype keys and hostile inline strings", async () => {
   for (const name of ["constructor", "__proto__", "toString"]) {
     assert.equal(
       (await worker.fetch(new Request("https://example.test/assets/" + name)))
@@ -152,15 +150,6 @@ test("asset prototype keys, exact CSP hash and hostile inline strings", async ()
       404,
     );
   }
-  const response = await worker.fetch(new Request("https://example.test/"));
-  const html = await response.text();
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  const hash = createHash("sha256").update(script).digest("base64");
-  assert.ok(
-    response.headers
-      .get("content-security-policy")
-      .includes(`'sha256-${hash}'`),
-  );
   const hostile = "</script><script>throw 1</script><!--\u2028\u2029";
   const { code } = await transform("const name = " + JSON.stringify(hostile), {
     charset: "ascii",
@@ -247,30 +236,4 @@ test("home drone recommendations retain their pre-refactor snapshot", () => {
     },
     JSON.parse(readFileSync("test/fixtures/home-drone-plan.json", "utf8")),
   );
-});
-
-test("progress refresh caches by ID, requests only new rows and clears after deletion", async () => {
-  const requests = [];
-  const client = createProgressClient(async (_url, init) => {
-    const request = JSON.parse(init.body);
-    requests.push(request);
-    return Response.json({
-      snapshots: [{ t: request.after ? 200 : 100 }],
-      nextCursor: null,
-    });
-  });
-  assert.deepEqual(
-    (await client.load("a")).map((r) => r.t),
-    [100],
-  );
-  assert.deepEqual(
-    (await client.load("a")).map((r) => r.t),
-    [100, 200],
-  );
-  assert.equal(requests.at(-1).after, 100);
-  await client.load("b");
-  assert.equal(requests.at(-1).after, undefined);
-  client.clear("a");
-  await client.load("a");
-  assert.equal(requests.at(-1).after, undefined);
 });

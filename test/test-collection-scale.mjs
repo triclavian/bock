@@ -24,21 +24,26 @@ backup.artifactsDb = {
     points: 1200,
   })),
 };
-// Mix overdue, never collected, already done, cooling down and leased players.
+// Keep the 6,000-row query plans and drain both due queues on every run.
+// Two full ticks exercise concurrent claims and exhaustion. The full workload
+// is still available for changes to collection or database performance.
+const ticks = process.env.BOCK_COLLECTION_STRESS === "1" ? 100 : 2;
+const due = ticks * 30;
+const lastDue = 3000 + due;
 sql
   .prepare(
     `WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<6000)
 INSERT INTO player_accounts(eid,created_at,updated_at,last_collected_day,next_attempt_at,lease_until)
-SELECT printf('EI%016d',n),0,0,CASE WHEN n<=1000 THEN ? WHEN n<=4500 THEN '2020-01-01' END,
+SELECT printf('EI%016d',n),0,0,CASE WHEN n<=1000 OR n>? THEN ? WHEN n<=? THEN '2020-01-01' END,
 CASE WHEN n BETWEEN 1001 AND 2000 THEN ? ELSE 0 END,
 CASE WHEN n BETWEEN 2001 AND 3000 THEN ? ELSE 0 END FROM ids`,
   )
-  .run(trackingDay(now), now + 3600, now + 300);
+  .run(lastDue, trackingDay(now), 3000 + due / 2, now + 3600, now + 300);
 const prepare = db.prepare;
 let claims = 0;
 const historyPlans = new Set();
 db.prepare = (query) => {
-  if (query.includes("RETURNING eid,community_contracts") && claims++ === 0) {
+  if (/RETURNING\s+eid,\s*community_contracts/i.test(query) && claims++ === 0) {
     const plan = sql
       .prepare("EXPLAIN QUERY PLAN " + query)
       .all()
@@ -76,7 +81,11 @@ db.prepare = (query) => {
 };
 const visited = new Set();
 const fetchBackup = async (eid) => {
-  assert.ok(Number(eid.slice(2)) > 3000 && !visited.has(eid));
+  assert.ok(
+    Number(eid.slice(2)) > 3000 &&
+      Number(eid.slice(2)) <= lastDue &&
+      !visited.has(eid),
+  );
   visited.add(eid);
   return { ...structuredClone(backup), eiUserId: eid };
 };
@@ -85,11 +94,12 @@ const collect = () =>
     includeStatus: false,
     cleanup: false,
   });
-for (let tick = 0; tick < 100; tick++) {
+for (let tick = 0; tick < ticks; tick++) {
   const results = await Promise.all(Array.from({ length: 30 }, collect));
   assert.ok(results.every((r) => r.saved === 1));
 }
-assert.equal(visited.size, 3000);
+assert.equal(visited.size, due);
+assert.ok(claims > 0, "the claim query plan was checked");
 assert.equal((await collect()).processed, 0);
 const row = sql
   .prepare(
@@ -126,6 +136,6 @@ assert.equal(
   1,
 );
 console.log(
-  "3,000 distinct collections with 3,000 unavailable or current accounts.",
+  `${due} distinct collections with ${6000 - due} unavailable or current accounts.`,
 );
 sql.close();

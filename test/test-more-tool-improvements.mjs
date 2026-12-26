@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Window } from "happy-dom";
+import { baseBackup, mount } from "./helpers/tool-report.mjs";
 import { accountReport } from "../src/domain/account-report.js";
 import { BOOST_CATALOG } from "../src/domain/boosts.js";
 import {
@@ -10,7 +10,7 @@ import {
   rocketReport,
 } from "../src/domain/tools.js";
 import { fedTarget, nahTarget } from "../src/domain/wasmegg.js";
-import { decodeBackup, field, varint } from "../src/server/protocol.js";
+import { decodeBackup, field } from "../src/server/protocol.js";
 import { rewardIcon } from "../src/tools/contract-details.js";
 import { contractsView } from "../src/tools/contracts.js";
 import { eggsView } from "../src/tools/eggs.js";
@@ -22,26 +22,7 @@ import {
   openInventoryExport,
 } from "../src/ui/inventory-export.js";
 
-const int = (k, n) => [...varint(k * 8), ...varint(n)];
-const dbl = (k, n) => {
-  const b = Buffer.alloc(8);
-  b.writeDoubleLE(n);
-  return [...varint(k * 8 + 1), ...b];
-};
-
-function mount(t) {
-  const win = new Window();
-  globalThis.document = win.document;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  document.body.innerHTML = '<div id="report"></div>';
-  return (selector) => document.querySelector(selector);
-}
-
-const baseBackup = () =>
-  decodeBackup(Uint8Array.from(field(1, field(15, []))), "profile");
+import { int, dbl } from "./helpers/wire.mjs";
 
 test("Every catalog boost resolves to an official icon image without fallback symbols", () => {
   for (const boost of BOOST_CATALOG) {
@@ -60,7 +41,7 @@ test("Every catalog boost resolves to an official icon image without fallback sy
   }
 });
 
-test("Profile shows X/6 Wasmegg trophy count, Crafting level 30 bar, Colleggtibles, Virtue TE bars, and omits 1 PE on season awards", (t) => {
+test("Profile shows earned Wasmegg trophy count, Crafting level 30 bar, Colleggtibles, Virtue TE bars, and omits 1 PE on season awards", (t) => {
   const $ = mount(t);
   const b = baseBackup();
   b.artifacts = { craftingXp: 1_000_000_000 };

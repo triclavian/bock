@@ -1,41 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { Window } from "happy-dom";
-import worker from "../build/worker.js";
+import { bootPage } from "./helpers/page.mjs";
 import { normalize } from "../src/domain/profile.js";
 
 test("shipped browser bundle supports real DOM navigation and PoV drones", async () => {
-  const window = new Window({
-    url: "https://example.test/",
-    settings: {
-      enableJavaScriptEvaluation: true,
-      suppressInsecureJavaScriptEnvironmentWarning: true,
-      disableJavaScriptFileLoading: true,
-      disableCSSFileLoading: true,
-      disableComputedStyleRendering: true,
-    },
+  const fixture = JSON.parse(readFileSync("test/fixtures/pov.json", "utf8"));
+  const eid = "EI1234567890123456";
+  fixture.eiUserId = eid;
+  const window = await bootPage("/", {
+    fetchImpl: async (url) =>
+      Response.json(
+        url === "/api/profile"
+          ? fixture
+          : url === "/api/progress"
+            ? { snapshots: [], nextCursor: null }
+            : { known: false, enabled: true },
+      ),
   });
   try {
-    const page = await worker.fetch(new Request("https://example.test/"));
-    const html = await page.text();
-    const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-    window.document.write(html.replace(/<script>[\s\S]*?<\/script>/, ""));
-    window.setInterval = () => 0;
-    const fixture = JSON.parse(readFileSync("test/fixtures/pov.json", "utf8"));
-    const eid = "EI1234567890123456";
-    fixture.eiUserId = eid;
-    window.fetch = async (url) =>
-      new window.Response(
-        JSON.stringify(
-          url === "/api/profile"
-            ? fixture
-            : url === "/api/progress"
-              ? { snapshots: [], nextCursor: null }
-              : { known: false, enabled: true },
-        ),
-      );
-    window.eval(script);
     const $ = (id) => window.document.getElementById(id);
     assert.equal($("profile-name").textContent, "Connect ID");
     assert.ok(!$("profile-pill").classList.contains("is-connected"));
@@ -43,15 +26,6 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     assert.equal($("permit-label"), null);
     const connectLinks = window.document.querySelector(".connect-links");
     assert.equal(connectLinks.querySelector('a[href*="github.com"]'), null);
-    const footer = window.document.querySelector("footer");
-    assert.ok(
-      footer.querySelector('a[href="https://github.com/triclavian/bock"]'),
-    );
-    assert.ok(
-      footer.querySelector(
-        'a[href="https://github.com/triclavian/bock/blob/main/docs/tracking.md"]',
-      ),
-    );
     for (const id of ["header-donate", "donate-btn"]) {
       $(id).click();
       assert.equal($("donate-dialog").open, true);

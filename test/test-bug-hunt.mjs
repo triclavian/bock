@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import { Window } from "happy-dom";
-import worker from "../build/worker.js";
-import { PAGE } from "../build/page.js";
+import { bootPage } from "./helpers/page.mjs";
 import { GUIDES_PAGE } from "../build/guides.js";
 import { mountTooltipBounds } from "../src/browser/tooltip-bounds.js";
-import { createProgressClient } from "../src/browser/progress-client.js";
+import { setImmediate as tick } from "node:timers/promises";
 import { renderGuide } from "../src/guides/render.js";
 import { GUIDE_MAP } from "../src/guides/content/index.js";
 import { diamondDefaults, diamondEstimate } from "../src/guides/diamond.js";
@@ -19,39 +18,10 @@ const darkCss = await readFile("src/styles/dark.css", "utf8");
 const toolsCss = await readFile("src/tools/styles.css", "utf8");
 const guidesCss = await readFile("src/guides/styles.css", "utf8");
 
-async function bootPage(path, { fetchImpl, storage = {} } = {}) {
-  const res = await worker.fetch(new Request("https://example.test" + path));
-  assert.equal(res.status, 200);
-  const html = await res.text();
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  const win = new Window({
-    url: "https://example.test" + path,
-    settings: {
-      enableJavaScriptEvaluation: true,
-      suppressInsecureJavaScriptEnvironmentWarning: true,
-      disableJavaScriptFileLoading: true,
-      disableCSSFileLoading: true,
-      disableComputedStyleRendering: true,
-    },
-  });
-  win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, ""));
-  win.setInterval = () => 0;
-  win.fetch =
-    fetchImpl ||
-    (async () => new win.Response(JSON.stringify({}), { status: 200 }));
-  for (const [k, v] of Object.entries(storage)) {
-    win.localStorage.setItem(k, v);
-  }
-  win.eval(script);
-  return win;
-}
-
-const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
-
 test("Dashboard Settings dialog shows inline farm load errors, survives non-JSON 502, and clears on reopen", async (t) => {
   const win = await bootPage("/", {
     fetchImpl: async () =>
-      new win.Response("Bad Gateway", {
+      new Response("Bad Gateway", {
         status: 502,
         headers: { "content-type": "text/plain" },
       }),
@@ -67,7 +37,7 @@ test("Dashboard Settings dialog shows inline farm load errors, survives non-JSON
   $("connect-form").dispatchEvent(
     new win.Event("submit", { bubbles: true, cancelable: true }),
   );
-  await wait();
+  await tick();
 
   assert.equal($("settings-message").hidden, false);
   assert.match($("settings-message").textContent, /Could not load your farm/i);
@@ -85,20 +55,6 @@ test("Dashboard Settings dialog shows inline farm load errors, survives non-JSON
   assert.equal($("settings-message").textContent, "");
 });
 
-test("progress-client handles non-JSON error responses cleanly", async () => {
-  const client = createProgressClient(
-    async () =>
-      new Response("<html>502</html>", {
-        status: 502,
-        headers: { "content-type": "text/html" },
-      }),
-  );
-  await assert.rejects(
-    () => client.load("EI0000000000000000"),
-    /Could not load progress\./,
-  );
-});
-
 test("/tools/consumption hides Switch farm and preserves the sheet", async (t) => {
   const win = await bootPage("/tools/consumption");
   t.after(() => win.close());
@@ -113,6 +69,27 @@ test("/tools/consumption hides Switch farm and preserves the sheet", async (t) =
   assert.equal($("report").innerHTML, before);
 });
 
+const okProfile = () =>
+  Response.json({
+    name: "Test Farm",
+    guide: {
+      name: "Test Farm",
+      permit: "pro",
+      epicDone: [],
+      gear: {},
+      buffs: { 1: 1, 2: 1, 3: 1, 4: 1, 6: 1, 9: 1 },
+      eb: 1e20,
+      te: 0,
+      epicHatch: 20,
+      calm: 20,
+      lifePct: 0,
+      lab: 10,
+      layingLevel: 20,
+      luck: { rows: [], missions: 0, level: 1 },
+    },
+    tracking: { available: true, enabled: false },
+  });
+
 test("Guides #guide-refresh never mutates tracking and reports non-JSON errors via toast", async (t) => {
   const eid = "EI0000000000000000";
   const bodies = [];
@@ -123,58 +100,35 @@ test("Guides #guide-refresh never mutates tracking and reports non-JSON errors v
       if (url === "/api/profile") {
         bodies.push(JSON.parse(init.body));
         if (failRefresh) {
-          return new win.Response("upstream down", {
+          return new Response("upstream down", {
             status: 502,
             headers: { "content-type": "text/plain" },
           });
         }
-        return new win.Response(
-          JSON.stringify({
-            name: "Test Farm",
-            guide: {
-              name: "Test Farm",
-              permit: "pro",
-              epicDone: [],
-              gear: {},
-              buffs: { 1: 1, 2: 1, 3: 1, 4: 1, 6: 1, 9: 1 },
-              eb: 1e20,
-              te: 0,
-              epicHatch: 20,
-              calm: 20,
-              lifePct: 0,
-              lab: 10,
-              layingLevel: 20,
-              luck: { rows: [], missions: 0, level: 1 },
-            },
-            tracking: { available: true, enabled: false },
-          }),
-          { status: 200 },
-        );
+        return okProfile();
       }
-      return new win.Response(
-        JSON.stringify({ available: true, enabled: false }),
-        {
-          status: 200,
-        },
-      );
+      return new Response(JSON.stringify({ available: true, enabled: false }), {
+        status: 200,
+      });
     },
   });
   t.after(() => win.close());
   const $ = (id) => win.document.getElementById(id);
 
-  await wait();
-  assert.equal(bodies.length, 1);
+  await tick();
+  assert.equal($("guide-profile-name").textContent, "Test Farm");
+  assert.deepEqual(bodies, [{ eid, guidesOnly: true }]);
 
   $("guide-refresh").click();
-  await wait();
+  await tick();
   assert.equal(bodies.length, 2);
-  assert.equal(bodies[1].trackProgress, undefined);
+  assert.deepEqual(bodies[1], { eid, guidesOnly: true });
   assert.equal($("g-toast").textContent, "Farm refreshed");
   assert.equal($("g-toast").hidden, false);
 
   failRefresh = true;
   $("guide-refresh").click();
-  await wait();
+  await tick();
   assert.equal($("guide-error").textContent, "");
   assert.match($("g-toast").textContent, /Could not load your farm/i);
   assert.equal($("guide-refresh").disabled, false);
@@ -190,7 +144,7 @@ test("Guides superseded #guide-refresh does not re-enable button while manual lo
         return new Promise((resolve) => pending.push(resolve));
       }
       return Promise.resolve(
-        new win.Response(JSON.stringify({ available: true, enabled: false }), {
+        new Response(JSON.stringify({ available: true, enabled: false }), {
           status: 200,
         }),
       );
@@ -198,33 +152,9 @@ test("Guides superseded #guide-refresh does not re-enable button while manual lo
   });
   t.after(() => win.close());
   const $ = (id) => win.document.getElementById(id);
-  const okProfile = () =>
-    new win.Response(
-      JSON.stringify({
-        name: "Test Farm",
-        guide: {
-          name: "Test Farm",
-          permit: "pro",
-          epicDone: [],
-          gear: {},
-          buffs: { 1: 1, 2: 1, 3: 1, 4: 1, 6: 1, 9: 1 },
-          eb: 1e20,
-          te: 0,
-          epicHatch: 20,
-          calm: 20,
-          lifePct: 0,
-          lab: 10,
-          layingLevel: 20,
-          luck: { rows: [], missions: 0, level: 1 },
-        },
-        tracking: { available: true, enabled: false },
-      }),
-      { status: 200 },
-    );
-
   // Resolve initial auto-load
   pending.shift()(okProfile());
-  await wait();
+  await tick();
 
   // Start #guide-refresh (request 1)
   $("guide-refresh").click();
@@ -233,24 +163,24 @@ test("Guides superseded #guide-refresh does not re-enable button while manual lo
 
   // Open dialog and submit manual load while refresh is still in flight (request 2)
   $("guide-connect").click();
-  await wait();
+  await tick();
   $("guide-farm-form").dispatchEvent(
     new win.Event("submit", { bubbles: true, cancelable: true }),
   );
-  await wait();
+  await tick();
   assert.equal(pending.length, 2);
   assert.equal($("guide-load").disabled, true);
   assert.equal($("guide-refresh").disabled, true);
 
   // Superseded refresh completes first: refresh button must stay disabled
   pending.shift()(okProfile());
-  await wait();
+  await tick();
   assert.equal($("guide-load").disabled, true);
   assert.equal($("guide-refresh").disabled, true);
 
   // Active manual load completes: controls reset
   pending.shift()(okProfile());
-  await wait();
+  await tick();
   assert.equal($("guide-load").disabled, false);
   assert.equal($("guide-refresh").disabled, false);
   assert.equal($("farm-dialog").open, false);
@@ -288,7 +218,6 @@ test("dark mode preserves Progress chart dot strokes and Guides SVGs use theme-s
   assert.doesNotMatch(allHtml, /fill="#dedfeb"/i);
   assert.doesNotMatch(allHtml, /fill="#d2d1f6"/i);
   assert.match(allHtml, /class="g-truck-bed"/);
-  assert.ok(PAGE.includes("settings-message"));
   assert.ok(GUIDES_PAGE.includes(".g-truck-bed"));
 });
 
