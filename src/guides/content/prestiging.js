@@ -415,7 +415,11 @@ export const prestigingGuides = [
           },
           {
             type: "p",
-            text: "Time one rebuild without boosts first. Count from the moment you prestige until you’re back on Universe with research bought and chickens running. That’s time you’ll spend on every leg. If you have 90 seconds left on your boosts and a rebuild takes two minutes, stay on Universe for the finish.",
+            text: "Time a practice rebuild without boosts, from prestige until you’re running chickens on a fully researched Universe farm. If it takes two minutes and you have 90 seconds left, finish on Universe.",
+          },
+          {
+            type: "p",
+            text: "Need a break mid-multistige? Move to Enlightenment to pause your boosts. They resume automatically with the remaining time when you prestige.",
           },
           {
             type: "callout",

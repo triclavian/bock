@@ -384,6 +384,11 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /2× 10x Prism/);
     for (const slug of ["prestige-multistige", "prestige-lunarstige"]) {
       doc.querySelector(`a.g-nav-link[data-guide-slug="${slug}"]`).click();
+      if (slug === "prestige-multistige")
+        assert.match(
+          doc.getElementById("how-multistige-works").textContent,
+          /Enlightenment to pause your boosts.*resume automatically.*when you prestige/s,
+        );
       const boosts = doc.querySelector('[data-boost-group="timed"]');
       assert.equal(boosts.querySelectorAll(".g-item-card").length, 2);
     }
