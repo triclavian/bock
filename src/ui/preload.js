@@ -24,17 +24,18 @@ function preloadEstimate(p, items, event = 1, calibration = 1) {
   const referenceInput = (2 * 1.75 * 1.08 ** 2 * 6 * (p.rcb + 200)) / p.rcb;
   const virtual = scoreLoadout(items, "prestige", {
     ...p,
-    away: false,
+    multistige: false,
     feedBoost: true,
     soulBoost: true,
   });
+  // The calibration farm was running chickens. Away gear replaces that bonus.
   const gain =
     ((PRELOAD_REFERENCE.earned / PRELOAD_REFERENCE.event) *
       event *
       calibrationMultiplier(calibration) *
       (eb / PRELOAD_REFERENCE.ebPercent) ** 0.21 *
       virtual) /
-    referenceInput ** 0.21;
+    (referenceInput * (p.away ? p.rcb : 1)) ** 0.21;
   return { gain, percent: (gain / p.se) * 100, total: p.se + gain };
 }
 function renderPrestigeEstimate() {
@@ -43,10 +44,10 @@ function renderPrestigeEstimate() {
   if (state.goal !== "prestige") return;
   if (state.params.multistige) {
     box.innerHTML =
-      '<p class="muted">Multistige · Best SE gain per leg without a Gusset.</p>';
+      '<p class="muted">Multistige · SE per leg includes hatchery growth. Gussets only contribute stones.</p>';
     return;
   }
-  const p = { ...state.profile, rcb: state.params.rcb },
+  const p = state.params,
     estimate = preloadEstimate(
       p,
       state.result.items,
@@ -59,7 +60,9 @@ function renderPrestigeEstimate() {
     return;
   }
   box.innerHTML =
-    '<div class="preload-heading"><h3>Estimated single preload</h3><label>Prestige event <select aria-label="Prestige event" data-prestige-event>' +
+    '<div class="preload-heading"><h3>Estimated ' +
+    (p.away ? "lunar" : "single") +
+    ' preload</h3><label>Prestige event <select aria-label="Prestige event" data-prestige-event>' +
     [1, 2, 3, 4]
       .map(
         (n) =>

@@ -106,10 +106,13 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     assert.equal($("inventory-grid").querySelector(".recipe-only"), null);
     $("goals").querySelector('[data-goal="prestige"]').click();
     $("multistige").click();
-    assert.match($("prestige-estimate").textContent, /without a Gusset/);
+    assert.match($("prestige-estimate").textContent, /hatchery growth/);
     assert.doesNotMatch($("prestige-estimate").textContent, /single preload/);
     $("multistige").click();
     assert.match($("prestige-estimate").textContent, /single preload/);
+    $("play-mode").querySelector('[data-away="true"]').click();
+    assert.match($("prestige-estimate").textContent, /lunar preload/);
+    $("play-mode").querySelector('[data-away="false"]').click();
     const earnings = $("goals").querySelector('[data-goal="wealth"]');
     earnings.focus();
     earnings.click();

@@ -365,6 +365,19 @@ function farmFactors(items, enlightenment = false) {
   }
   return f;
 }
+const maxRunningResearch = shop.research
+  .filter(({ id }) =>
+    [
+      "coordinated_clucking",
+      "motivational_clucking",
+      "enlightened_chickens",
+    ].includes(id),
+  )
+  .map(({ id, prices }) => ({ id, level: prices.length }));
+export function prestigeRCB(epic) {
+  return researchRCB({ commonResearch: maxRunningResearch }, epic);
+}
+
 // Research only. The optimizer and planners add Terra from the evaluated set.
 export function researchRCB(farm, epic = []) {
   const common = read(farm, "commonResearch", "common_research", []);
@@ -544,15 +557,7 @@ function habitatGussets(farm, p, available = p.items) {
   );
 }
 function demoFarms() {
-  const running = shop.research
-    .filter(({ id }) =>
-      [
-        "coordinated_clucking",
-        "motivational_clucking",
-        "enlightened_chickens",
-      ].includes(id),
-    )
-    .map(({ id, prices }) => ({ id, level: prices.length }));
+  const running = maxRunningResearch;
   const research = FARM_FACTS.laying
     .filter((r) => r.id !== "epic_egg_laying")
     .map((r) => ({ id: r.id, level: r.maxLevel }));

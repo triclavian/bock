@@ -79,16 +79,23 @@ for (const resocket of [false, true]) {
     multistige: true,
     equipped: [gusset],
   });
-  assert.ok(multi.items.length);
-  assert.ok(multi.items.every((a) => a.id !== 8));
-  assert.equal(
-    multi.score,
-    optimize(
-      prestigeItems.filter((a) => a.id !== 8),
-      "prestige",
-      { ...options, requiredGussets: null },
-    ).score,
+  const withoutGusset = optimize(
+    prestigeItems.filter((a) => a.id !== 8),
+    "prestige",
+    { ...options, multistige: true, requiredGussets: null },
   );
+  if (resocket) {
+    assert.ok(multi.items.every((a) => a.id !== 8));
+    assert.equal(multi.score, withoutGusset.score);
+  } else {
+    // The second Tachyon stone is stuck on the Gusset.
+    assert.ok(multi.items.some((a) => a.uid === gusset.uid));
+    assert.ok(
+      Math.abs(
+        multi.score / withoutGusset.score - (1 + tachyon.delta) ** 0.21,
+      ) < 1e-12,
+    );
+  }
   const plan = optimize(p.items, "delivery", options);
   assert.ok(plan.items.some((a) => a.uid === gusset.uid));
   assert.ok(plan.items.some((a) => a.id === 26));

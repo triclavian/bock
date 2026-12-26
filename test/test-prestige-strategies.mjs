@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { catalogMap } from "../src/domain/catalog.js";
+import { optimize, value } from "../src/domain/engine.js";
+import { preloadEstimate } from "../src/ui/preload.js";
+
+const gear = (key, ...stones) => ({
+  ...catalogMap.get(key),
+  uid: key,
+  quantity: 1,
+  stones: stones.map((k) => catalogMap.get(k)),
+});
+const base = {
+  pe: 110,
+  se: 1e16,
+  soulBase: 1.5,
+  prophecyBase: 0.1,
+  rcb: 540,
+  feedBoost: true,
+  soulBoost: true,
+  slots: 4,
+};
+const near = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-10, `${a} vs ${b}`);
+
+test("Smart Assistant reference loadouts for both permits, multi and lunar", () => {
+  // wasmegg-carpet/egg 52e9b404: recommendArtifactSet followed by
+  // artifactSetVirtualEarningsMultiplier on this synthetic inventory.
+  const items = [
+    "11:3:1",
+    "6:3:2",
+    "12:2:1",
+    "9:3:3",
+    "8:3:3",
+    "0:3:1",
+    "7:3:1",
+    "28:3:2",
+    "10:2:0",
+    "24:3:0",
+  ].map((key) => gear(key));
+  const stonePool = [
+    "39:2:0",
+    "34:2:0",
+    "37:2:0",
+    "33:2:0",
+    "32:2:0",
+    "38:2:0",
+  ].map((key) => ({
+    ...catalogMap.get(key),
+    quantity: key === "38:2:0" ? 12 : 1,
+  }));
+  for (const [mode, virtual, ids] of [
+    [{ slots: 2 }, 48.18968135843683, [6, 11]],
+    [{}, 195.6859753982643, [6, 10, 11, 12]],
+    [{ multistige: true }, 227.13550715869968, [6, 10, 11, 28]],
+    [{ away: true }, 24.46074692478304, [0, 6, 10, 11]],
+  ]) {
+    const p = { ...base, ...mode, resocket: true, stonePool };
+    const plan = optimize(items, "prestige", p);
+    // Bock compares against bare gear in the same mode. Smart Assistant
+    // compares even lunar sets against active play with running chickens.
+    near(plan.score, (virtual * (mode.away ? p.rcb : 1)) ** 0.21);
+    assert.deepEqual(
+      plan.items.map((a) => a.id).sort((a, b) => a - b),
+      ids,
+    );
+    near(value(plan.items, "prestige", p), plan.score);
+  }
+});
+test("preloads fill habs, fresh legs grow, and lunar uses away earnings", () => {
+  const gusset = gear("8:3:3"),
+    chalice = gear("9:3:3", "38:2:0"),
+    monocle = gear("28:3:0"),
+    totem = gear("0:3:1", "33:2:0"),
+    vial = gear("7:3:1", "37:2:0");
+  for (const away of [true, false]) {
+    const p = { ...base, away, slots: 2 },
+      multi = { ...p, multistige: true };
+    const candidates = [chalice, gusset, monocle];
+    near(optimize(candidates, "prestige", p).score, (1.25 * 1.2 ** 2) ** 0.21);
+    near(
+      optimize(candidates, "prestige", multi).score,
+      (1.4 * 1.04 * 1.2 ** 3) ** 0.21,
+    );
+    near(
+      value([monocle], "prestige", {
+        ...multi,
+        feedBoost: false,
+        soulBoost: false,
+      }),
+      1,
+    );
+    near(
+      value([totem, vial], "prestige", multi),
+      (away ? 100 * 1.4 : 940 / 540) ** 0.21,
+    );
+  }
+  const active = preloadEstimate(base, [totem, vial]);
+  const away = preloadEstimate({ ...base, away: true }, [totem, vial]);
+  near(away.gain / active.gain, (140 / 940) ** 0.21);
+});

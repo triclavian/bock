@@ -43,7 +43,12 @@ import { bonusPercent, $, displayNumber, esc } from "../ui/display.js";
 import { state, setState, defaultFarmView } from "./state.js";
 import { isPov } from "../domain/pov.js";
 import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
-import { farmStats, habitatGussets, researchRCB } from "../domain/farm.js";
+import {
+  farmStats,
+  habitatGussets,
+  prestigeRCB,
+  researchRCB,
+} from "../domain/farm.js";
 import { renderPoV, setForecastAway } from "../ui/pov.js";
 
 import { GOALS } from "../domain/catalog.js";
@@ -66,7 +71,7 @@ const enlightenmentPlanner = mountEnlightenmentPlanner(
 
 function applyFarm(resetRCB = true) {
   const f = chosenFarm();
-  if (resetRCB) $("rcb").value = researchRCB(f, state.profile.epic);
+  if (resetRCB) state.rcbOverride = null;
   if (!goalAvailable(state.goal, f)) state.goal = "current";
   const stats = farmStats(f, state.profile);
   if (stats) {
@@ -223,7 +228,11 @@ function render() {
   const enlightenment = selected?.eggId === ENLIGHTENMENT_EGG;
   const plannerRCB = selectedPov || enlightenment;
   $("rcb").closest("label").hidden = plannerRCB;
-  const baseRCB = researchRCB(selected, state.profile.epic);
+  const baseRCB =
+    state.goal === "prestige"
+      ? prestigeRCB(state.profile.epic)
+      : researchRCB(selected, state.profile.epic);
+  $("rcb").value = state.rcbOverride ?? baseRCB;
   const g = GOALS[state.goal];
   renderGoals($("goals"), state.goal, selected);
   const boost =
@@ -261,7 +270,7 @@ function render() {
         : undefined,
     stonePool: farmStones(selected),
     pe: num("pe", state.profile.pe),
-    rcb: plannerRCB ? baseRCB : num("rcb", baseRCB),
+    rcb: plannerRCB ? baseRCB : (state.rcbOverride ?? baseRCB),
     slots: +$("slots").value,
     lay: num("lay", 100),
     ship: num("ship", 100),
@@ -443,7 +452,7 @@ function render() {
       equipped: equipmentKnown ? equipped : null,
       preload: (items) =>
         preloadEstimate(
-          state.params,
+          { ...state.params, away: false },
           items,
           state.prestigeEvent,
           state.prestigeCalibration,
@@ -654,6 +663,8 @@ for (const id of [
       $(id).reportValidity();
       return;
     }
+    if (id === "rcb")
+      state.rcbOverride = $(id).value === "" ? null : $(id).valueAsNumber;
     render();
   };
 $("require-deflector").onchange = () => {
