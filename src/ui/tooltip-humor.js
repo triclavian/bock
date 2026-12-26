@@ -12,7 +12,7 @@ export function setJoke(container, text) {
 }
 
 // Keep flavor text available without adding lines to compact dashboard notes.
-export function setJokeTip(container, id, text) {
+export function setJokeTip(container, id, text, info = "") {
   let tip = container.querySelector(".tracking-tooltip");
   if (!tip) {
     const doc = container.ownerDocument;
@@ -20,13 +20,14 @@ export function setJokeTip(container, id, text) {
     button.type = "button";
     button.className = "tracking-help";
     button.textContent = "ⓘ";
-    button.setAttribute("aria-label", "Farm humor");
+    button.setAttribute("aria-label", info ? "Contract rules" : "Farm humor");
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-describedby", id);
     tip = doc.createElement("span");
     tip.id = id;
     tip.className = "tracking-tooltip";
     tip.setAttribute("role", "tooltip");
+    if (info) tip.textContent = info;
     button.append(tip);
     container.append(" ", button);
   }

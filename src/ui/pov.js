@@ -157,7 +157,7 @@ function renderShiftStats(locked = null, pending = null, active = false) {
     } else if (total > 0) {
       shifts.push(
         metricPair(
-          "TE/shift overall",
+          "TE/shift",
           fmt((locked + pending) / total),
           "Locked and pending Truth Eggs per total shift",
         ),
@@ -247,7 +247,7 @@ function renderPoV(farm) {
 }
 function renderPoVProgress() {
   const { known, rows } = povProgressRows();
-  $("pov-caption").textContent = known ? "Saved progress" : "No saved progress";
+  $("pov-caption").textContent = known ? "" : "No saved progress";
   const locked = rows.reduce((n, r) => n + r.locked, 0),
     pending = rows.reduce((n, r) => n + r.pending, 0);
   renderShiftStats(known ? locked : null, known ? pending : null);

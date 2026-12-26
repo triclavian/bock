@@ -365,7 +365,7 @@ export function createCoopMemberView(container) {
     const finished = contractComplete(next);
     rows = members.map((m, index) => ({ ...m, index }));
     container.innerHTML =
-      '<div class="member-heading">Co-op <span>' +
+      '<div class="member-heading">Coop <span>' +
       rows.length +
       ' members</span><span class="member-shipping-summary" hidden></span>' +
       (validTime(next.observedAt)
