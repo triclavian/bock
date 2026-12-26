@@ -1,3 +1,5 @@
+import { BOOST_MAP } from "../domain/boosts.js";
+import { rewardIcon, words } from "./contract-rewards.js";
 import { memberRateDetails } from "./member-rate-details.js";
 import { refreshJoke } from "./tooltip-humor.js";
 import { memberEarningsDetails } from "./member-eb.js";
@@ -17,6 +19,27 @@ const number = (value, suffix = "") =>
   value !== null && value !== undefined && Number.isFinite(value)
     ? esc(displayNumber(value)) + suffix
     : "—";
+function memberBoosts(boosts) {
+  if (!boosts) return "";
+  const groups = new Map();
+  for (const { boostId } of boosts) {
+    const name =
+      BOOST_MAP.get(boostId)?.name.split(" · ")[0] ||
+      words(boostId) ||
+      "Unknown boost";
+    const group = groups.get(name);
+    if (group) group.count++;
+    else groups.set(name, { boostId, count: 1 });
+  }
+  const list = Array.from(groups, ([name, { boostId, count }]) => {
+    const multiplier = /^(\d+)× /.exec(name);
+    const label = multiplier
+      ? name.replace(/^\d+/, String(Number(multiplier[1]) * count))
+      : name;
+    return `<span>${rewardIcon({ rewardType: 9, rewardSubType: boostId })}${esc(label)}${!multiplier && count > 1 ? ` <b>×${count}</b>` : ""}</span>`;
+  }).join("");
+  return list ? `<div class="member-boosts">${list}</div>` : "";
+}
 function miniGear(items) {
   return items
     .map((a) =>
@@ -373,6 +396,10 @@ export function createCoopMemberView(container) {
         .map((m) => {
           const name = memberName(m);
           const items = m.artifacts?.map(resolveMemberArtifact);
+          const boosts = m.activeBoosts?.filter(
+            (b) => b.timeRemaining == null || b.timeRemaining > 0,
+          );
+          const expandable = items?.length || boosts?.length;
           const rowId = "member-gear-" + m.index;
           const rates = memberRates(m);
           const rateJoke =
@@ -409,7 +436,7 @@ export function createCoopMemberView(container) {
             '" data-member-index="' +
             m.index +
             '"' +
-            (items?.length
+            (expandable
               ? ' data-member-row tabindex="0" aria-expanded="false" aria-controls="' +
                 rowId +
                 '"'
@@ -459,23 +486,26 @@ export function createCoopMemberView(container) {
             ) +
             rateCell(m.eb, false, m.index + "-eb", tooltipId, "%") +
             "<td>" +
-            (items?.length
+            (expandable
               ? '<button type="button" class="member-gear-toggle" data-member-gear tabindex="-1" aria-label="' +
-                esc("Artifacts and stones for " + name) +
+                esc("Artifacts, stones and boosts for " + name) +
                 '" aria-expanded="false" aria-controls="' +
                 rowId +
                 '">' +
-                miniGear(items) +
+                (items?.length ? miniGear(items) : "Boosts") +
                 '<span class="member-chevron" aria-hidden="true">⌄</span></button>'
               : '<span class="member-unshared">' +
                 (items ? "None" : "Not shared") +
                 "</span>") +
             "</td></tr>" +
-            (items?.length
+            (expandable
               ? '<tr id="' +
                 rowId +
                 '" class="member-gear-row" hidden><td colspan="8">' +
-                gearCards(items, m.artifactSlots || items.length) +
+                (items?.length
+                  ? gearCards(items, m.artifactSlots || items.length)
+                  : "") +
+                memberBoosts(boosts) +
                 "</td></tr>"
               : "")
           );

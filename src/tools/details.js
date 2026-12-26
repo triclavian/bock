@@ -1,3 +1,5 @@
+import { duration } from "../ui/duration.js";
+export { duration };
 import { $, esc, displayNumber } from "../ui/display.js";
 import { FARM_FACTS } from "../domain/farm.js";
 
@@ -13,24 +15,6 @@ const clock = new Intl.DateTimeFormat(undefined, {
 });
 export const timestamp = (seconds) =>
   seconds > 0 && seconds <= 8.64e12 ? clock.format(seconds * 1000) : null;
-
-export function duration(seconds) {
-  if (!Number.isFinite(seconds)) return null;
-  const n = Math.round(Math.abs(seconds));
-  if (!n) return "0s";
-  return (
-    (seconds < 0 ? "−" : "") +
-    [
-      [Math.floor(n / 86400), "d"],
-      [Math.floor(n / 3600) % 24, "h"],
-      [Math.floor(n / 60) % 60, "m"],
-      [n % 60, "s"],
-    ]
-      .filter(([x]) => x)
-      .map(([x, u]) => x + u)
-      .join(" ")
-  );
-}
 
 export function flightTime(seconds) {
   if (seconds == null || !Number.isFinite(seconds)) return "—";

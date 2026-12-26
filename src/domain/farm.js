@@ -305,6 +305,7 @@ function farmContext(b, items = []) {
                     read(status, "clientTimestamp", "client_timestamp") ||
                     read(b, "approxTime", "approx_time"),
                 ) || Date.now() / 1000,
+              goals: gradeSpec?.goals || contract.goals || [],
               target: Math.max(
                 0,
                 ...(gradeSpec?.goals || contract.goals || []).map((g) =>

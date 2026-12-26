@@ -188,6 +188,12 @@ const numbers = (m, k) =>
     }
     return out;
   });
+function decodeActiveBoosts(entries = []) {
+  return entries.map((entry) => {
+    const v = wire(entry);
+    return { boostId: str(v, 1), timeRemaining: first(v, 2, null) };
+  });
+}
 function decodeCoop(bytes, ownIds, observedAt = Date.now() / 1000) {
   const c = wire(bytes);
   if (first(c, 19) !== 0) throw Error("Co-op unavailable");
@@ -241,6 +247,7 @@ function decodeCoop(bytes, ownIds, observedAt = Date.now() / 1000) {
         eb: soulPower === null ? null : 10 ** soulPower * 100,
         se: first(farm, 1, null),
         pe: first(m, 25, first(farm, 2, null)),
+        activeBoosts: m[18] ? decodeActiveBoosts(farm[15]) : null,
         artifacts: m[18]
           ? (farm[17] || []).slice(0, 4).map(completeArtifact)
           : null,
@@ -690,10 +697,7 @@ function decodeBackup(bytes, tool) {
         vehicles: numbers(f, 17),
         trainLength: numbers(f, 21),
         commonResearch: (f[18] || []).map(research),
-        activeBoosts: (f[22] || []).map((entry) => {
-          const v = wire(entry);
-          return { boostId: str(v, 1), timeRemaining: first(v, 2) };
-        }),
+        activeBoosts: decodeActiveBoosts(f[22]),
       };
     }),
     contracts: {
