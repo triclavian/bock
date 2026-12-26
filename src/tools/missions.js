@@ -71,7 +71,7 @@ export function missionDetails(m, savedAt) {
     }) +
     group("Payload", {
       "Ship level": m.level != null ? m.level + " ★" : null,
-      Capacity: m.capacity,
+      "Loot slots": m.capacity,
       "Quality bump": m.qualityBump,
       Target: target || (m.targetArtifact === 10000 ? "None" : "—"),
     }) +
@@ -185,7 +185,7 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
       .sort()
       .map((x) => `<option>${esc(x)}</option>`)
       .join("");
-  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Individual missions</h2><select id="mission-order" aria-label="Mission order"><option>Newest first</option><option>Oldest first</option><option>Highest capacity</option><option>Longest duration</option></select><button id="reset-missions">Reset</button></div>
+  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Individual missions</h2><select id="mission-order" aria-label="Mission order"><option>Newest first</option><option>Oldest first</option><option>Most loot slots</option><option>Longest duration</option></select><button id="reset-missions">Reset</button></div>
   <div class="filters">
     <select id="ship-filter" aria-label="Ship">${options("ships", ordered.map(name))}</select>
     <select id="farm-filter" aria-label="Farm">${options("farms", ordered.map(farm))}</select>
@@ -236,7 +236,7 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
         finished.every((m) => m.capacity != null)
           ? number(finished.reduce((n, m) => n + m.capacity, 0)) +
               " total slots"
-          : "Capacity unavailable",
+          : "Loot slots unavailable",
       );
       if (finished.every((m) => m.durationSeconds > 0)) {
         const finishedSeconds = finished.reduce(
@@ -261,7 +261,7 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
       <button class="mission line" data-mission="${m.missionIndex}" aria-haspopup="dialog">
         <span class="ship-name">${shipImage(name(m), 32)}<span><b>${esc(name(m))}</b><small>${esc(timestamp(launchDate(m)) || "Launch date unavailable")}</small></span></span>
         <span>${esc(voyage(m))}<small>${esc(farm(m))} · ${completed(m) ? '<b class="inventory-link">View loot</b>' : esc(status(m))}</small></span>
-        <span>${esc(targetLabel(m))}<small>Capacity · ${number(m.capacity)}</small></span>
+        <span>${esc(targetLabel(m))}<small>Loot slots · ${number(m.capacity)}</small></span>
       </button>`,
         )
         .join("") || '<p class="empty">No matching missions.</p>';

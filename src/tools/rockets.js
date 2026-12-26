@@ -1,4 +1,4 @@
-import { filterShipHistory } from "../domain/rocket-report.js";
+import { filterShipHistory, starForecast } from "../domain/rocket-report.js";
 import { mountMissions } from "./missions.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { $, esc } from "../ui/display.js";
@@ -12,19 +12,103 @@ import { flightTime } from "./details.js";
 import { metric, number } from "./grid.js";
 import { tankTierBar, fuelBarsHtml } from "./profile.js";
 
+function shipLabel({ name, stars }, available = false) {
+  const label = available
+    ? `<button class="row-link" data-ship-log="${esc(name)}">${esc(name)}</button>`
+    : esc(name);
+  const rating = stars
+    ? `<span class="rocket-rating" role="img" aria-label="${stars.stars} of ${stars.max} stars"><span aria-hidden="true">${"★".repeat(stars.stars)}<span>${"★".repeat(stars.max - stars.stars)}</span></span>${stars.stars} / ${stars.max}</span>`
+    : "";
+  return `<b class="ship-name">${shipImage(name)}<span>${label}${rating}</span></b>`;
+}
+
+function starRow(ship, voyage, slots, ftl) {
+  const forecast = starForecast(ship, voyage, slots, ftl);
+  if (!forecast) return `<div class="line">${shipLabel(ship)}</div>`;
+  const { required, next, maximum } = forecast;
+  const fraction = ship.stars.next;
+  const goal = (label, { flights, wait }) =>
+    `<div class="star-goal"><small>${label}</small><strong>${wait ? flightTime(wait) : "Now"}</strong><span>${number(flights)} ${flights === 1 ? "launch" : "launches"}</span></div>`;
+  return `<div class="star-row line">${shipLabel(ship)}
+    <div class="star-track">${number(fraction * required)} / ${required} pts<strong>${Math.min(99, Math.round(fraction * 100))}%</strong>
+    <progress aria-label="Progress to next star" max="1" value="${fraction}"></progress></div>
+    ${goal("Next star", next)}${goal("Max stars", maximum)}</div>`;
+}
+
+function starSection(ships) {
+  const fleet = ships.filter((s) => s.stars).toReversed();
+  const sum = (key) => fleet.reduce((n, s) => n + s.stars[key], 0);
+  const maxed = fleet.filter((s) => s.stars.stars === s.stars.max);
+  const controls = (id, label, options) =>
+    `<div class="scope-tabs" role="group" aria-label="${label}">${options.map(([value, text], i) => `<button type="button" data-${id}="${value}" aria-pressed="${i === options.length - 1}">${text}</button>`).join("")}</div>`;
+  return `<section id="rocket-stars">
+    <div class="bar"><h2>Ship stars</h2><b>${sum("stars")} / ${sum("max")}</b>
+    ${
+      maxed.length === fleet.length
+        ? ""
+        : `${controls("voyage", "Mission length", [
+            [0, "Short"],
+            [1, "Standard"],
+            [2, "Extended"],
+          ])}
+    ${controls("slots", "Ships at a time", [
+      [1, "1 ship"],
+      [3, "3 ships"],
+    ])}`
+    }</div>
+    ${
+      maxed.length === fleet.length
+        ? ""
+        : `<div class="star-row columns"><span>Ship</span><span>Next star progress</span><span>Next star</span><span>Max stars</span></div>
+    <div id="star-estimates"></div>`
+    }
+    ${maxed.length ? `<details><summary>${maxed.length} maxed ${maxed.length === 1 ? "ship" : "ships"}</summary>${maxed.map((s) => `<div class="line">${shipLabel(s)}</div>`).join("")}</details>` : ""}
+  </section>`;
+}
+
+function mountStars(ships, ftl) {
+  const target = $("star-estimates");
+  if (!target) return;
+  const section = $("rocket-stars");
+  function update() {
+    const selected = (key) =>
+      Number(
+        section.querySelector(`[data-${key}][aria-pressed="true"]`).dataset[
+          key
+        ],
+      );
+    const voyage = selected("voyage"),
+      slots = selected("slots");
+    target.innerHTML =
+      ships
+        .filter((s) => s.stars && s.stars.stars < s.stars.max)
+        .toReversed()
+        .map((s) => starRow(s, voyage, slots, ftl))
+        .join("") +
+      `<p class="note">Time to launch with ${slots} open ${slots === 1 ? "slot" : "slots"}, immediate relaunches and ${ftl}% FTL.</p>`;
+  }
+  section.onclick = (e) => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    for (const b of button.parentElement.children)
+      b.setAttribute("aria-pressed", String(b === button));
+    update();
+  };
+  update();
+}
+
 function historyRow(s, available, maxCompleted) {
-  const { stars, counts } = s;
+  const { counts } = s;
   const share =
     maxCompleted > 0 && s.completed > 0
       ? `<progress class="ship-share" aria-hidden="true" max="${maxCompleted}" value="${s.completed}"></progress>`
       : "";
   return `<div class="ship line">
-    <b class="ship-name">${shipImage(s.name)}${available ? `<button class="row-link" data-ship-log="${esc(s.name)}">${esc(s.name)}</button>` : esc(s.name)}</b>
-    <span class="level">${stars ? `${stars.stars}/${stars.max} ★<progress aria-label="Stars" max="${stars.max}" value="${stars.progress}"></progress>` : "—"}</span>
+    ${shipLabel(s, available)}
     ${counts.map((n, i) => `<span class="duration"><small>${["Short", "Standard", "Extended", "Tutorial"][i]}</small>${number(n)}</span>`).join("")}
     <strong class="total">${number(s.completed)}${share}</strong>
     <span class="points"><small>Points</small>${number(s.points)}</span>
-    <span class="capacity"><small>Capacity</small>${number(s.capacity)}</span>
+    <span class="capacity"><small>Total slots</small>${number(s.capacity)}</span>
     <span class="flight-time"><small>Flight time</small>${esc(flightTime(s.flightSeconds))}</span>
   </div>`;
 }
@@ -42,7 +126,7 @@ function researchStrip(research, nextShip) {
     </div>`);
     cards.push(`<div class="rocket-research-item">
       <img width="28" height="28" alt="" src="${assetUrl("/assets/r_icon_afx_mission_capacity.png")}">
-      <div><div class="rocket-research-head"><b>Zero-G Quantum Containment</b><span>${zeroG} / 10 · +${zeroG * 5}% cap</span></div>
+      <div><div class="rocket-research-head"><b>Zero-G Quantum Containment</b><span>${zeroG} / 10 · +${zeroG * 5}% slots</span></div>
       <progress class="${zeroG >= 10 ? "progress-done" : ""}" max="10" value="${zeroG}" aria-label="Zero-G Quantum Containment"></progress></div>
     </div>`);
   }
@@ -93,6 +177,7 @@ export function rocketsView(data, loadLoot) {
     ${flights.length ? `<div class="ship-flight-group"><ul>${flights.map(activeFlight).join("")}</ul></div>` : `<p class="empty">No active missions in this save.<em class="tooltip-joke">${esc(stableJoke(data, "idleLaunchpads", "idleLaunchpads"))}</em></p>`}
   </section>
   ${rocketTanksSection(tanks)}
+  ${starSection(ships)}
   <section id="mission-history">
     <div class="bar"><h2>Mission history</h2>
       <div class="scope-tabs" role="group" aria-label="Mission history farm">
@@ -102,12 +187,13 @@ export function rocketsView(data, loadLoot) {
       </div>
       <a class="inventory-link" href="/guides/legendary-luck">Luck ›</a>
     </div>
-    <div class="ship columns"><span>Ship</span><span>Stars</span><span>Short</span><span>Standard</span><span>Extended</span><span>Tutorial</span><span>Total</span><span>Points</span><span>Capacity</span><span>Flight time</span></div>
+    <div class="ship columns"><span>Ship</span><span>Short</span><span>Standard</span><span>Extended</span><span>Tutorial</span><span>Total</span><span>Points</span><span>Total slots</span><span>Flight time</span></div>
     <div id="ship-history-rows"></div>
-    <p class="note">Counts and time cover completed flights. Stars include all launches.</p>
+    <p class="note">Slots and flight time are totals for completed flights. Stars include all launches.</p>
   </section>
   <section id="mission-log"></section>`;
 
+  mountStars(ships, research?.ftl ?? 0);
   const jumpToShip = mountMissions(data, loadLoot);
   let scope = "both";
   function renderHistory() {

@@ -35,7 +35,7 @@ export function targetName(mission) {
     : "Unknown artifact";
 }
 
-function starMilestones(ship, saved, voyage, duration) {
+export function starMilestones(ship, saved, voyage, duration) {
   if (!ship || !saved) return null;
   const { stars, max } = shipStarProgress(ship, saved);
   if (stars === max) return { stars, max };

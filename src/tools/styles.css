@@ -214,12 +214,11 @@ b {
   background: #fcfcff;
 }
 .ship {
-  grid-template-columns: 2.3fr repeat(7, 1fr) 1.1fr 1.2fr;
+  grid-template-columns: 3.3fr repeat(6, 1fr) 1.2fr 1.2fr;
 }
 .ship small {
   display: none;
 }
-.level,
 .total {
   color: var(--accent);
 }
@@ -451,11 +450,8 @@ b {
     align-items: baseline;
   }
   .ship b {
-    grid-column: 1/5;
+    grid-column: 1/6;
     font-size: 13px;
-  }
-  .ship .level {
-    grid-area: 1/5;
   }
   .ship .total {
     grid-area: 1/6;
@@ -763,8 +759,7 @@ body:has(.detail[open]) {
   font-size: 22px;
 }
 .season-track progress,
-.egg-line progress,
-.level progress {
+.egg-line progress {
   display: block;
   margin: 6px 0;
 }
@@ -2729,4 +2724,135 @@ progress.progress-done::-webkit-progress-value {
 }
 #report[aria-busy="true"] {
   opacity: 0.7;
+}
+
+/* Rocket star progress and mission history */
+.rocket-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rocket-rating > span {
+  color: var(--legendary-soft);
+  font: 15px/1 sans-serif;
+  letter-spacing: 1px;
+}
+.rocket-rating span span {
+  color: var(--line);
+}
+#rocket-stars .bar > b {
+  margin-right: auto;
+  padding: 4px 9px;
+  font-size: 13px;
+  border-radius: 8px;
+  background: var(--primary-tint);
+  color: var(--accent);
+}
+.star-row {
+  grid-template-columns: 30% 26% 1fr 1fr;
+  text-align: left;
+}
+.star-row.line {
+  padding-block: 14px;
+}
+.star-track {
+  margin-right: 16%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.star-track strong {
+  float: right;
+  color: var(--accent);
+}
+.star-track progress {
+  display: block;
+  margin-top: 6px;
+}
+.star-goal small {
+  display: none;
+}
+.star-goal strong {
+  font-size: 16px;
+}
+.star-goal:not(:last-child) strong {
+  color: var(--accent);
+}
+.star-goal span {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+#rocket-stars summary,
+#rocket-stars .note {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+#rocket-stars summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .rocket-rating > span {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 760px) {
+  #rocket-stars .bar {
+    gap: 8px;
+    padding: 12px;
+  }
+  #rocket-stars .scope-tabs:first-of-type {
+    order: 1;
+    width: 100%;
+  }
+  #rocket-stars .scope-tabs button {
+    flex: 1 0 auto;
+    white-space: nowrap;
+    padding-inline: 8px;
+  }
+  .star-row.columns {
+    display: none;
+  }
+  .star-row.line {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 12px;
+    gap: 10px 4px;
+  }
+  .star-row .ship-name,
+  .star-track {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .star-goal small {
+    display: block;
+    font-size: 12px;
+  }
+  .star-goal strong {
+    font-size: 14px;
+  }
+  .star-goal span {
+    display: inline;
+    font-size: 12px;
+  }
+  .star-goal span::before {
+    content: " · ";
+  }
+}
+@media (max-width: 360px) {
+  #rocket-stars .bar {
+    gap: 6px;
+    padding: 10px;
+  }
+  #rocket-stars .scope-tabs button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  #rocket-stars .bar > b {
+    padding-inline: 5px;
+  }
 }
