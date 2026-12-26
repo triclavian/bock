@@ -1,10 +1,11 @@
+import { CUSTOM_EGG } from "../domain/shared.js";
 import { FARM_FACTS } from "../domain/farm.js";
 import { assetUrl } from "./asset-url.js";
 
 // Icon names follow wasmegg-carpet/egg lib/eggs.ts. Files are served locally.
 const specialIcons = { 3: "medical2", 8: "crispr", 17: "vision" };
 function eggIcon(egg, customEggId = "") {
-  if (egg === 200) {
+  if (egg === CUSTOM_EGG) {
     const custom = FARM_FACTS.customEggs.find((e) => e.id === customEggId);
     return custom
       ? assetUrl("/assets/egg_" + custom.id.replaceAll(/[-_]/g, "") + ".png")

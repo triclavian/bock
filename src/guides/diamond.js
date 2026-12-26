@@ -218,7 +218,7 @@ const egg = (id) => farmFacts.customEggs.find((e) => e.id === id).buffs;
 export const peggBonuses = [1, ...egg("pegg").map((b) => b.value)];
 const chocolate = egg("chocolate").at(-1).value;
 const wood = egg("wood").at(-1).value;
-export const awayBonuses = { none: 1, wood, chocolate, both: chocolate * wood };
+const awayBonuses = { none: 1, wood, chocolate, both: chocolate * wood };
 
 export const diamondDefaults = {
   advanced: false,

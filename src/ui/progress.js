@@ -1,4 +1,7 @@
-import { renderSecondaryCharts } from "./progress-secondary-charts.js";
+import {
+  renderChart,
+  renderSecondaryCharts,
+} from "./progress-secondary-charts.js";
 import { downloadProgressCsv } from "../browser/progress-export.js";
 import { progressAdvice } from "./progress-advice.js";
 import { uniqueRows, dailyRows, historyTableMarkup } from "./progress-table.js";
@@ -40,7 +43,6 @@ const ProgressView = (() => {
     {
       key: "eb",
       name: "Earnings bonus",
-      short: "EB",
       color: "#2e9c5b",
       get: (s) => s.eb,
       fmt: (v) => egg(v) + "%",
@@ -49,7 +51,6 @@ const ProgressView = (() => {
     {
       key: "se",
       name: "Soul Eggs",
-      short: "SE",
       color: "#7b4fd8",
       get: (s) => s.se,
       fmt: egg,
@@ -58,7 +59,6 @@ const ProgressView = (() => {
     {
       key: "pe",
       name: "Prophecy Eggs",
-      short: "PE",
       color: "#d9822b",
       get: (s) => s.pe,
       fmt: int,
@@ -67,7 +67,6 @@ const ProgressView = (() => {
     {
       key: "te",
       name: "Truth Eggs",
-      short: "TE",
       color: "#1f9e8a",
       get: (s) => s.teTotal,
       fmt: int,
@@ -76,7 +75,6 @@ const ProgressView = (() => {
     {
       key: "ge",
       name: "Golden eggs",
-      short: "GE",
       color: "#b8901a",
       get: (s) => s.ge,
       fmt: egg,
@@ -84,7 +82,6 @@ const ProgressView = (() => {
     {
       key: "prestiges",
       name: "Prestiges",
-      short: "Prestiges",
       color: "#5b6478",
       get: (s) => s.prestiges,
       fmt: int,
@@ -95,7 +92,6 @@ const ProgressView = (() => {
       get name() {
         return RARITY_NAMES[state.rarity];
       },
-      short: "Artifacts",
       color: "#5654d7",
       get: (s) => (state.rarity === "all" ? s.artifacts : s[state.rarity]),
       fmt: int,
@@ -103,7 +99,6 @@ const ProgressView = (() => {
     {
       key: "completion",
       name: "Game completion",
-      short: "Completion",
       color: "#2f6fd0",
       get: (s) => s.completion,
       fmt: (v) => (v == null ? "—" : egg(v) + "%"),
@@ -128,7 +123,6 @@ const ProgressView = (() => {
     ["All", Infinity],
   ];
   const EVENT_TYPES = [
-    { key: "prestige", name: "Prestiges", color: "#8b90a0" },
     { key: "role", name: "Farmer roles", color: "#2e9c5b" },
     { key: "legendary", name: "Legendaries", color: "#e0a21a" },
     { key: "pe", name: "Prophecy Eggs", color: "#d9822b" },
@@ -152,20 +146,26 @@ const ProgressView = (() => {
   const MILESTONE_ORDER = ["role", "legendary", "ship", "te", "pe"];
   const isMilestone = (e) => MILESTONE_ORDER.includes(e.type);
   const milestonesOf = (s) => s.events.filter(isMilestone);
-  let view = [];
+  let view;
   function inRange() {
     const days = RANGES.find((r) => r[0] === state.range)[1];
     const from = Number.isFinite(days)
       ? Math.max(SNAPS[0].t, NOW - days * 86400)
       : SNAPS[0].t;
-    let list = SNAPS.filter((s) => s.t >= from);
-    if (!list.length && SNAPS.length)
-      list = [{ ...SNAPS.at(-1), t: from, events: [] }];
+    const observations = SNAPS.filter((s) => s.t >= from);
+    const before = SNAPS.findLast((s) => s.t < from);
+    // Carry the previous value into every step chart, never into a CSV.
+    const start = before && { ...before, t: from, events: [] };
+    const series = ProgressData.thin(
+      start ? [start, ...observations] : observations,
+    );
     return {
-      from: Number.isFinite(days) ? from : SNAPS[0].t,
+      from,
       to: NOW,
-      list,
-      before: SNAPS.filter((s) => s.t < from).at(-1),
+      before,
+      observations,
+      list: observations.length ? observations : [start],
+      series,
     };
   }
   const scaleOf = (m) => state.scale[m.key] || (m.log ? "log" : "linear");
@@ -376,8 +376,6 @@ const ProgressView = (() => {
     }).join("");
   }
 
-  /* ---------------- Story line ---------------- */
-
   /* ---------------- Hero chart ---------------- */
   function renderHeroHeader() {
     const m = M[state.metric],
@@ -437,79 +435,17 @@ const ProgressView = (() => {
         ? signed(v, (x) => +x.toFixed(1) + " pts")
         : signed(v, m.fmt === egg ? egg : int);
   }
-  function eventShape(type, x, y, big) {
-    // A thin white outline keeps markers legible on the line without breaking it.
-    const c = EVENT_TYPES.find((e) => e.key === type).color,
-      ring = ' stroke="#fff" stroke-width="1.6" paint-order="stroke"';
+  function eventShape(type, big = false) {
+    const color = EVENT_TYPES.find((e) => e.key === type).color;
+    const paint = `fill="${color}" stroke="#fff" stroke-width="1.6" paint-order="stroke"`;
     if (type === "legendary") {
       const r = big ? 6.2 : 5;
-      return (
-        '<path d="M' +
-        x +
-        " " +
-        (y - r) +
-        "L" +
-        (x + r) +
-        " " +
-        y +
-        "L" +
-        x +
-        " " +
-        (y + r) +
-        "L" +
-        (x - r) +
-        " " +
-        y +
-        'Z" fill="' +
-        c +
-        '"' +
-        ring +
-        "/>"
-      );
+      return `<path d="M0 -${r}L${r} 0L0 ${r}L-${r} 0Z" ${paint}/>`;
     }
     if (type === "ship")
-      return (
-        '<rect x="' +
-        (x - 4) +
-        '" y="' +
-        (y - 4) +
-        '" width="8" height="8" rx="1.8" fill="' +
-        c +
-        '"' +
-        ring +
-        "/>"
-      );
-    if (type === "role")
-      return (
-        '<path d="M' +
-        (x - 6) +
-        " " +
-        (y + 4.5) +
-        "L" +
-        x +
-        " " +
-        (y - 6) +
-        "L" +
-        (x + 6) +
-        " " +
-        (y + 4.5) +
-        'Z" fill="' +
-        c +
-        '"' +
-        ring +
-        "/>"
-      );
-    return (
-      '<circle cx="' +
-      x +
-      '" cy="' +
-      y +
-      '" r="4" fill="' +
-      c +
-      '"' +
-      ring +
-      "/>"
-    );
+      return `<rect x="-4" y="-4" width="8" height="8" rx="1.8" ${paint}/>`;
+    if (type === "role") return `<path d="M-6 4.5L0 -6L6 4.5Z" ${paint}/>`;
+    return `<circle cx="0" cy="0" r="4" ${paint}/>`;
   }
   const toggleButtons = (attr, items, active) =>
     items
@@ -529,11 +465,8 @@ const ProgressView = (() => {
       r = 12,
       t = 16,
       b = H - 24 - (flagsOn ? 30 : 0);
-    const { from, to, list, before } = view,
-      x = linScale(from, to, l, W - r);
-    const series = ProgressData.thin(
-      (before ? [{ ...before, t: from, events: [] }] : []).concat(list),
-    );
+    const { from, to, list, series } = view;
+    const x = linScale(from, to, l, W - r);
     let svg = "",
       chart;
     $("view").innerHTML = toggleButtons(
@@ -571,24 +504,18 @@ const ProgressView = (() => {
       $("scale").style.display =
         state.view === "weekly" || !m.log ? "none" : "";
     }
-    const xt = timeTicks(from, to, W);
-    for (const tk of xt)
-      svg +=
-        '<line x1="' +
-        x(tk.t) +
-        '" x2="' +
-        x(tk.t) +
-        '" y1="' +
-        t +
-        '" y2="' +
-        b +
-        '" stroke="#f0f0f5"/><text x="' +
-        x(tk.t) +
-        '" y="' +
-        (b + 18) +
-        '" text-anchor="middle" font-size="11.5" fill="#868998">' +
-        tk.label +
-        "</text>";
+    for (const tick of timeTicks(from, to, W)) {
+      const px = x(tick.t);
+      svg += `<line x1="${px}" x2="${px}" y1="${t}" y2="${b}" stroke="#f0f0f5"/>`;
+      svg += `<text x="${px}" y="${b + 18}" text-anchor="middle" font-size="11.5" fill="#868998">${tick.label}</text>`;
+    }
+
+    function gridLine(py, label, stroke = "#ececf3") {
+      return (
+        `<line x1="${l}" x2="${W - r}" y1="${py}" y2="${py}" stroke="${stroke}"/>` +
+        `<text x="${l - 8}" y="${py + 4}" text-anchor="end" font-size="11.5" fill="#868998">${label}</text>`
+      );
+    }
 
     if (state.view === "weekly") {
       const weeks = ProgressData.weekly(SNAPS, from, to, m.get, !!m.log, m.key);
@@ -597,66 +524,34 @@ const ProgressView = (() => {
         lo = Math.min(0, ...vals);
       const ticks = linTicks(lo, hi || 1, 4, !m.log && m.step === 1),
         y = linScale(Math.min(lo, ticks[0]), Math.max(hi, ticks.at(-1)), b, t);
-      for (const v of ticks)
-        svg +=
-          '<line x1="' +
-          l +
-          '" x2="' +
-          (W - r) +
-          '" y1="' +
-          y(v) +
-          '" y2="' +
-          y(v) +
-          '" stroke="' +
-          (v === 0 ? "#c9cbd6" : "#ececf3") +
-          '"/><text x="' +
-          (l - 8) +
-          '" y="' +
-          (y(v) + 4) +
-          '" text-anchor="end" font-size="11.5" fill="#868998">' +
-          (m.log
-            ? +v.toPrecision(3) + "%"
-            : m.fmt === egg
-              ? egg(v)
-              : +v.toPrecision(4)) +
-          "</text>";
+      for (const v of ticks) {
+        const label = m.log
+          ? +v.toPrecision(3) + "%"
+          : m.fmt === egg
+            ? egg(v)
+            : +v.toPrecision(4);
+        svg += gridLine(y(v), label, v === 0 ? "#c9cbd6" : undefined);
+      }
       for (const w of weeks) {
         const x0 = x(w.start) + 2,
           x1 = x(w.end) - 2,
           y0 = y(Math.max(0, w.value)),
           y1 = y(Math.min(0, w.value));
-        svg +=
-          '<rect x="' +
-          x0 +
-          '" y="' +
-          y0 +
-          '" width="' +
-          Math.max(1, x1 - x0) +
-          '" height="' +
-          Math.max(1, y1 - y0) +
-          '" rx="3" fill="' +
-          (w.value >= 0 ? m.color : "#b9bccb") +
-          '" opacity="' +
-          (w.value >= 0 ? 0.85 : 1) +
-          '"/>';
+        const fill = w.value >= 0 ? m.color : "#b9bccb";
+        svg += `<rect x="${x0}" y="${y0}" width="${Math.max(1, x1 - x0)}" height="${Math.max(1, y1 - y0)}" rx="3" fill="${fill}" opacity="${w.value >= 0 ? 0.85 : 1}"/>`;
       }
+      const findWeek = (time) =>
+        weeks.find((w) => time >= w.start && time < w.end);
+      const weekOf = (time) => findWeek(time) || weeks.at(-1);
       chart = {
-        w: W,
-        l,
-        r,
-        t,
-        b,
-        x,
         pick: (tt) => ({ ...nearest(SNAPS, tt), t: tt }),
-        weekOf: (tt) =>
-          weeks.find((w) => tt >= w.start && tt < w.end) || weeks.at(-1),
+        weekOf,
         snapT: (s) => {
-          const wk = weeks.find((w) => s.t >= w.start && s.t < w.end);
+          const wk = findWeek(s.t);
           return wk ? (wk.start + wk.end) / 2 : s.t;
         },
         tip: (s) => {
-          const wk =
-            weeks.find((w) => s.t >= w.start && s.t < w.end) || weeks.at(-1);
+          const wk = weekOf(s.t);
           return (
             '<div class="t-date">Week of ' +
             fmtDate(wk.start) +
@@ -693,25 +588,9 @@ const ProgressView = (() => {
               yBot = Math.min(b, y(10 ** p));
             if (yBot <= yTop) continue;
             if (p % 2 === 0)
-              svg +=
-                '<rect x="' +
-                l +
-                '" y="' +
-                yTop +
-                '" width="' +
-                (W - l - r) +
-                '" height="' +
-                (yBot - yTop) +
-                '" fill="#f3faf6"/>';
+              svg += `<rect x="${l}" y="${yTop}" width="${W - l - r}" height="${yBot - yTop}" fill="#f3faf6"/>`;
             if (yBot - yTop > 18)
-              svg +=
-                '<text x="' +
-                (W - r - 8) +
-                '" y="' +
-                (yBot - 7) +
-                '" text-anchor="end" font-size="11.5" font-weight="600" fill="#5c9a75">' +
-                roleOf(10 ** p * 1.0001).name +
-                "</text>";
+              svg += `<text x="${W - r - 8}" y="${yBot - 7}" text-anchor="end" font-size="11.5" font-weight="600" fill="#5c9a75">${roleOf(10 ** p * 1.0001).name}</text>`;
           }
         }
       } else {
@@ -729,58 +608,21 @@ const ProgressView = (() => {
           t,
         );
       }
-      for (const v of ticks)
-        svg +=
-          '<line x1="' +
-          l +
-          '" x2="' +
-          (W - r) +
-          '" y1="' +
-          y(v) +
-          '" y2="' +
-          y(v) +
-          '" stroke="#ececf3"/><text x="' +
-          (l - 8) +
-          '" y="' +
-          (y(v) + 4) +
-          '" text-anchor="end" font-size="11.5" fill="#868998">' +
-          (m.key === "eb"
+      for (const v of ticks) {
+        const label =
+          m.key === "eb"
             ? egg(v) + "%"
             : m.key === "completion"
               ? v.toFixed(1) + "%"
-              : m.fmt === egg
-                ? egg(v)
-                : int(v)) +
-          "</text>";
+              : egg(v);
+        svg += gridLine(y(v), label);
+      }
       const pts = series.map((s) => [x(s.t), y(m.get(s))]);
       const line = stepPath(pts, x(to));
-      svg +=
-        '<defs><linearGradient id="hero-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' +
-        m.color +
-        '" stop-opacity=".16"/><stop offset="1" stop-color="' +
-        m.color +
-        '" stop-opacity="0"/></linearGradient></defs>';
-      svg +=
-        '<path d="' +
-        line +
-        "V" +
-        b +
-        "H" +
-        pts[0][0] +
-        'Z" fill="url(#hero-fill)"/>';
-      svg +=
-        '<path class="hero-line" d="' +
-        line +
-        '" fill="none" stroke="' +
-        m.color +
-        '" stroke-width="2.4" stroke-linejoin="round"/>';
+      svg += `<defs><linearGradient id="hero-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.color}" stop-opacity=".16"/><stop offset="1" stop-color="${m.color}" stop-opacity="0"/></linearGradient></defs>`;
+      svg += `<path d="${line}V${b}H${pts[0][0]}Z" fill="url(#hero-fill)"/>`;
+      svg += `<path class="hero-line" d="${line}" fill="none" stroke="${m.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
       chart = {
-        w: W,
-        l,
-        r,
-        t,
-        b,
-        x,
         pick: (tt) => nearest(series, tt),
         points: (s) => [{ y: y(m.get(s)), color: m.color }],
         tip: (s) => {
@@ -806,16 +648,7 @@ const ProgressView = (() => {
         },
       };
     }
-    svg +=
-      '<line x1="' +
-      l +
-      '" x2="' +
-      (W - r) +
-      '" y1="' +
-      b +
-      '" y2="' +
-      b +
-      '" stroke="#d9dae3"/>';
+    svg += `<line x1="${l}" x2="${W - r}" y1="${b}" y2="${b}" stroke="#d9dae3"/>`;
     // Ticker flags: one thin row under the axis, clear of the lines. Events close together share
     // a flag that shows the most important icon and a count; hover or focus opens the details.
     const flags = [];
@@ -850,64 +683,27 @@ const ProgressView = (() => {
         const label = f.items
           .map((it) => fmtDate(it.s.t) + ": " + it.e.label)
           .join("; ");
-        svg +=
-          '<g class="flag" data-flag="' +
-          i +
-          '" tabindex="0" role="button" aria-label="' +
-          esc(label) +
-          '"><rect x="' +
-          f.left +
-          '" y="' +
-          fy +
-          '" width="' +
-          f.w +
-          '" height="18" rx="9" fill="#fff" stroke="#d9dae3"/>' +
-          '<g transform="translate(' +
-          (f.left + 9) +
-          " " +
-          (fy + 9) +
-          ') scale(.82)">' +
-          eventShape(f.top.type, 0, 0, f.top.big) +
-          "</g>" +
-          (f.items.length > 1
-            ? '<text x="' +
-              (f.left + 17) +
-              '" y="' +
-              (fy + 13) +
-              '" font-size="10.5" font-weight="600" fill="#686b7a">' +
-              f.items.length +
-              "</text>"
-            : "") +
-          "</g>";
+        svg += `<g class="flag" data-flag="${i}" tabindex="0" role="button" aria-label="${esc(label)}">`;
+        svg += `<rect x="${f.left}" y="${fy}" width="${f.w}" height="18" rx="9" fill="#fff" stroke="#d9dae3"/>`;
+        svg += `<g transform="translate(${f.left + 9} ${fy + 9}) scale(.82)">${eventShape(f.top.type, f.top.big)}</g>`;
+        if (f.items.length > 1)
+          svg += `<text x="${f.left + 17}" y="${fy + 13}" font-size="10.5" font-weight="600" fill="#686b7a">${f.items.length}</text>`;
+        svg += "</g>";
       });
     }
-    svg += '<g class="cursor"></g>';
-    el.innerHTML =
-      '<svg viewBox="0 0 ' +
-      W +
-      " " +
-      H +
-      '" height="' +
-      H +
-      '" role="img" aria-label="' +
-      esc(m.name + " over the selected range") +
-      '">' +
-      svg +
-      '</svg><div class="tip"></div>';
-    attachHover("hero-chart", chart);
+    renderChart(el, W, H, m.name + " over the selected range", svg);
+    attachHover("hero-chart", { w: W, l, r, t, b, x, ...chart });
     el.querySelectorAll(".flag").forEach((g) => {
       const f = flags[+g.dataset.flag];
       const show = () => showFlag(f, g);
       g.addEventListener("pointerenter", show);
       g.addEventListener("focus", show);
-      g.addEventListener("pointerleave", () => {
+      const hide = () => {
         g.classList.remove("on");
         setHover(null);
-      });
-      g.addEventListener("blur", () => {
-        g.classList.remove("on");
-        setHover(null);
-      });
+      };
+      g.addEventListener("pointerleave", hide);
+      g.addEventListener("blur", hide);
       g.addEventListener("click", () => pinAt(f.items[0].s.t));
       g.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -921,19 +717,16 @@ const ProgressView = (() => {
       const showLegend = flagsOn && flags.length > 0;
       legendEl.hidden = !showLegend;
       if (showLegend) {
-        const legendTypes = EVENT_TYPES.filter((e) => e.key !== "prestige");
         legendEl.innerHTML =
           '<div class="hero-event-items"><span class="hero-event-heading">Milestones:</span>' +
-          legendTypes
-            .map(
-              (ev) =>
-                '<span class="hero-event-item"><svg viewBox="-8 -8 16 16" width="13" height="13" aria-hidden="true">' +
-                eventShape(ev.key, 0, 0, false) +
-                "</svg>" +
-                esc(ev.name) +
-                "</span>",
-            )
-            .join("") +
+          EVENT_TYPES.map(
+            (ev) =>
+              '<span class="hero-event-item"><svg viewBox="-8 -8 16 16" width="13" height="13" aria-hidden="true">' +
+              eventShape(ev.key) +
+              "</svg>" +
+              esc(ev.name) +
+              "</span>",
+          ).join("") +
           '</div><span class="hero-event-hint">Tap to pin</span>';
       }
     }
@@ -1055,9 +848,7 @@ const ProgressView = (() => {
           Math.min(25, rows.length - state.limit) +
           " more</button>"
         : "";
-    $("export").disabled = !SNAPS.some(
-      (s) => s.t >= view.from && s.t <= view.to,
-    );
+    $("export").disabled = !view.observations.length;
     highlightPinned();
   }
   function rowFor(t) {
@@ -1098,6 +889,7 @@ const ProgressView = (() => {
   function renderAll() {
     if (!SNAPS.length) return;
     view = inRange();
+    if (state.pin && state.pin < view.from) state.pin = null;
     $("range").innerHTML = toggleButtons(
       "range",
       RANGES.map(([k]) => [k]),
@@ -1117,7 +909,6 @@ const ProgressView = (() => {
       state.hover = null;
       state.limit = 25;
       state.animate = true;
-      if (state.pin && state.pin < inRange().from) state.pin = null;
       renderAll();
     } else if (b.dataset.metric) {
       if (state.metric === b.dataset.metric) return;
@@ -1144,11 +935,9 @@ const ProgressView = (() => {
       state.limit = 25;
       renderTable();
     } else if (b.id === "progress-export") {
-      // Export actual observations, not folded table rows or synthetic chart points.
-      const snapshots = SNAPS.filter((s) => s.t >= view.from && s.t <= view.to);
       const label = demo ? "demo-" : "";
       downloadProgressCsv(
-        snapshots,
+        view.observations,
         `bock-progress-${label}${state.range}.csv`,
       );
     } else if (b.id === "progress-show-more") {

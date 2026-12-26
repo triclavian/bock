@@ -2,7 +2,7 @@ import prices from "../src/data/enlightenment-prices.json" with { type: "json" }
 import { rememberAcre } from "../src/tools/wasmegg.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Window } from "happy-dom";
+import { mount } from "./helpers/tool-report.mjs";
 import { accountReport } from "../src/domain/account-report.js";
 import { CATALOG } from "../src/domain/catalog.js";
 import { COMPLETION_FACTS } from "../src/domain/completion.js";
@@ -21,17 +21,6 @@ const backup = (present = true) =>
     "profile",
   );
 const report = (b) => accountReport(b, [], {}, [], { trophies: null });
-function mount(t) {
-  const win = new Window();
-  globalThis.document = win.document;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  document.body.innerHTML = '<div id="report"></div>';
-  return (selector) => document.querySelector(selector);
-}
-
 test("NAH and FED use max capacity, require all 19 records, and ignore extra slots", () => {
   assert.equal(legacyNAH, 19845000000);
   assert.equal(nahTarget, 20837250000);

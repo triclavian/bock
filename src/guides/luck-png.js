@@ -1,3 +1,4 @@
+import { loadImage, pngBlob, downloadBlob } from "../ui/download.js";
 import { comparisonBars, tickStride } from "./luck-chart.js";
 import { assetUrl } from "../ui/asset-url.js";
 
@@ -5,13 +6,6 @@ const gold = "#ffda80",
   muted = "#cbc9ef",
   white = "#fff",
   ink = "#202039";
-
-async function loadImage(url) {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  return image;
-}
 
 // Keep each tier distinct. Balance the rows so a fifth item doesn't
 // get a whole row to itself, even for collections with many duplicates.
@@ -491,19 +485,5 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
     500,
     "right",
   );
-  const blob = await new Promise((resolve) =>
-    canvas.toBlob(resolve, "image/png"),
-  );
-  if (!blob) throw Error("PNG export failed");
-  const link = document.createElement("a");
-  const url = URL.createObjectURL(blob);
-  link.href = url;
-  link.download = "Bock-Legendary-Luck.png";
-  document.body.append(link);
-  try {
-    link.click();
-  } finally {
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-  }
+  downloadBlob(await pngBlob(canvas), "Bock-Legendary-Luck.png");
 }

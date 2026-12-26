@@ -3,12 +3,12 @@ import test from "node:test";
 import { baseBackup, mount } from "./helpers/tool-report.mjs";
 import { accountReport } from "../src/domain/account-report.js";
 import { BOOST_CATALOG } from "../src/domain/boosts.js";
+import { contractReport } from "../src/domain/contract-report.js";
 import {
-  contractReport,
   filterShipHistory,
-  inventoryTool,
   rocketReport,
-} from "../src/domain/tools.js";
+} from "../src/domain/rocket-report.js";
+import { inventoryTool } from "../src/domain/inventory-report.js";
 import { fedTarget, nahTarget } from "../src/domain/wasmegg.js";
 import { decodeBackup, field } from "../src/server/protocol.js";
 import { rewardIcon } from "../src/tools/contract-details.js";

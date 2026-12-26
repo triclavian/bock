@@ -89,68 +89,12 @@
 .pov-stat.has-claim b {
   color: var(--truth-deep);
 }
-.pov-locked-bonuses {
-  margin: 12px 20px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.pov-locked-bonuses b {
-  color: var(--ink);
-  font-weight: 550;
-}
 .pov-targets {
   margin: 20px;
 }
 .pov-targets > h3 {
   font-size: 16px;
   margin: 0;
-}
-.pov-timeline {
-  height: 70px;
-  margin: 14px 24px 12px;
-  position: relative;
-}
-.pov-timeline::before {
-  content: "";
-  position: absolute;
-  top: 12px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--line);
-}
-.pov-now,
-.pov-marker {
-  position: absolute;
-  top: 25px;
-  font-size: 11px;
-  transform: translateX(-50%);
-  text-align: center;
-  white-space: nowrap;
-}
-.pov-now {
-  left: 0;
-  color: var(--muted);
-}
-.pov-now::before,
-.pov-marker::before {
-  content: "";
-  position: absolute;
-  top: -17px;
-  left: calc(50% - 4px);
-  width: 8px;
-  height: 8px;
-  background: var(--truth);
-  border-radius: 50%;
-}
-.pov-marker small {
-  display: block;
-  color: var(--muted);
-  font-size: 10px;
-  margin-top: 2px;
-}
-.pov-marker b {
-  font-weight: 600;
 }
 .pov-target {
   display: grid;
@@ -222,49 +166,6 @@
 .pov-more[open] summary {
   margin-bottom: 6px;
 }
-.pov-decisions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 20px;
-}
-.pov-decision {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px;
-}
-.pov-decision h3 {
-  font-size: 14px;
-  margin: 0 0 5px;
-  font-weight: 550;
-}
-.pov-decision > b {
-  display: block;
-  font-size: 26px;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: var(--muted);
-}
-.pov-decision.has-claim > b,
-.pov-decision.has-claim strong {
-  color: var(--truth-deep);
-}
-.pov-decision > div {
-  font-size: 13px;
-  color: var(--muted);
-}
-.pov-decision strong {
-  font-weight: 550;
-}
-.pov-decision > small {
-  display: block;
-  margin-top: 10px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.pov-decision-ihr {
-  margin-top: 5px;
-}
 @media (max-width: 700px) {
   .pov-eggs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -289,17 +190,6 @@
   }
   .pov-target-time > b {
     font-size: 22px;
-  }
-  .pov-timeline {
-    margin-left: 12px;
-    margin-right: 12px;
-    height: 48px;
-  }
-  .pov-marker small {
-    display: none;
-  }
-  .pov-decisions {
-    grid-template-columns: 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {

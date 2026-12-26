@@ -1,24 +1,18 @@
 import { $, esc, EGG_SUFFIXES, displayNumber } from "../ui/display.js";
 import { FARM_FACTS } from "../domain/farm.js";
 import { realWorldEggStats } from "../domain/fun-stats.js";
-import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
+import { ENLIGHTENMENT_EGG, CUSTOM_EGG } from "../domain/shared.js";
 import { fedTarget, nahTarget } from "../domain/wasmegg.js";
 import { eggName, showDetails, timestamp, group } from "./details.js";
 import { eggIcon } from "../ui/eggs.js";
 import { stableJoke } from "../ui/tooltip-humor.js";
-import { metric, number } from "./grid.js";
-
-const LIGHT_YEAR_M = 9.4607304725808e15;
-const formatMass = (kg) =>
-  kg >= 1000 ? displayNumber(kg / 1000) + " tons" : displayNumber(kg) + " kg";
-const formatLength = (m) =>
-  m >= LIGHT_YEAR_M * 0.1
-    ? displayNumber(m / LIGHT_YEAR_M) + " ly"
-    : m >= 1000
-      ? displayNumber(m / 1000) + " km"
-      : displayNumber(m) + " m";
-const formatRatio = (comp) =>
-  comp ? `${displayNumber(comp.ratio)}× ${comp.label}` : "";
+import {
+  metric,
+  number,
+  formatMass,
+  formatLength,
+  formatRatio,
+} from "./grid.js";
 
 function fmt(n) {
   if (n == null || !Number.isFinite(n)) return "—";
@@ -40,7 +34,7 @@ export function productionRows(eggs) {
   const byName = new Map();
   for (const { id } of [...FARM_FACTS.eggs, ...FARM_FACTS.customEggs]) {
     const custom = typeof id === "string" ? id : null,
-      egg = custom ? 200 : id;
+      egg = custom ? CUSTOM_EGG : id;
     const name = eggName(egg, custom),
       farm = egg < 50 ? "Home" : egg < 100 ? "Virtue" : "Contracts";
     const key = farm + ":" + name;

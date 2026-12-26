@@ -848,7 +848,7 @@ test("PNG options use the whole selection, independent of the visible table", as
     craftChance: 0.1,
     ships: 0,
   }));
-  mountLuck(root, { luck: { ...luck, rows } }, (summary, name, min) =>
+  mountLuck(root, { luck: { ...luck, rows } }, (summary, _name, min) =>
     calls.push([min, craftMisses(summary.ranked, min).length]),
   );
   root.querySelectorAll(".luck-table .g-segmented button")[1].click();

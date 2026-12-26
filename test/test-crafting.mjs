@@ -1,3 +1,5 @@
+import { field } from "../src/server/protocol.js";
+import { int as v, dbl as d } from "./helpers/wire.mjs";
 import assert from "node:assert/strict";
 import {
   CRAFTING_FACTS,
@@ -230,29 +232,12 @@ assert.ok(
   ),
 );
 // Decode actual wire fields, including zero XP and independent Virtue recipe status.
-const vi = (n) => {
-  const a = [];
-  do {
-    let candidate = n & 127;
-    n = Math.floor(n / 128);
-    if (n) candidate |= 128;
-    a.push(candidate);
-  } while (n);
-  return a;
-};
-const v = (k, n) => [...vi(k * 8), ...vi(n)],
-  f = (k, bytes) => [...vi(k * 8 + 2), ...vi(bytes.length), ...bytes];
-const d = (k, n) => {
-  const bytes = new Uint8Array(8);
-  new DataView(bytes.buffer).setFloat64(0, n, true);
-  return [...vi(k * 8 + 1), ...bytes];
-};
 const spec = (id, level) => [...v(1, id), ...v(2, level)];
-const st = [...f(1, spec(6, 3)), ...v(3, 53), ...v(5, 1)];
-const bytes = f(1, [
-  ...f(18, new TextEncoder().encode("EI0000000000000000")),
-  ...f(14, d(17, 0)),
-  ...f(15, [...f(12, st), ...f(15, f(2, st))]),
+const st = [...field(1, spec(6, 3)), ...v(3, 53), ...v(5, 1)];
+const bytes = field(1, [
+  ...field(18, new TextEncoder().encode("EI0000000000000000")),
+  ...field(14, d(17, 0)),
+  ...field(15, [...field(12, st), ...field(15, field(2, st))]),
 ]);
 const original = globalThis.fetch;
 globalThis.fetch = async () =>

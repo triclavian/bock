@@ -1,6 +1,5 @@
-import { farmItems, chosenFarm } from "../browser/selectors.js";
-
-import { state } from "../browser/state.js";
+import { farmItems, chosenFarm } from "./selectors.js";
+import { state } from "./state.js";
 
 const contractKey = (farm) => farm.contractId || "farm-" + farm.index;
 function deflectorRequired(farm = chosenFarm()) {

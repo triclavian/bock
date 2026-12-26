@@ -1,3 +1,4 @@
+import { bindDialogClose } from "./dialog.js";
 import { shiftBudget } from "../domain/pov.js";
 import { refreshJoke } from "./tooltip-humor.js";
 import { read } from "../domain/farm.js";
@@ -107,19 +108,7 @@ function mountShiftBudget(dialog) {
     dot.setAttribute("cy", y);
     dot.classList.toggle("is-blocked", !point.affordable);
   }
-  dialog.addEventListener("click", (event) => {
-    if (event.target.closest("[data-close-shifts]")) dialog.close();
-    if (event.target === dialog) {
-      const rect = dialog.getBoundingClientRect();
-      if (
-        event.clientX < rect.left ||
-        event.clientX > rect.right ||
-        event.clientY < rect.top ||
-        event.clientY > rect.bottom
-      )
-        dialog.close();
-    }
-  });
+  bindDialogClose(dialog, "[data-close-shifts]");
   return (profile) => {
     const count = read(profile.virtue, "shiftCount", "shift_count", null);
     plan = shiftBudget(profile.se, count);

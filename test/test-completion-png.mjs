@@ -3,12 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { Window } from "happy-dom";
-import {
-  CATALOG,
-  COMPLETION_FACTS,
-  normalize,
-  prophecyCompletionTarget,
-} from "../src/domain/index.js";
+import { CATALOG, normalize } from "../src/domain/index.js";
 import {
   downloadCompletionPng,
   balanceRows,
@@ -18,46 +13,26 @@ import {
   mountCompletionExport,
 } from "../src/ui/completion-png.js";
 
-const farmFacts = JSON.parse(fs.readFileSync("src/data/farm-facts.json"));
-const spec = (a) => ({ name: a.id, level: a.level, rarity: a.rarity });
-const item = (a, i, quantity = 1) => ({
-  itemId: i,
-  quantity,
-  artifact: { spec: spec(a), stones: [] },
-});
-
-const fresh = () => ({
-  userName: "Eggspresso",
-  eiUserId: "EI0000000000000000",
-  stats: { numPrestiges: 64 },
-  artifacts: { craftingXp: 0 },
-  game: {
-    soulEggsD: 4.12e17,
-    eggsOfProphecy: 108,
-    eggMedalLevel: Array(19).fill(0),
-    epicResearch: [],
-  },
-  virtue: { eovEarned: Array(5).fill(0), eggsDelivered: Array(5).fill(0) },
-  contracts: { contracts: [], archive: [] },
-  artifactsDb: { inventoryItems: [], missionProgress: [] },
-});
+import {
+  item,
+  fresh as emptyBackup,
+  completeBackup,
+} from "./helpers/completion.mjs";
+const fresh = () => {
+  const b = emptyBackup();
+  b.userName = "Eggspresso";
+  b.eiUserId = "EI" + "0".repeat(16);
+  b.stats = { numPrestiges: 64 };
+  b.artifacts = { craftingXp: 0 };
+  b.game.soulEggsD = 4.12e17;
+  b.game.eggsOfProphecy = 108;
+  return b;
+};
 
 const full = () => {
-  const b = fresh();
+  const b = completeBackup(fresh());
   b.userName = "GoldenHen";
   b.stats.numPrestiges = 1240;
-  b.game.eggsOfProphecy = prophecyCompletionTarget().total;
-  b.game.eggMedalLevel.fill(5);
-  b.game.epicResearch = COMPLETION_FACTS.epic.map((r) => ({
-    id: r.id,
-    level: r.max,
-  }));
-  b.virtue.eovEarned.fill(98);
-  b.artifactsDb.inventoryItems = CATALOG.filter(
-    (a) =>
-      (a.type === 0 && a.tier === 4 && a.rarity === 3) ||
-      (a.type === 1 && a.tier === 4),
-  ).map((a, i) => item(a, i));
   b.artifactsDb.artifactStatus = [
     { spec: { name: 12, level: 3 }, count: 240 },
     { spec: { name: 8, level: 3 }, count: 185 },
@@ -80,15 +55,6 @@ const full = () => {
       count: 318,
     },
   ];
-  b.artifactsDb.missionProgress = COMPLETION_FACTS.ships.map((s) => ({
-    ship: s.id,
-    level: s.requirements.length,
-    points: s.requirements.reduce((n, x) => n + x, 0),
-  }));
-  b.contracts.archive = farmFacts.customEggs.map((e) => ({
-    contract: { identifier: e.id, customEggId: e.id },
-    maxFarmSizeReached: 1e10,
-  }));
   return b;
 };
 

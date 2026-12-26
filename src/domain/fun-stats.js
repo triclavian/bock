@@ -9,20 +9,9 @@ const goldEggMassKg = (goldEggVolumeCm3 * goldDensityGCm3) / 1000;
 const goldEggUsd =
   ((goldEggVolumeCm3 * goldDensityGCm3) / troyOzGrams) * goldUsdPerTroyOz;
 
-export const FUN_CONSTANTS = {
-  eggMassKg,
-  eggLengthM,
-  goldEggVolumeCm3,
-  goldDensityGCm3,
-  troyOzGrams,
-  goldUsdPerTroyOz,
-  goldEggMassKg,
-  goldEggUsd,
-  worldEggsPerYear: 1.6e12,
-  humanPopulation: 8.2e9,
-  allGoldMinedKg: 2.16e8,
-  lightYearM: 9.4607304725808e15,
-};
+const worldEggsPerYear = 1.6e12;
+const humanPopulation = 8.2e9;
+const allGoldMinedKg = 2.16e8;
 
 const EGG_MASS_BENCHMARKS = [
   { value: 1.5e5, label: "Blue whale" },
@@ -51,12 +40,12 @@ const EGG_LENGTH_BENCHMARKS = [
 
 const GOLD_MASS_BENCHMARKS = [
   { value: 4.583e6, label: "Fort Knox" },
-  { value: 2.16e8, label: "all gold ever mined" },
+  { value: allGoldMinedKg, label: "all gold ever mined" },
   { value: 5.75e9, label: "Great Pyramid of Giza" },
   { value: 1.6e14, label: "Mount Everest" },
 ];
 
-export function compareScale(value, benchmarks) {
+function compareScale(value, benchmarks) {
   if (!(Number.isFinite(value) && value > 0) || !benchmarks.length) return null;
   let chosen = null;
   for (const b of benchmarks) {
@@ -72,26 +61,26 @@ export function compareScale(value, benchmarks) {
 
 export function realWorldEggStats(eggsLaid) {
   if (!(Number.isFinite(eggsLaid) && eggsLaid > 0)) return null;
-  const massKg = eggsLaid * FUN_CONSTANTS.eggMassKg;
-  const lengthM = eggsLaid * FUN_CONSTANTS.eggLengthM;
+  const massKg = eggsLaid * eggMassKg;
+  const lengthM = eggsLaid * eggLengthM;
   return {
     eggs: eggsLaid,
     massKg,
     massComparison: compareScale(massKg, EGG_MASS_BENCHMARKS),
     lengthM,
     lengthComparison: compareScale(lengthM, EGG_LENGTH_BENCHMARKS),
-    worldYears: eggsLaid / FUN_CONSTANTS.worldEggsPerYear,
+    worldYears: eggsLaid / worldEggsPerYear,
   };
 }
 
 export function realWorldGoldStats(ge) {
   if (!(Number.isFinite(ge) && ge > 0)) return null;
-  const massKg = ge * FUN_CONSTANTS.goldEggMassKg;
+  const massKg = ge * goldEggMassKg;
   return {
     ge,
-    usd: ge * FUN_CONSTANTS.goldEggUsd,
+    usd: ge * goldEggUsd,
     massKg,
-    minedFraction: massKg / FUN_CONSTANTS.allGoldMinedKg,
+    minedFraction: massKg / allGoldMinedKg,
     massComparison: compareScale(massKg, GOLD_MASS_BENCHMARKS),
   };
 }
@@ -100,6 +89,6 @@ export function realWorldFlockStats(peakChickens) {
   if (!(Number.isFinite(peakChickens) && peakChickens > 0)) return null;
   return {
     chickens: peakChickens,
-    humanRatio: peakChickens / FUN_CONSTANTS.humanPopulation,
+    humanRatio: peakChickens / humanPopulation,
   };
 }

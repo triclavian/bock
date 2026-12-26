@@ -18,9 +18,7 @@
     --accent-hover: #a598ff;
     --primary-tint: rgba(139, 124, 247, 0.16);
     --accent-tint: rgba(139, 124, 247, 0.16);
-    --secondary: #a598ff;
     --secondary-tint: rgba(139, 124, 247, 0.14);
-    --blue: #8b7cf7;
     --rare: #6ea8fe;
     --epic: #c084fc;
     --legendary: #f2be5c;
@@ -74,9 +72,7 @@
   --accent-hover: #a598ff;
   --primary-tint: rgba(139, 124, 247, 0.16);
   --accent-tint: rgba(139, 124, 247, 0.16);
-  --secondary: #a598ff;
   --secondary-tint: rgba(139, 124, 247, 0.14);
-  --blue: #8b7cf7;
   --rare: #6ea8fe;
   --epic: #c084fc;
   --legendary: #f2be5c;
@@ -368,7 +364,6 @@
 
 :root[data-theme="dark"] .loadout-header .goal.active,
 :root[data-theme="dark"] .inventory-subtabs button[aria-selected="true"],
-:root[data-theme="dark"] .section-tabs button[aria-selected="true"],
 :root[data-theme="dark"] #progress-view .seg button[aria-pressed="true"],
 :root[data-theme="dark"] .scope-tabs button[aria-pressed="true"] {
   background: var(--bg);
@@ -533,8 +528,6 @@
 
 :root[data-theme="dark"] .family-variant,
 :root[data-theme="dark"] .family-variants,
-:root[data-theme="dark"] .family-detail,
-:root[data-theme="dark"] .tier-chip,
 :root[data-theme="dark"] .farm-more {
   background: var(--panel);
   border-color: var(--line);
@@ -558,33 +551,25 @@
   color: var(--muted);
 }
 
-:root[data-theme="dark"] .family-variant:has(.rarity-3),
-:root[data-theme="dark"] .tier-chip.rarity-3,
-:root[data-theme="dark"] .rarity-pill.rarity-3 {
+:root[data-theme="dark"] .family-variant:has(.rarity-3) {
   background: rgba(242, 190, 92, 0.14);
   border-color: rgba(242, 190, 92, 0.36);
   color: var(--legendary);
 }
 
-:root[data-theme="dark"] .family-variant:has(.rarity-2),
-:root[data-theme="dark"] .tier-chip.rarity-2,
-:root[data-theme="dark"] .rarity-pill.rarity-2 {
+:root[data-theme="dark"] .family-variant:has(.rarity-2) {
   background: rgba(192, 132, 252, 0.14);
   border-color: rgba(192, 132, 252, 0.36);
   color: var(--epic);
 }
 
-:root[data-theme="dark"] .family-variant:has(.rarity-1),
-:root[data-theme="dark"] .tier-chip.rarity-1,
-:root[data-theme="dark"] .rarity-pill.rarity-1 {
+:root[data-theme="dark"] .family-variant:has(.rarity-1) {
   background: rgba(110, 168, 254, 0.14);
   border-color: rgba(110, 168, 254, 0.36);
   color: var(--rare);
 }
 
-:root[data-theme="dark"] .family-variant:has(.rarity-0),
-:root[data-theme="dark"] .tier-chip.rarity-0,
-:root[data-theme="dark"] .rarity-pill.rarity-0 {
+:root[data-theme="dark"] .family-variant:has(.rarity-0) {
   background: var(--soft);
   border-color: var(--line-strong);
   color: var(--ink-soft);
@@ -667,7 +652,6 @@
 }
 
 /* Completion */
-:root[data-theme="dark"] .completion-bar,
 :root[data-theme="dark"] .completion-track {
   background: var(--soft);
 }

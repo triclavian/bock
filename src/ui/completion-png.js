@@ -1,4 +1,9 @@
-import { FARM_FACTS, earningsBonus } from "../domain/index.js";
+import { defaultCardName, exportCardName } from "./export-name.js";
+import { bindCardExport } from "./card-export.js";
+export { defaultCardName };
+
+import { loadImage, pngBlob, downloadBlob } from "./download.js";
+import { FARM_FACTS, earningsBonus, CUSTOM_EGG } from "../domain/index.js";
 import { assetUrl } from "./asset-url.js";
 import { displayNumber } from "./display.js";
 import { eggIcon } from "./eggs.js";
@@ -71,12 +76,6 @@ export function featuredArtifacts(families) {
   return [...legendaries, ...shinies.slice(0, 8 - legendaries.length)];
 }
 
-export { defaultCardName } from "./export-name.js";
-import {
-  defaultCardName,
-  bindExportName,
-  exportCardName,
-} from "./export-name.js";
 export function completionCardData(profile, options = {}) {
   const c = profile?.completion;
   if (!c) return null;
@@ -151,7 +150,7 @@ export function completionCardData(profile, options = {}) {
     FARM_FACTS.customEggs.map((e) => ({ id: e.id, name: e.name, tier: null }))
   ).map((egg) => ({
     ...egg,
-    icon: eggIcon(200, egg.id),
+    icon: eggIcon(CUSTOM_EGG, egg.id),
   }));
 
   const maxedCount = c.rows.filter((r) => r.known && r.done === r.total).length;
@@ -230,13 +229,6 @@ export function completionCardData(profile, options = {}) {
       items: colleggtibles,
     },
   };
-}
-
-async function loadImage(url) {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  return image;
 }
 
 function toGrayscaleCanvas(img) {
@@ -1138,21 +1130,7 @@ export async function downloadCompletionPng(profile, options = {}) {
     "right",
   );
 
-  const blob = await new Promise((resolve) =>
-    canvas.toBlob(resolve, "image/png"),
-  );
-  if (!blob) throw Error("PNG export failed");
-  const link = document.createElement("a");
-  const url = URL.createObjectURL(blob);
-  link.href = url;
-  link.download = "Bock-Game-Completion.png";
-  document.body.append(link);
-  try {
-    link.click();
-  } finally {
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-  }
+  downloadBlob(await pngBlob(canvas), "Bock-Game-Completion.png");
 }
 
 export function mountCompletionExport(
@@ -1162,62 +1140,12 @@ export function mountCompletionExport(
   saveImage = downloadCompletionPng,
 ) {
   if (!dialog || !trigger) return;
-  const form = dialog.querySelector("form"),
-    nameInput = dialog.querySelector("#completion-export-name"),
-    clearName = dialog.querySelector(".completion-export-clear"),
-    presets = dialog.querySelectorAll(".completion-export-presets button"),
-    exportError = dialog.querySelector(".completion-export-error"),
-    exportCancel = dialog.querySelector(".completion-export-cancel"),
-    exportSubmit = dialog.querySelector(".completion-export-submit");
-
-  let lastProfile = null;
-  let exportName = "";
-
-  const syncExportName = bindExportName(nameInput, clearName, presets);
-  function setExportBusy(busy) {
-    nameInput.disabled = busy;
-    clearName.disabled = busy;
-    exportCancel.disabled = busy;
-    exportSubmit.disabled = busy;
-    presets.forEach((chip) => (chip.disabled = busy));
-    exportSubmit.textContent = busy ? "Saving…" : "Download PNG";
-  }
-
-  trigger.onclick = () => {
-    const profile = getProfile();
-    if (!profile?.completion) return;
-    if (profile !== lastProfile) {
-      lastProfile = profile;
-      exportName = defaultCardName(profile);
-    }
-    nameInput.value = exportName;
-    exportError.textContent = "";
-    syncExportName();
-    dialog.showModal();
-    nameInput.focus();
-    nameInput.select();
-  };
-  exportCancel.onclick = () => dialog.close();
-  dialog.onclick = (event) => {
-    if (event.target === dialog && !exportSubmit.disabled) dialog.close();
-  };
-  dialog.oncancel = (event) => {
-    if (exportSubmit.disabled) event.preventDefault();
-  };
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    const profile = getProfile();
-    if (!profile?.completion) return;
-    exportName = exportCardName(nameInput.value);
-    exportError.textContent = "";
-    setExportBusy(true);
-    try {
-      await saveImage(profile, { name: exportName });
-      dialog.close();
-    } catch {
-      exportError.textContent = "Couldn’t save the PNG. Please try again.";
-    } finally {
-      setExportBusy(false);
-    }
-  };
+  bindCardExport(dialog, trigger, {
+    prefix: "completion",
+    getProfile: () => {
+      const profile = getProfile();
+      return profile?.completion ? profile : null;
+    },
+    save: (profile, name) => saveImage(profile, { name }),
+  });
 }

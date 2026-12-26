@@ -1,3 +1,4 @@
+import { bindDialogClose } from "./dialog.js";
 import {
   growthPlannerContext,
   compareGrowthPlans,
@@ -116,19 +117,7 @@ export function mountGrowthPlanner(dialog) {
         setHtml(growing?.items || context.current);
   }
   dialog.addEventListener("change", render);
-  dialog.addEventListener("click", (event) => {
-    if (event.target.closest("[data-close-growth-planner]")) dialog.close();
-    if (event.target === dialog) {
-      const r = dialog.getBoundingClientRect();
-      if (
-        event.clientX < r.left ||
-        event.clientX > r.right ||
-        event.clientY < r.top ||
-        event.clientY > r.bottom
-      )
-        dialog.close();
-    }
-  });
+  bindDialogClose(dialog, "[data-close-growth-planner]");
   return (p, f) => {
     profile = p;
     farm = f;

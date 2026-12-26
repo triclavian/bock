@@ -440,7 +440,7 @@ assert.equal(
 );
 const failedDeletion = bootDashboard(
   new Map([["egg-forge-tracking:" + id, "true"]]),
-  async (url, options) =>
+  async (_url, options) =>
     options?.method === "POST" && !JSON.parse(options.body).readOnly
       ? { ok: false, json: async () => ({ error: "Deletion failed" }) }
       : {

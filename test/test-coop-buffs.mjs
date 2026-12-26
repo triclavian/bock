@@ -1,13 +1,9 @@
+import { dbl as double } from "./helpers/wire.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decodeCoop, field, varint } from "../src/server/protocol.js";
+import { decodeCoop, field } from "../src/server/protocol.js";
 import { normalize } from "../src/domain/profile.js";
 import { farmStats, farmContext } from "../src/domain/farm.js";
-const double = (key, value) => {
-  const bytes = new Uint8Array(8);
-  new DataView(bytes.buffer).setFloat64(0, value, true);
-  return [...varint(key * 8 + 1), ...bytes];
-};
 const member = (id, history) =>
   field(4, [
     ...field(1, id),

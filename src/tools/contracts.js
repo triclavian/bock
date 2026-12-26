@@ -1,4 +1,4 @@
-import { contractHeatmap } from "../domain/tools.js";
+import { contractHeatmap } from "../domain/contract-report.js";
 import { mountSeasons } from "./seasons.js";
 import { showContract } from "./contract-details.js";
 import { $, esc, displayNumber } from "../ui/display.js";

@@ -3,11 +3,9 @@ import assert from "node:assert/strict";
 import { mount } from "./helpers/tool-report.mjs";
 import { bootPage } from "./helpers/page.mjs";
 import definitions from "../src/data/contract-facts.json" with { type: "json" };
-import {
-  contractReport,
-  inventoryTool,
-  rocketReport,
-} from "../src/domain/tools.js";
+import { contractReport, seasonReport } from "../src/domain/contract-report.js";
+import { inventoryTool } from "../src/domain/inventory-report.js";
+import { rocketReport } from "../src/domain/rocket-report.js";
 import { decodeBackup, field } from "../src/server/protocol.js";
 import { matchingRun, contractsView } from "../src/tools/contracts.js";
 import { inventoryView, consumptionView } from "../src/tools/inventory.js";
@@ -298,7 +296,6 @@ test("Enter in the PNG name field saves instead of copying and respects empty fi
 
 test("past seasons count actual releases once even with replay attempts", async (t) => {
   const $ = mount(t);
-  const { seasonReport } = await import("../src/domain/tools.js");
   const { mountSeasons } = await import("../src/tools/seasons.js");
   const def = definitions.find((d) => d.seasonId === "spring_2023");
   const run = {

@@ -1,7 +1,7 @@
 import { farmSource } from "./farm-source.js";
 import { missionAt, lootOdds } from "../domain/guide-loot.js";
 import { assetUrl } from "../ui/asset-url.js";
-import { esc } from "./render.js";
+import { esc } from "../ui/display.js";
 
 const launchCounts = [1, 3, 10, 30, 100];
 const rarities = ["Common", "Rare", "Epic", "Legendary"];

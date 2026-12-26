@@ -1,26 +1,9 @@
+import { int as v, dbl as double } from "./helpers/wire.mjs";
 import assert from "node:assert/strict";
 import { normalize } from "../src/domain/index.js";
-import { decodeBackup } from "../src/server/protocol.js";
-const vi = (n) => {
-  const out = [];
-  do {
-    let b = n & 127;
-    n = Math.floor(n / 128);
-    if (n) b |= 128;
-    out.push(b);
-  } while (n);
-  return out;
-};
-const v = (k, n) => [...vi(k * 8), ...vi(n)],
-  f = (k, b) => [...vi(k * 8 + 2), ...vi(b.length), ...b],
-  str = (k, s) => f(k, [...new TextEncoder().encode(s)]);
-const double = (key, value) => {
-  const bytes = new Uint8Array(8);
-  new DataView(bytes.buffer).setFloat64(0, value, true);
-  return [...vi(key * 8 + 1), ...bytes];
-};
+import { decodeBackup, field } from "../src/server/protocol.js";
 const mission = (id, type, status, duration, level) => [
-  ...str(7, id),
+  ...field(7, id),
   ...v(1, 1),
   ...v(14, type),
   ...v(2, status),
@@ -28,29 +11,31 @@ const mission = (id, type, status, duration, level) => [
   ...v(12, level),
 ];
 const game = [
-  ...f(19, [5, 4, 3]),
+  ...field(19, [5, 4, 3]),
   ...v(19, 2),
-  ...f(9, [...str(1, "afx_mission_time"), ...v(2, 60)]),
-  ...f(9, [...str(1, "afx_mission_capacity"), ...v(2, 10)]),
+  ...field(9, [...field(1, "afx_mission_time"), ...v(2, 60)]),
+  ...field(9, [...field(1, "afx_mission_capacity"), ...v(2, 10)]),
 ];
 const db = [
-  ...f(5, mission("done", 0, 25, 2, 1)),
-  ...f(4, mission("done", 0, 25, 2, 1)),
-  ...f(4, [
+  ...field(5, mission("done", 0, 25, 2, 1)),
+  ...field(4, mission("done", 0, 25, 2, 1)),
+  ...field(4, [
     ...mission("flight", 0, 10, 1, 1),
     ...double(5, 7200),
     ...double(8, 1799996400),
     ...v(9, 26),
     ...v(13, 0),
   ]),
-  ...f(4, mission("flight", 0, 10, 1, 1)),
-  ...f(4, [...mission("virtue-flight", 1, 10, 2, 1), ...double(6, 600)]),
-  ...f(5, [...mission("virtue", 1, 25, 2, 1), ...v(13, 10000)]),
-  ...f(5, mission("aborted", 0, 30, 2, 2)),
-  ...f(4, mission("fuel", 0, 0, 2, 2)),
+  ...field(4, mission("flight", 0, 10, 1, 1)),
+  ...field(4, [...mission("virtue-flight", 1, 10, 2, 1), ...double(6, 600)]),
+  ...field(5, [...mission("virtue", 1, 25, 2, 1), ...v(13, 10000)]),
+  ...field(5, mission("aborted", 0, 30, 2, 2)),
+  ...field(4, mission("fuel", 0, 0, 2, 2)),
 ];
 const backup = decodeBackup(
-  new Uint8Array(f(1, [...double(3, 1800000000), ...f(7, game), ...f(15, db)])),
+  new Uint8Array(
+    field(1, [...double(3, 1800000000), ...field(7, game), ...field(15, db)]),
+  ),
 );
 assert.deepEqual(Array.from(backup.game.eggMedalLevel), [5, 4, 3, 2]);
 assert.equal(backup.game.epicResearch[0].level, 60);
@@ -113,7 +98,12 @@ assert.deepEqual(p.shipFlights, [
 ]);
 const returnedBackup = decodeBackup(
   new Uint8Array(
-    f(1, [...f(15, f(4, [...mission("returned", 1, 15, 0, 0), ...v(13, 17)]))]),
+    field(1, [
+      ...field(
+        15,
+        field(4, [...mission("returned", 1, 15, 0, 0), ...v(13, 17)]),
+      ),
+    ]),
   ),
 );
 const [returned] = normalize(returnedBackup).shipFlights;
@@ -136,7 +126,7 @@ const historicalFlights = [
   [Date.UTC(2022, 4, 1), 10000],
   [null, null],
 ].flatMap(([date, target]) =>
-  f(5, [
+  field(5, [
     ...v(1, 9),
     ...v(2, 25),
     ...v(3, 2),
@@ -147,10 +137,10 @@ const historicalFlights = [
 );
 const history = decodeBackup(
   new Uint8Array(
-    f(1, [
+    field(1, [
       ...double(3, 1800000000),
-      ...f(7, game),
-      ...f(15, historicalFlights),
+      ...field(7, game),
+      ...field(15, historicalFlights),
     ]),
   ),
 );

@@ -1,6 +1,7 @@
+import { dbl as d, int as integer } from "./helpers/wire.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decodeBackup, field, varint } from "../src/server/protocol.js";
+import { decodeBackup, field } from "../src/server/protocol.js";
 import { normalize } from "../src/domain/profile.js";
 import { savedFuelTank, savedFuelTanks } from "../src/domain/fuel-tank.js";
 import {
@@ -17,8 +18,6 @@ const double = (n) => {
   new DataView(bytes.buffer).setFloat64(0, n, true);
   return [...bytes];
 };
-const d = (key, n) => [...varint(key * 8 + 1), ...double(n)];
-const integer = (key, n) => [...varint(key * 8), ...varint(n)];
 const fixture = (home, virtue = []) =>
   new Uint8Array(
     field(1, [...field(14, home), ...field(29, field(5, virtue))]),

@@ -1,3 +1,4 @@
+import { CUSTOM_EGG } from "../domain/shared.js";
 import { cachedBackup, createBackupCache } from "./profile-access.js";
 import { readLimited } from "./http.js";
 import CONTRACT_FACTS from "../data/contract-facts.json" with { type: "json" };
@@ -199,7 +200,7 @@ async function enrichBackup(
   const needsDetails = (c) => {
     const customId = c.contract?.customEggId;
     const customFarm = backup.farms.some(
-      (f) => f.contractId === c.contractIdentifier && f.eggType === 200,
+      (f) => f.contractId === c.contractIdentifier && f.eggType === CUSTOM_EGG,
     );
     const unknownCustomEgg =
       customId &&

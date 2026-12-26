@@ -11,7 +11,9 @@ import {
 } from "./crafting.js";
 import costs from "../data/crafting-costs.json" with { type: "json" };
 import { COMPLETION_FACTS } from "./completion.js";
-import { inventoryReport, rocketReport, seasonPE } from "./tools.js";
+import { inventoryReport } from "./inventory-report.js";
+import { rocketReport } from "./rocket-report.js";
+import { seasonPE } from "./contract-report.js";
 
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 const balance = (earned, spent) =>

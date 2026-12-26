@@ -1,44 +1,22 @@
+import { int, dbl } from "./helpers/wire.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
+  field,
   decodeContract,
   decodeCustomEgg,
   decodeCoop,
 } from "../src/server/protocol.js";
 import { resolveContract, hasContractGoals } from "../src/server/upstream.js";
 import { contractGradeSpec } from "../src/domain/farm.js";
-const api = {
-  decodeContract,
-  decodeCustomEgg,
-  decodeCoop,
-  resolveContract,
-  hasContractGoals,
-};
-const vi = (n) => {
-  const out = [];
-  do {
-    let b = n & 127;
-    n = Math.floor(n / 128);
-    if (n) b |= 128;
-    out.push(b);
-  } while (n);
-  return out;
-};
-const f = (k, b) => [...vi(k * 8 + 2), ...vi(b.length), ...b],
-  str = (k, s) => f(k, [...new TextEncoder().encode(s)]),
-  dbl = (k, n) => {
-    const b = new Uint8Array(8);
-    new DataView(b.buffer).setFloat64(0, n, true);
-    return [...vi(k * 8 + 1), ...b];
-  };
-const legacy = api.decodeContract(
-  new Uint8Array([...str(1, "legacy"), ...f(3, dbl(2, 1e18))]),
+const legacy = decodeContract(
+  new Uint8Array([...field(1, "legacy"), ...field(3, dbl(2, 1e18))]),
 );
 assert.equal(legacy.goals[0].targetAmount, 1e18);
-const graded = api.decodeContract(
+const graded = decodeContract(
   new Uint8Array([
-    ...str(1, "graded"),
-    ...f(20, [8, 5, ...f(2, dbl(2, 2e18))]),
+    ...field(1, "graded"),
+    ...field(20, [8, 5, ...field(2, dbl(2, 2e18))]),
   ]),
 );
 assert.equal(graded.gradeSpecs[0].goals[0].targetAmount, 2e18);
@@ -46,13 +24,13 @@ const incomplete = {
   contractIdentifier: "graded",
   contract: { identifier: "graded", name: "Name only", gradeSpecs: [] },
 };
-api.resolveContract(incomplete, [graded]);
+resolveContract(incomplete, [graded]);
 assert.equal(incomplete.contract.gradeSpecs[0].goals[0].targetAmount, 2e18);
-assert.equal(api.hasContractGoals({ identifier: "name-only" }), false);
-assert.equal(api.hasContractGoals(graded), true);
+assert.equal(hasContractGoals({ identifier: "name-only" }), false);
+assert.equal(hasContractGoals(graded), true);
 const bundled = JSON.parse(fs.readFileSync("src/data/contract-facts.json"));
 assert.ok(bundled.length > 100);
-const unavailable = bundled.filter((c) => !api.hasContractGoals(c));
+const unavailable = bundled.filter((c) => !hasContractGoals(c));
 assert.equal(unavailable.length, 1);
 assert.equal(unavailable[0].identifier, "spring-break-2022");
 console.log(
@@ -60,9 +38,9 @@ console.log(
 );
 
 const observedAt = 1_800_000_000;
-const offline = api.decodeCoop(
+const offline = decodeCoop(
   new Uint8Array(
-    f(4, [...dbl(6, 2), ...f(18, [...dbl(22, -7200), ...vi(13 * 8), 1])]),
+    field(4, [...dbl(6, 2), ...field(18, [...dbl(22, -7200), ...int(13, 1)])]),
   ),
   [],
   observedAt,
@@ -74,7 +52,7 @@ assert.equal(
   "check-in evidence keeps the uncapped farm-save time",
 );
 assert.equal(offline.production[0].siloSeconds, 3600);
-const hidden = api.decodeCoop(new Uint8Array(f(4, dbl(6, 2))), []);
+const hidden = decodeCoop(new Uint8Array(field(4, dbl(6, 2))), []);
 assert.equal(hidden.production[0].offlineSeconds, 0);
 assert.equal(hidden.production[0].lastFarmSaveAt, null);
 assert.equal(offline.contributors.length, 0);
@@ -90,7 +68,7 @@ const partial = {
     name: "",
   },
 };
-api.resolveContract(partial, [
+resolveContract(partial, [
   {
     identifier: "custom-costumes-2026",
     name: "Custom Costumes",
@@ -128,7 +106,7 @@ const currentRules = {
     },
   ],
 };
-api.resolveContract(partialRules, [currentRules]);
+resolveContract(partialRules, [currentRules]);
 assert.equal(partialRules.contract.gradeSpecs[0].modifiers[0].value, 3);
 assert.equal(
   partialRules.contract.goals[0].targetAmount,
@@ -139,7 +117,7 @@ const oldRun = {
   ...partialRules,
   contract: { ...partialRules.contract, gradeSpecs: [], startTime: 50 },
 };
-api.resolveContract(oldRun, [currentRules]);
+resolveContract(oldRun, [currentRules]);
 assert.equal(
   oldRun.contract.gradeSpecs.length,
   0,
@@ -165,7 +143,7 @@ for (const identifier of [
     timeAccepted: 1793638801,
     contract: {},
   };
-  api.resolveContract(local, bundled);
+  resolveContract(local, bundled);
   assert.equal(local.contract.startTime, definition.startTime);
   assert.deepEqual(
     contractGradeSpec(local.contract, 5).modifiers,
@@ -174,8 +152,8 @@ for (const identifier of [
   );
 }
 
-const custom = api.decodeCustomEgg(
-  new Uint8Array([...str(1, "future-egg"), ...str(2, "Future Egg")]),
+const custom = decodeCustomEgg(
+  new Uint8Array([...field(1, "future-egg"), ...field(2, "Future Egg")]),
 );
 assert.equal(custom.identifier, "future-egg");
 assert.equal(custom.name, "Future Egg");

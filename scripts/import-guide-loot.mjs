@@ -15,11 +15,11 @@ import {
 import completion from "../src/data/completion-facts.json" with { type: "json" };
 import assets from "../src/data/assets.json" with { type: "json" };
 
-export const REVISION = "c8b9c2af8cc3b883fbdba1f82309c89cb4ca6d1c";
-export const RETRIEVED = "2026-12-24";
+const REVISION = "c8b9c2af8cc3b883fbdba1f82309c89cb4ca6d1c";
+const RETRIEVED = "2026-12-24";
 export const PRE_REVISION = "7f83e33f2d32d3f4d1d6a2cfd376e56c9868c260";
 
-export const SNAPSHOT_DIGESTS = {
+const SNAPSHOT_DIGESTS = {
   "loot-latest.json":
     "f6bb2f8a3bb358b5bc2235149d8567dc5b2d3f55ec532893ec0b8237c35b58d9",
   "loot-2025-06-01.json":
@@ -69,7 +69,7 @@ function indexLoot(snap) {
 }
 
 // Compute incremental loot counts: (end - start) - sum(exEnd - exStart).
-export function buildIncrement(endSnap, startSnap, excludes = []) {
+function buildIncrement(endSnap, startSnap, excludes = []) {
   const startIdx = startSnap ? indexLoot(startSnap) : new Map();
   const exIdx = excludes.map(([s, e]) => [indexLoot(s), indexLoot(e)]);
   return {

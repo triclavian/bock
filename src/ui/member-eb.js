@@ -1,9 +1,9 @@
+import { nonnegative } from "../domain/contract-shipping.js";
 import { displayNumber, esc, statIcon } from "./display.js";
 import { inferredTruthEggs } from "../domain/member-progress.js";
 
 function memberEarningsDetails(member, items = null) {
-  const count = (n) =>
-    Number.isFinite(n) && n >= 0 ? esc(displayNumber(n)) : "—";
+  const count = (n) => (nonnegative(n) ? esc(displayNumber(n)) : "—");
   const truth = inferredTruthEggs(member, items);
   return `<span class="craft-tip-title">Earnings bonus</span><strong class="member-rate-total">${count(member.eb)}${Number.isFinite(member.eb) ? "%" : ""}</strong>${[
     ["soul", "Soul eggs", member.se],

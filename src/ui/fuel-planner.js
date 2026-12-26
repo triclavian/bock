@@ -1,3 +1,4 @@
+import { bindDialogClose } from "./dialog.js";
 import {
   FUEL_SHIPS,
   planFuelTank,
@@ -151,19 +152,7 @@ export function mountFuelPlanner(dialog) {
     if (event.target === shipInput) durations();
     render();
   });
-  dialog.addEventListener("click", (event) => {
-    if (event.target.closest("[data-close-fuel-planner]")) dialog.close();
-    if (event.target === dialog) {
-      const rect = dialog.getBoundingClientRect();
-      if (
-        event.clientX < rect.left ||
-        event.clientX > rect.right ||
-        event.clientY < rect.top ||
-        event.clientY > rect.bottom
-      )
-        dialog.close();
-    }
-  });
+  bindDialogClose(dialog, "[data-close-fuel-planner]");
   return (profile, farm) => {
     if (owner !== profile) {
       choices.clear();

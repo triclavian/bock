@@ -1,5 +1,6 @@
 import {
   checkedInAfterFinish,
+  nonnegative,
   estimateBacklog,
   teamShipping,
 } from "../domain/contract-shipping.js";
@@ -8,12 +9,11 @@ import { displayNumber, durationMinutes, esc } from "./display.js";
 function memberShippedDetails(member, coop, now = Date.now() / 1000) {
   const team = teamShipping(coop, now);
   const backlog = team.complete ? null : estimateBacklog(member, coop, now);
-  const valid = (n) => Number.isFinite(n) && n >= 0;
-  const count = (n) => (valid(n) ? displayNumber(n) : "—");
+  const count = (n) => (nonnegative(n) ? displayNumber(n) : "—");
   const row = (label, value) =>
     `<div class="craft-tip-row"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
   const contribution =
-    valid(member.shipped) && team.shipped > 0
+    nonnegative(member.shipped) && team.shipped > 0
       ? displayNumber((100 * member.shipped) / team.shipped) + "%"
       : "—";
   return `<span class="craft-tip-title">Team contribution</span><strong class="member-rate-total">${esc(contribution)}</strong>${
@@ -26,10 +26,10 @@ function memberShippedDetails(member, coop, now = Date.now() / 1000) {
             : "Awaiting check-in",
         )
       : row("Awaiting check-in (est.)", count(backlog.pending))) +
-    (backlog && valid(member.shipped) && backlog.pending > 0
+    (backlog && nonnegative(member.shipped) && backlog.pending > 0
       ? row("Total with check-in", count(member.shipped + backlog.pending))
       : "") +
-    (backlog && valid(backlog.offlineSeconds)
+    (backlog && nonnegative(backlog.offlineSeconds)
       ? row(
           "Offline counted",
           backlog.offlineSeconds > 0

@@ -6,6 +6,7 @@ import { memberEarningsDetails } from "./member-eb.js";
 import { memberShippedDetails } from "./member-shipped.js";
 import {
   checkedInAfterFinish,
+  nonnegative,
   contractComplete,
   estimateBacklog,
   teamShipping,
@@ -16,9 +17,7 @@ import { image, esc, displayNumber, relativeAge } from "./display.js";
 import { artifactHeader, stoneDetails } from "./inventory.js";
 
 const number = (value, suffix = "") =>
-  value !== null && value !== undefined && Number.isFinite(value)
-    ? esc(displayNumber(value)) + suffix
-    : "—";
+  Number.isFinite(value) ? esc(displayNumber(value)) + suffix : "—";
 function memberBoosts(boosts) {
   if (!boosts) return "";
   const groups = new Map();
@@ -56,13 +55,13 @@ function miniGear(items) {
     .join("");
 }
 export function memberRates(member) {
-  const valid = (n) => Number.isFinite(n) && n >= 0;
   const known = member.hasProductionParams !== false;
   const production =
-    known && valid(member.lay) && valid(member.population)
+    known && nonnegative(member.lay) && nonnegative(member.population)
       ? member.lay * member.population * 3600
       : null;
-  const shipping = known && valid(member.ship) ? member.ship * 3600 : null;
+  const shipping =
+    known && nonnegative(member.ship) ? member.ship * 3600 : null;
   const comparable = production !== null && shipping !== null;
   const tolerance = comparable ? Math.max(1, production, shipping) * 1e-6 : 0;
   return {

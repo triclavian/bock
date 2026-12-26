@@ -6,15 +6,11 @@ import {
   distinctDistribution,
 } from "../domain/legendary-distribution.js";
 import { assetUrl } from "../ui/asset-url.js";
-import {
-  FUN_NAMES,
-  defaultCardName,
-  exportCardName,
-  bindExportName,
-} from "../ui/export-name.js";
+import { FUN_NAMES } from "../ui/export-name.js";
+import { bindCardExport } from "../ui/card-export.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
 import { nextJoke } from "../ui/tooltip-jokes.js";
-import { esc } from "./render.js";
+import { esc } from "../ui/display.js";
 
 export { FUN_NAMES };
 
@@ -283,7 +279,6 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
   let mode = expected >= DISTINCT_THRESHOLD ? "distinct" : "copies";
   let excluded = selections[mode];
   let summary = luckSummary(farm.luck, excluded, mode === "distinct");
-  let exportName = defaultCardName(farm);
   const filters = {
     All: () => true,
     Owned: (r) => r.owned > 0,
@@ -338,62 +333,23 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
  <table><thead><tr><th>Artifact</th><th class="luck-crafts">Crafts</th><th>Expected</th><th>Owned</th><th>Luck <span>· percentile</span></th></tr></thead><tbody></tbody></table></div>`;
   const download = root.querySelector(".luck-download"),
     dialog = root.querySelector(".luck-export-dialog"),
-    exportForm = dialog.querySelector("form"),
-    nameInput = dialog.querySelector("#luck-export-name"),
-    misses = dialog.querySelector("#luck-misses"),
-    clearName = dialog.querySelector(".luck-export-clear"),
-    presets = dialog.querySelectorAll(".luck-export-presets button"),
-    exportError = dialog.querySelector(".luck-export-error"),
-    exportCancel = dialog.querySelector(".luck-export-cancel"),
-    exportSubmit = dialog.querySelector(".luck-export-submit");
-  const syncExportName = bindExportName(nameInput, clearName, presets);
-  function setExportBusy(busy) {
-    nameInput.disabled = busy;
-    misses.disabled = busy;
-    clearName.disabled = busy;
-    exportCancel.disabled = busy;
-    exportSubmit.disabled = busy;
-    presets.forEach((chip) => (chip.disabled = busy));
-    exportSubmit.textContent = busy ? "Saving…" : "Download PNG";
-  }
-  download.onclick = () => {
-    nameInput.value = exportName;
-    const missing = craftMisses(summary.ranked, 1);
-    misses.parentElement.hidden = !missing.length;
-    for (const option of misses.options) {
-      const minimum = Number(option.value);
-      if (!minimum) continue;
-      const label = minimum === 1 ? "Any crafts" : `${minimum}+ crafts`;
-      const count = missing.filter((r) => r.crafts >= minimum).length;
-      option.textContent = `${label} (${count})`;
-    }
-    exportError.textContent = "";
-    syncExportName();
-    dialog.showModal();
-    nameInput.focus();
-    nameInput.select();
-  };
-  exportCancel.onclick = () => dialog.close();
-  dialog.onclick = (event) => {
-    if (event.target === dialog && !exportSubmit.disabled) dialog.close();
-  };
-  dialog.oncancel = (event) => {
-    if (exportSubmit.disabled) event.preventDefault();
-  };
-  exportForm.onsubmit = async (event) => {
-    event.preventDefault();
-    exportName = exportCardName(nameInput.value);
-    exportError.textContent = "";
-    setExportBusy(true);
-    try {
-      await saveImage(summary, exportName, Number(misses.value));
-      dialog.close();
-    } catch {
-      exportError.textContent = "Couldn’t save the PNG. Please try again.";
-    } finally {
-      setExportBusy(false);
-    }
-  };
+    misses = dialog.querySelector("#luck-misses");
+  bindCardExport(dialog, download, {
+    prefix: "luck",
+    getProfile: () => farm,
+    prepare() {
+      const missing = craftMisses(summary.ranked, 1);
+      misses.parentElement.hidden = !missing.length;
+      for (const option of misses.options) {
+        const minimum = Number(option.value);
+        if (!minimum) continue;
+        const label = minimum === 1 ? "Any crafts" : `${minimum}+ crafts`;
+        const count = missing.filter((r) => r.crafts >= minimum).length;
+        option.textContent = `${label} (${count})`;
+      }
+    },
+    save: (_, name) => saveImage(summary, name, Number(misses.value)),
+  });
   const select = root.querySelector(".luck-table select"),
     buttons = root.querySelectorAll(".luck-table .g-segmented button");
   let filter = "All";
