@@ -3,7 +3,7 @@ import { createCoopMemberView } from "./coop-members.js";
 import { estimateBacklog } from "../domain/contract-shipping.js";
 import { productionStatus } from "../domain/advice.js";
 import { contractRules } from "./contract-rules.js";
-import { stableJoke } from "./tooltip-humor.js";
+import { setJokeTip, stableJoke } from "./tooltip-humor.js";
 import { meaningfulGain as hasGain } from "../domain/comparison.js";
 import { fuelTankHtml, tankSummary, fuelHeadroom } from "./fuel-tank.js";
 import { renderShipFlights, updateShipCountdowns } from "./ship-flights.js";
@@ -298,13 +298,9 @@ function renderFarm(farm, stats) {
       '%"></span></div>' +
       (sub ? "<small>" + sub + "</small>" : "") +
       "</div>";
-  const layPct =
-    stats.shipping > 0 ? Math.round((stats.laying / stats.shipping) * 100) : 0;
   const laySub = shippingLimited
-    ? displayNumber((stats.laying - stats.shipping) * 60) + " / h unshipped"
-    : stats.shipping > 0
-      ? Math.min(100, layPct) + "% of shipping cap"
-      : "";
+    ? displayNumber((stats.laying - stats.shipping) * 60) + "/hr unshipped"
+    : "";
   const layBadge = layingLimited
     ? '<span class="limit-badge" data-tone="amber">' +
       (isPov(farm) || enlightenment ? "LIMITING" : "Bottleneck") +
@@ -312,7 +308,7 @@ function renderFarm(farm, stats) {
     : "";
   const shipBadge = shippingLimited
     ? '<span class="limit-badge" data-tone="red">' +
-      (isPov(farm) || enlightenment ? "LIMITING" : "Capped · 100%") +
+      (isPov(farm) || enlightenment ? "LIMITING" : "Capped") +
       "</span>"
     : "";
   const popBadge = habitatLimited
@@ -323,7 +319,7 @@ function renderFarm(farm, stats) {
       "soul",
       "Laying",
       stats.laying * 60,
-      "/ h",
+      "/hr",
       stats.laying / max,
       laySub,
       layingLimited ? "limit-amber" : "healthy",
@@ -333,7 +329,7 @@ function renderFarm(farm, stats) {
       "shipping",
       "Shipping",
       stats.shipping * 60,
-      "/ h",
+      "/hr",
       stats.shipping / max,
       Math.round(stats.utilization * 100) + "% used",
       shippingLimited ? "limit-red" : "healthy",
@@ -343,12 +339,9 @@ function renderFarm(farm, stats) {
       "farm",
       "Population",
       stats.population,
-      "chickens",
+      "/ " + displayNumber(stats.capacity),
       stats.fullness,
-      "of " +
-        displayNumber(stats.capacity) +
-        " · " +
-        Math.round(stats.fullness * 100) +
+      Math.round(stats.fullness * 100) +
         '% full <button type="button" class="growth-plan-open" data-open-growth-planner aria-haspopup="dialog" aria-controls="' +
         growthDialog +
         '">Plan growth</button>',
@@ -379,11 +372,16 @@ function renderFarm(farm, stats) {
       state.profile,
     );
     const status = productionStatus(state.lastAdvice, farm);
-    renderFarmStatus(status, labels[stats.limiting]);
+    renderFarmStatus(
+      status,
+      labels[stats.limiting],
+      state.lastAdvice?.artifacts?.changesStones,
+    );
     renderUpgradeOptions(state.lastAdvice, status.source);
   }
   syncActionsTray();
   renderPoV(farm);
+  const rules = farm.type === 3 ? contractRules(farm) : null;
   const details = isPov(farm)
     ? []
     : farm.type === 3
@@ -397,12 +395,9 @@ function renderFarm(farm, stats) {
           ],
           [
             "Contract rules",
-            contractRules(farm),
+            rules,
             farm.rulesKnown === false
               ? "Contract details missing. Refresh your farm to retry."
-              : "",
-            contractRules(farm) === "Standard rules."
-              ? stableJoke(state.profile, farm.index, "contractStandardRules")
               : "",
           ],
         ]
@@ -410,23 +405,20 @@ function renderFarm(farm, stats) {
         ? [["Chicken growth", "Habitats full"]]
         : [
             [
-              "Active chicken growth",
-              displayNumber(stats.activeGrowth) + " chickens / min",
+              "Active growth",
+              displayNumber(stats.activeGrowth) + " chickens/min",
             ],
-            [
-              "Away chicken growth",
-              displayNumber(stats.growth) + " chickens / min",
-            ],
+            ["Away growth", displayNumber(stats.growth) + " chickens/min"],
           ];
   $("farm-details").innerHTML = details
     .map(
-      ([label, value, note, joke]) =>
+      ([label, value, note]) =>
         "<div" +
         (label === "Contract rules" ? ' class="contract-rules"' : "") +
         "><span>" +
         label +
         "</span><b>" +
-        (/chicken growth/i.test(label)
+        (label.endsWith("growth")
           ? '<button type="button" class="growth-rate-link" data-open-growth-planner aria-haspopup="dialog" aria-controls="' +
             growthDialog +
             '">' +
@@ -434,20 +426,19 @@ function renderFarm(farm, stats) {
             "</button>"
           : esc(value)) +
         "</b>" +
-        (note || joke
-          ? '<small class="farm-detail-note">' +
-            (note ? esc(note) : "") +
-            (joke
-              ? (note ? " " : "") +
-                '<em class="tooltip-joke">' +
-                esc(joke) +
-                "</em>"
-              : "") +
-            "</small>"
+        (note
+          ? '<small class="farm-detail-note">' + esc(note) + "</small>"
           : "") +
         "</div>",
     )
     .join("");
+  const ruleRow = $("farm-details").querySelector(".contract-rules");
+  if (ruleRow && rules === "Standard")
+    setJokeTip(
+      ruleRow,
+      "contract-rules-tip",
+      stableJoke(state.profile, farm.index, "contractStandardRules"),
+    );
 }
 function contractFinish(f) {
   const c = f?.contractForecast;
@@ -621,34 +612,38 @@ function renderTeamControls(farm) {
     : "";
   $("team-auto").classList.toggle("hidden", !manual);
 }
-function renderFarmStatus(status, condition = "") {
+function renderFarmStatus(status, condition = "", changesStones = false) {
   const box = $("bottleneck");
   box.dataset.level = status.level;
+  const gear = status.source === "artifacts";
+  const heading =
+    status.delivery !== undefined || status.capacity !== undefined
+      ? condition || status.label
+      : status.label;
   let detail = status.action;
-  if (status.naturalGrowth) {
-    detail =
-      (status.target ? status.action + ". " : "") +
-      displayNumber(status.delivery * 60) +
-      " eggs / h at full habitats" +
-      (status.baseline > 0
-        ? " (" + bonusPercent(status.delivery / status.baseline) + ")"
-        : "") +
-      ".";
-  } else if (status.delivery !== undefined)
+  if (status.delivery !== undefined) {
+    const rate = displayNumber(status.delivery * 60) + " eggs/hr";
+    const gain =
+      status.baseline > 0
+        ? bonusPercent(status.delivery / status.baseline) + " delivery"
+        : "Start delivery";
+    const action = gear
+      ? changesStones
+        ? "With stone changes"
+        : ""
+      : status.naturalGrowth && !status.target
+        ? "At full habs"
+        : status.action;
+    detail = [
+      action,
+      gain,
+      rate + (status.naturalGrowth && status.target ? " at full habs" : ""),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  } else if (status.capacity !== undefined)
     detail +=
-      (status.baseline > 0
-        ? " for " +
-          bonusPercent(status.delivery / status.baseline) +
-          " delivery"
-        : " to start delivery") +
-      " (" +
-      displayNumber(status.delivery * 60) +
-      " eggs / h).";
-  else if (status.capacity !== undefined)
-    detail +=
-      " for " +
-      bonusPercent(status.capacity / status.baseline) +
-      " habitat space.";
+      " · " + bonusPercent(status.capacity / status.baseline) + " hab space";
   const symbol =
     status.level === "green"
       ? '<path d="m5 12 4 4L19 6"/>'
@@ -661,9 +656,9 @@ function renderFarmStatus(status, condition = "") {
     '<div class="farm-status-copy"><span class="farm-status-light" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
     symbol +
     '</svg></span><div class="farm-status-text"><div class="farm-status-heading"><strong>' +
-    esc(status.label) +
+    esc(heading) +
     "</strong>" +
-    (condition
+    (condition && heading !== condition
       ? '<span class="farm-status-condition">' + esc(condition) + "</span>"
       : "") +
     "</div>" +
@@ -708,18 +703,20 @@ function renderUpgradeOptions(advice, recommended) {
       ? row(
           "Owned artifacts",
           lift(a.delivery, c.delivery),
-          displayNumber(a.delivery * 60) + " eggs / h with owned artifacts.",
+          displayNumber(a.delivery * 60) +
+            " eggs/hr" +
+            (a.changesStones ? " · With stone changes" : ""),
           "artifacts",
-          "See delivery set",
+          "Delivery set",
         )
       : "";
   const r = advice.research,
     researchGain = hasGain(r.delivery, c.delivery);
   if (researchGain && recommended !== "research")
     html += row(
-      "Research",
+      "Max research",
       lift(r.delivery, c.delivery),
-      displayNumber(r.delivery * 60) + " eggs / h at max research.",
+      displayNumber(r.delivery * 60) + " eggs/hr",
     );
   if (c.limiting === "shipping") {
     const v = advice.vehicles;
@@ -729,18 +726,17 @@ function renderUpgradeOptions(advice, recommended) {
         "Vehicles / trains",
         lift(v.delivery, c.delivery),
         displayNumber(v.delivery * 60) +
-          " eggs / h at current research." +
-          (advice.hyperloop ? "" : " Requires Hyperloop access."),
+          " eggs/hr · Current research" +
+          (advice.hyperloop ? "" : " · Requires Hyperloop"),
       );
     else if (
       recommended !== "futureFleet" &&
       hasGain(future.delivery, Math.max(v.delivery, c.delivery))
     )
       html += row(
-        "Fleet research",
+        "Max fleet + Hyperloop",
         lift(future.delivery, c.delivery),
-        displayNumber(future.delivery * 60) +
-          " eggs / h with max fleet research and Hyperloop trains.",
+        displayNumber(future.delivery * 60) + " eggs/hr",
       );
   } else if (c.full) {
     const gains = [
@@ -766,9 +762,9 @@ function renderUpgradeOptions(advice, recommended) {
       html += row(
         "Population",
         lift(pop.delivery, c.delivery),
-        displayNumber(pop.delivery * 60) + " eggs / h at full habitats.",
+        displayNumber(pop.delivery * 60) + " eggs/hr at full habs",
         "growth",
-        "See hatchery set",
+        "Hatchery set",
       );
   }
   $("upgrade-options").innerHTML = html;

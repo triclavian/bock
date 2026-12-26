@@ -32,5 +32,5 @@ export function contractRules(farm) {
           : "modifier " + dimension);
       return fmt(value) + "× " + label;
     });
-  return rules.join(" · ") || "Standard rules.";
+  return rules.join(" · ") || "Standard";
 }

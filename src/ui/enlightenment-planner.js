@@ -29,15 +29,13 @@ function growthTime(minutes) {
   if (minutes < 1440) return durationMinutes(minutes);
   const hours = Math.ceil(minutes / 60);
   return (
-    Math.floor(hours / 24) +
-    " d" +
-    (hours % 24 ? " " + (hours % 24) + " hr" : "")
+    Math.floor(hours / 24) + "d" + (hours % 24 ? " " + (hours % 24) + "h" : "")
   );
 }
 const purchaseGroups = [
   [
     "research",
-    "Common research",
+    "Research",
     "research",
     "Research is maxed or the next tier is locked.",
   ],
@@ -92,18 +90,14 @@ function overviewHtml(model) {
   const artifact = away ? totem : cube;
   const assumption = artifact
     ? `<span class="enlightenment-artifact">${image(artifact)}<span>${esc(artifact.family)}</span></span>`
-    : `<span>${away ? "No effective Lunar Totem equipped" : "No effective Puzzle Cube equipped"}</span>`;
-  const checkIn = away
-    ? siloMinutes
-      ? "Check in every " + durationMinutes(siloMinutes)
-      : "Build a silo for offline income"
-    : "";
+    : `<span>${away ? "No active Totem" : "No active Cube"}</span>`;
+  const checkIn = away && !siloMinutes ? "Build a silo for offline income" : "";
   const researchNote =
     cubeFactor < 1
-      ? `${away ? "Switch to Puzzle Cube for research" : "Puzzle Cube discount"} (${bonusPercent(cubeFactor)})`
+      ? `${away ? "Use Puzzle Cube for research" : "Puzzle Cube discount"} (${bonusPercent(cubeFactor)})`
       : "";
   const balanceNote = age
-    ? `Est. balance ${budget(balance)} · ${budget(offlineBocks)} earned offline${offlineMinutes > 0 ? " over " + time(offlineMinutes) : ""}${age > siloMinutes ? " · Silos empty" : ""}`
+    ? `${budget(balance)} estimated · +${budget(offlineBocks)} offline${offlineMinutes > 0 ? " (" + time(offlineMinutes) + ")" : ""}${siloMinutes && age > siloMinutes ? " · Silos empty" : ""}`
     : "";
   const notes = [
     totemSetting ? totemSettingText(totemSetting) : "",
@@ -113,13 +107,13 @@ function overviewHtml(model) {
   ].filter(Boolean);
   const rewards = [
     ...(droneBocksPerHour
-      ? ["Drones +" + budget(droneBocksPerHour) + " / h"]
+      ? ["Drones +" + budget(droneBocksPerHour) + "/hr"]
       : []),
     ...(giftBocksPerHour
-      ? ["Cash gifts +" + budget(giftBocksPerHour) + " / h"]
+      ? ["Cash gifts +" + budget(giftBocksPerHour) + "/hr"]
       : []),
   ];
-  return `<div class="enlightenment-income"><strong>${esc(budget(bocksPerHour))}<small> / h</small></strong>${assumption}</div>
+  return `<div class="enlightenment-income"><strong>${esc(budget(bocksPerHour))}<small>/hr</small></strong>${assumption}</div>
     ${balanceNote ? `<p class="enlightenment-note">${esc(balanceNote)}</p>` : ""}
     ${rewards.length ? `<p class="enlightenment-note">${esc(rewards.join(" · "))}</p>` : ""}
     ${notes.length ? `<p class="enlightenment-note">${esc(notes.join(" · "))}</p>` : ""}
@@ -207,11 +201,11 @@ function capacityHtml(plans) {
         minutes,
       } = plan;
       const affordable = room
-        ? "Room with this setup"
+        ? "Enough space"
         : price === undefined
           ? "No capacity route"
           : minutes === 0
-            ? "Affordable now"
+            ? "Ready"
             : Number.isFinite(minutes)
               ? time(minutes) + " to afford"
               : "No away income";
@@ -428,6 +422,9 @@ export function mountEnlightenmentPlanner(panel, dialog) {
     );
     incomeAssumptions.textContent = [
       multiplier,
+      away && model.siloMinutes
+        ? "Refill silos every " + time(model.siloMinutes)
+        : "",
       displayNumber(model.incomeGrowth * 60) + " chickens/hr",
       ...limits,
     ]

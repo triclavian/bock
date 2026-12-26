@@ -10,8 +10,8 @@ import {
 function siloStatus(siloMinutes, siloLeft, now) {
   if (!siloMinutes) return "No silos";
   if (siloLeft === null) return "Silo time unavailable";
-  if (siloLeft === 0) return "Silos are empty";
-  return "Silos empty · " + eventTime(now + siloLeft * 60, now);
+  if (siloLeft === 0) return "Silos empty";
+  return "Silos empty at " + eventTime(now + siloLeft * 60, now);
 }
 
 export function timersHtml(farm, profile, model, now = Date.now() / 1000) {

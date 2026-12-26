@@ -338,7 +338,7 @@ test("growth dialog stays compact, updates shared controls, and keeps sets and a
       [...dialog.querySelectorAll(".growth-comparison th")].map(
         (heading) => heading.textContent,
       ),
-      ["Tachyon", "Boost", "GE", "Total chickens"],
+      ["Tachyon", "Boost", "GE", "Population"],
     );
     assert.ok(el("growth-plan-sets").closest("#growth-plan-options"));
     assert.equal(
@@ -443,10 +443,10 @@ test("boost cells show effective durations, only Tachyons need quantity, and tot
   });
   const html = growthResultsHtml([row]);
   assert.equal((html.match(/growth-boost-qty">1 × /g) || []).length, 1);
-  assert.equal((html.match(/for 11 min 40 sec/g) || []).length, 2);
+  assert.equal((html.match(/for 11m 40s/g) || []).length, 2);
   assert.match(html, /growth-prism/);
   assert.match(html, /growth-beacon/);
-  assert.match(html, /Total chickens/);
+  assert.match(html, /Population/);
   assert.match(html, /20k/);
   assert.doesNotMatch(html, /After|Full ·|<th scope="col">Beacon/);
   assert.match(html, /class="growth-plan-total"[^>]*><b>[^<]*<\/b><\/td>/);
@@ -459,7 +459,7 @@ test("boost cells show effective durations, only Tachyons need quantity, and tot
   const longHtml = growthResultsHtml([
     { ...row, parts: row.parts.map((part) => ({ ...part, minutes: 127.4 })) },
   ]);
-  assert.match(longHtml, /for 2 hr 7 min/);
+  assert.match(longHtml, /for 2h 7m/);
   assert.doesNotMatch(longHtml, /sec/);
 });
 
@@ -497,7 +497,7 @@ test("modern ten-minute prisms stack strength, not duration, and GE sums the who
   assert.equal(current.minutes, 7);
   assert.equal(current.gained, 240 * 10 * 7);
   assert.equal(current.goldenEggs, 0);
-  assert.match(growthResultsHtml([current]), /7 min left/);
+  assert.match(growthResultsHtml([current]), /7m left/);
   farm.activeBoosts = [{ boostId: "tachyon_prism_blue", timeRemaining: 1500 }];
   assert.equal(
     compareGrowthPlans(growthPlannerContext(farm, p))[0].minutes,
@@ -517,11 +517,11 @@ test("the Dilithium checkbox updates the displayed Tachyon timer down to seconds
       dialog.querySelector(
         '[data-growth-row="tachyon_prism_blue_v2:5"] .growth-boost-duration',
       ).textContent;
-    assert.equal(timer(), "for 11 min 40 sec");
+    assert.equal(timer(), "for 11m 40s");
     const toggle = dialog.querySelector("#growth-plan-dilithium");
     toggle.checked = false;
     toggle.dispatchEvent(new window.Event("change", { bubbles: true }));
-    assert.equal(timer(), "for 10 min");
+    assert.equal(timer(), "for 10m");
   } finally {
     await window.happyDOM.close();
   }
@@ -642,7 +642,7 @@ test("Tokens appears only on contract farms, including when switching the dialog
       "Boost",
       "GE",
       "Tokens",
-      "Total chickens",
+      "Population",
     ]);
     assert.equal(
       dialog.querySelector(
@@ -659,7 +659,7 @@ test("Tokens appears only on contract farms, including when switching the dialog
     dialog.close();
     farm.contractId = "";
     open(p, farm);
-    assert.deepEqual(headers(), ["Tachyon", "Boost", "GE", "Total chickens"]);
+    assert.deepEqual(headers(), ["Tachyon", "Boost", "GE", "Population"]);
     assert.equal(dialog.querySelectorAll(".growth-plan-tokens").length, 0);
     assert.doesNotMatch(dialog.innerHTML, /NaN|undefined/);
   } finally {

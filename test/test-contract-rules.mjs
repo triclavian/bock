@@ -37,8 +37,5 @@ test("unknown contract rules stay distinct from known standard rules", () => {
     }),
     "Unavailable",
   );
-  assert.match(
-    contractRules({ rulesKnown: true, modifiers: [] }),
-    /^Standard rules/,
-  );
+  assert.match(contractRules({ rulesKnown: true, modifiers: [] }), /^Standard/);
 });

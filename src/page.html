@@ -265,7 +265,7 @@
           </div>
           <div id="team-controls" class="team-controls hidden">
             <span id="team-status"></span
-            ><label for="team-bonus">Teammate Deflector bonus (%)</label
+            ><label for="team-bonus">Team Deflectors (%)</label
             ><input
               id="team-bonus"
               type="number"
@@ -293,31 +293,32 @@
           </div>
           <div class="enlightenment-options enlightenment-play" role="group" aria-label="Earnings forecast">
             <label>Running bonus (×) <input type="number" data-enlightenment-rcb min="1" step="any"></label>
-            <label>Drones caught <select data-enlightenment-catch>
+            <label>Drones <select aria-label="Drones caught" data-enlightenment-catch>
               <option value="0">Off</option><option value=".25">25%</option><option value=".5">50%</option>
               <option value=".75">75%</option><option value="1">100%</option>
             </select></label>
-            <label><input type="checkbox" data-enlightenment-drone-event> 4× drone rewards</label>
-            <label><input type="checkbox" data-enlightenment-video> 2× video earnings</label>
-            <label>Gifts collected <select data-enlightenment-gifts>
+            <label><input type="checkbox" data-enlightenment-drone-event> 4× drones</label>
+            <label><input type="checkbox" data-enlightenment-video> 2× video</label>
+            <label>Gifts <select aria-label="Gifts collected" data-enlightenment-gifts>
               <option value="0">Off</option><option value=".25">25%</option><option value=".5">50%</option>
               <option value=".75">75%</option><option value="1">100%</option>
             </select></label>
           </div>
           <div id="enlightenment-overview"></div>
           <div class="enlightenment-options enlightenment-purchase-controls" role="group" aria-label="Purchase forecasts">
-            <label><input type="checkbox" data-enlightenment-sale="research"> 70% common research sale</label>
-            <label><input type="checkbox" data-enlightenment-sale="habitats"> 80% habitat sale</label>
-            <label><input type="checkbox" data-enlightenment-sale="vehicles"> 75% vehicle sale</label>
+            <label title="70% common research sale"><input type="checkbox" data-enlightenment-sale="research" aria-label="Research sale, 70% off"> Research sale</label>
+            <label title="80% habitat sale"><input type="checkbox" data-enlightenment-sale="habitats" aria-label="Hab sale, 80% off"> Hab sale</label>
+            <label title="75% vehicle sale"><input type="checkbox" data-enlightenment-sale="vehicles" aria-label="Vehicle sale, 75% off"> Vehicle sale</label>
             <label>Research levels <input type="number" data-enlightenment-research-quantity min="1" max="500" step="1" value="1"></label>
-            <label><input type="checkbox" data-enlightenment-research-max> Max each research</label>
-            <label>Habs per batch <input type="number" data-enlightenment-hab-quantity min="1" max="4" step="1" value="1"></label>
-            <label>Vehicles per batch <input type="number" data-enlightenment-vehicle-quantity min="1" max="17" step="1" value="1"></label>
+            <label><input type="checkbox" data-enlightenment-research-max> Max research</label>
+            <label>Habs <input type="number" data-enlightenment-hab-quantity aria-label="Habs per batch" min="1" max="4" step="1" value="1"></label>
+            <label>Vehicles <input type="number" data-enlightenment-vehicle-quantity aria-label="Vehicles per batch" min="1" max="17" step="1" value="1"></label>
           </div>
           <div id="enlightenment-shops" class="enlightenment-shops"></div>
           <details class="enlightenment-settings" data-joke-details="enlightenment">
             <summary>Forecast details</summary>
             <p id="enlightenment-income-assumptions"></p>
+            <p>Sale discounts · Research 70% · Habs 80% · Vehicles 75%</p>
           </details>
         </section>
         <section
@@ -832,7 +833,7 @@
       </details>
       <section class="enlightenment-capacity" aria-labelledby="enlightenment-capacity-title">
         <div class="enlightenment-trophy-toolbar">
-          <h3 id="enlightenment-capacity-title">Habitat space purchases</h3>
+          <h3 id="enlightenment-capacity-title">Hab upgrades</h3>
           <label>Gusset <select id="enlightenment-gusset">
             <option value="owned">Best owned</option>
             <option value="equipped">Equipped</option>
@@ -850,7 +851,7 @@
       aria-describedby="growth-plan-start"
     >
       <div class="shift-budget-heading">
-        <div><h2 id="growth-plan-title">Chicken growth planner</h2><p id="growth-plan-start"></p></div>
+        <div><h2 id="growth-plan-title">Growth planner</h2><p id="growth-plan-start"></p></div>
         <button type="button" data-close-growth-planner aria-label="Close growth planner">×</button>
       </div>
       <div class="growth-plan-controls">
@@ -861,9 +862,9 @@
       <p id="growth-plan-duration-note" class="growth-plan-note" hidden></p>
       <div id="growth-plan-results" aria-live="polite"></div>
       <details id="growth-plan-options" class="growth-plan-options">
-        <summary>More options &amp; sets</summary>
+        <summary>Options &amp; sets</summary>
         <label><input id="growth-plan-stones" type="checkbox"> Allow stone changes</label>
-        <label for="growth-plan-window">Without boosts, compare after <select id="growth-plan-window"><option value="10">10 min</option><option value="30" selected>30 min</option><option value="60">1 hr</option><option value="120">2 hr</option><option value="240">4 hr</option><option value="480">8 hr</option></select></label>
+        <label for="growth-plan-window">Unboosted duration <select id="growth-plan-window"><option value="10">10m</option><option value="30" selected>30m</option><option value="60">1h</option><option value="120">2h</option><option value="240">4h</option><option value="480">8h</option></select></label>
         <div id="growth-plan-sets"></div>
       </details>
     </dialog>

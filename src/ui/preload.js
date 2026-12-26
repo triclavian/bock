@@ -60,9 +60,9 @@ function renderPrestigeEstimate() {
     return;
   }
   box.innerHTML =
-    '<div class="preload-heading"><h3>Estimated ' +
-    (p.away ? "lunar" : "single") +
-    ' preload</h3><label>Prestige event <select aria-label="Prestige event" data-prestige-event>' +
+    '<div class="preload-heading"><h3>' +
+    (p.away ? "Lunar preload estimate" : "Preload estimate") +
+    '</h3><label>Prestige event <select aria-label="Prestige event" data-prestige-event>' +
     [1, 2, 3, 4]
       .map(
         (n) =>
@@ -77,7 +77,7 @@ function renderPrestigeEstimate() {
       .join("") +
     '</select></label></div><div class="preload-stats"><div><span>Collect</span><b>' +
     displayNumber(estimate.gain) +
-    " SE</b></div><div><span>SE & EB increase</span><b>+" +
+    " SE</b></div><div><span>SE & EB gain</span><b>+" +
     fmt(estimate.percent) +
     "%</b></div><div><span>After prestige</span><b>" +
     displayNumber(estimate.total) +

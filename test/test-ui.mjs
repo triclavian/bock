@@ -34,8 +34,13 @@ el("slot-filter").value = "all";
 el("slot-filter").onchange();
 assert.equal(state.goal, "current");
 assert.equal(el("multiplier").textContent, "4 / 4");
-assert.match(el("farm-details").textContent, /Active chicken growth/);
-assert.match(el("farm-details").textContent, /Away chicken growth/);
+assert.match(el("farm-details").textContent, /Active growth/);
+assert.equal(
+  el("farm-details").querySelectorAll("[data-open-growth-planner]").length,
+  2,
+);
+assert.doesNotMatch(el("farm-metrics").textContent, /of shipping cap/);
+assert.match(el("farm-details").textContent, /Away growth/);
 assert.doesNotMatch(el("farm-details").textContent, /Away per hour/);
 assert.doesNotMatch(
   el("farm-details").textContent,
@@ -74,10 +79,7 @@ assert.equal(
   "manual collapse persists during same-contract re-renders",
 );
 assert.equal(el("farm-tank").innerHTML, "", "home fuel is not team production");
-assert.doesNotMatch(
-  el("farm-details").textContent,
-  /Away|Active chicken growth/,
-);
+assert.doesNotMatch(el("farm-details").textContent, /Away|Active growth/);
 const farmMetrics = () =>
   [...el("farm-metrics").querySelectorAll(".farm-metric .label")].map((m) =>
     m.textContent.replace(/LIMITING$/, "").trim(),
@@ -117,10 +119,7 @@ assert.match(el("loadout").innerHTML, /T4 Dilithium stone/);
 assert.match(el("loadout").innerHTML, /\+8% boost duration/);
 assert.match(el("duration-summary").innerHTML, /8 × T4 dilithium/);
 assert.equal(el("multiplier").textContent, "+85.1%");
-assert.equal(
-  el("metric-unit").textContent,
-  "boost duration vs. currently equipped",
-);
+assert.equal(el("metric-unit").textContent, "Boost time vs equipped");
 // Explicit current-socket mode should not invent loose stones, and is remembered.
 el("resocket").checked = false;
 el("resocket").onchange();
@@ -205,7 +204,15 @@ el("farm-select").onchange();
 assert.notEqual(el("lay").value, oldLay);
 assert.match(el("bottleneck").innerHTML, /Shipping limited/);
 assert.equal(el("bottleneck").dataset.level, "red");
-assert.match(el("bottleneck").textContent, /Action needed/);
+assert.match(el("bottleneck").textContent, /With stone changes/);
+assert.doesNotMatch(
+  el("bottleneck").textContent,
+  /Action needed|Improvement available/,
+);
+assert.equal(el("farm-metrics").textContent.match(/100%/g)?.length, 1);
+assert.ok(
+  el("farm-details").querySelector("#contract-rules-tip .tooltip-joke"),
+);
 assert.match(el("bottleneck").innerHTML, /farm-status-light/);
 assert.doesNotMatch(
   el("bottleneck").textContent,
@@ -324,7 +331,7 @@ renderUpgradeOptions(
   {},
 );
 
-assert.match(el("upgrade-options").innerHTML, /Research/);
+assert.match(el("upgrade-options").innerHTML, /Max research/);
 assert.doesNotMatch(
   el("upgrade-options").innerHTML,
   /Owned artifacts|Population|No gain/,
@@ -348,10 +355,7 @@ state.profile.stonePool = [
 selectGoal("duration", true);
 
 assert.equal(el("multiplier").textContent, "+20%");
-assert.equal(
-  el("metric-unit").textContent,
-  "boost duration vs. currently equipped",
-);
+assert.equal(el("metric-unit").textContent, "Boost time vs equipped");
 
 clickGoal("drones");
 const dronePlanBefore = state.result;
@@ -374,14 +378,11 @@ el("drone-summary").onchange({
 });
 
 assert.equal(el("multiplier").textContent, "+125%");
-assert.equal(
-  el("metric-unit").textContent,
-  "Golden Egg yield vs. currently equipped",
-);
+assert.equal(el("metric-unit").textContent, "GE yield vs equipped");
 assert.match(el("loadout").innerHTML, /Aurelian brooch/);
 assert.match(
   el("drone-summary").innerHTML,
-  /Drone rewards|Drone frequency|Gold drop chance/,
+  /Drone rewards|Drone frequency|Gold chance/,
 );
 assert.match(el("drone-summary").innerHTML, /30%/);
 assert.ok(
@@ -540,7 +541,7 @@ console.log(
 );
 
 const minutesPerDay = 24 * 60;
-assert.equal(durationMinutes(29 * minutesPerDay + 60), "29 d 1 hr");
+assert.equal(durationMinutes(29 * minutesPerDay + 60), "29d 1h");
 assert.equal(durationMinutes(30 * minutesPerDay), "1 month");
 assert.equal(durationMinutes(55 * minutesPerDay), "2 months");
 assert.equal(durationMinutes(365 * minutesPerDay), "1 year");
@@ -808,7 +809,7 @@ for (const g of ["wealth", "research", "growth"]) {
     state.result.items.length > 0 &&
       state.result.items.every((a) => a.domain === "virtue"),
   );
-  assert.doesNotMatch(el("loadout-impact").textContent, /eggs \/ h/);
+  assert.doesNotMatch(el("loadout-impact").textContent, /eggs\/hr/);
 }
 el("farm-select").value = "1";
 el("farm-select").onchange();
@@ -935,11 +936,11 @@ state.droneBase = 24;
 state.droneEvent = 1;
 
 clickGoal("drones");
-assert.match(el("drone-summary").innerHTML, /GE \/ hour<\/span><b>3,078 GE/);
+assert.match(el("drone-summary").innerHTML, /GE\/hr<\/span><b>3,078 GE/);
 state.droneEvent = 4;
 render();
 
-assert.match(el("drone-summary").innerHTML, /GE \/ hour<\/span><b>12,312 GE/);
+assert.match(el("drone-summary").innerHTML, /GE\/hr<\/span><b>12,312 GE/);
 console.log(
   "Drone hourly gold estimate weights regular and elite arrivals, gold probability, artifact rewards and event multiplier.",
 );
@@ -1058,7 +1059,7 @@ assert.match(
 );
 assert.match(
   progressBar.querySelector(".contract-progress-finish").textContent,
-  /Not on track · 10 sec late/,
+  /Not on track · 10s late/,
 );
 assert.doesNotMatch(progressBar.textContent, /Invalid Date/);
 assert.ok(progressBar.querySelector(".contract-progress-finish.is-late"));
@@ -1199,10 +1200,7 @@ setProfile(demoProfile());
 
 clickGoal("prestige");
 assert.ok(!el("prestige-estimate").classList.contains("hidden"));
-assert.match(
-  el("prestige-estimate").innerHTML,
-  /Estimated single preload|Same boosts/,
-);
+assert.match(el("prestige-estimate").innerHTML, /Preload estimate|Same boosts/);
 clickGoal("current");
 assert.ok(el("prestige-estimate").classList.contains("hidden"));
 console.log(
@@ -1715,11 +1713,11 @@ assert.equal(
   state.lastAdvice.artifacts.delivery > state.lastAdvice.current.delivery,
   true,
 );
-assert.match(el("bottleneck").textContent, /See delivery set/);
+assert.match(el("bottleneck").textContent, /Delivery set/);
 assert.doesNotMatch(el("upgrade-options").innerHTML, /Owned artifacts/);
 assert.match(el("loadout").innerHTML, /↔ Swap in/);
 assert.match(el("multiplier").textContent, /^\+[\d.]+%$/);
-assert.match(el("metric-unit").textContent, /vs\. currently equipped/);
+assert.equal(el("metric-unit").textContent, "Delivery vs equipped");
 assert.match(el("loadout-impact").textContent, /1 swap/);
 setProfile(supportFixture);
 
@@ -1847,10 +1845,10 @@ assert.equal(
   "+14.3%",
   "2.0 / 1.75 compares multipliers, rather than subtracting bonus percentages",
 );
-assert.equal(el("metric-unit").textContent, "earnings vs. currently equipped");
+assert.equal(el("metric-unit").textContent, "Earnings vs equipped");
 assert.match(
   el("loadout-impact").textContent,
-  /\+100% vs\. no artifacts/,
+  /\+100% vs no artifacts/,
   "bare-artifact gain stays visible as secondary context",
 );
 
@@ -1876,7 +1874,7 @@ assert.equal(
   "+3.74%",
   "optimized stones compare with the actual equipped stones",
 );
-assert.equal(el("metric-unit").textContent, "earnings vs. currently equipped");
+assert.equal(el("metric-unit").textContent, "Earnings vs equipped");
 
 const relativeFeatherOld = supportItem("11:2:1", "relative-feather-old");
 const relativeFeatherNew = supportItem("11:3:0", "relative-feather-new");
@@ -1897,16 +1895,10 @@ assert.equal(
   "+11.3%",
   "prestige uses the diminishing-return Soul Egg gain, not the raw feather multiplier",
 );
-assert.equal(
-  el("metric-unit").textContent,
-  "fresh soul-egg gain vs. currently equipped",
-);
+assert.equal(el("metric-unit").textContent, "SE gain vs equipped");
 clickGoal("current");
-assert.equal(el("metric-unit").textContent, "currently equipped");
-assert.doesNotMatch(
-  el("loadout-impact").textContent,
-  /vs\. currently equipped/,
-);
+assert.equal(el("metric-unit").textContent, "Equipped");
+assert.doesNotMatch(el("loadout-impact").textContent, /vs equipped/);
 
 setProfile({
   ...relativeFixture,
@@ -1919,10 +1911,10 @@ assert.equal(
   "+100%",
   "unresolved equipped items fall back to the bare-artifact gain",
 );
-assert.equal(el("metric-unit").textContent, "earnings vs. no artifacts");
+assert.equal(el("metric-unit").textContent, "Earnings vs no artifacts");
 assert.doesNotMatch(
   el("loadout-impact").textContent,
-  /vs\. currently equipped/,
+  /vs equipped/,
   "unresolved equipped items cannot produce an invented baseline",
 );
 console.log(
@@ -2142,11 +2134,8 @@ assert.equal(
   true,
 );
 assert.equal(el("multiplier").textContent, "+0%");
-assert.equal(
-  el("metric-unit").textContent,
-  "drone yield vs. currently equipped",
-);
-assert.match(el("loadout-impact").textContent, /^Already equipped\b/);
+assert.equal(el("metric-unit").textContent, "Drone yield vs equipped");
+assert.match(el("loadout-impact").textContent, /\nAlready equipped$/);
 assert.equal(state.params.droneEnlightenment, false);
 assert.ok(el("stone-optimization").classList.contains("hidden"));
 assert.ok(el("drone-summary").classList.contains("hidden"));
@@ -2338,11 +2327,11 @@ assert.match(shipTip.textContent, /Stars at launch2★/);
 assert.match(shipTip.textContent, /Saved launch capacity100/);
 assert.match(shipTip.textContent, /Current Zero-G \(Epic\)10\/10/);
 assert.match(shipTip.textContent, /Regular capacity at current Zero-G159/);
-assert.match(shipTip.textContent, /Next star \(4★\)10 flights · 10 d/);
+assert.match(shipTip.textContent, /Next star \(4★\)10 flights · 10d/);
 assert.match(shipTip.textContent, /Max stars \(8★\)400 flights · 1 year/);
 const countdown = flights.querySelector("[data-ship-return]");
 updateShipCountdowns(returnsAt - 2700);
-assert.equal(countdown.textContent, "45 min left");
+assert.equal(countdown.textContent, "45m left");
 assert.equal(flights.querySelector(".flight-percent").textContent, "25%");
 assert.equal(flights.querySelector("progress").value, 2700);
 assert.equal(flights.querySelector(".ship-stars").textContent, "★★☆☆☆☆☆☆");

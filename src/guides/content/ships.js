@@ -87,7 +87,7 @@ export const shipsGuides = [
           },
           {
             type: "p",
-            text: "A ship unlock and a star are different goals. The next ship asks for a number of launches and enough Soul Eggs. If the launch counter is complete but the next ship is still locked, check its SE requirement before sending more shorts.",
+            text: "Stars and ship unlocks are separate. If you’ve launched enough missions but the next ship is locked, check its Soul Egg requirement before sending more shorts.",
           },
           {
             type: "bullets",
@@ -98,7 +98,7 @@ export const shipsGuides = [
               },
               {
                 lead: "2× Capacity (DubCap) & Fast Ship events:",
-                text: "Launch Extended Henliners BEFORE a DubCap event ends (return time doesn't matter) for double loot. Between events, keep ships flying nonstop.",
+                text: "Launch Extended Henliners before DubCap ends for double loot. Return time doesn’t matter. Keep ships flying between events.",
               },
               {
                 lead: "All-Stars Club (ASC):",
@@ -140,7 +140,7 @@ export const shipsGuides = [
         blocks: [
           {
             type: "p",
-            text: "Open the recipe for your next craft and work backward. If you have enough Compasses but lack the geodes to combine them, target geodes. Check again after a few returns so you can change targets when the shortage moves.",
+            text: "Target the ingredient holding up your next craft. If you have enough Compasses but too few geodes, target geodes. Recheck the recipe after a few returns.",
           },
           {
             type: "bullets",

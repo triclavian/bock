@@ -80,11 +80,11 @@ export function renderPovPlanner(farm, profile) {
   )
     .map(([id, label]) => `<option value="${id}">${label}</option>`)
     .join("")}</select></label>
-  <label>Drones caught<select data-catch>${shareOptions}</select></label>
-  <label>Gifts collected<select data-gift>${shareOptions}</select></label>
-  <label class="pov-check"><input type="checkbox" data-pov-drone-event> 4× drone rewards</label>
-  <label class="pov-check"><input type="checkbox" data-double> 2× video earnings</label>
-  ${policy.sale ? `<label class="pov-check"><input type="checkbox" data-sale> ${policy.sale}</label>` : ""}</div>
+  <label>Drones<select aria-label="Drones caught" data-catch>${shareOptions}</select></label>
+  <label>Gifts<select aria-label="Gifts collected" data-gift>${shareOptions}</select></label>
+  <label class="pov-check"><input type="checkbox" data-pov-drone-event> 4× drones</label>
+  <label class="pov-check"><input type="checkbox" data-double> 2× video</label>
+  ${policy.sale ? `<label class="pov-check" title="${policy.sale}"><input type="checkbox" data-sale aria-label="${policy.saleLabel}, ${Math.round(100 * (1 - policy.discount))}% off"> ${policy.saleLabel}</label>` : ""}</div>
   <div data-plan-results aria-live="polite">
     <div data-plan-income></div>
     <div class="pov-shop-head">
@@ -94,6 +94,7 @@ export function renderPovPlanner(farm, profile) {
     <div data-plan-shop></div>
   </div>
   <details class="pov-plan-rules"><summary>Planner settings</summary>
+  ${policy.sale ? `<p>${policy.sale}</p>` : ""}
   <div class="pov-play-controls"><label>Running bonus (×)<input type="number" data-rcb min="1" max="${model.maxRCB}" step="any" value="${model.rcb}"></label><label>Chickens/sec<input type="number" data-hatch min="0.01" max="${model.refill}" step="any" value="${model.hatchRate}"></label></div>
   <div class="pov-play-controls"><label>Gem gifts/hr<input type="number" data-gifts-hour min="0" step="any" value="${giftsPerHour}"></label><label>Average gift (% of farm value)<input type="number" data-gift-value min="0" max="100" step="any" value="${giftValuePercent}"></label></div></details>`;
   const mode = panel.querySelector("[data-play]"),
@@ -153,15 +154,10 @@ export function renderPovPlanner(farm, profile) {
     }
     const rewards =
       rewardCard(
-        "Drones caught",
+        "Drones",
         catchRate,
         amount(play, 60, catchRate) - amount(play, 60),
-      ) +
-      rewardCard(
-        "Gifts collected",
-        giftRate,
-        model.giftPerMinute * 60 * giftRate,
-      );
+      ) + rewardCard("Gifts", giftRate, model.giftPerMinute * 60 * giftRate);
     const batches = farm.eggId === 54 || farm.eggId === 51;
     const waits = new Map();
     const waitFor = (price) => {
@@ -171,8 +167,7 @@ export function renderPovPlanner(farm, profile) {
     };
     const elapsed = (price) => {
       const wait = waitFor(price);
-      if (wait === 0)
-        return farm.eggId === 52 ? "Gems ready" : "Affordable now";
+      if (wait === 0) return farm.eggId === 52 ? "Gems ready" : "Ready";
       if (!Number.isFinite(wait)) return "No gem income";
       if (batches && wait > 365 * 1440) return "&gt;1 yr";
       if (batches && wait > 30 * 1440) return "&gt;30 days";
@@ -262,7 +257,7 @@ export function renderPovPlanner(farm, profile) {
       purchasePlan =
         "<h4>Research purchase order</h4>" +
         (steps.length
-          ? `<table class="pov-shop"><thead><tr><th>Next level</th><th>Gems</th><th>Cumulative time</th><th>Gain in 1 hr</th></tr></thead><tbody>${steps.map((s, i) => `<tr><th scope="row">${i + 1}. ${esc(s.name)} · Lv ${s.level}<small>${esc(s.reason)}</small></th><td>${money(s.price)}</td><td>${s.minutes === 0 ? "Now" : durationMinutes(s.minutes)}</td><td>${s.gain > 0 ? "+" + money(s.gain) : "—"}</td></tr>`).join("")}</tbody></table>`
+          ? `<table class="pov-shop"><thead><tr><th>Next level</th><th>Gems</th><th>Cumulative time</th><th>Gain in 1h</th></tr></thead><tbody>${steps.map((s, i) => `<tr><th scope="row">${i + 1}. ${esc(s.name)} · Lv ${s.level}<small>${esc(s.reason)}</small></th><td>${money(s.price)}</td><td>${s.minutes === 0 ? "Now" : durationMinutes(s.minutes)}</td><td>${s.gain > 0 ? "+" + money(s.gain) : "—"}</td></tr>`).join("")}</tbody></table>`
           : '<p class="pov-plan-note">No further reachable earnings upgrade.</p>');
     }
     panel.querySelector("[data-plan-income]").innerHTML =

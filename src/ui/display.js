@@ -204,9 +204,9 @@ function relativeAge(timestamp, now = Date.now() / 1000) {
   if (!timestamp) return "Unknown age";
   const seconds = Math.max(0, now - timestamp);
   if (seconds < 60) return "just now";
-  if (seconds < 3600) return Math.floor(seconds / 60) + " min ago";
-  if (seconds < 86400) return Math.floor(seconds / 3600) + " hr ago";
-  return Math.floor(seconds / 86400) + " d ago";
+  if (seconds < 3600) return Math.floor(seconds / 60) + "m ago";
+  if (seconds < 86400) return Math.floor(seconds / 3600) + "h ago";
+  return Math.floor(seconds / 86400) + "d ago";
 }
 
 function statIcon(name) {
@@ -273,16 +273,16 @@ function durationMinutes(minutes) {
   if (minutes <= 0) return "Ready";
   const approximate = approximateDurationMinutes(minutes);
   if (approximate) return approximate;
-  if (minutes < 1) return Math.ceil(minutes * 60) + " sec";
+  if (minutes < 1) return Math.ceil(minutes * 60) + "s";
   const m = Math.ceil(minutes);
-  if (m < 60) return m + " min";
+  if (m < 60) return m + "m";
   if (m < MINUTES_PER_DAY)
-    return Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "");
+    return Math.floor(m / 60) + "h" + (m % 60 ? " " + (m % 60) + "m" : "");
   return (
     Math.floor(m / MINUTES_PER_DAY) +
-    " d" +
+    "d" +
     (Math.floor((m % MINUTES_PER_DAY) / 60)
-      ? " " + Math.floor((m % MINUTES_PER_DAY) / 60) + " hr"
+      ? " " + Math.floor((m % MINUTES_PER_DAY) / 60) + "h"
       : "")
   );
 }

@@ -523,6 +523,7 @@ abbr.art-grade {
   letter-spacing: -0.4px;
 }
 .loadout-summary-bar #loadout-impact {
+  white-space: pre-line;
   display: block;
   margin: 8px 0 0;
   padding: 7px 0 0;
@@ -1315,3 +1316,23 @@ abbr.art-grade {
   text-underline-offset: 3px;
 }
 .overall .compare-soul:hover { color: var(--accent); }
+
+@media (max-width: 360px) {
+  .loadout-summary-bar {
+    padding-inline: 8px;
+  }
+  .loadout-body {
+    padding-inline: 8px;
+  }
+  .loadout-left {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 340px) {
+  .loadout-summary-bar {
+    margin-inline: -8px;
+    border-inline: 0;
+    border-radius: 0;
+  }
+}

@@ -72,7 +72,7 @@ export const contractGuides = [
           },
           {
             type: "p",
-            text: "Check the Soul Mirror multiplier before you spend a token. At 1× you already match the highest EB in the co-op. If a stronger player joins later, check again. Boost Beacons don’t multiply Soul Mirrors.",
+            text: "At 1×, you already match the co-op’s highest EB. Save the token and check again if a stronger player joins. Boost Beacons don’t affect Soul Mirrors.",
           },
         ],
       },
@@ -86,7 +86,7 @@ export const contractGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Open Bock's Chicken Growth Planner on any active contract to find the cheapest token combo that fills your exact habs.",
+            text: "On an active contract, select Plan growth to compare token costs for filling your habs.",
           },
         ],
       },
@@ -171,7 +171,7 @@ export const contractGuides = [
               },
               {
                 lead: "Send Chicken Runs:",
-                text: "Tap the green chicken-run button in the co-op roster every 3 hours per teammate. Pick teammates with open hab space so the new chickens have room.",
+                text: "Every 3 hours, tap the green chicken-run button for each teammate with open hab space.",
               },
               {
                 lead: "No token spamming:",
@@ -206,11 +206,11 @@ export const contractGuides = [
               },
               {
                 lead: "The Yellow Scroll (Finish Window):",
-                text: "Once synced eggs cross the final goal, everyone gets 12 hours to check in and lock in their banked eggs. Check in quickly to secure the fastest finish time.",
+                text: "Once synced eggs reach the final goal, everyone has 12 hours to check in and bank their eggs. Check in promptly for the fastest finish.",
               },
               {
                 lead: "How to read Bock’s estimate:",
-                text: "Bock projects offline deliveries. If the estimate says you’ve finished but the game still shows a gap, open the contract farm and ask teammates to check in. A projection can be high if someone ran out of silo time.",
+                text: "Bock includes estimated offline deliveries. If the game still shows a gap, open the contract and ask teammates to check in. Empty silos can make the estimate too high.",
               },
             ],
           },
@@ -373,7 +373,7 @@ export const contractGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Select Require Deflector in Bock to automatically compute the exact Tachyon vs. Quantum stone split for your co-op.",
+            text: "Select Require deflector to optimize the mix of Tachyon and Quantum Stones for your co-op.",
           },
         ],
       },

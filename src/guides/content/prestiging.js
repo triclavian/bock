@@ -65,7 +65,7 @@ export const prestigingGuides = [
           },
           {
             type: "p",
-            text: "To estimate a prestige, divide the Soul Eggs waiting to be claimed by the ones you already have. With 100q banked and 25q waiting, you’ll gain 25% Base EB if your other bonuses stay the same. The same 25q adds just 5% once you have 500q.",
+            text: "Divide pending Soul Eggs by banked Soul Eggs to estimate your Base EB gain, holding other bonuses constant. Claiming 25q adds 25% with 100q banked, but only 5% with 500q.",
           },
           { type: "diagram", name: "earnings" },
           {
@@ -415,13 +415,17 @@ export const prestigingGuides = [
           },
           {
             type: "p",
-            text: "Time one rebuild without boosts first. Count from the moment you prestige until you’re back on Universe with research bought and chickens running. That’s time you’ll spend on every leg. If you have 90 seconds left on your boosts and a rebuild takes two minutes, stay on Universe for the finish.",
+            text: "Time a practice rebuild without boosts, from prestige until you’re running chickens on a fully researched Universe farm. If it takes two minutes and you have 90 seconds left, finish on Universe.",
+          },
+          {
+            type: "p",
+            text: "Need a break mid-multistige? Move to Enlightenment to pause your boosts. They resume automatically with the remaining time when you prestige.",
           },
           {
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "In Bock, click Prestige and toggle Multistige on — it optimizes your set for fresh-leg runs (without locking a Gusset!) and shows your Dilithium boost timer.",
+            text: "Under Prestige, turn on Multistige to optimize each fresh leg without locking a Gusset and see your Dilithium timer.",
           },
         ],
       },
@@ -519,7 +523,7 @@ export const prestigingGuides = [
             type: "callout",
             tone: "tip",
             tag: "Surprisingly Strong",
-            text: "A Lunar Totem pays while you’re away. Every check-in interrupts that bonus. Set a timer and leave the app closed until it rings. Maxed Internal Hatchery Calm also triples growth while you’re away.",
+            text: "Each check-in interrupts the Lunar Totem bonus. Set a timer and leave the app closed. Maxed Internal Hatchery Calm also triples growth while away.",
           },
         ],
       },

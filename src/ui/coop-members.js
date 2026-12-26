@@ -88,9 +88,9 @@ const columns = [
     value: (m) => (validTime(m.lastFarmSaveAt) ? -m.lastFarmSaveAt : null),
   },
   { key: "shipped", label: "Shipped", value: (m) => m.shipped },
-  { key: "delivered", label: "Rate / h", value: (m) => m.rate },
-  { key: "lay", label: "Laying / h", value: (m) => memberRates(m).production },
-  { key: "ship", label: "Shipping / h", value: (m) => memberRates(m).shipping },
+  { key: "delivered", label: "Rate/hr", value: (m) => m.rate },
+  { key: "lay", label: "Laying/hr", value: (m) => memberRates(m).production },
+  { key: "ship", label: "Shipping/hr", value: (m) => memberRates(m).shipping },
   { key: "eb", label: "EB", value: (m) => m.eb },
 ];
 export function gearCards(items, slots = items.length) {

@@ -669,9 +669,26 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     );
     assert.equal(rcb.disabled, true);
     assert.match($("enlightenment-overview").textContent, /Lunar totem/);
+    assert.doesNotMatch(
+      $("enlightenment-overview").textContent,
+      /Check in every/,
+    );
+    assert.match(
+      $("enlightenment-income-assumptions").textContent,
+      /Refill silos every 2h/,
+    );
+    assert.match(
+      $("enlightenment-overview").textContent,
+      /Use Puzzle Cube for research \(-[0-9.]+%\)/,
+    );
+    const sale = window.document.querySelector(
+      '[data-enlightenment-sale="research"]',
+    );
+    assert.equal(sale.parentElement.textContent.trim(), "Research sale");
+    assert.match(sale.getAttribute("aria-label"), /70%/);
     assert.match(
       $("enlightenment-shops").textContent,
-      /Common research.*Wormhole Dampening/s,
+      /Research.*Wormhole Dampening/s,
     );
     assert.match(
       $("enlightenment-shops").textContent,
@@ -681,7 +698,7 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     const dialog = $("enlightenment-trophy-dialog");
     assert.equal(dialog.open, true);
     const diamond = $("enlightenment-diamond");
-    assert.match(diamond.textContent, /Diamond.*10B chickens.*\d+ d/s);
+    assert.match(diamond.textContent, /Diamond.*10B chickens.*\d+d/s);
     assert.match(
       diamond.querySelector("strong small").textContent,
       /\d{1,2}:\d{2}/,

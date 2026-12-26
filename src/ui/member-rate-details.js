@@ -23,23 +23,23 @@ function memberRateDetails(member, items, farm, kind, rates) {
         : member.rate * 3600;
   let body = "";
   if (kind === "delivered") {
-    body += amount("Laying / h", rates.production);
-    body += amount("Shipping / h", rates.shipping);
+    body += amount("Laying/hr", rates.production);
+    body += amount("Shipping/hr", rates.shipping);
   } else if (kind === "lay") {
     body += amount("Chickens", member.population);
     body += amount("Hab capacity", member.capacity);
     body += valid(member.ihr)
-      ? amount("IHR / hab / min", member.ihr * 60)
-      : row("IHR / hab / min", "—");
+      ? amount("IHR/hab/min", member.ihr * 60)
+      : row("IHR/hab/min", "—");
     if (valid(member.population) && member.capacity > 0)
       body += row(
         "Habs full",
         displayNumber((100 * member.population) / member.capacity) + "%",
       );
-    body += amount("Eggs / hen / min", member.lay * 60);
+    body += amount("Eggs/hen/min", member.lay * 60);
     if (valid(member.lay) && valid(member.capacity))
       body += amount(
-        "Laying at full habs / h",
+        "Laying at full habs/hr",
         member.lay * member.capacity * 3600,
       );
   } else {
@@ -66,8 +66,8 @@ function memberRateDetails(member, items, farm, kind, rates) {
         );
       body +=
         rates.production > rates.shipping
-          ? amount("Unshipped / h", rates.production - rates.shipping)
-          : amount("Spare capacity / h", rates.shipping - rates.production);
+          ? amount("Unshipped/hr", rates.production - rates.shipping)
+          : amount("Spare capacity/hr", rates.shipping - rates.production);
     }
   }
   if (kind !== "delivered") {
@@ -99,7 +99,7 @@ function memberRateDetails(member, items, farm, kind, rates) {
               ),
             );
         }
-        body += amount("Base fleet / h", base * 60);
+        body += amount("Base fleet/hr", base * 60);
         if (base > 0) bonuses += bonus("Fleet research", researched / base);
       }
     }
@@ -143,7 +143,7 @@ function memberRateDetails(member, items, farm, kind, rates) {
         : rates.shippingDelivered
           ? "Shipping limited"
           : "";
-  return `<span class="craft-tip-title">${title} / h</span><strong class="member-rate-total">${valid(rate) ? esc(displayNumber(rate)) : "—"}</strong>${body}${limit ? `<span class="member-rate-limit">${limit}</span>` : ""}`;
+  return `<span class="craft-tip-title">${title}/hr</span><strong class="member-rate-total">${valid(rate) ? esc(displayNumber(rate)) : "—"}</strong>${body}${limit ? `<span class="member-rate-limit">${limit}</span>` : ""}`;
 }
 
 export { memberRateDetails };

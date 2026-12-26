@@ -54,11 +54,8 @@ assert.equal(JSON.parse(automatic.calls[0].body).eid, id);
 assert.equal(automatic.el("eid").value, id);
 assert.equal(JSON.parse(automatic.calls[0].body).trackProgress, undefined);
 assert.equal(automatic.el("profile-name").textContent, "Remembered farm");
-assert.match(automatic.el("farm-snapshot").textContent, /Saved 2 min ago/);
-assert.match(
-  automatic.el("profile-sync").textContent,
-  /Backup saved 2 min ago/,
-);
+assert.match(automatic.el("farm-snapshot").textContent, /Saved 2m ago/);
+assert.match(automatic.el("profile-sync").textContent, /Backup saved 2m ago/);
 const manual = boot(new Map(), async () => response("Manual farm"));
 assert.equal(manual.calls.length, 0);
 assert.equal(manual.el("track-progress").checked, true);
@@ -143,9 +140,9 @@ for (const [n, want] of [
 }
 for (const [age, want] of [
   [20, "just now"],
-  [120, "2 min ago"],
-  [7200, "2 hr ago"],
-  [172800, "2 d ago"],
+  [120, "2m ago"],
+  [7200, "2h ago"],
+  [172800, "2d ago"],
 ]) {
   assert.equal(relativeAge(100000 - age, 100000), want);
 }

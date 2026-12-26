@@ -138,7 +138,7 @@ export const endgameRefGuides = [
         blocks: [
           {
             type: "p",
-            text: "Add the Clarity Stones in one artifact. That percentage applies to its bonus and to the other stones in its sockets. Clarity in a different artifact won’t help.",
+            text: "Add up the Clarity Stones in each artifact. That percentage applies only to that artifact’s bonus and its other stones.",
           },
           {
             type: "clarity-example",
@@ -163,7 +163,7 @@ export const endgameRefGuides = [
           },
           {
             type: "p",
-            text: "The Light of Eggendil is the exception. It works at full strength on its own, so you can fill its sockets with Life Stones without using any Clarity.",
+            text: "The Light of Eggendil works at full strength without Clarity, leaving every socket free for Life Stones.",
           },
         ],
       },
@@ -266,7 +266,7 @@ export const endgameRefGuides = [
               },
               {
                 lead: "Near capacity.",
-                text: "Add the Clarity-powered Gusset just before your habs fill. Use the population counter to time the swap.",
+                text: "Watch the population counter and equip your Clarity-powered Gusset just before habs fill.",
               },
               {
                 lead: "Fill your Fuel Tank FIRST:",

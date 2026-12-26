@@ -680,7 +680,7 @@ const siloAfterHabFill = timersHtml(
   povIncome(smallHabFarm, forecastProfile),
   smallHabFarm.savedAt + 26 * 60,
 );
-assert.match(siloAfterHabFill, /Silos empty · /);
+assert.match(siloAfterHabFill, /Silos empty at /);
 assert.doesNotMatch(
   siloAfterHabFill,
   /Check in|Vehicles on Kindness|Habs on Integrity/,

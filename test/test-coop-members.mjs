@@ -160,9 +160,9 @@ test("member table keeps rows stable, updates ages and expands read-only artifac
         "Player",
         "Checked in",
         "Shipped",
-        "Rate / h",
-        "Laying / h",
-        "Shipping / h",
+        "Rate/hr",
+        "Laying/hr",
+        "Shipping/hr",
         "EB",
         "Gear",
       ],
@@ -181,7 +181,7 @@ test("member table keeps rows stable, updates ages and expands read-only artifac
       firstRow.children[3].querySelector('[data-rate-tip$="-delivered"]'),
     );
     assert.equal(root.querySelector("img[onerror]"), null);
-    assert.match(root.textContent, /2 hr ago/);
+    assert.match(root.textContent, /2h ago/);
     assert.match(root.textContent, /36,000/);
     assert.match(root.textContent, /1 Q%/);
     assert.match(root.textContent, /Not shared/);
@@ -269,7 +269,7 @@ test("member table keeps rows stable, updates ages and expands read-only artifac
     assert.equal(root.querySelector(".member-row"), row);
     assert.equal(expanded.hidden, false);
     view.updateAges(observedAt + 3600);
-    assert.match(row.textContent, /3 hr ago/);
+    assert.match(row.textContent, /3h ago/);
     gearToggle.click();
     assert.equal(expanded.hidden, true);
     row.dispatchEvent(
@@ -379,7 +379,7 @@ test("member headers sort raw values both ways without rebuilding expanded rows 
     view.updateAges(observedAt + 120);
     assert.doesNotMatch(root.textContent, /Delivery limit/);
     const updated = root.querySelector("[data-team-updated]");
-    assert.equal(updated.textContent, "2 min ago");
+    assert.equal(updated.textContent, "2m ago");
     assert.equal(updated.dateTime, new Date(observedAt * 1000).toISOString());
     const order = () =>
       [...root.querySelectorAll(".member-row")].map((row) =>
@@ -415,7 +415,7 @@ test("member headers sort raw values both ways without rebuilding expanded rows 
       assert.equal(details.hidden, false);
     }
     view.updateAges(observedAt + 3600);
-    assert.equal(updated.textContent, "1 hr ago");
+    assert.equal(updated.textContent, "1h ago");
     assert.equal(updated, root.querySelector("[data-team-updated]"));
     const refreshed = structuredClone(farm);
     refreshed.contractForecast.observedAt += 3600;
@@ -471,8 +471,8 @@ test("rate details combine stones, weight fleet research and distinguish contrac
   const rates = memberRates(member);
   const laying = memberRateDetails(member, items, farm, "lay", rates);
   assert.match(laying, /Habs full<\/span><b>50%/);
-  assert.match(laying, /Eggs \/ hen \/ min<\/span><b>60/);
-  assert.match(laying, /IHR \/ hab \/ min<\/span><b>3,000/);
+  assert.match(laying, /Eggs\/hen\/min<\/span><b>60/);
+  assert.match(laying, /IHR\/hab\/min<\/span><b>3,000/);
   const missingIHR = memberRateDetails(
     { ...member, ihr: null },
     items,
@@ -480,7 +480,7 @@ test("rate details combine stones, weight fleet research and distinguish contrac
     "lay",
     rates,
   );
-  assert.match(missingIHR, /IHR \/ hab \/ min<\/span><b>—/);
+  assert.match(missingIHR, /IHR\/hab\/min<\/span><b>—/);
   assert.match(laying, /Tachyon stones<\/span><b>\+8.16%/);
   assert.match(laying, /Teammate Deflectors<\/span><b>\+30%/);
   assert.match(laying, /Contract rule<\/span><b>\+100%/);
@@ -494,8 +494,8 @@ test("rate details combine stones, weight fleet research and distinguish contrac
     /Teammate Deflectors|Tachyon stones|Contract rule/,
   );
   const delivered = memberRateDetails(member, items, farm, "delivered", rates);
-  assert.match(delivered, /Laying \/ h/);
-  assert.match(delivered, /Shipping \/ h/);
+  assert.match(delivered, /Laying\/hr/);
+  assert.match(delivered, /Shipping\/hr/);
   assert.match(delivered, /Laying limited/);
   assert.doesNotMatch(delivered, /NaN|undefined/);
 });

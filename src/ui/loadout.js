@@ -10,9 +10,9 @@ export function loadoutHtml(
   if (current && !selected?.equipmentKnown && !slotIds.some(Boolean))
     return '<div class="empty-state loadout-empty">Equipped artifacts unavailable.</div>';
   const emptyCard = (i, text) =>
-    '<article class="artifact empty-artifact"><div class="art-tier">Slot ' +
+    '<article class="artifact empty-artifact" aria-label="Slot ' +
     (i + 1) +
-    '</div><div class="empty-state">' +
+    '"><div class="empty-state">' +
     text +
     "</div></article>";
   return current
