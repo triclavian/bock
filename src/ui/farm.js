@@ -124,7 +124,7 @@ function renderFarmPills(selected) {
         : f.type === 3
           ? hasCoop
             ? f.coopIdentifier
-            : "Co-op"
+            : "Coop"
           : f.eggName || "";
       return (
         '<button type="button" class="farm-pill' +
@@ -438,6 +438,7 @@ function renderFarm(farm, stats) {
       ruleRow,
       "contract-rules-tip",
       stableJoke(state.profile, farm.index, "contractStandardRules"),
+      "Contracts can have special rules that change rates or costs. Standard means none apply.",
     );
 }
 function contractFinish(f) {
