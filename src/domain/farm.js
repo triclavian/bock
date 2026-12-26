@@ -393,6 +393,14 @@ export function researchRCB(farm, epic = []) {
     10
   );
 }
+// Round each habitat up, but don't add a chicken when multiplying
+// research and gear left a whole capacity a few ulps above an integer.
+function habCeiling(value) {
+  const nearest = Math.round(value);
+  return Math.abs(value - nearest) <= 8 * Number.EPSILON * value
+    ? nearest
+    : Math.ceil(value);
+}
 function farmStats(farm, p, override) {
   if (!farm || farm.snapshotOnly) return null;
   const isVirtue = isVirtueEgg(farm.eggId);
@@ -444,7 +452,7 @@ function farmStats(farm, p, override) {
       ),
     habs = habEntries.map((x) => x.id);
   const capacities = habs.map((id) =>
-    Math.ceil(
+    habCeiling(
       FARM_FACTS.habs[id] *
         mult(
           FARM_FACTS.habResearch.filter((r) => !r.portalHabsOnly || id >= 17),

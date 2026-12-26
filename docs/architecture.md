@@ -42,6 +42,8 @@ ESLint enforces strict module boundaries:
 
 ## Testing
 
+See the [farm calculation test log](calculations.md) for Wasmegg comparisons, independent checks and reproduction steps.
+
 `npm test` builds fresh bundles, checks syntax, runs ESLint, and executes all offline tests in `test/` via Node's test runner (no live game account required):
 
 - **Domain & optimizer:** `test/test.mjs`, `test/test-optimizer-golden.mjs` (1,050 seeded golden plans), `test/test-enlightenment.mjs`, `test/test-pov.mjs`, `test/test-plan-effort.mjs`, etc.

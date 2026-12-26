@@ -30,6 +30,6 @@ npm run verify
 
 ## Docs
 
-[Architecture](docs/architecture.md) · [Privacy](docs/tracking.md) · [Database](docs/database.md) · [Game API](docs/game-api.md) · [Deployment](docs/deployment.md)
+[Farm calculation test log](docs/calculations.md) · [Architecture](docs/architecture.md) · [Privacy](docs/tracking.md) · [Database](docs/database.md) · [Game API](docs/game-api.md) · [Deployment](docs/deployment.md)
 
 Game facts come from [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg); artwork is © Auxbrain via [Egg, Inc. assets](https://eggincassets.pages.dev/).
