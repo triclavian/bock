@@ -1,3 +1,4 @@
+import { capturePng } from "./helpers/png.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,6 +10,7 @@ import {
   prophecyCompletionTarget,
 } from "../src/domain/index.js";
 import {
+  downloadCompletionPng,
   balanceRows,
   completionCardData,
   defaultCardName,
@@ -285,4 +287,18 @@ test("Game Completion export dialog matches Legendary Luck name modal behavior",
   assert.equal(dialog.open, true);
   assert.match(dialog.querySelector('[role="alert"]').textContent, /Couldn’t/);
   window.close();
+});
+
+test("completion download prints the selected name and score without the account ID", async (t) => {
+  const files = capturePng(t);
+  for (const backup of [fresh(), full()]) {
+    const profile = normalize(backup);
+    await downloadCompletionPng(profile, { name: "Farm " + backup.eiUserId });
+    const { name, labels } = files.at(-1);
+    assert.equal(name, "Bock-Game-Completion.png");
+    assert.ok(labels.includes("Farm"));
+    assert.ok(labels.includes(completionCardData(profile).scoreText));
+    assert.doesNotMatch(labels.join(" "), /EI\d{16}|undefined|NaN/i);
+  }
+  assert.equal(files.length, 2);
 });

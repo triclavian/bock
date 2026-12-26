@@ -1,3 +1,4 @@
+import { capturePng } from "./helpers/png.mjs";
 import model from "../src/data/guide-loot.json" with { type: "json" };
 import calibration from "../src/data/legendary-loot.json" with { type: "json" };
 import {
@@ -17,7 +18,11 @@ import {
 import { CRAFTING_FACTS, craftingRarityOdds } from "../src/domain/crafting.js";
 import { Window } from "happy-dom";
 import { comparisonBars, tickStride } from "../src/guides/luck-chart.js";
-import { collectionRows, craftMisses } from "../src/guides/luck-png.js";
+import {
+  collectionRows,
+  craftMisses,
+  downloadLuck,
+} from "../src/guides/luck-png.js";
 import { FUN_NAMES, mountLuck, luckSummary } from "../src/guides/luck.js";
 
 const ankh = (level, quantity) => ({
@@ -878,4 +883,15 @@ test("PNG options use the whole selection, independent of the visible table", as
   open();
   assert.equal(options.parentElement.hidden, true);
   window.close();
+});
+
+test("Legendary Luck download shows both Ankh tiers and their copy counts in unique mode", async (t) => {
+  const files = capturePng(t);
+  await downloadLuck(luckSummary(luck, new Set(), true), "Hen Solo");
+  assert.equal(files.length, 1);
+  const [{ name, labels }] = files;
+  assert.equal(name, "Bock-Legendary-Luck.png");
+  for (const label of ["Hen Solo", "2 of 22 legendaries", "×4", "×1"])
+    assert.ok(labels.includes(label), label);
+  assert.doesNotMatch(labels.join(" "), /undefined|NaN/);
 });

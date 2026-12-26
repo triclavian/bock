@@ -1,48 +1,74 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
 import worker from "./helpers/worker.mjs";
 import { wire } from "../src/server/protocol.js";
-for (const [body, status] of [
-  ["x".repeat(1025), 413],
-  ["{", 400],
-  ["null", 400],
-]) {
-  const response = await worker.fetch(
-    new Request("https://example.com/api/profile", { method: "POST", body }),
-  );
-  assert.equal(response.status, status);
-}
-assert.throws(() => wire(Uint8Array.of(13, 1, 2, 3)), /Truncated/);
-const response = await worker.fetch(new Request("https://example.com/"));
-assert.match(
-  response.headers.get("content-security-policy"),
-  /script-src 'sha256-/,
-);
-const html = await response.text();
-assert.doesNotMatch(html, /onerror=/);
-assert.match(html, /fonts\.googleapis\.com\/css2\?family=Google\+Sans\+Flex/);
-assert.match(html, /font-family:\s*"Google Sans Flex"/);
-assert.match(html, /font-optical-sizing:\s*auto/);
-console.log("Request byte limits, invalid JSON, fixed32 bounds and CSP pass.");
 
-const policy = response.headers.get("content-security-policy");
-assert.match(policy, /frame-ancestors 'none';/);
-assert.ok(!policy.includes("frame-ancestors *"));
-assert.match(
-  policy,
-  /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com;/,
-);
-assert.match(policy, /font-src 'self' https:\/\/fonts\.gstatic\.com;/);
+test("profile rejects wrong methods, malformed requests and oversized UTF-8 bodies", async () => {
+  const url = "https://example.test/api/profile";
+  assert.equal((await worker.fetch(new Request(url))).status, 405);
+  // One more byte must fail before ID validation, even with <1024 characters.
+  const exact = JSON.stringify({ eid: "é".repeat(507) });
+  assert.equal(Buffer.byteLength(exact), 1024);
+  for (const [body, status, message] of [
+    [exact, 400, /Use the EI ID/],
+    [exact + " ", 413, /Request too large/],
+    ["{", 400, /Invalid JSON/],
+    ["null", 400, /Invalid JSON/],
+    ["[]", 400, /Invalid JSON/],
+    ['{"eid":"bad"}', 400, /Use the EI ID/],
+  ]) {
+    const response = await worker.fetch(
+      new Request(url, { method: "POST", body }),
+    );
+    assert.equal(response.status, status);
+    assert.match((await response.json()).error, message);
+  }
+});
 
-for (const path of ["/guides", "/tools"]) {
-  const pageRes = await worker.fetch(new Request("https://example.com" + path));
-  const pageHtml = await pageRes.text();
-  assert.match(
-    pageHtml,
-    /fonts\.googleapis\.com\/css2\?family=Google\+Sans\+Flex/,
-  );
-  assert.match(pageHtml, /font-family:\s*"Google Sans Flex"/);
-  assert.match(
-    pageRes.headers.get("content-security-policy"),
-    /font-src 'self' https:\/\/fonts\.gstatic\.com;/,
+test("truncated fixed32 fields fail decoding", () => {
+  assert.throws(() => wire(Uint8Array.of(13, 1, 2, 3)), /Truncated/);
+});
+
+for (const path of ["/", "/guides", "/tools"]) {
+  test(
+    path + " authorizes only the shipped script and preserves page protections",
+    async () => {
+      const response = await worker.fetch(
+        new Request("https://example.test" + path),
+      );
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      const scripts = [
+        ...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi),
+      ];
+      assert.equal(scripts.length, 1);
+      const hash = createHash("sha256").update(scripts[0][1]).digest("base64");
+      const directives = response.headers
+        .get("content-security-policy")
+        .split(";")
+        .map((s) => s.trim());
+      assert.deepEqual(
+        directives.filter((d) => d.startsWith("script-src")),
+        [`script-src 'sha256-${hash}'`],
+      );
+      assert.ok(directives.includes("frame-ancestors 'none'"));
+      assert.ok(
+        directives.includes(
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        ),
+      );
+      assert.ok(
+        directives.includes("font-src 'self' https://fonts.gstatic.com"),
+      );
+      assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+      assert.doesNotMatch(html, /onerror=/);
+      assert.match(
+        html,
+        /fonts\.googleapis\.com\/css2\?family=Google\+Sans\+Flex/,
+      );
+      assert.match(html, /font-family:\s*"Google Sans Flex"/);
+      assert.match(html, /font-optical-sizing:\s*auto/);
+    },
   );
 }

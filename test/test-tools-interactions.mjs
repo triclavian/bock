@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Window } from "happy-dom";
+import { mount } from "./helpers/tool-report.mjs";
+import { bootPage } from "./helpers/page.mjs";
 import definitions from "../src/data/contract-facts.json" with { type: "json" };
 import {
   contractReport,
@@ -21,16 +22,6 @@ import {
   openInventoryExport,
 } from "../src/ui/inventory-export.js";
 
-function mount(t) {
-  const win = new Window();
-  globalThis.document = win.document;
-  t.after(() => {
-    delete globalThis.document;
-    win.close();
-  });
-  document.body.innerHTML = '<div id="report"></div>';
-  return (selector) => document.querySelector(selector);
-}
 const backup = () => decodeBackup(Uint8Array.from(field(1, [])), "profile");
 test("Bake Sale filters and team lookup select the same replay without replacing the earned PE", async (t) => {
   const $ = mount(t);
@@ -159,30 +150,16 @@ test("Mission sort resets pagination, preserves loot identity and keeps missing 
   assert.equal($("[data-mission]").dataset.mission, "21");
 });
 test("Refresh keeps the last usable report on failure, switching farms clears the dashboard fallback", async (t) => {
-  const { TOOLS_PAGE } = await import("../build/tools.js");
-  const window = new Window({
-    url: "https://example.test/tools/eggs-laid",
-    settings: {
-      enableJavaScriptEvaluation: true,
-      suppressInsecureJavaScriptEnvironmentWarning: true,
-      disableJavaScriptFileLoading: true,
-      disableCSSFileLoading: true,
-    },
+  let calls = 0;
+  const window = await bootPage("/tools/eggs-laid", {
+    storage: { "egg-forge-eid": "EI" + "0".repeat(16) },
+    fetchImpl: async () =>
+      ++calls === 2
+        ? new Response("Unavailable", { status: 503 })
+        : Response.json({ name: "Sample", eggs: [{ egg: 1, total: 0 }] }),
   });
   t.after(() => window.close());
-  const doc = window.document,
-    $ = (id) => doc.getElementById(id);
-  doc.write(TOOLS_PAGE.replace(/<script>[\s\S]*?<\/script>/, ""));
-  const sample = "EI" + "0".repeat(16);
-  window.localStorage.setItem("egg-forge-eid", sample);
-  let calls = 0;
-  window.fetch = async () =>
-    ++calls === 2
-      ? new window.Response("Unavailable", { status: 503 })
-      : new window.Response(
-          JSON.stringify({ name: "Sample", eggs: [{ egg: 1, total: 0 }] }),
-        );
-  window.eval(TOOLS_PAGE.match(/<script>([\s\S]*?)<\/script>/)[1]);
+  const $ = (id) => window.document.getElementById(id);
   const idle = async () => {
     for (let i = 0; i < 10 && $("refresh").disabled; i++)
       await new Promise((resolve) => setImmediate(resolve));

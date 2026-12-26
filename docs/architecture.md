@@ -44,7 +44,9 @@ ESLint enforces strict module boundaries:
 
 See the [farm calculation test log](calculations.md) for Wasmegg comparisons, independent checks and reproduction steps.
 
-`npm test` builds fresh bundles, checks syntax, runs ESLint, and executes all offline tests in `test/` via Node's test runner (no live game account required):
+`npm test` builds fresh bundles, checks syntax and runs the offline suites in up to four isolated processes. Mock upstream requests in each test. The runner fails on unmocked Node fetches even if the application catches the error. ESLint and the `npm run verify` formatting check run alongside the build and tests. Packaging waits for all checks to pass.
+
+The collector test uses 6,000 accounts and drains 60 due saves by default. Run `BOCK_COLLECTION_STRESS=1 npm test` to exercise all 3,000 due saves when changing the collector or its indexes.
 
 - **Domain & optimizer:** `test/test.mjs`, `test/test-optimizer-golden.mjs` (1,050 seeded golden plans), `test/test-enlightenment.mjs`, `test/test-pov.mjs`, `test/test-plan-effort.mjs`, etc.
 - **API, protocol & DB:** `test/test-database.mjs` (runs all real Drizzle migrations against in-memory SQLite), `test/test-tracking.mjs`, `test/test-release-readiness.mjs`, `test/test-request-safety.mjs`.

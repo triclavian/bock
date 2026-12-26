@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { performance } from "node:perf_hooks";
 import {
   cachedAnalysis,
   analysisCache,
@@ -17,24 +16,16 @@ import { testDatabase } from "./helpers/sqlite-db.mjs";
 import { enrichBackup } from "../src/server/upstream.js";
 import { field } from "../src/server/protocol.js";
 
-test("analysis cache uses constant-size keys, profile isolation and explicit invalidation", () => {
+test("analysis cache reuses results without serializing profiles and isolates overrides", () => {
   const p = demoProfile();
-  p.items = Array.from({ length: 2500 }, (_, i) => ({
-    ...p.items[i % p.items.length],
-    uid: String(i),
-  }));
   p.toJSON = () => {
     throw Error("profile must not be serialized");
   };
   const key = "production:1:1:true:false:4:false";
   let count = 0;
   const compute = () => ++count;
-  assert.ok(key.length < 200);
   assert.equal(cachedAnalysis(p, key, compute), 1);
-  const start = performance.now();
-  for (let i = 0; i < 10000; i++) cachedAnalysis(p, key, compute);
-  assert.ok((performance.now() - start) / 10000 < 0.1);
-  assert.equal(count, 1);
+  assert.equal(cachedAnalysis(p, key, compute), 1, "reuse the cached result");
   assert.equal(cachedAnalysis(p, key + ":override", compute), 2);
   assert.equal(cachedAnalysis({ ...p }, key, compute), 3);
   analysisCache.clear();
@@ -42,7 +33,13 @@ test("analysis cache uses constant-size keys, profile isolation and explicit inv
   const profile = demoProfile(),
     farm = profile.farms[1];
   const a = cachedProductionAdvice(farm, profile, profile.items);
-  assert.equal(cachedProductionAdvice(farm, profile, profile.items), a);
+  // Reading the inventory again on a cache hit is a regression on large farms.
+  const unreadable = new Proxy(profile.items, {
+    get() {
+      throw Error("cache hit inspected inventory");
+    },
+  });
+  assert.equal(cachedProductionAdvice(farm, profile, unreadable), a);
   assert.notEqual(
     cachedProductionAdvice({ ...farm, teamLay: 2 }, profile, profile.items),
     a,

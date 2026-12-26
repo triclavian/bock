@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { Window } from "happy-dom";
+import { bootPage } from "./helpers/page.mjs";
 import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
 import {
   diamondEstimate,
@@ -72,27 +72,6 @@ function collectIcons() {
   return icons;
 }
 
-async function openGuidesDom(path = "/guides") {
-  const res = await worker.fetch(new Request("https://example.test" + path));
-  assert.equal(res.status, 200);
-  const html = await res.text();
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  const window = new Window({
-    url: "https://example.test" + path,
-    settings: {
-      enableJavaScriptEvaluation: true,
-      suppressInsecureJavaScriptEnvironmentWarning: true,
-      disableJavaScriptFileLoading: true,
-      disableCSSFileLoading: true,
-      disableComputedStyleRendering: true,
-    },
-  });
-  window.scrollTo = () => {};
-  window.document.write(html.replace(/<script>[\s\S]*?<\/script>/, ""));
-  window.eval(script);
-  return window;
-}
-
 test("all icons referenced by guides exist in bundled assets.json", () => {
   const icons = collectIcons();
   assert.ok(icons.size >= 30, "guides should use rich bundled game icons");
@@ -159,7 +138,7 @@ test("main Bock page links to /guides in the uniform site nav", async () => {
 });
 
 test("guides site renders overview, filters categories, navigates, searches, and runs interactive widgets", async () => {
-  const win = await openGuidesDom("/guides");
+  const win = await bootPage("/guides");
   try {
     const doc = win.document;
     assert.equal(
@@ -472,7 +451,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
 });
 
 test("changing permits moves Silo Capacity without losing checklist progress", async () => {
-  const win = await openGuidesDom("/guides/epic-research");
+  const win = await bootPage("/guides/epic-research");
   try {
     const doc = win.document;
     const silo = () => doc.querySelector('[data-epic-id="silo_capacity"]');
@@ -514,7 +493,7 @@ test("changing permits moves Silo Capacity without losing checklist progress", a
 });
 
 test("Enlightenment Ankh scales its three sockets with local Clarity", async () => {
-  const win = await openGuidesDom("/guides/enlightenment-basics");
+  const win = await bootPage("/guides/enlightenment-basics");
   try {
     const doc = win.document;
     const ankh = () => doc.querySelector(".g-ankh");
@@ -556,7 +535,7 @@ test("Enlightenment Ankh scales its three sockets with local Clarity", async () 
 });
 
 test("old PoV gear bookmarks open the combined guide at the sets", async () => {
-  const win = await openGuidesDom("/guides/pov-artifacts");
+  const win = await bootPage("/guides/pov-artifacts");
   try {
     assert.equal(win.location.pathname, "/guides/pov-routes");
     assert.equal(win.location.hash, "#best-pov-gear");
@@ -603,7 +582,7 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     nearbyPlayers,
   } = await import("../src/guides/comparison.js");
 
-  const win = await openGuidesDom("/guides/soul-eggs#pe=150&se=1e20&te=15");
+  const win = await bootPage("/guides/soul-eggs#pe=150&se=1e20&te=15");
   try {
     const doc = win.document,
       get = (q) => doc.querySelector("#soul-comparison " + q);
@@ -710,7 +689,7 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
   }
 
   // Visitor without dashboard hash can type PE, SE, and TE directly.
-  const visitor = await openGuidesDom("/guides/soul-eggs");
+  const visitor = await bootPage("/guides/soul-eggs");
   try {
     const doc = visitor.document,
       get = (q) => doc.querySelector("#soul-comparison " + q);
@@ -993,7 +972,7 @@ test("parseEggNumber, SE ranks, and TE percentile estimates match stored quantil
 });
 
 test("P.E.G.G. and Gusset change starting EB only when required WD changes", async () => {
-  const win = await openGuidesDom("/guides/enlightenment-diamond");
+  const win = await bootPage("/guides/enlightenment-diamond");
   try {
     const doc = win.document;
     const click = (q) => doc.querySelector(q).click();
@@ -1068,7 +1047,7 @@ test("Diamond EB matches all twelve EffiMess benchmarks in sextillion percent", 
 });
 
 test("Away bonuses and gear change earnings separately from capacity", async () => {
-  const win = await openGuidesDom("/guides/enlightenment-diamond");
+  const win = await bootPage("/guides/enlightenment-diamond");
   try {
     const doc = win.document;
     const click = (q) => doc.querySelector(q).click();
@@ -1106,7 +1085,7 @@ test("Away bonuses and gear change earnings separately from capacity", async () 
 });
 
 test("every guide ends with external reading links before the pager", async () => {
-  const win = await openGuidesDom();
+  const win = await bootPage("/guides");
   try {
     const doc = win.document;
     for (const guide of GUIDES) {
@@ -1130,7 +1109,7 @@ test("every guide ends with external reading links before the pager", async () =
 });
 
 test("an Egg ID fills shared guide controls, keeps edits local and requires confirmation before deleting history", async () => {
-  const win = await openGuidesDom("/guides/enlightenment-diamond");
+  const win = await bootPage("/guides/enlightenment-diamond");
   try {
     const doc = win.document,
       get = (q) => doc.querySelector(q);
@@ -1356,7 +1335,7 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
 });
 
 test("the Platinum guide links directly to estimated trophy times without an account", async () => {
-  const win = await openGuidesDom("/guides/enlightenment-basics");
+  const win = await bootPage("/guides/enlightenment-basics");
   try {
     win.document
       .querySelector('#two-runs [data-guide-slug="enlightenment-diamond"]')
@@ -1372,7 +1351,7 @@ test("the Platinum guide links directly to estimated trophy times without an acc
 });
 
 test("new guide IDs default to tracking on manual submit only, with a non-destructive opt-out", async () => {
-  const win = await openGuidesDom("/guides/enlightenment-diamond#trophy-times");
+  const win = await bootPage("/guides/enlightenment-diamond#trophy-times");
   try {
     const get = (id) => win.document.getElementById(id);
     const iid = win.document.querySelector('[data-plan="hatchPct"]');
@@ -1414,7 +1393,7 @@ test("new guide IDs default to tracking on manual submit only, with a non-destru
 });
 
 test("invalid growth fields keep the EB target and pause estimates through gear changes", async () => {
-  const win = await openGuidesDom("/guides/enlightenment-diamond#trophy-times");
+  const win = await bootPage("/guides/enlightenment-diamond#trophy-times");
   try {
     const find = (selector) => win.document.querySelector(selector);
     const edit = (key, value) => {

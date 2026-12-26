@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { build } from "esbuild";
 import { setupDom } from "./helpers/dom.mjs";
 import { displayNumber, relativeAge, fmt } from "../src/ui/display.js";
 const windows = [];
 const html = await readFile("src/page.html", "utf8");
-const code = await readFile("build/browser.js", "utf8");
+const dashboard = await readFile("build/browser.js", "utf8");
+const session = (
+  await build({
+    entryPoints: ["test/helpers/session.mjs"],
+    bundle: true,
+    write: false,
+  })
+).outputFiles[0].text;
 const fixture = (name) => ({
   userName: name,
   approxTime: Math.floor(Date.now() / 1000) - 120,
@@ -21,33 +29,41 @@ const fixture = (name) => ({
   ],
   artifactsDb: { inventoryItems: [], activeArtifactSets: [{ slots: [] }] },
 });
-function boot(storage, handler, address = "https://example.test/") {
+function boot(
+  storage,
+  handler,
+  address = "https://example.test/",
+  code = session,
+) {
   const { window } = setupDom(html, storage, address, false);
   windows.push(window);
-  const calls = [],
-    timers = [];
+  const calls = [];
   window.fetch = async (url, options) => {
     calls.push({ url, ...options });
     return handler(url, options);
-  };
-  window.setInterval = (fn) => {
-    timers.push(fn);
-    return 0;
   };
   window.eval(code);
   return {
     window,
     el: (id) => window.document.getElementById(id),
     calls,
-    timers,
   };
 }
 
+// Keep full-bundle coverage for rendering, refresh, settings and error recovery.
+const bootDashboard = (storage, handler) =>
+  boot(storage, handler, undefined, dashboard);
+
 const key = "egg-forge-eid",
   id = "EI0000000000000000",
-  storage = new Map([[key, id]]),
+  storage = new Map([
+    [key, id],
+    ["egg-forge-community-eid", id],
+  ]),
   response = (name) => ({ ok: true, json: async () => fixture(name) });
-const automatic = boot(storage, async () => response("Remembered farm"));
+const automatic = bootDashboard(storage, async () =>
+  response("Remembered farm"),
+);
 await new Promise(setImmediate);
 assert.equal(automatic.calls.length, 1);
 assert.equal(JSON.parse(automatic.calls[0].body).eid, id);
@@ -56,7 +72,7 @@ assert.equal(JSON.parse(automatic.calls[0].body).trackProgress, undefined);
 assert.equal(automatic.el("profile-name").textContent, "Remembered farm");
 assert.match(automatic.el("farm-snapshot").textContent, /Saved 2m ago/);
 assert.match(automatic.el("profile-sync").textContent, /Backup saved 2m ago/);
-const manual = boot(new Map(), async () => response("Manual farm"));
+const manual = bootDashboard(new Map(), async () => response("Manual farm"));
 assert.equal(manual.calls.length, 0);
 assert.equal(manual.el("track-progress").checked, true);
 manual.el("eid").value = id.toLowerCase();
@@ -72,7 +88,7 @@ assert.equal(declined.calls.length, 0);
 await declined.el("connect-form").onsubmit({ preventDefault() {} });
 assert.equal(JSON.parse(declined.calls[0].body).trackProgress, undefined);
 const failedStorage = new Map([[key, id]]),
-  failed = boot(failedStorage, async () => {
+  failed = bootDashboard(failedStorage, async () => {
     throw Error("Network unavailable");
   });
 await new Promise(setImmediate);
@@ -162,19 +178,6 @@ assert.equal(
 assert.equal(
   JSON.parse(automatic.calls[0].body).communityContracts,
   undefined,
-  "requests do not send communityContracts opt-in",
-);
-const legacy = boot(
-  new Map([
-    [key, id],
-    ["egg-forge-community-eid", id],
-  ]),
-  async () => response("Legacy storage ignored"),
-);
-await new Promise(setImmediate);
-assert.equal(
-  JSON.parse(legacy.calls[0].body).communityContracts,
-  undefined,
   "legacy localStorage community opt-in is ignored",
 );
 console.log(
@@ -233,7 +236,9 @@ const persistent = new Map([
     }),
   ],
 ]);
-const restored = boot(persistent, async () => response("Remembered farm"));
+const restored = bootDashboard(persistent, async () =>
+  response("Remembered farm"),
+);
 await new Promise(setImmediate);
 assert.equal(restored.el("farm-select").value, "-1");
 assert.equal(
@@ -287,7 +292,7 @@ assert.equal(
   id,
   "failed switch keeps the last usable farm",
 );
-const legacyDefaults = boot(
+const legacyDefaults = bootDashboard(
   new Map([
     [key, id],
     [savedViewKey, JSON.stringify({ options: { "slot-filter": "1" } })],
@@ -433,7 +438,7 @@ assert.equal(
   beforeEscape,
   "switching IDs cannot apply a stale confirmation",
 );
-const failedDeletion = boot(
+const failedDeletion = bootDashboard(
   new Map([["egg-forge-tracking:" + id, "true"]]),
   async (url, options) =>
     options?.method === "POST" && !JSON.parse(options.body).readOnly
@@ -491,7 +496,7 @@ newChoice.el("refresh-btn").onclick();
 await new Promise(setImmediate);
 assert.equal(JSON.parse(newChoice.calls.at(-1).body).trackProgress, undefined);
 
-const unavailable = boot(new Map([[key, id]]), async () => ({
+const unavailable = bootDashboard(new Map([[key, id]]), async () => ({
   ok: true,
   json: async () => ({
     ...fixture("Usable farm"),
