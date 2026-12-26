@@ -141,7 +141,8 @@ function stonePlan(items, goal, p) {
         if (!dp[used]) continue;
         for (let k = 0; k < gains.length && used + k <= slots; k++) {
           const factor = dp[used].factor * gains[k];
-          if (!next[used + k] || factor > next[used + k].factor)
+          // Equal gains can differ by a few ulps across JS engines. Keep the first plan.
+          if (!next[used + k] || factor > next[used + k].factor * (1 + 1e-12))
             next[used + k] = {
               factor,
               stones: [...dp[used].stones, ...pool.slice(0, k)],
