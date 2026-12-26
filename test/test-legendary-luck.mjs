@@ -115,6 +115,9 @@ test("Guide requires a farm and filters only the table", () => {
   mountLuck(root, null);
   assert.match(root.textContent, /Enter Egg ID/);
   mountLuck(root, { luck });
+  const report = root.querySelector(".luck-actions details a");
+  assert.equal(report.getAttribute("href"), "/guide-data/legendary-luck.pdf");
+  assert.equal(report.target, "_blank");
   assert.equal(root.querySelectorAll("tbody tr").length, 22);
   assert.equal(
     root.querySelectorAll('.luck-name artifact-glow[data-rarity="3"]').length,

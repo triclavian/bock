@@ -12,6 +12,8 @@ import {
 import {
   GUIDE_LOOT,
   GUIDE_LOOT_ETAG,
+  LUCK_REPORT,
+  LUCK_REPORT_ETAG,
   GUIDES_PAGE,
   GUIDES_CSP,
   GUIDES_ETAG,
@@ -373,6 +375,17 @@ export default {
             : "public, max-age=86400",
         etag: `"${FAVICON_VERSION}"`,
       });
+    if (url.pathname === "/guide-data/legendary-luck.pdf")
+      return cachedResponse(
+        req,
+        Uint8Array.from(atob(LUCK_REPORT), (c) => c.charCodeAt(0)),
+        {
+          "content-type": "application/pdf",
+          "cache-control": "public, max-age=3600",
+          "x-content-type-options": "nosniff",
+          etag: LUCK_REPORT_ETAG,
+        },
+      );
     if (url.pathname === "/guide-data/ship-loot.json")
       return cachedResponse(req, GUIDE_LOOT, {
         "content-type": "application/json",

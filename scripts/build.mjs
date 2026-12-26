@@ -175,7 +175,10 @@ export async function buildSite() {
     path.join(root, "src/data/guide-loot.json"),
     "utf8",
   );
+  const report = await readFile(path.join(root, "src/data/legendary-luck.pdf"));
   const guidesModule = {
+    LUCK_REPORT: report.toString("base64"),
+    LUCK_REPORT_ETAG: `"${contentVersion(report)}"`,
     GUIDE_LOOT: loot,
     GUIDE_LOOT_ETAG: `"${contentVersion(loot)}"`,
     GUIDES_PAGE: guidesPage.PAGE,

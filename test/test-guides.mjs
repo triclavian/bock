@@ -104,6 +104,23 @@ test("all icons referenced by guides exist in bundled assets.json", () => {
   }
 });
 
+test("Legendary Luck report serves the original PDF with an ETag", async () => {
+  const url = "https://example.test/guide-data/legendary-luck.pdf";
+  const res = await worker.fetch(new Request(url));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "application/pdf");
+  assert.deepEqual(
+    Buffer.from(await res.arrayBuffer()),
+    readFileSync("src/data/legendary-luck.pdf"),
+  );
+  const etag = res.headers.get("etag");
+  assert.ok(etag);
+  const cached = await worker.fetch(
+    new Request(url, { headers: { "if-none-match": etag } }),
+  );
+  assert.equal(cached.status, 304);
+});
+
 test("worker serves /guides routes with strict CSP and ETag, and 404s unknown slugs", async () => {
   for (const path of [
     "/guides",
