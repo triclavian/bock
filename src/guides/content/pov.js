@@ -356,7 +356,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Only Humility lets you change PoV gear. Its ships build a separate inventory that carries over between runs. Use the best tiers you have. These examples show four Pro Permit slots.",
+            text: "Only Humility lets you change PoV gear. Its ships build a separate inventory that carries over between runs. Use the best tiers you have.",
           },
           {
             type: "loadout-list",
@@ -417,7 +417,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. At full habs, swap the Chalice on H for more stone slots.",
+            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. The Brooch just holds stones. Any three-slot legendary works, including a Chalice for faster hatching.",
           },
           {
             type: "p",

@@ -101,49 +101,67 @@ const general = [
   stage(400, 230, late, relativity(54.25, 10, 9), generalSet(1)),
   stage(490, 340, null, complete, generalSet(0)),
 ];
+// Hold the first three runs fixed. The early five-TE ascensions move the same
+// ten ExHen tanks forward. See scripts/plan-pov.mjs for the checkpoint search.
 const fastStages = [
   stage(20, 1, first),
   stage(50, 8, earnings("T4R", "T2R", "T2R", "T2E", 2)),
   stage(80, 42, earnings("T4R", "T3E", "T3R", "T2E"), dark(35, 8), initialSet),
-  stage(100, 70, developed, neural(37.25, 1, 6), commonSet(7), 1, "Metronomes"),
   stage(
-    125,
-    115,
+    85,
+    23,
     developed,
-    neural(38.75, 3, 6),
+    checkpoint(36.25, 8, "Timeline Diversion", 1),
+    commonSet(7),
+    1,
+    "Metronomes",
+  ),
+  stage(
+    90,
+    29,
+    developed,
+    neural(37.25, 1, 6),
     deliverySet("T3E", "T4C", "T2E", "T4E", 3, 5),
     2,
     "Compasses",
   ),
   stage(
-    160,
-    190,
+    95,
+    33,
     late,
-    neural(40, 5, 6),
-    deliverySet("T3E", "T4R", "T2E", "T4E", 3, 4),
+    neural(37.25, 1, 6),
+    deliverySet("T3E", "T4R", "T2E", "T4E", 3, 5),
     3,
     "Gussets",
   ),
+  stage(110, 53, fastLate, neural(38.25, 2, 6), generalSet(6), 2, "Compasses"),
+  stage(135, 89, fastLate, neural(39.75, 5, 6), fastSet(6), 2, "Metronomes"),
+  stage(165, 115, fastLate, neural(41, 6, 7), fastSet(5)),
+  stage(205, 165, fastLate, neural(43.75, 11, 7), fastSet(4)),
+  stage(245, 169, fastLate, neural(45.75, 14, 8), fastSet(3)),
+  stage(280, 130, fastLate, relativity(49, 4, 8), fastSet(5)),
+  stage(320, 121, fastLate, relativity(50.75, 6, 9), fastSet(3)),
   stage(
-    200,
-    190,
+    350,
+    88,
     fastLate,
-    neural(43.25, 10, 7),
-    generalSet(3),
-    2,
-    "Compasses",
+    checkpoint(52.5, 10, "Relativity Optimization", 8, 17, 9),
+    fastSet(2),
   ),
-  stage(250, 245, fastLate, neural(45.25, 13, 7), fastSet(5), 2, "Metronomes"),
-  stage(285, 125, fastLate, relativity(49.25, 4, 8), fastSet(5)),
-  stage(330, 145, fastLate, relativity(51.5, 7, 9), fastSet(3)),
-  stage(365, 100, fastLate, relativity(54.25, 10, 9), fastSet(2)),
-  stage(490, 370, null, complete, fastSet(0)),
+  stage(
+    490,
+    397,
+    null,
+    checkpoint(55, 12, "Relativity Optimization", 10, 17, 10),
+    fastSet(0),
+  ),
 ];
 const low = [
-  stage(50, 42, starter),
+  stage(20, 14, first),
+  stage(50, 28, starter),
   stage(80, 50, defihent, dark(33, 5, 16), initialSet),
   stage(125, 270, developed, dark(36, 10), basicSet, 2, "Metronomes"),
-  stage(180, 365, late, neural(40, 5, 6), commonSet(5), 2, "Compasses"),
+  stage(180, 365, late, neural(40, 5, 6), commonSet(5), 1, "Compasses"),
   stage(250, 435, late, neural(44, 11, 7), advancedSet(3), 2, "Gussets"),
   stage(330, 370, late, relativity(49.25, 4, 8), advancedSet(3)),
   stage(490, 600, null, relativity(54.25, 10, 9), generalSet(1)),
@@ -180,7 +198,7 @@ function firstTank(from, to, batches) {
   if (to === 50)
     return {
       bank: { I: "290B" },
-      flights: from ? corvettes : [...opening, ...corvettes],
+      flights: corvettes,
     };
   // All 27 Defihents + 30 Voyeggers alone would need 504T.
   if (from === 50)
@@ -203,7 +221,9 @@ function firstTank(from, to, batches) {
   return batches ? refill : { bank: {}, flights: [] };
 }
 
-function stops({ from, to, build, batches }, skipSilos) {
+function stops({ from, to, build, batches }, stages) {
+  const slow = stages === low;
+  const skipSilos = stages === fastStages && (from <= 50 || batches > 0);
   const steps = [];
   const stop = (egg, goal, fuel) => steps.push({ egg, goal, fuel });
   const tank = firstTank(from, to, batches);
@@ -228,12 +248,21 @@ function stops({ from, to, build, batches }, skipSilos) {
     );
     stop("C", "Tiers 1–5 + Internal Hatchery Expansion 9");
     stop("I", "4 Eggkeas");
-    stop("K", "10 Double Semis");
+    if (!slow) stop("K", "10 Double Semis");
     stop("R", skipSilos ? "3 silos" : "Deliver");
     launch(tank);
   } else if (to === 50) {
-    firstPass("Tiers 1–5 + Egg Loading Bots 1", "4 Towers", "10 Mega Semis");
-    stop("C", "Tiers 1–6 + Crystalline Shelling 1");
+    if (slow) {
+      firstPass(
+        "Tiers 1–5 + Internal Hatchery Expansion 5",
+        "4 Hangars",
+        "9 Mega Semis",
+      );
+      stop("C", "Tiers 1–6 + Time Compression 9");
+    } else {
+      firstPass("Tiers 1–5 + Egg Loading Bots 1", "4 Towers", "10 Mega Semis");
+      stop("C", "Tiers 1–6 + Crystalline Shelling 1");
+    }
     stop("I", "4 Eggtopias", bank.I);
     stop("K", "12 Hover Semis");
     stop("R", "5 silos");
@@ -286,7 +315,6 @@ function stops({ from, to, build, batches }, skipSilos) {
 }
 
 function path(title, text, stages) {
-  const fast = stages === fastStages;
   return {
     type: "pov-path",
     open: stages === general,
@@ -295,10 +323,7 @@ function path(title, text, stages) {
     rows: stages.map((run, i) => {
       const from = stages[i - 1]?.to ?? 0;
       const { days, to, batches, target, build } = run;
-      const steps = stops(
-        { ...run, from },
-        (fast && from < 250) || (stages === low && !from),
-      );
+      const steps = stops({ ...run, from }, stages);
       const route = steps.map((s) => s.egg).join("");
       const exhens = steps.reduce(
         (total, step) =>
@@ -337,12 +362,12 @@ export const povPaths = [
   ),
   path(
     "Fast path",
-    "Use an autoclicker, high-star ships and a high crafting level. Relaunch immediately.",
+    "Prestige at 85, 90 and 95 TE to build gear sooner. Assumes autoclicker play, high-star ships, high crafting and immediate relaunches.",
     fastStages,
   ),
   path(
     "Low-shift path",
-    "Reach 50 TE in seven shifts. Stay longer on each egg and limit refills to save Soul Eggs.",
+    "Prestige at 20 TE and restart with a T3 Totem. Budget an hour a day for drones early on. Buy on sale and keep silos filled.",
     low,
   ),
 ];

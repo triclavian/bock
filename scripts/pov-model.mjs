@@ -1,0 +1,174 @@
+// Offline planning inputs shared by the checkpoint search and route tests.
+import { catalogMap } from "../src/domain/catalog.js";
+import { tierUnlocks } from "../src/domain/pov-shop.js";
+import { povIncome } from "../src/domain/pov-income.js";
+import { factors } from "../src/domain/engine.js";
+import { FARM_FACTS } from "../src/domain/farm.js";
+import { povCurve } from "../src/domain/pov.js";
+import { voyageSeconds } from "../src/domain/fuel-planner.js";
+import completion from "../src/data/completion-facts.json" with { type: "json" };
+import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
+const profile = {
+  slots: 4,
+  epic: completion.epic.map(({ id, max }) => ({ id, level: max })),
+  collectibles: {},
+};
+for (const egg of FARM_FACTS.customEggs) {
+  const { dimension, value } = egg.buffs.at(-1);
+  profile.collectibles[dimension] =
+    (profile.collectibles[dimension] ?? 1) * value;
+}
+const farm = {
+  eggId: 50,
+  habs: Array(4).fill(18),
+  vehicles: Array(17).fill(11),
+  trainLength: Array(17).fill(10),
+  commonResearch: shop.research.map(({ id, prices }) => ({
+    id,
+    level: prices.length,
+  })),
+};
+function researchAt(ceiling) {
+  let bought = 0;
+
+  const commonResearch = shop.research.map(({ id, prices, tier }) => {
+    const level =
+      bought < tierUnlocks[tier - 1]
+        ? 0
+        : prices.filter((p) => p <= 10 ** ceiling).length;
+    bought += level;
+
+    return { id, level };
+  });
+  return commonResearch;
+}
+function missions(row) {
+  return row.steps.flatMap((step) => step.flights ?? []);
+}
+
+function flightDays(row) {
+  return missions(row).reduce(
+    (days, [id, n]) =>
+      days +
+      (Math.ceil(n / 3) * voyageSeconds(id, id === 9 ? "epic" : "short", 60)) /
+        86400,
+    0,
+  );
+}
+
+export function priceFactor(id, dim) {
+  return (
+    (1 - 0.05 * profile.epic.find((r) => r.id === id).level) *
+    profile.collectibles[dim]
+  );
+}
+
+export function researchCost(commonResearch, gear) {
+  return (
+    shop.research.reduce(
+      (sum, r, i) =>
+        sum +
+        r.prices.slice(0, commonResearch[i].level).reduce((a, b) => a + b, 0),
+      0,
+    ) *
+    priceFactor("cheaper_research", 9) *
+    0.3 *
+    factors(gear).cost
+  );
+}
+
+export function launchCost(row) {
+  return missions(row).reduce(
+    (sum, [id, count]) => sum + count * shop.shipPrices[id],
+    0,
+  );
+}
+
+export function atCapacity(state, te, gear) {
+  const items = gear.map((a, uid) => ({ ...a, uid }));
+  const p = { ...profile, te, items };
+  return povIncome(
+    {
+      silosOwned: 1,
+      ...state,
+      numChickens: povCurve(state, p, gear).stats.capacity,
+      equippedIds: items.map((a) => a.uid),
+    },
+    p,
+  );
+}
+
+export function researchLabel(commonResearch) {
+  const unfinished = shop.research.find(
+    (r, i) => commonResearch[i].level < r.prices.length,
+  );
+  const last = commonResearch.findLastIndex((r) => r.level);
+  return unfinished
+    ? "Tiers 1–" +
+        (unfinished.tier - 1) +
+        " + " +
+        shop.research[last].name +
+        " " +
+        commonResearch[last].level
+    : "Tiers 1–13";
+}
+export { profile, farm, researchAt, flightDays };
+
+// Save for each new group of upgrades at the previous group's income.
+// Build the final trains only after the last research purchase. At capacity
+// the TE earnings multiplier scales the whole bill, so cache at zero TE.
+export function* builds(earnings, trains, launch) {
+  const trainFarm = (commonResearch, n, cars) => ({
+    ...farm,
+    commonResearch,
+    vehicles: Array(n).fill(11),
+    trainLength: Array(n).fill(cars),
+  });
+  const daily = (state) =>
+    atCapacity(state, 0, earnings).income(1, "closed", 0, true) * 1440;
+  let elapsed = 0,
+    previous;
+  for (let ceiling = trains === 16 ? 33 : 31; ceiling <= 57; ceiling += 0.25) {
+    const commonResearch = researchAt(ceiling);
+    const price = researchCost(commonResearch, earnings);
+    if (previous) elapsed += (price - previous.price) / previous.income;
+    const income = daily(trainFarm(commonResearch, trains, 5));
+    previous = { price, income };
+    const levels = new Map(commonResearch.map(({ id, level }) => [id, level]));
+    const count = [
+      "vehicle_reliablity",
+      "excoskeletons",
+      "traffic_management",
+      "egg_loading_bots",
+      "autonomous_vehicles",
+    ].reduce((n, id) => n + levels.get(id), 4);
+    const state = trainFarm(
+      commonResearch,
+      count,
+      5 + levels.get("micro_coupling"),
+    );
+    const funding = Math.max(elapsed, price / income) + launch / daily(state);
+    yield { ceiling, state, funding, price };
+  }
+}
+
+export function tune(state, gear) {
+  const slots = gear.flatMap((a) => a.stones).length;
+  let best;
+  for (let quantum = 0; quantum <= slots; quantum++) {
+    let used = 0;
+    const set = gear.map((a) => ({
+      ...a,
+      stones: a.stones.map((s) =>
+        catalogMap.get((used++ < quantum ? "36:" : "1:") + s.level + ":0"),
+      ),
+    }));
+    const { stats } = povCurve(state, profile, set);
+    const rate = Math.min(
+      stats.capacity * stats.layingPerChicken,
+      stats.shipping,
+    );
+    if (!best || rate > best.rate * (1 + 1e-12)) best = { rate, set, quantum };
+  }
+  return best;
+}
