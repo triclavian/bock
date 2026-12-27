@@ -1,11 +1,21 @@
 // Offline planning inputs shared by the checkpoint search and route tests.
-import { povPaths, deliverySet } from "../src/guides/content/pov-paths.js";
+import {
+  povPaths,
+  deliverySet,
+  earnings as earningsSet,
+} from "../src/guides/content/pov-paths.js";
 import { catalogMap } from "../src/domain/catalog.js";
 import { tierUnlocks } from "../src/domain/pov-shop.js";
 import { povIncome } from "../src/domain/pov-income.js";
 import { factors } from "../src/domain/engine.js";
 import { FARM_FACTS } from "../src/domain/farm.js";
-import { povCurve } from "../src/domain/pov.js";
+import {
+  povCurve,
+  curveMinutes,
+  curveDelivery,
+  farmAfterGrowth,
+  POV_FACTS,
+} from "../src/domain/pov.js";
 import { voyageSeconds } from "../src/domain/fuel-planner.js";
 import completion from "../src/data/completion-facts.json" with { type: "json" };
 import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
@@ -55,6 +65,39 @@ function flightDays(row) {
         86400,
     0,
   );
+}
+
+// H time includes all waves, even when its lifetime goal finishes first.
+// During flights only the previous set is available. Apply the new drops to
+// the remaining eggs after the last return, keeping the existing flock.
+export function deliveryDays(
+  row,
+  state,
+  gear,
+  uptime,
+  flying = 0,
+  prior = gear,
+) {
+  const lifetime = (te) => POV_FACTS.thresholds[te / 5 - 1] ?? 0;
+  const player = { ...profile, te: row.from };
+  const minutes = 1440 * uptime;
+  let eggs = lifetime(row.to) - lifetime(row.from);
+  if (flying) {
+    const progress = curveDelivery(
+      povCurve(state, player, prior),
+      flying * minutes,
+    );
+    eggs -= progress.eggs;
+    if (eggs <= 0) return flying;
+    state = farmAfterGrowth(state, progress);
+  }
+  return flying + curveMinutes(povCurve(state, player, gear), eggs) / minutes;
+}
+
+export function setupDays(from, index, funding) {
+  // High-TE Fast rebuilds can use the next sale. Never cap actual funding.
+  const minimum = from < 50 ? 0 : [15, from >= 165 ? 4 : 7, 25][index];
+  return Math.max(minimum, funding);
 }
 
 export function priceFactor(id, dim) {
@@ -179,13 +222,19 @@ export function tune(state, gear) {
 // of the live guide, which combines the first four into one 55-ExHen run.
 export function fastStudyRows() {
   const [general, fast] = povPaths.map((p) => p.rows);
-  const flights = fast.flatMap((r) => r.steps.filter((s) => s.flights));
+  const flights = fast
+    .filter((r) => !r.carry)
+    .flatMap((r) => r.steps.filter((s) => s.flights));
   // Ignore the three opening ship ladders.
   const tanks = flights.filter((s) => s.flights.some(([ship]) => ship === 9));
   const developed = general.find((r) => r.to === 85).next;
   const late = general.find((r) => r.to === 170).next;
   const finished = fast.find((r) => r.to === 85);
-  const final = fast.find((r) => r.to === 110);
+  // Hold the original epic endgame fixed for comparisons with legendary gear.
+  const final = {
+    gear: deliverySet("T4E", "T4E", "T4E", "T4L", 4, 7),
+    next: earningsSet("T4E", "T4E", "T4R", "T4E", 4),
+  };
   function group(batches, gear, next) {
     return {
       batches,
@@ -202,7 +251,7 @@ export function fastStudyRows() {
     group(1, general.find((r) => r.to === 85).gear, developed),
     group(2, deliverySet("T3E", "T4C", "T2E", "T4E", 3, 5), developed),
     group(3, deliverySet("T3E", "T4R", "T2E", "T4E", 3, 5), late),
-    group(2, finished.gear, finished.next),
+    group(2, finished.gear, final.next),
     group(2, final.gear, final.next),
     { ...delivery, from: 135, shifts: 13 },
     { ...delivery, from: 280, shifts: 10 },

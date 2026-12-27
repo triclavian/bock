@@ -102,7 +102,8 @@ function search({
             continue;
           const delivery =
             (curveMinutes(curve, lifetime(to) - lifetime(from)) * 5) / 1440;
-          const duration = setup + flights + delivery;
+          const duration =
+            setup + Math.max(0, flights - delivery / 5) + delivery;
           const days = prev.days + duration;
           const dest = states.get(to);
           if (days >= (dest.get(next)?.days ?? Infinity)) continue;

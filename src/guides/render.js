@@ -861,7 +861,8 @@ function stopIcon(egg) {
   return `<span class="g-stop-egg" title="${name}" role="img" aria-label="${name}">${iconImg("egg_" + name.toLowerCase() + ".png")}<b>${egg}</b></span>`;
 }
 
-function runStops({ steps, shifts, batches, to, gear }) {
+function runStops({ steps, shifts, batches, to, gear, carry }) {
+  const bank = steps.at(-1).fuel;
   const target = POV_FACTS.thresholds[to / 5 - 1];
   const amount =
     target >= 1e18
@@ -898,11 +899,12 @@ function runStops({ steps, shifts, batches, to, gear }) {
  <div class="g-stop-heading"><strong>Before shifting</strong><span>${gear ? "" : "Lifetime per egg"}</span></div>
  <ol start="0">${setup}</ol>
  ${refill}
+ ${carry ? `<div>Use ${esc(carry)} R from the previous run.</div>` : ""}
  ${gear ? `<div class="g-deliver"><strong>Deliver ${amount} lifetime per egg</strong><div>${order}</div></div>` : ""}
+ ${bank ? `<div>Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
 }
-function renderPovPath({ title, text, rows, open }) {
-  const totalShifts = rows.reduce((sum, row) => sum + row.shifts, 0);
+function renderPovPath({ title, text, rows, open, shifts: totalShifts }) {
   const years = (rows.reduce((sum, row) => sum + row.days, 0) / 365.25).toFixed(
     1,
   );

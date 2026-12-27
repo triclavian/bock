@@ -258,7 +258,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       path.querySelector("summary").click();
       assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
-      assert.equal(rows.length, [10, 13, 8][index]);
+      assert.equal(rows.length, [10, 12, 8][index]);
       let shifts = 0;
       for (const row of rows) {
         assert.equal(row.open, false);
@@ -366,6 +366,15 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(fuel, /CKRH.*Four shifts per refill/);
     assert.match(paths[0].textContent, /4 Chicken Universes/);
     assert.match(paths[1].textContent, /autoclicker/);
+    assert.match(
+      paths[0].textContent,
+      /Bank 140T R before prestige.*210 → 265 TE.*Use 140T R from the previous run/s,
+    );
+    assert.match(
+      paths[1].textContent,
+      /315 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
+    );
+    assert.match(paths[2].textContent, /250 → 330 TE.*Send 7 ExHens/s);
 
     // Search for 400 TE roadmap finds PoV Quick Routes
     search.value = "400 te";
@@ -446,7 +455,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(gear.querySelectorAll(".g-loadout-row").length, 2);
     assert.equal(gear.querySelectorAll(".g-item-card img").length, 8);
     assert.match(gear.textContent, /Only Humility/);
-    assert.match(gear.textContent, /Brooch.*three-slot legendary/i);
+    assert.match(
+      gear.textContent,
+      /Brooch \/ Chalice.*Stone holder.*three-slot legendary/is,
+    );
     assert.match(gear.textContent, /delivery gear on Defihents/);
     assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
 
@@ -461,6 +473,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
     // Navigate to PoV Shifts and test live Shift Cost Explorer math & consistent verdicts
     doc.querySelector('a[data-guide-slug="pov-shifts"]').click();
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
+    assert.match(
+      doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
+      /Low-shift 96.*General 137.*Fast 182/,
+    );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);
 
