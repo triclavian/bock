@@ -944,6 +944,8 @@ function renderBlock(block, uiState) {
       return '<div id="legendary-luck"></div>';
     case "ship-loot":
       return '<div id="loot-explorer">Loading ship drops…</div>';
+    case "ship-loot-target":
+      return '<div id="loot-target-panel">Loading loot target…</div>';
     case "soul-comparison":
       return '<div id="soul-comparison"></div>';
     case "p":

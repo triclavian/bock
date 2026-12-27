@@ -316,7 +316,8 @@ function render(scrollTo = null) {
     const luck = rootEl.querySelector("#legendary-luck");
     if (luck) mountLuck(luck, farm);
     const loot = rootEl.querySelector("#loot-explorer");
-    if (loot) mountLoot(loot, farm?.loot);
+    if (loot)
+      mountLoot(loot, farm?.loot, rootEl.querySelector("#loot-target-panel"));
     const panel = rootEl.querySelector("#soul-comparison");
     if (panel)
       disconnectComparison = mountComparison(panel, farm ?? comparison);

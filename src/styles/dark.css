@@ -157,6 +157,8 @@
 :root[data-theme="dark"] .luck-export-submit,
 :root[data-theme="dark"] .luck-download:hover,
 :root[data-theme="dark"] #loot-explorer .loot-switch button[aria-pressed="true"],
+:root[data-theme="dark"] #loot-target-panel .loot-switch:not(.target-rarity-switch) button[aria-pressed="true"],
+:root[data-theme="dark"] #loot-target-panel .target-action-btn,
 :root[data-theme="dark"] .g-step-num,
 :root[data-theme="dark"] .g-ship-tag.final {
   background: #5654d7;
@@ -924,15 +926,18 @@
   color: var(--gold);
 }
 
-:root[data-theme="dark"] #loot-explorer .rarity-1 {
+:root[data-theme="dark"] #loot-explorer .rarity-1,
+:root[data-theme="dark"] #loot-target-panel .rarity-1 {
   --tone: var(--rare);
 }
 
-:root[data-theme="dark"] #loot-explorer .rarity-2 {
+:root[data-theme="dark"] #loot-explorer .rarity-2,
+:root[data-theme="dark"] #loot-target-panel .rarity-2 {
   --tone: var(--epic);
 }
 
-:root[data-theme="dark"] #loot-explorer .rarity-3 {
+:root[data-theme="dark"] #loot-explorer .rarity-3,
+:root[data-theme="dark"] #loot-target-panel .rarity-3 {
   --tone: var(--legendary);
 }
 

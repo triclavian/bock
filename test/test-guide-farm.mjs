@@ -78,6 +78,7 @@ test("guide projection preserves base EB, reallocates Clarity and excludes Virtu
       soulEggsD: 3.1e17,
       epicResearch: [
         { id: "afx_mission_capacity", level: 6 },
+        { id: "afx_mission_time", level: 42 },
         { id: "int_hatch_calm", level: 20 },
       ],
     },
@@ -125,6 +126,7 @@ test("guide projection preserves base EB, reallocates Clarity and excludes Virtu
     ship: 10,
     stars: { 9: 3, 10: 2 },
     research: 6,
+    ftl: 42,
   });
 });
 

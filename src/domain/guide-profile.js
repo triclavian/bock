@@ -227,6 +227,7 @@ export function guideProfile(p) {
       ship: ship < 0 ? null : ship,
       stars,
       research: zeroGLevel({ epicResearch: p.epic }),
+      ftl: Math.min(60, Math.max(0, Math.trunc(epic.afx_mission_time || 0))),
     },
     ...guideGear(p),
     buffs: p.collectibles,

@@ -3,7 +3,11 @@ import { test } from "node:test";
 import { Window } from "happy-dom";
 import worker from "../build/worker.js";
 import data from "../src/data/guide-loot.json" with { type: "json" };
-import { lootOdds, missionAt } from "../src/domain/guide-loot.js";
+import {
+  lootOdds,
+  missionAt,
+  targetCandidates,
+} from "../src/domain/guide-loot.js";
 import { renderLoot } from "../src/guides/loot.js";
 
 const base = {
@@ -300,6 +304,200 @@ test("table and paired launch bars show absolute odds across rarity columns", ()
         odds(6, 3, 2, { ...settings, launches, target: true }).chance,
       );
     }
+  } finally {
+    win.close();
+  }
+});
+
+test("targetCandidates ranks top missions, switches rate modes, and handles craft-only or low-star targets", () => {
+  const maxStars = data.ships.map((s) => s.voyages[2].maxStars);
+  const goldIdx = data.artifacts.findIndex((a) => a.id === 17);
+  const gussetIdx = data.artifacts.findIndex((a) => a.id === 8);
+  const propIdx = data.artifacts.findIndex((a) => a.id === 39);
+  const metroIdx = data.artifacts.findIndex((a) => a.id === 24);
+  const bookIdx = data.artifacts.findIndex((a) => a.id === 10);
+
+  // Fast material drops use per-day mode.
+  const t3Gold = targetCandidates(data, {
+    artifactIndex: goldIdx,
+    tier: 3,
+    rarity: 0,
+    starsByShip: maxStars,
+    research: 10,
+    ftl: 60,
+  });
+  assert.equal(t3Gold.status, "ok");
+  assert.equal(t3Gold.mode, "per-day");
+  assert.equal(t3Gold.rows[0].ship, 10);
+  assert.equal(t3Gold.rows[0].duration, 2);
+  assert.equal(t3Gold.rows[0].target, true);
+  assert.ok(t3Gold.rows[0].perDay > 15 && t3Gold.rows[0].perDay < 30);
+  assert.ok(t3Gold.rows.length <= 5);
+  assert.ok(
+    t3Gold.rows.every(
+      (r, i) => i === 0 || r.perDay <= t3Gold.rows[i - 1].perDay,
+    ),
+  );
+
+  // T1 Gold favors short Chicken Heavy (no targeting available on early ships).
+  const t1Gold = targetCandidates(data, {
+    artifactIndex: goldIdx,
+    tier: 1,
+    rarity: 0,
+    starsByShip: maxStars,
+    research: 10,
+    ftl: 60,
+  });
+  assert.equal(t1Gold.mode, "per-day");
+  assert.equal(t1Gold.rows[0].ship, 2);
+  assert.equal(t1Gold.rows[0].duration, 0);
+  assert.equal(t1Gold.rows[0].target, false);
+
+  // Mid-rate stones (~0.9/day) use per-week mode.
+  const t3Prop = targetCandidates(data, {
+    artifactIndex: propIdx,
+    tier: 3,
+    rarity: 0,
+    starsByShip: maxStars,
+    research: 10,
+    ftl: 60,
+  });
+  assert.equal(t3Prop.mode, "per-week");
+  assert.ok(t3Prop.rows[0].perDay * 7 > 5 && t3Prop.rows[0].perDay * 7 < 8);
+
+  // Rare legendary drops switch to time-per-item mode and drop <5% noise rows.
+  const t4lGusset = targetCandidates(data, {
+    artifactIndex: gussetIdx,
+    tier: 4,
+    rarity: 3,
+    starsByShip: maxStars,
+    research: 10,
+    ftl: 60,
+  });
+  assert.equal(t4lGusset.status, "ok");
+  assert.equal(t4lGusset.mode, "per-item");
+  assert.equal(t4lGusset.rows[0].ship, 10);
+  assert.equal(t4lGusset.rows[0].target, true);
+  assert.ok(
+    t4lGusset.rows[0].daysPerItem > 45 && t4lGusset.rows[0].daysPerItem < 90,
+  );
+  assert.equal(t4lGusset.rows.length, 4);
+
+  // Lower FTL slows time-based rate proportionally without affecting early ships (<4).
+  const t3GoldNoFtl = targetCandidates(data, {
+    artifactIndex: goldIdx,
+    tier: 3,
+    rarity: 0,
+    starsByShip: maxStars,
+    research: 10,
+    ftl: 0,
+  });
+  assert.ok(
+    Math.abs(t3GoldNoFtl.rows[0].perDay / t3Gold.rows[0].perDay - 0.4) < 1e-9,
+  );
+  const t1GoldNoFtl = targetCandidates(data, {
+    artifactIndex: goldIdx,
+    tier: 1,
+    rarity: 0,
+    starsByShip: maxStars,
+    research: 10,
+    ftl: 0,
+  });
+  assert.equal(t1GoldNoFtl.rows[0].perDay, t1Gold.rows[0].perDay);
+
+  // Craft-only tiers report craft-only explicitly.
+  const t4Book = targetCandidates(data, {
+    artifactIndex: bookIdx,
+    tier: 4,
+    rarity: 3,
+    starsByShip: maxStars,
+  });
+  assert.equal(t4Book.status, "craft-only");
+  assert.equal(t4Book.rows.length, 0);
+
+  // Low stars report needs-stars with the minimum unlock star hint.
+  const lowStars = data.ships.map(() => 0);
+  const blocked = targetCandidates(data, {
+    artifactIndex: metroIdx,
+    tier: 4,
+    rarity: 3,
+    starsByShip: lowStars,
+  });
+  assert.equal(blocked.status, "needs-stars");
+  assert.equal(blocked.unlock.stars, 2);
+});
+
+test("Loot Target UI shares ship stars, Zero-G, and FTL with Mission settings and switches rate/time units", () => {
+  const win = new Window();
+  try {
+    const explorer = win.document.createElement("div");
+    const target = win.document.createElement("div");
+    win.document.body.append(explorer, target);
+    const farm = {
+      ship: 10,
+      stars: { 10: 5, 9: 7, 8: 3 },
+      research: 8,
+      ftl: 40,
+    };
+    renderLoot(explorer, data, farm, target);
+
+    // Defaults to T3 Gold Meteorite with items/day and saved stars/research/FTL.
+    assert.match(target.querySelector(".target-rate").textContent, /\/ day$/);
+    assert.match(
+      target.querySelector("#target-foot").textContent,
+      /Zero-G 8 \(\+40%\) · FTL 40 \(−40%\)/,
+    );
+    assert.equal(target.querySelector("#target-rarities").textContent, "");
+    assert.equal(target.querySelector('[data-ship-stars="10"]').value, "5");
+    assert.equal(target.querySelector('[data-ship-stars="9"]').value, "7");
+
+    // Switching to T4L Gusset switches intelligently to time/drop (months).
+    const gussetIdx = data.artifacts.findIndex((a) => a.id === 8);
+    const goalSelect = target.querySelector('[name="goalItem"]');
+    goalSelect.value = String(gussetIdx);
+    goalSelect.dispatchEvent(new win.Event("change", { bubbles: true }));
+    target.querySelector('[data-target-tier="4"]').click();
+    target.querySelector('[data-target-rarity="3"]').click();
+    assert.match(
+      target.querySelector(".target-rate").textContent,
+      /mo \/ drop$/,
+    );
+    assert.match(target.querySelector(".target-sub").textContent, /50% in/);
+    // At 7★ Henerprise vs 5★ Henliner, 7★ Henerprise leads T4L Gusset!
+    assert.equal(
+      target.querySelector(".target-row.is-best strong").textContent,
+      "Henerprise",
+    );
+
+    // Changing Henliner stars inline in Loot Target updates the top explorer too!
+    const henlinerStar = target.querySelector('[data-ship-stars="10"]');
+    henlinerStar.value = "8";
+    henlinerStar.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.equal(explorer.querySelector('[name="stars"]').value, "8");
+    assert.equal(
+      target.querySelector(".target-row.is-best strong").textContent,
+      "Atreggies Henliner",
+    );
+    assert.equal(explorer.querySelector(".farm-source .is-farm"), null);
+
+    // Changing Zero-G in the top explorer syncs into Loot Target.
+    const topResearch = explorer.querySelector('[name="research"]');
+    topResearch.value = "10";
+    topResearch.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.equal(target.querySelector('[name="targetResearch"]').value, "10");
+    assert.match(
+      target.querySelector("#target-foot").textContent,
+      /Zero-G 10 \(\+50%\)/,
+    );
+
+    // Max all ★ updates all ships in both views; Restore farm restores saved stars, Zero-G, and FTL.
+    target.querySelector("[data-target-max]").click();
+    assert.equal(target.querySelector('[data-fleet-stars="9"]').value, "8");
+    target.querySelector("[data-target-reset]").click();
+    assert.equal(explorer.querySelector('[name="stars"]').value, "5");
+    assert.equal(explorer.querySelector('[name="research"]').value, "8");
+    assert.equal(target.querySelector('[name="ftl"]').value, "40");
+    assert.ok(explorer.querySelector(".farm-source .is-farm"));
   } finally {
     win.close();
   }

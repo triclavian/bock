@@ -1,16 +1,70 @@
 import { farmSource } from "./farm-source.js";
-import { missionAt, lootOdds } from "../domain/guide-loot.js";
+import {
+  MISSION_SLOTS,
+  lootOdds,
+  missionAt,
+  targetCandidates,
+} from "../domain/guide-loot.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { esc } from "../ui/display.js";
 
 const launchCounts = [1, 3, 10, 30, 100];
 const rarities = ["Common", "Rare", "Epic", "Legendary"];
+const durationNames = ["Short", "Standard", "Extended"];
+const DAYS_PER_MONTH = 365.25 / 12;
+const DAYS_PER_YEAR = 365.25;
+const shipIcons = {
+  CHICKEN_ONE: "chicken_1",
+  CHICKEN_NINE: "chicken_9",
+  CHICKEN_HEAVY: "chicken_heavy",
+  BCR: "bcr",
+  MILLENIUM_CHICKEN: "millenium_chicken",
+  CORELLIHEN_CORVETTE: "corellihen_corvette",
+  GALEGGTICA: "galeggtica",
+  CHICKFIANT: "defihent",
+  VOYEGGER: "voyegger",
+  HENERPRISE: "henerprise",
+  ATREGGIES: "atreggies",
+};
 const num = (n) => n.toLocaleString("en-US");
 function percent(p) {
   const v = p * 100;
   if (v >= 99.95) return ">99.9%";
   if (v < 0.001) return "<0.001%";
   return Number(v.toFixed(v >= 10 ? 1 : v >= 1 ? 2 : 3)) + "%";
+}
+function formatRateValue(n) {
+  if (n >= 100) return Math.round(n).toLocaleString("en-US");
+  if (n >= 1) return Number(n.toFixed(1)).toLocaleString("en-US");
+  if (n >= 0.01) return n.toFixed(2);
+  return "<0.01";
+}
+function formatSpan(days) {
+  if (days < 44.5) {
+    const v = days >= 10 ? Math.round(days) : Number(days.toFixed(1));
+    return `${v} ${v === 1 ? "day" : "days"}`;
+  }
+  const months = days / DAYS_PER_MONTH;
+  if (months < 24) {
+    const v = months >= 10 ? Math.round(months) : Number(months.toFixed(1));
+    return `${v} mo`;
+  }
+  const years = days / DAYS_PER_YEAR;
+  const v =
+    years >= 10
+      ? Math.round(years).toLocaleString("en-US")
+      : Number(years.toFixed(1));
+  return `${v} yr`;
+}
+function formatFlight(seconds) {
+  const mins = Math.round(seconds / 60);
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h < 24) return m ? `${h}h ${m}m` : `${h}h`;
+  const d = Math.floor(h / 24);
+  const rh = h % 24;
+  return rh ? `${d}d ${rh}h` : `${d}d`;
 }
 function segments(name, values, label) {
   return `<div class="loot-switch" role="group" aria-label="${label}">${values.map((n) => `<button data-choice="${name}" value="${n}">${name === "tier" ? "T" : ""}${n}</button>`).join("")}</div>`;
@@ -42,6 +96,56 @@ function controls(data) {
  <table></table>
  </div>
  <div class="loot-method">Odds assume independent drops, fitted to post-March 2025 <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/artifact-explorer/data">wasmegg drop data</a> and <a href="https://github.com/wasmegg-carpet/egg/tree/${esc(data.revision)}/wasmegg/_common/eiafx">quality tables</a> · Retrieved ${esc(data.retrieved)}</div>`;
+}
+function starOptions(max, selected) {
+  return Array.from(
+    { length: max + 1 },
+    (_, i) =>
+      `<option value="${i}"${i === selected ? " selected" : ""}>${i}★</option>`,
+  ).join("");
+}
+function targetShell(data) {
+  const groups = [
+    ["Materials", (a) => a.material],
+    ["Artifacts", (a) => !a.material && !a.stone],
+    ["Stones", (a) => a.stone],
+  ];
+  const itemOptions = groups
+    .map(
+      ([label, match]) =>
+        `<optgroup label="${label}">${data.artifacts
+          .map((a, i) =>
+            match(a) ? `<option value="${i}">${esc(a.name)}</option>` : "",
+          )
+          .join("")}</optgroup>`,
+    )
+    .join("");
+  const fleetShips = data.ships
+    .map((s, i) => ({ s, i, max: s.voyages[2].maxStars }))
+    .filter((entry) => entry.max > 0)
+    .reverse()
+    .map(
+      ({ s, i, max }) =>
+        `<label class="target-fleet-ship"><span>${esc(s.name)}</span><select data-fleet-stars="${i}" aria-label="${esc(s.name)} stars">${starOptions(max, 0)}</select></label>`,
+    )
+    .join("");
+  return `<div class="target-picker">
+ <label class="target-item-field">Target<div class="target-item-wrap"><img id="target-item-icon" alt=""><select name="goalItem">${itemOptions}</select></div></label>
+ <div id="target-tiers"></div>
+ <div id="target-rarities"></div>
+ </div>
+ <div id="target-results" aria-live="polite"></div>
+ <div class="target-foot" id="target-foot"></div>
+ <details class="target-fleet">
+ <summary>Ship stars &amp; research</summary>
+ <div class="target-fleet-body">
+ <div class="target-fleet-research">
+ <label>Zero-G level<select name="targetResearch">${Array.from({ length: 11 }, (_, i) => `<option value="${10 - i}">${10 - i} (+${(10 - i) * 5}%)</option>`).join("")}</select></label>
+ <label>FTL Drive<select name="ftl">${Array.from({ length: 61 }, (_, i) => `<option value="${60 - i}">${60 - i} (−${60 - i}%)</option>`).join("")}</select></label>
+ </div>
+ <div class="target-fleet-ships">${fleetShips}</div>
+ </div>
+ </details>`;
 }
 // Both views use the same absolute 0–100% scale, even for very rare drops.
 function expected(n) {
@@ -186,17 +290,85 @@ function table(data, state, selected) {
    .join("")}</tbody>`;
 }
 
-export function renderLoot(root, data, farm) {
-  const savedStars = (ship) => (farm ? (farm.stars[ship] ?? 0) : 5);
+function targetResultsHtml(data, state, result) {
+  if (result.status === "craft-only") {
+    return '<div class="target-empty">Craft only — does not drop from ships.</div>';
+  }
+  if (result.status === "needs-stars") {
+    const hint = result.unlock
+      ? ` Unlocks at ${result.unlock.stars}★ ${durationNames[result.unlock.duration]} ${esc(result.unlock.shipName)}.`
+      : "";
+    return `<div class="target-empty"><span>No drops at current ship stars.${hint}</span><button type="button" class="target-action-btn" data-target-max>Preview max ★</button></div>`;
+  }
+  if (!result.rows.length) {
+    return '<div class="target-empty">No ship drops available for this item.</div>';
+  }
+  const { mode, rows } = result;
+  return `<ol class="target-list rarity-${state.goalRarity}" data-mode="${mode}">${rows
+    .map((row, idx) => {
+      const ship = data.ships[row.ship];
+      const iconFile = shipIcons[row.shipKey];
+      const iconHtml = iconFile
+        ? `<img class="target-ship-icon" src="${esc(assetUrl("/assets/afx_ship_" + iconFile + ".png"))}" alt="">`
+        : "";
+      const primary =
+        mode === "per-day"
+          ? `${formatRateValue(row.perDay)} / day`
+          : mode === "per-week"
+            ? `${formatRateValue(row.perDay * 7)} / wk`
+            : `${formatSpan(row.daysPerItem)} / drop`;
+      const secondary =
+        mode === "per-item"
+          ? `${num(Math.max(1, Math.round(1 / row.perLaunch)))} launches · 50% in ${formatSpan(row.medianDays)}`
+          : `${expected(row.perLaunch)} / launch · ${formatFlight(row.seconds)}`;
+      const starControl =
+        row.maxStars > 0
+          ? `<select class="target-star-select" data-ship-stars="${row.ship}" data-row-idx="${idx}" aria-label="${esc(row.shipName)} stars">${starOptions(row.maxStars, row.stars)}</select>`
+          : "";
+      const modeTag = ship.canTarget
+        ? `<span class="loot-mode ${row.target ? "is-targeted" : "is-untargeted"}">${row.target ? "Targeted" : "Untargeted"}</span>`
+        : "";
+      return `<li class="target-row${idx === 0 ? " is-best" : ""}">
+ <span class="target-rank" aria-hidden="true">${idx + 1}</span>
+ ${iconHtml}
+ <div class="target-ship">
+  <div class="target-ship-head"><strong>${esc(row.shipName)}</strong>${starControl}</div>
+  <div class="target-meta"><span>${durationNames[row.duration]}</span>${modeTag}</div>
+ </div>
+ <div class="target-stat">
+  <strong class="target-rate">${esc(primary)}</strong>
+  <span class="target-sub">${esc(secondary)}</span>
+ </div>
+ ${probabilityBar(row.share, "target-bar")}
+</li>`;
+    })
+    .join("")}</ol>`;
+}
+
+export function renderLoot(root, data, farm, targetRoot = null) {
+  const maxStarsFor = (ship) => data.ships[ship].voyages[2].maxStars;
+  const savedStars = (ship) =>
+    Math.min(maxStarsFor(ship), farm ? (farm.stars[ship] ?? 0) : 5);
+  const savedResearch = farm?.research ?? 10;
+  const savedFtl = farm?.ftl ?? 60;
   const initialShip = farm ? (farm.ship ?? 0) : 10;
+  const goldIndex = Math.max(
+    0,
+    data.artifacts.findIndex((a) => a.id === 17),
+  );
   const state = {
     ship: initialShip,
+    starsByShip: data.ships.map((_, i) => savedStars(i)),
     stars: savedStars(initialShip),
-    research: farm?.research ?? 10,
+    research: savedResearch,
+    ftl: savedFtl,
     duration: 2,
     tier: 4,
     launches: 3,
     target: false,
+    goalItem: goldIndex,
+    goalTier: Math.min(3, data.artifacts[goldIndex].tiers.length),
+    goalRarity: 0,
   };
   let selected = null;
   root.innerHTML = farmSource("loot", farm, true) + controls(data);
@@ -204,16 +376,158 @@ export function renderLoot(root, data, farm) {
   find('[name="ship"]').value = String(state.ship);
   find('[name="research"]').value = String(state.research);
   const slider = find('[name="stars"]');
+
+  if (targetRoot) {
+    targetRoot.innerHTML = targetShell(data);
+    targetRoot.querySelector('[name="goalItem"]').value = String(
+      state.goalItem,
+    );
+  }
+  const tFind = (q) => targetRoot?.querySelector(q);
+
+  const matchesFarm = () =>
+    Boolean(farm) &&
+    state.research === savedResearch &&
+    state.ftl === savedFtl &&
+    data.ships.every((_, i) => state.starsByShip[i] === savedStars(i));
+  const allMaxStars = () =>
+    data.ships.every((_, i) => state.starsByShip[i] === maxStarsFor(i));
+
+  function syncGoalBounds() {
+    const art = data.artifacts[state.goalItem];
+    state.goalTier = Math.max(1, Math.min(art.tiers.length, state.goalTier));
+    const item = art.tiers[state.goalTier - 1];
+    if (!item.rarities.includes(state.goalRarity)) {
+      state.goalRarity =
+        item.rarities.filter((r) => r <= state.goalRarity).at(-1) ??
+        item.rarities[0];
+    }
+  }
+
+  function restoreFarm() {
+    if (!farm) return;
+    state.starsByShip = data.ships.map((_, i) => savedStars(i));
+    state.stars = state.starsByShip[state.ship];
+    state.research = savedResearch;
+    state.ftl = savedFtl;
+    find('[name="research"]').value = String(state.research);
+  }
+
+  function setMaxAllStars() {
+    state.starsByShip = data.ships.map((_, i) => maxStarsFor(i));
+    state.stars = state.starsByShip[state.ship];
+  }
+
+  function drawTarget() {
+    if (!targetRoot) return;
+    syncGoalBounds();
+    const doc = targetRoot.ownerDocument;
+    const active = doc.activeElement;
+    const activeRowShip = active?.dataset?.shipStars;
+    const activeRowIdx = active?.dataset?.rowIdx;
+    const activeGoalTier = active?.dataset?.targetTier;
+    const activeGoalRarity = active?.dataset?.targetRarity;
+    const activeMax = active?.hasAttribute("data-target-max");
+    const activeReset = active?.hasAttribute("data-target-reset");
+
+    const art = data.artifacts[state.goalItem];
+    const item = art.tiers[state.goalTier - 1];
+    const icon = tFind("#target-item-icon");
+    if (icon) icon.src = assetUrl("/assets/" + item.icon);
+    tFind('[name="goalItem"]').value = String(state.goalItem);
+    tFind('[name="targetResearch"]').value = String(state.research);
+    tFind('[name="ftl"]').value = String(state.ftl);
+    for (const sel of targetRoot.querySelectorAll("[data-fleet-stars]")) {
+      const s = Number(sel.dataset.fleetStars);
+      sel.value = String(state.starsByShip[s]);
+    }
+
+    const tiersEl = tFind("#target-tiers");
+    tiersEl.innerHTML = `<div class="target-group-label">Tier<div class="loot-switch" role="group" aria-label="Target tier">${art.tiers
+      .map(
+        (_, i) =>
+          `<button type="button" data-target-tier="${i + 1}" aria-pressed="${state.goalTier === i + 1}">T${i + 1}</button>`,
+      )
+      .join("")}</div></div>`;
+
+    const raritiesEl = tFind("#target-rarities");
+    raritiesEl.innerHTML =
+      item.rarities.length > 1
+        ? `<div class="target-group-label">Rarity<div class="loot-switch target-rarity-switch" role="group" aria-label="Target rarity">${item.rarities
+            .map(
+              (r) =>
+                `<button type="button" class="rarity-${r}" data-target-rarity="${r}" aria-pressed="${state.goalRarity === r}">${rarities[r]}</button>`,
+            )
+            .join("")}</div></div>`
+        : "";
+
+    const result = targetCandidates(data, {
+      artifactIndex: state.goalItem,
+      tier: state.goalTier,
+      rarity: state.goalRarity,
+      starsByShip: state.starsByShip,
+      research: state.research,
+      ftl: state.ftl,
+    });
+    tFind("#target-results").innerHTML = targetResultsHtml(data, state, result);
+    for (const sel of targetRoot.querySelectorAll("[data-ship-stars]")) {
+      const s = Number(sel.dataset.shipStars);
+      sel.value = String(state.starsByShip[s]);
+    }
+
+    const actions = [];
+    if (!allMaxStars()) {
+      actions.push(
+        '<button type="button" class="target-link-btn" data-target-max>Max all ★</button>',
+      );
+    }
+    if (farm && !matchesFarm()) {
+      actions.push(
+        '<button type="button" class="target-link-btn" data-target-reset>Restore farm</button>',
+      );
+    } else if (!farm) {
+      actions.push(
+        '<button type="button" class="target-link-btn" data-farm-connect>Enter Egg ID</button>',
+      );
+    }
+    tFind("#target-foot").innerHTML =
+      `<span>${MISSION_SLOTS} ships · Zero-G ${state.research} (+${state.research * 5}%) · FTL ${state.ftl} (−${state.ftl}%)</span>` +
+      (actions.length
+        ? `<div class="target-actions">${actions.join("")}</div>`
+        : "");
+
+    if (activeRowShip !== undefined) {
+      const sel =
+        tFind(
+          `[data-ship-stars="${activeRowShip}"][data-row-idx="${activeRowIdx}"]`,
+        ) || tFind(`[data-ship-stars="${activeRowShip}"]`);
+      sel?.focus({ preventScroll: true });
+    } else if (activeGoalTier) {
+      tFind(`[data-target-tier="${activeGoalTier}"]`)?.focus({
+        preventScroll: true,
+      });
+    } else if (activeGoalRarity) {
+      tFind(`[data-target-rarity="${activeGoalRarity}"]`)?.focus({
+        preventScroll: true,
+      });
+    } else if (activeMax) {
+      (tFind("[data-target-reset]") || tFind('[name="goalItem"]'))?.focus({
+        preventScroll: true,
+      });
+    } else if (activeReset) {
+      (tFind("[data-target-max]") || tFind('[name="goalItem"]'))?.focus({
+        preventScroll: true,
+      });
+    }
+  }
+
   function draw() {
     const ship = data.ships[state.ship];
     const max = ship.voyages[state.duration].maxStars;
-    state.stars = Math.min(max, state.stars);
-    find(".farm-source").outerHTML = farmSource(
-      "loot",
-      farm,
-      state.stars === savedStars(state.ship) &&
-        state.research === farm?.research,
-    );
+    state.stars = Math.min(max, state.starsByShip[state.ship]);
+    state.starsByShip[state.ship] = state.stars;
+    find('[name="research"]').value = String(state.research);
+    find(".farm-source").outerHTML = farmSource("loot", farm, matchesFarm());
     const mission = missionAt(data, state);
     slider.max = max;
     slider.value = state.stars;
@@ -268,16 +582,24 @@ export function renderLoot(root, data, farm) {
       });
     if (activeOdd)
       find(`[data-odd="${activeOdd}"]`)?.focus({ preventScroll: true });
+
+    drawTarget();
   }
+
   slider.addEventListener("input", () => {
-    state.stars = Number(slider.value);
+    state.starsByShip[state.ship] = Number(slider.value);
+    state.stars = state.starsByShip[state.ship];
     draw();
   });
   root.addEventListener("change", ({ target }) => {
     if (target === slider) return;
-    if (target.name === "ship" && farm) state.stars = savedStars(target.value);
-    state[target.name] =
-      target.type === "checkbox" ? target.checked : Number(target.value);
+    if (target.name === "ship") {
+      state.ship = Number(target.value);
+      state.stars = state.starsByShip[state.ship];
+    } else {
+      state[target.name] =
+        target.type === "checkbox" ? target.checked : Number(target.value);
+    }
     draw();
   });
   root.addEventListener("click", (event) => {
@@ -285,9 +607,7 @@ export function renderLoot(root, data, farm) {
     if (!b) return;
     if (b.hasAttribute("data-farm-connect")) return;
     if (b.dataset.farmReset) {
-      state.stars = savedStars(state.ship);
-      state.research = farm.research;
-      find('[name="research"]').value = String(state.research);
+      restoreFarm();
       draw();
       find('[name="ship"]').focus({ preventScroll: true });
       return;
@@ -296,8 +616,10 @@ export function renderLoot(root, data, farm) {
     if (choice) {
       state[choice] = Number(b.value);
       if (choice === "tier") selected = null;
-    } else if (star !== undefined) state.stars = Number(star);
-    else if (odd) selected = selected === odd ? null : odd;
+    } else if (star !== undefined) {
+      state.starsByShip[state.ship] = Number(star);
+      state.stars = state.starsByShip[state.ship];
+    } else if (odd) selected = selected === odd ? null : odd;
     else if (close !== undefined) selected = null;
     draw();
     if (odd && selected) {
@@ -306,21 +628,75 @@ export function renderLoot(root, data, farm) {
         detail.scrollIntoView?.({ block: "nearest" });
     }
   });
+
+  if (targetRoot) {
+    targetRoot.addEventListener("change", ({ target }) => {
+      if (target.name === "goalItem") {
+        state.goalItem = Number(target.value);
+        drawTarget();
+        return;
+      }
+      if (target.name === "targetResearch") {
+        state.research = Number(target.value);
+        draw();
+        return;
+      }
+      if (target.name === "ftl") {
+        state.ftl = Number(target.value);
+        draw();
+        return;
+      }
+      const shipAttr = target.dataset.shipStars ?? target.dataset.fleetStars;
+      if (shipAttr !== undefined) {
+        const s = Number(shipAttr);
+        state.starsByShip[s] = Number(target.value);
+        if (s === state.ship) state.stars = state.starsByShip[s];
+        draw();
+      }
+    });
+    targetRoot.addEventListener("click", (event) => {
+      const b = event.target.closest("button");
+      if (!b || b.hasAttribute("data-farm-connect")) return;
+      if (b.dataset.targetTier) {
+        state.goalTier = Number(b.dataset.targetTier);
+        drawTarget();
+        return;
+      }
+      if (b.dataset.targetRarity) {
+        state.goalRarity = Number(b.dataset.targetRarity);
+        drawTarget();
+        return;
+      }
+      if (b.hasAttribute("data-target-max")) {
+        setMaxAllStars();
+        draw();
+        return;
+      }
+      if (b.hasAttribute("data-target-reset")) {
+        restoreFarm();
+        draw();
+      }
+    });
+  }
+
   draw();
 }
 
 let request;
-export async function mountLoot(root, farm) {
+export async function mountLoot(root, farm, targetRoot = null) {
   try {
     request ??= fetch("/guide-data/ship-loot.json").then((response) => {
       if (!response.ok) throw Error("Loot unavailable");
       return response.json();
     });
     const data = await request;
-    if (root.isConnected) renderLoot(root, data, farm);
+    if (root.isConnected) renderLoot(root, data, farm, targetRoot);
   } catch {
     request = null;
     root.innerHTML = "Could not load ship drops. <button>Try again</button>";
-    root.querySelector("button").onclick = () => mountLoot(root, farm);
+    root.querySelector("button").onclick = () =>
+      mountLoot(root, farm, targetRoot);
+    if (targetRoot?.isConnected)
+      targetRoot.textContent = "Could not load loot target.";
   }
 }
