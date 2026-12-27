@@ -1,5 +1,6 @@
 import { reward, rewardIcon } from "./contract-rewards.js";
 import { createCoopMemberView } from "./coop-members.js";
+import { contractScore } from "../domain/contract-score.js";
 import { estimateBacklog } from "../domain/contract-shipping.js";
 import { productionStatus } from "../domain/advice.js";
 import { contractRules } from "./contract-rules.js";
@@ -483,6 +484,16 @@ function contractPrizes(c, shipped) {
     ? `<div class="contract-prizes" style="height:${lanes.length * 31}px">${markers}</div>`
     : "";
 }
+function scoreHtml(forecast) {
+  const estimate = contractScore(forecast);
+  if (!estimate) return "";
+  const { score, noRuns, runCap, ratio, speed, artifacts } = estimate;
+  return `<details class="contract-score">
+    <summary>Est. score <b>${fmt(score)} CXP</b> with ${runCap} chicken ${runCap === 1 ? "run" : "runs"}</summary>
+    <div>${fmt(ratio)}× fair share · ${fmt(speed)}× speed · +${fmt(artifacts)}% artifacts · +5% AA/AAA</div>
+    <div>Without runs <b>${fmt(noRuns)} CXP</b> · Max runs +5%</div>
+  </details>`;
+}
 function contractProgressHtml(a, now = Date.now() / 1000) {
   const c = a.c,
     target = c.target;
@@ -584,14 +595,21 @@ function contractProgressHtml(a, now = Date.now() / 1000) {
     esc(finishTitle) +
     '">' +
     esc(finish) +
-    "</span></div></div>"
+    "</span></div>" +
+    scoreHtml(a) +
+    "</div>"
   );
 }
 function renderContractProgress(farm) {
   const a = farm?.type === 3 ? contractFinish(farm) : null;
   const progress = $("contract-progress");
   progress.hidden = !a;
-  progress.innerHTML = a ? contractProgressHtml(a) : "";
+  const open = progress.querySelector(".contract-score[open]");
+  const html = a ? contractProgressHtml(a) : "";
+  progress.innerHTML = html;
+  if (open && progress.dataset.contract === farm?.contractId)
+    progress.querySelector(".contract-score")?.setAttribute("open", "");
+  progress.dataset.contract = farm?.contractId || "";
 }
 function renderTeamControls(farm) {
   $("contract-connection")?.classList.toggle(

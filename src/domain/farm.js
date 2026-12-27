@@ -1,3 +1,4 @@
+import { scoreMember } from "./contract-score.js";
 import { applyEffect, artifactClarity } from "./effects.js";
 import { isVirtueEgg, ENLIGHTENMENT_EGG, CUSTOM_EGG } from "./shared.js";
 import shop from "../data/pov-shop-facts.json" with { type: "json" };
@@ -270,9 +271,11 @@ function farmContext(b, items = []) {
       // An anonymized public response cannot identify the player to remove
       // their outgoing Deflector. Use the equipped bonus from the same saved
       // farm as production; candidate loadouts must not change received buffs.
-      const outgoingDeflector = items
-        .filter((a) => a.id === 26 && equippedIds.includes(a.uid))
-        .reduce((n, a) => n + a.delta, 0);
+      const outgoing = (id) =>
+        items
+          .filter((a) => a.id === id && equippedIds.includes(a.uid))
+          .reduce((n, a) => n + a.delta, 0);
+      const outgoingDeflector = outgoing(26);
       const receivedTeamLay = Math.max(
         1,
         teamLay - (status?.ownBonusExcluded === false ? outgoingDeflector : 0),
@@ -316,6 +319,26 @@ function farmContext(b, items = []) {
               );
               return {
                 ...status,
+                grade,
+                maxCoopSize:
+                  numeric(
+                    read(contract, "maxCoopSize", "max_coop_size", null),
+                  ) || null,
+                lengthSeconds:
+                  numeric(read(gradeSpec, "lengthSeconds", "length_seconds")) ||
+                  numeric(read(contract, "lengthSeconds", "length_seconds")) ||
+                  null,
+                player:
+                  (contracts.contracts || []).includes(lc) &&
+                  (!status.grade || gradeNumber(status.grade) === grade) &&
+                  (!status.coopIdentifier ||
+                    status.coopIdentifier.toLowerCase() ===
+                      coopIdentifier.toLowerCase())
+                    ? scoreMember(status, b.userName, lc.progress)
+                    : null,
+                savedBuffs: set
+                  ? { lay: 1 + outgoingDeflector, earnings: 1 + outgoing(25) }
+                  : null,
                 observedAt:
                   numeric(
                     status.observedAt ||

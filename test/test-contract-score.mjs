@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { contractScore, scoreMember } from "../src/domain/contract-score.js";
+import { farmContext } from "../src/domain/farm.js";
+import { decodeBackup, field } from "../src/server/protocol.js";
+import { int, dbl } from "./helpers/wire.mjs";
+
+const day = 86400;
+const player = {
+  isOwn: true,
+  shipped: 20,
+  rate: 1 / 3600,
+  offlineSeconds: 3600,
+};
+const c = {
+  grade: 5,
+  lengthSeconds: 6 * day,
+  secondsRemaining: 4 * day,
+  observedAt: 1800000000,
+  totalAmount: 200,
+  target: 450,
+  maxCoopSize: 10,
+  player,
+  savedBuffs: { lay: 1, earnings: 1 },
+};
+const estimate = (changes = {}, ready = day) =>
+  contractScore({ c: { ...c, ...changes }, ready });
+
+test("AAA fair share includes pending eggs and future delivery at the coop ETA", () => {
+  // 20 + 1 pending + 24 future = 45, exactly one share even in an underfilled coop.
+  // Three days out of six gives 1.5x speed, 23,625 base points.
+  assert.deepEqual(estimate(), {
+    score: 25988,
+    noRuns: 24807,
+    ratio: 1,
+    speed: 1.5,
+    artifacts: 0,
+    runCap: 9,
+  });
+  assert.equal(estimate({ grade: 4, leggacy: true }).score, 18563);
+  assert.equal(estimate({ maxCoopSize: 50 }).runCap, 20);
+  assert.equal(
+    estimate({ player: { ...player, shipped: 600 } }).score,
+    estimate({ player: { ...player, shipped: 900 } }).score,
+  );
+});
+
+test("buff history weights elapsed and projected time and caps each artifact at T3C", () => {
+  for (const stamp of [day, c.observedAt - day]) {
+    const result = estimate({
+      contributors: [
+        {
+          buffHistory: [
+            { eggLayingRate: 1, earnings: 1, serverTimestamp: 2 * day },
+            { eggLayingRate: 1.2, earnings: 2, serverTimestamp: stamp },
+          ],
+        },
+      ],
+    });
+    assert.equal(result.artifacts, 4.25);
+  }
+  assert.equal(
+    estimate({ savedBuffs: { lay: 1.12, earnings: 1.5 } }).artifacts,
+    6.375,
+  );
+  assert.equal(
+    estimate({ savedBuffs: { lay: 1.2, earnings: 2 } }).artifacts,
+    6.375,
+  );
+});
+
+test("no estimate for unsupported, finished, late or unknown attempts", () => {
+  for (const changes of [
+    { grade: 3 },
+    { grade: 0 },
+    { player: null },
+    { maxCoopSize: 1 },
+    { lengthSeconds: null },
+    { secondsRemaining: day - 1 },
+    { secondsRemaining: null },
+    { allGoalsAchieved: true },
+    { totalAmount: 450 },
+    { savedBuffs: null },
+    { player: { ...player, shipped: null } },
+  ])
+    assert.equal(estimate(changes), null);
+});
+
+test("masked rosters require a unique player and matching evidence", () => {
+  const member = { name: "Farmer", shipped: 100 };
+  const coop = { ...c, production: [member] };
+  const progress = { coopSharedEndTime: c.observedAt + c.secondsRemaining };
+  assert.equal(scoreMember(coop, "Farmer", progress), member);
+  assert.equal(
+    scoreMember(coop, "Farmer", { coopLastUploadedContribution: 100 }),
+    member,
+  );
+  assert.equal(scoreMember(coop, "Farmer", { coopSharedEndTime: 1 }), null);
+  assert.equal(
+    scoreMember({ ...coop, production: [member, member] }, "Farmer", progress),
+    null,
+  );
+  assert.equal(scoreMember(coop, "Other", progress), null);
+});
+
+test("a live farm uses its grade duration and outgoing buffs, never an archived attempt", () => {
+  const definition = [
+    ...field(1, "sample"),
+    ...int(5, 10),
+    ...dbl(7, 10 * day),
+    ...field(20, [...int(1, 5), ...dbl(4, 6 * day), ...field(2, dbl(2, 450))]),
+  ];
+  const local = [
+    ...field(1, definition),
+    ...field(2, "coop"),
+    ...field(13, "own"),
+    ...int(18, 5),
+    ...dbl(11, 20),
+  ];
+  const status = [
+    ...field(1, "sample"),
+    ...field(3, "coop"),
+    ...int(17, 5),
+    ...dbl(5, 4 * day),
+    ...field(4, [
+      ...field(1, "own"),
+      ...dbl(3, 20),
+      ...dbl(6, 1 / 3600),
+      ...field(13, [...dbl(1, 1.12), ...dbl(2, 1.5), ...dbl(3, 2 * day)]),
+    ]),
+  ];
+  const backup = decodeBackup(
+    new Uint8Array(
+      field(1, [
+        ...field(12, [...int(19, 3), ...int(1, 5), ...field(20, "sample")]),
+        ...field(13, [...field(1, local), ...field(4, status)]),
+      ]),
+    ),
+  );
+  const forecast = () => farmContext(backup).farms[0].contractForecast;
+  assert.equal(forecast().lengthSeconds, 6 * day);
+  assert.equal(forecast().maxCoopSize, 10);
+  assert.equal(estimate(forecast()).artifacts, 6.375);
+  assert.equal(
+    backup.contracts.contracts[0].progress.coopLastUploadedContribution,
+    20,
+  );
+  backup.contracts.archive = backup.contracts.contracts.splice(0);
+  assert.equal(forecast().player, null);
+});
