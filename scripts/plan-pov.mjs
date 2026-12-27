@@ -8,7 +8,7 @@ import {
   shiftBudget,
 } from "../src/domain/pov.js";
 import { povPaths } from "../src/guides/content/pov-paths.js";
-import { builds, profile, flightDays, launchCost } from "./pov-model.mjs";
+import { builds, profile, tune, flightDays, launchCost } from "./pov-model.mjs";
 
 const fast = povPaths[1].rows;
 const opening = fast.slice(0, 3);
@@ -24,27 +24,6 @@ function legendary(ids, stone) {
       stones: Array(item.slots).fill(catalogMap.get(stone + ":2:0")),
     };
   });
-}
-
-function tune(state, gear) {
-  const slots = gear.flatMap((a) => a.stones).length;
-  let best;
-  for (let quantum = 0; quantum <= slots; quantum++) {
-    let used = 0;
-    const set = gear.map((a) => ({
-      ...a,
-      stones: a.stones.map((s) =>
-        catalogMap.get((used++ < quantum ? "36:" : "1:") + s.level + ":0"),
-      ),
-    }));
-    const { stats } = povCurve(state, profile, set);
-    const rate = Math.min(
-      stats.capacity * stats.layingPerChicken,
-      stats.shipping,
-    );
-    if (!best || rate > best.rate * (1 + 1e-12)) best = { rate, set, quantum };
-  }
-  return best;
 }
 
 // The next gear set depends on the ship batches already completed, even

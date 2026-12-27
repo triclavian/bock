@@ -100,6 +100,27 @@ At the last Curiosity stop, price each research increment using income before bu
 
 The guide rounds each Fast stage up to a whole day (1,463 days total). Prestiging at 85, 90 and 95 TE brings the ship batches forward. The final two scenarios assume full legendary earnings and delivery sets with max stones. The first keeps all 69 ExHens and finishes the batches at 105 TE. The second grants both sets at 80 TE and skips further ship farming. Neither models the odds of obtaining those sets. The search holds the opening, gear progression and egg balance fixed, so it does not establish an absolute speed record.
 
+#### How much do extra ascensions and shifts buy?
+
+Run `node scripts/explore-pov.mjs` to compare run counts independently of the published checkpoints. Keep the observed 1-day and 8-day opening and search every five TE from 50 onward. Keep a seven-day minimum for the first rebuild at 50 TE to allow for Monoliths and Chicken Universes. Allow consecutive ship groups to share one ascension, or take a delivery run between groups. Each additional tank costs four shifts. Earnings use the set owned at the start of the run. Delivery uses gear from completed flights.
+
+On delivery runs, also test an extra Curiosity → Kindness → Curiosity trip at each fleet unlock. Bring the available trains forward from the final purchase. Research through the detour uses the old fleet’s income. Subsequent purchases use the larger fleet. Count both shifts. As in the guide, the setup allowance covers vehicle purchases and travel. The comparison assumes instant gear changes and no wait for the next sale.
+
+| Rebuild minimum after the first rebuild | Early trains | Runs | Shifts |  Days | Starting 1s SE left |
+| --------------------------------------- | ------------ | ---: | -----: | ----: | ------------------: |
+| 7 days                                  | No           |   13 |    180 | 1,427 |              15.71% |
+| 7 days                                  | Yes          |   13 |    196 | 1,404 |               7.35% |
+| 1 day                                   | No           |   18 |    236 | 1,400 |               ~0.4% |
+| 1 day                                   | Yes          |   12 |    187 | 1,386 |              11.55% |
+| 1 day                                   | Yes          |   13 |    196 | 1,380 |               7.35% |
+| 1 day                                   | Yes          |   15 |    220 | 1,378 |               1.54% |
+| 1 day                                   | Yes          |   18 |    262 | 1,376 |               0.02% |
+| 1 day                                   | Yes          |   20 |    290 | 1,377 |             0.0002% |
+
+The 13-run weekly plan reaches **20 → 50 → 80 → 85 → 110 → 135 → 165 → 200 → 240 → 275 → 315 → 345 → 490 TE**. At 80 TE it budgets eight tank visits for the three remaining Voyeggers and 55 ExHens, then sends the final 14 ExHens at 85 TE. The 80 → 85 stage alone takes 41 shifts. Eight earlier Kindness visits save 23 days for 16 extra shifts.
+
+With rapid rebuilds, the fastest result reaches **20 → 50 → 80 → 85 → 105 → 115 → 135 → 165 → 200 → 220 → 240 → 270 → 285 → 305 → 325 → 340 → 365 → 490 TE**. Going from 13 to 18 runs saves 3.8 days at a cost of 66 shifts. The last run alone takes 355 days, almost all spent delivering eggs. These exploratory routes depend on getting the planned drops early and keeping the ships moving through repeated refills.
+
 ## Loadout recommendations
 
 | Calculation                                                         | Reference                                                                                                   | Passed                                                       |

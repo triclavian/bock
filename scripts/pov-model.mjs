@@ -1,4 +1,5 @@
 // Offline planning inputs shared by the checkpoint search and route tests.
+import { catalogMap } from "../src/domain/catalog.js";
 import { tierUnlocks } from "../src/domain/pov-shop.js";
 import { povIncome } from "../src/domain/pov-income.js";
 import { factors } from "../src/domain/engine.js";
@@ -147,6 +148,27 @@ export function* builds(earnings, trains, launch) {
       5 + levels.get("micro_coupling"),
     );
     const funding = Math.max(elapsed, price / income) + launch / daily(state);
-    yield { ceiling, state, funding };
+    yield { ceiling, state, funding, price };
   }
+}
+
+export function tune(state, gear) {
+  const slots = gear.flatMap((a) => a.stones).length;
+  let best;
+  for (let quantum = 0; quantum <= slots; quantum++) {
+    let used = 0;
+    const set = gear.map((a) => ({
+      ...a,
+      stones: a.stones.map((s) =>
+        catalogMap.get((used++ < quantum ? "36:" : "1:") + s.level + ":0"),
+      ),
+    }));
+    const { stats } = povCurve(state, profile, set);
+    const rate = Math.min(
+      stats.capacity * stats.layingPerChicken,
+      stats.shipping,
+    );
+    if (!best || rate > best.rate * (1 + 1e-12)) best = { rate, set, quantum };
+  }
+  return best;
 }
