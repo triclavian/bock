@@ -159,10 +159,16 @@ export async function buildSite() {
     faviconVersion,
   );
   const loot = await readSource("data/guide-loot.json");
-  const report = await readFile(path.join(root, "src/data/legendary-luck.pdf"));
+  const reports = {};
+  for (const name of ["legendary-luck", "contract-score"]) {
+    const pdf = await readFile(path.join(root, `src/data/${name}.pdf`));
+    reports[`/guide-data/${name}.pdf`] = {
+      data: pdf.toString("base64"),
+      etag: `"${contentVersion(pdf)}"`,
+    };
+  }
   await writeModule("guides.js", {
-    LUCK_REPORT: report.toString("base64"),
-    LUCK_REPORT_ETAG: `"${contentVersion(report)}"`,
+    GUIDE_REPORTS: reports,
     GUIDE_LOOT: loot,
     GUIDE_LOOT_ETAG: `"${contentVersion(loot)}"`,
     GUIDES_PAGE: guides.PAGE,

@@ -29,11 +29,13 @@ export function scoreMember(coop, name, progress) {
 
 // C through A credit the full buffs, capped after averaging their uptime.
 // AA and AAA cap each artifact at T3 common before averaging.
+// Replaying 513 timed buff histories confirmed 7.5% for a 12% AA/AAA
+// Deflector, versus 4.5% for the same Deflector in C–A.
 function buffPoints(lay, earnings, modern) {
   const deflector = Math.max(0, lay - 1);
   const ship = Math.max(0, earnings - 1);
   if (!modern) return 5 * (7.5 * deflector + 0.75 * ship);
-  return 5 * (7.5 * Math.min(0.12, deflector) + 0.75 * Math.min(0.5, ship));
+  return 5 * (12.5 * Math.min(0.12, deflector) + 0.75 * Math.min(0.5, ship));
 }
 
 function artifactBonus(c, elapsed, ready, modern) {
@@ -99,7 +101,32 @@ export function contractScore({ c, ready }) {
     player.shipped +
     (estimateBacklog(player, c).pending ?? 0) +
     player.rate * ready;
-  const ratio = (eggs * size) / target;
+  const buffs = artifactBonus(c, elapsed, ready, grade >= 4);
+  if (buffs === null) return null;
+  return scoreFromTotals({
+    grade,
+    length,
+    duration,
+    // Fair share uses capacity. Chicken runs use the participating roster.
+    ratio: (eggs * size) / target,
+    members: c.production?.length || size,
+    buffs,
+  });
+}
+
+// Live estimates show full run credit. A historical replay can supply the
+// actual run count without using the game's awarded teamwork score.
+// 30,341 of 31,050 final scores matched exactly with recorded runs and
+// buff time (2026 releases, #139). See docs/game-api.md for the replay.
+export function scoreFromTotals({
+  grade,
+  length,
+  duration,
+  ratio,
+  members,
+  buffs,
+  runs = members === 1 ? 0 : Infinity,
+}) {
   const contribution =
     1 +
     (ratio <= 2.5
@@ -113,19 +140,21 @@ export function contractScore({ c, ready }) {
     contribution *
     speed;
   const modern = grade >= 4;
-  const buffs = artifactBonus(c, elapsed, ready, modern);
-  if (buffs === null || !Number.isFinite(base + buffs)) return null;
+  if (!Number.isFinite(base + buffs)) return null;
   const artifacts = Math.min(10, buffs);
-  // In C–A each run earns max(0.3, 12 / (size × days)) up to 6%.
+  // Keep fractional thresholds until after pricing partial runs in C–A.
   // Token transfer timing is unavailable, so omit token credit.
-  const runCap = Math.min(
+  // A player alone at the finish may have sent runs before others left.
+  const threshold = Math.min(
     20,
-    modern ? size - 1 : Math.ceil((size * length) / (2 * 86400)),
+    modern ? Math.max(1, members - 1) : (members * length) / (2 * 86400),
   );
-  const runBonus = modern ? 5 : 6;
+  const runCap = members === 1 && !runs ? 0 : Math.ceil(threshold);
+  const runBonus = (modern ? 5 : 6) * Math.min(1, runs / threshold);
   const flatBonus = modern ? 5 : 0;
-  const points = (runs) =>
-    Math.ceil((base * (100 + flatBonus + artifacts + runs)) / 100);
+  // The AA/AAA multiplier applies to teamwork too. Round only once.
+  const points = (credit) =>
+    Math.ceil(base * (1 + (artifacts + credit) / 100) * (1 + flatBonus / 100));
   return {
     score: points(runBonus),
     runBonus,

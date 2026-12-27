@@ -1061,20 +1061,30 @@ assert.equal(contractFinish({}), null);
   renderContractProgress(live);
   assert.match(
     score().querySelector("summary").textContent,
-    /25,988 CXP with 9 chicken runs/,
+    /26,047 CXP with 1 chicken run/,
   );
   assert.match(score().textContent, /24,807 CXP/);
+  assert.equal(
+    score().querySelector("a").getAttribute("href"),
+    "/guide-data/contract-score.pdf",
+  );
   score().open = true;
   renderContractProgress(live);
   assert.ok(score().open);
   assert.match(score().textContent, /[+]5% AA\/AAA/);
   for (const grade of [1, 2, 3]) {
     renderContractProgress({ ...live, contractForecast: { ...c, grade } });
-    assert.match(score().textContent, /20 chicken runs/);
+    assert.match(score().textContent, /6 chicken runs/);
     assert.match(score().textContent, /Token bonus excluded/);
     assert.match(score().textContent, /Max runs [+]6%/);
     assert.doesNotMatch(score().textContent, /AA\/AAA/);
   }
+  renderContractProgress({
+    ...live,
+    contractForecast: { ...c, totalAmount: 425, production: [own] },
+  });
+  assert.match(score().textContent, /24,807 CXP/);
+  assert.doesNotMatch(score().textContent, /chicken run|Without runs|Max runs/);
   for (const changes of [
     { player: null },
     { secondsRemaining: 60 },
