@@ -140,7 +140,7 @@ export const povGuides = [
               },
               {
                 lead: "What carries over between PoV runs:",
-                text: "Epic Research, Colleggtibles, Hyperloop, PoV artifacts, and lifetime egg delivery totals stay forever. Gems, buildings, vehicles, and common research reset.",
+                text: "Epic Research, Colleggtibles, Hyperloop, PoV artifacts, stored fuel and lifetime egg delivery totals stay forever. Gems, buildings, vehicles, and common research reset.",
               },
             ],
           },
@@ -188,7 +188,19 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Judge the whole run. A shift to Integrity might earn no TE but unlock enough hab space to reach several milestones elsewhere. For example, 12 pending TE over six shifts still meets the target.",
+            text: "Judge the whole run. A shift to Integrity can unlock several milestones elsewhere. Even 12 TE over six shifts meets the 2 TE/shift target.",
+          },
+          {
+            type: "guide-link",
+            slug: "pov-routes",
+            sectionId: "milestones",
+            text:
+              "Shifts to 490 TE · " +
+              [...povPaths]
+                .sort((a, b) => a.shifts - b.shifts)
+                .map((p) => p.title.replace(" path", "") + " " + p.shifts)
+                .join(" · ") +
+              " →",
           },
           { type: "shift-explorer" },
           {
@@ -206,7 +218,7 @@ export const povGuides = [
     category: "pov",
     title: "PoV Quick Routes & Gear",
     shortTitle: "PoV Routes & Gear",
-    lead: "We used Bock’s optimizer to plan every shift, ship launch and artifact set on three paths to 490 TE. Use the targets as a guide and adjust for your drops.",
+    lead: "We used Bock’s optimizer to plan every shift, ship launch and artifact set on three paths to 490 TE. Each path uses a fixed set of gear and play assumptions.",
     summary:
       "Compare General, Fast and Low-shift routes to 490 TE with goals and gear for every stop.",
     icon: "egg_integrity.png",
@@ -298,12 +310,16 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Research targets show completed tiers plus the highest upgrade reached. Delivery totals are lifetime per egg. Prestige after the final stop.",
+            text: "Research shows completed tiers and the last upgrade reached. Deliver the lifetime total on each egg, then prestige.",
+          },
+          {
+            type: "p",
+            text: "In our simulation, getting both legendary sets early saved eight months over epic gear.",
           },
           ...povPaths,
           {
             type: "p",
-            text: "Estimates assume a Pro Permit, max epic research and colleggtibles, Friday research sales and a 500T tank from 50 TE.",
+            text: "Assumes a Pro Permit, max epic research and colleggtibles, sale prices and a 500T tank from 50 TE. Gear targets depend on drops and crafts.",
           },
         ],
       },
@@ -325,10 +341,18 @@ export const povGuides = [
                 text: "Each refill after that covers seven ExHens. Bank 175T Curiosity, 175T Kindness and 140T Resilience. Supply Humility eggs directly.",
               },
               {
+                lead: "Carry 140T Resilience through prestige.",
+                text: "Bank it on the last R, then fill C and K next run. Send seven ExHens while delivering on H with no extra shifts.",
+              },
+              {
                 lead: "CKRH · Four shifts per refill.",
-                text: "From Humility, refill on Curiosity, Kindness and Resilience, then return to Humility to launch again. Aim for Double Capacity when it’s close.",
+                text: "For each listed refill, visit C, K and R, then return to H to launch again.",
               },
             ],
+          },
+          {
+            type: "p",
+            text: "Home ship stars, crafting level and craft counts carry over. Craft the same items at home to improve your odds. Run shorter missions on lower ships for ingredients.",
           },
         ],
       },
@@ -390,9 +414,9 @@ export const povGuides = [
                     sub: "Hab space",
                   },
                   {
-                    icon: "afx_the_chalice_4.png",
-                    name: "Chalice",
-                    sub: "Faster hatching",
+                    icon: "afx_aurelian_brooch_4.png",
+                    name: "Brooch / Chalice",
+                    sub: "Stone holder",
                   },
                 ],
               },
@@ -400,7 +424,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. The Brooch holds stones. Any three-slot legendary works, including a Chalice for faster hatching.",
+            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. Any three-slot legendary can replace the Brooch.",
           },
           {
             type: "p",
