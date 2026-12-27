@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { catalogMap } from "../src/domain/catalog.js";
 import { optimize, value } from "../src/domain/engine.js";
-import { preloadEstimate } from "../src/ui/preload.js";
+import { prestigeEstimates } from "../src/domain/prestige.js";
 
 const gear = (key, ...stones) => ({
   ...catalogMap.get(key),
@@ -94,7 +94,14 @@ test("preloads fill habs, fresh legs grow, and lunar uses away earnings", () => 
       (away ? 100 * 1.4 : 940 / 540) ** 0.21,
     );
   }
-  const active = preloadEstimate(base, [totem, vial]);
-  const away = preloadEstimate({ ...base, away: true }, [totem, vial]);
-  near(away.gain / active.gain, (140 / 940) ** 0.21);
+  const [active] = prestigeEstimates(base, [totem, vial]);
+  const [away] = prestigeEstimates({ ...base, away: true }, [totem, vial]);
+  assert.ok(away.gain < active.gain);
+  assert.ok(
+    away.gain > prestigeEstimates({ ...base, away: true }, [vial])[0].gain,
+  );
+  assert.equal(
+    away.gain,
+    prestigeEstimates({ ...base, away: true }, [totem])[0].gain,
+  );
 });

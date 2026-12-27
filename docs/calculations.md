@@ -22,6 +22,14 @@ Both tools could move stones freely on the same 500 synthetic inventories per st
 
 In 121 of those 128 cases, Smart Assistant chose growth bonuses its preload score ignores. In seven Standard cases, Bock chose Book of Basan plus Vial of Martian Dust. The [reference search](https://github.com/wasmegg-carpet/egg/blob/52e9b404c3b07e249d9025407f5bc659ee062792/lib/artifacts/recommendation.ts) skips that pair when it fills both slots. [Earlier sample, PR #115](https://github.com/triclavian/bock/pull/115) reported 1,914 ties, 86 higher and zero lower. Its inventories were separate.
 
+## Prestige payouts
+
+[Prestige estimates](../src/domain/prestige.js) model a maxed Universe farm with the player's epic research, collectibles, gear, permit and 2× video. [EggSharp game data](https://github.com/EggIncTools/EggSharp/tree/6fb932e2230a682f0b46bb51015ab955e3e4f886/EggSharp.GameData/Data) gives Universe a base value of 100 trillion and Prestige Bonus 10% per level. Active preloads start at 95% capacity, lunar preloads at 100%.
+
+Multistige starts fresh on Universe. Split one timer equally after deducting a rebuild between legs (120 seconds by default). Rebuilds earn nothing in the model. Integrate delivered eggs as population grows, cap shipping, and drop the running bonus at full habs. Away runs use Calm and away earnings. The timer uses the best Dilithium set under the selected socket policy unless the player chooses 10 minutes.
+
+Apply earnings, Feather and Soul Beacon multipliers before the [Soul Egg curve](https://egg-inc.fandom.com/wiki/Earnings_Bonus/Soul_Eggs#Obtaining). Apply Prestige Bonus, the event and optional calibration to each payout. Bank those SE for the next leg's EB and reset prestige earnings. [Offline checks](../test/test-calculations.mjs) cover the curve, timers, growth, shipping, full habs and compounding.
+
 ## Farm and planner checks
 
 All rows passed. Rates allow 1e-10 relative error. Capacities and prices require exact agreement with the stated reference. Counts can overlap.

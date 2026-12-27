@@ -10,11 +10,9 @@ const { overallStats, renderCompletion } =
   await import("../src/ui/overview.js");
 const { renderUpgradeOptions, contractFinish, contractProgressHtml } =
   await import("../src/ui/farm.js");
-const { PRELOAD_REFERENCE, preloadEstimate } =
-  await import("../src/ui/preload.js");
 const { displayNumber, bonusPercent, durationMinutes, eventTime } =
   await import("../src/ui/display.js");
-const { CATALOG, catalogMap } = await import("../src/domain/catalog.js");
+const { CATALOG } = await import("../src/domain/catalog.js");
 const { farmStats, FARM_FACTS } = await import("../src/domain/farm.js");
 const { chosenFarm, farmItems } = await import("../src/browser/selectors.js");
 const { normalize } = await import("../src/domain/profile.js");
@@ -1162,37 +1160,6 @@ console.log(
   "Contract finish passes offline banked eggs, zero remaining, unavailable data, and screenshot comparison.",
 );
 
-const referenceGear = [
-  ["11:2:1", ["37:1:0"]],
-  ["6:3:0", []],
-  ["12:2:1", ["32:1:0"]],
-  ["7:2:2", ["32:1:0"]],
-].map(([key, stones]) => ({
-  ...catalogMap.get(key),
-  stones: stones.map((k) => catalogMap.get(k)),
-}));
-const referenceP = {
-  ...demoProfile(),
-  se: PRELOAD_REFERENCE.se,
-  pe: 0,
-  te: 0,
-  soulBase: PRELOAD_REFERENCE.ebPercent / (PRELOAD_REFERENCE.se * 100),
-};
-
-const baseEstimate = preloadEstimate(referenceP, referenceGear, 1);
-assert.ok(Math.abs(baseEstimate.gain / 6.51e15 - 1) < 1e-12);
-const doubleEstimate = preloadEstimate(referenceP, referenceGear, 2);
-assert.ok(Math.abs(doubleEstimate.gain / 13.02e15 - 1) < 1e-12);
-assert.ok(Math.abs(doubleEstimate.percent - 42.1293010314) < 1e-7);
-assert.ok(
-  Math.abs(
-    preloadEstimate({ ...referenceP, se: referenceP.se * 2 }, referenceGear, 1)
-      .gain /
-      baseEstimate.gain -
-      2 ** 0.21,
-  ) < 1e-12,
-);
-assert.equal(preloadEstimate({ ...referenceP, se: 0 }, referenceGear, 2), null);
 storage.clear();
 setProfile(demoProfile());
 
@@ -1201,15 +1168,6 @@ assert.ok(!el("prestige-estimate").classList.contains("hidden"));
 assert.match(el("prestige-estimate").innerHTML, /Preload estimate|Same boosts/);
 clickGoal("current");
 assert.ok(el("prestige-estimate").classList.contains("hidden"));
-console.log(
-  "Preload calibration reproduces 6.51 q normal / 13.02 q at 2x, applies event linearly and EB with diminishing returns.",
-);
-
-assert.doesNotMatch(
-  el("prestige-estimate").innerHTML,
-  /Reference run|reference run|6.51 q|385.873|30.9 q/,
-);
-
 assert.match(el("overall-stats").innerHTML, /id="completion-open"/);
 assert.match(el("overall-stats").innerHTML, /Game completion/);
 assert.match(el("completion-breakdown").innerHTML, /Artifact collection/);

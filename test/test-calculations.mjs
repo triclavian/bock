@@ -24,7 +24,10 @@ import { projectChickenGrowth } from "../src/domain/growth-planner.js";
 import { inferredTruthEggs } from "../src/domain/member-progress.js";
 import { researchPlan } from "../src/domain/pov-research-plan.js";
 import { povIncome } from "../src/domain/pov-income.js";
-import { preloadEstimate } from "../src/ui/preload.js";
+import {
+  prestigeEstimates,
+  soulEggsFromEarnings,
+} from "../src/domain/prestige.js";
 
 function near(actual, expected, message = "") {
   assert.ok(
@@ -220,17 +223,82 @@ test("Truth Egg thresholds and mission drop probabilities", () => {
       near(missionDropChance(rate, n).percent, 100 * (1 - (1 - rate) ** n));
 });
 
-test("preload estimate reproduces its calibration point and scales with the event", () => {
-  const p = { ...base, pe: 0, soulBase: 1, se: 385.873e16 };
-  // Reference multiplier is 2 × 1.75 × 1.08² × 6 × (RCB + 200) / RCB.
-  const items = [
-    { ...gear("6:2:2"), stones: [gear("32:1:0"), gear("32:1:0")] },
-    gear("12:3:0"),
-    gear("11:2:1"),
-    gear("7:3:0"),
-  ];
-  for (const event of [1, 2, 3, 4])
-    near(preloadEstimate(p, items, event).gain, 6.51e15 * event);
+test("preload integrates production and applies prestige bonuses after the curve", () => {
+  const p = {
+    ...base,
+    pe: 0,
+    soulBase: 1,
+    se: 1e20,
+    epic: [{ id: "prestige_bonus", level: 20 }],
+  };
+  // No epic laying or hatchery research. Four habs grow at 3,720 each/min.
+  const average = 11.34e9 * 0.95 + 4 * 3720 * 5;
+  const eggs = average * 2772 * 10;
+  const earnings = eggs * 1.02764631011328e33 * 2 * p.se * 540 * 10000 * 50000;
+  // Net offset from the six completed brackets below 1e60.
+  const offset = 155837117430.2757;
+  for (const event of [1, 2, 3, 4]) {
+    const [row] = prestigeEstimates(p, [], { event });
+    near(row.gain, ((earnings / 1e6) ** 0.21 - offset) * 3 * event);
+    near(row.total, p.se + row.gain);
+  }
+  assert.equal(prestigeEstimates({ ...p, se: 0 }, []), null);
+});
+
+test("multistige uses one timer, resets the curve and banks each payout", () => {
+  const p = { ...base, pe: 0, soulBase: 1, multistige: true };
+  const [one, two, three] = prestigeEstimates(p, [], { event: 2 });
+  assert.deepEqual(
+    [one.legSeconds, two.legSeconds, three.legSeconds],
+    [600, 240, 120],
+  );
+  const growth = 4 * 3720 * 1000 * 100;
+  const unit = 2772 * 1.02764631011328e33 * 2 * 5000 * 50000;
+  const cash = ((growth * 2 ** 2) / 2) * 540 * unit;
+  let bank = p.se;
+  for (const gain of three.legs) {
+    near(gain, 2 * soulEggsFromEarnings(cash * (1 + bank)));
+    bank += gain;
+  }
+  assert.ok(three.legs[2] > three.legs[1] && three.legs[1] > three.legs[0]);
+  near(three.total, bank);
+  near(three.population, growth * 2);
+  // Active running stops when habs fill. Ordinary earnings continue.
+  const full = 11.34e9 / growth;
+  const weighted = 11.34e9 * ((540 * full) / 2 + (10 - full));
+  near(one.gain, 2 * soulEggsFromEarnings(weighted * unit * (1 + p.se)));
+  assert.equal(prestigeEstimates(p, [], { rebuild: 300 }).length, 2);
+  assert.equal(
+    prestigeEstimates(p, [], { seconds: 900, rebuild: 300 }).length,
+    3,
+  );
+});
+
+test("Standard lunar legs use Calm, a prism and a Soul Beacon with limited shipping", () => {
+  const p = {
+    ...base,
+    multistige: true,
+    away: true,
+    slots: 2,
+    te: 10,
+    epic: [{ id: "int_hatch_calm", level: 20 }],
+    collectibles: { 1: 1.1, 2: 1.2, 3: 1.05, 5: 0.001 },
+  };
+  const [row] = prestigeEstimates(p, []);
+  const growth = 4 * 3720 * 3 * 1000 * 1.01 ** 10 * 1.05;
+  near(row.population, growth * 10);
+  const cap = (119134368896484.38 / 2.5) * 0.001;
+  const eggs = cap * (10 - cap / (growth * 2772) / 2);
+  const earnings =
+    eggs *
+    1.02764631011328e33 *
+    2 *
+    1.1 *
+    1.2 *
+    0.5 *
+    500 *
+    (1 + earningsBonus(p) / 100);
+  near(row.gain, soulEggsFromEarnings(earnings));
 });
 
 // Enumerate subsets without the optimizer's pruning or stone planner. On a

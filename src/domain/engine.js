@@ -54,9 +54,10 @@ function factorValue(f, goal, p, upper = false) {
   if (goal === "prestige") {
     // Preloads fill the available habs. A fresh multistige leg grows for a
     // fixed time, with the Monocle also boosting the Tachyon Prism.
-    const population = p.multistige
-      ? f.hatch * (p.feedBoost && p.soulBoost ? f.boost : 1)
-      : f.hab;
+    const prism = p.prestigeBoosts
+      ? p.prestigeBoosts.prism
+      : p.feedBoost && p.soulBoost;
+    const population = p.multistige ? f.hatch * (prism ? f.boost : 1) : f.hab;
     return Math.pow(
       earn * f.feather * (p.soulBoost ? f.boost : 1) * population,
       0.21,

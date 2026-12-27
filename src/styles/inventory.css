@@ -137,9 +137,10 @@
 .preload-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 15px;
+  flex-wrap: wrap;
+  gap: 8px 15px;
 }
+.prestige-assumptions,
 .preload-calibration {
   display: block;
   margin-top: 10px;
@@ -147,17 +148,114 @@
   font-size: 12px;
 }
 .preload-heading h3 {
+  margin-right: auto;
   font-size: 16px;
 }
 .preload-heading label {
   font-size: 12px;
   color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
+.preload-heading input,
 .preload-heading select {
   font-size: 13px;
   min-height: 32px;
   padding: 5px 30px 5px 8px;
-  margin-left: 7px;
+  width: auto;
+}
+.preload-heading input {
+  width: 72px;
+  padding-right: 5px;
+}
+.prestige-comparison {
+  margin-top: 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.prestige-line,
+.prestige-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr 3.5fr 1fr 1fr;
+  gap: 4px 12px;
+  text-align: right;
+  align-items: center;
+}
+.prestige-line > :first-child,
+.prestige-split > :first-child,
+.prestige-line > :nth-child(4),
+.leg-gains {
+  text-align: left;
+}
+.leg-gains,
+.prestige-split small,
+.prestige-line,
+.prestige-comparison > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.prestige-split {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+}
+.prestige-comparison small {
+  display: block;
+}
+.leg-detail {
+  display: contents;
+}
+.prestige-line > :nth-child(4),
+.leg-gains {
+  padding-left: 14px;
+}
+.prestige-assumptions span {
+  white-space: nowrap;
+}
+.leg-population span,
+.leg-gains span {
+  display: none;
+}
+.prestige-comparison details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.prestige-split.best b,
+.prestige-comparison summary {
+  color: var(--accent);
+}
+.prestige-comparison summary {
+  cursor: pointer;
+  font-size: 13px;
+  padding: 10px 0 4px;
+}
+@media (max-width: 800px) {
+  .prestige-line,
+  .prestige-split {
+    grid-template-columns: 1fr 1fr 1.2fr 1fr;
+    column-gap: 4px;
+  }
+  .prestige-line > :nth-child(3),
+  .prestige-line > :nth-child(4),
+  .prestige-split small {
+    display: none;
+  }
+  .leg-detail {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: flex;
+    text-align: left;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .leg-population {
+    flex-shrink: 0;
+  }
+  .leg-population span,
+  .leg-gains span {
+    display: inline;
+  }
 }
 .preload-stats {
   display: grid;
@@ -186,8 +284,11 @@
   .preload-stats {
     grid-template-columns: 1fr;
   }
-  .preload-heading {
-    flex-wrap: wrap;
+  .preload-heading h3 {
+    width: 100%;
+  }
+  .prestige-comparison {
+    font-size: 13px;
   }
 }
 /* Compact family overview, with the existing socket cards on demand. */

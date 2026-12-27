@@ -5,6 +5,8 @@ export function defaultFarmView() {
   return {
     rcbOverride: null,
     prestigeEvent: 2,
+    prestigeRebuild: 120,
+    prestigeDilithium: true,
     prestigeCalibration: 1,
     goal: "current",
     away: false,

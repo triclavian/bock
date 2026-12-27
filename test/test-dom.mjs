@@ -80,7 +80,26 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     assert.equal($("inventory-grid").querySelector(".recipe-only"), null);
     $("goals").querySelector('[data-goal="prestige"]').click();
     $("multistige").click();
-    assert.match($("prestige-estimate").textContent, /hatchery growth/);
+    const estimate = $("prestige-estimate");
+    const split = (i) => estimate.querySelectorAll(".prestige-split")[i - 1];
+    assert.match(split(2).textContent, /4:00/);
+    assert.match(split(3).textContent, /2:00/);
+    assert.equal(split(3).textContent.split("→").length, 3);
+    const edit = (selector, value) => {
+      const input = estimate.querySelector(selector);
+      input.value = value;
+      input.dispatchEvent(new window.Event("change", { bubbles: true }));
+    };
+    edit("[data-prestige-rebuild]", "60");
+    assert.match(split(3).textContent, /2:40/);
+    const before = split(2).textContent;
+    edit("[data-prestige-event]", "3");
+    assert.notEqual(split(2).textContent, before);
+    edit("[data-prestige-rebuild]", "300");
+    assert.equal(split(3), undefined);
+    assert.match(estimate.textContent, /No time for 3/);
+    edit("[data-prestige-rebuild]", "120");
+    edit("[data-prestige-event]", "2");
     assert.doesNotMatch($("prestige-estimate").textContent, /Preload estimate/);
     $("multistige").click();
     assert.match($("prestige-estimate").textContent, /Preload estimate/);

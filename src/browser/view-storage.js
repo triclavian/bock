@@ -1,5 +1,5 @@
 import { GOALS } from "../domain/catalog.js";
-import { calibrationMultiplier } from "../ui/preload.js";
+import { calibrationMultiplier } from "../domain/prestige.js";
 import { $ } from "../ui/display.js";
 import { contractKey } from "./requirements.js";
 import { chosenFarm } from "./selectors.js";
@@ -51,6 +51,8 @@ export function rememberView() {
         droneBase: state.droneBase,
         droneEvent: state.droneEvent,
         prestigeEvent: state.prestigeEvent,
+        prestigeRebuild: state.prestigeRebuild,
+        prestigeDilithium: state.prestigeDilithium,
         prestigeCalibration: state.prestigeCalibration,
         options: Object.fromEntries(
           VIEW_CONTROL_IDS.map((id) => [id, $(id).value]),
@@ -97,6 +99,9 @@ export function restoreView() {
     state.prestigeEvent = [1, 2, 3, 4].includes(v.prestigeEvent)
       ? v.prestigeEvent
       : 2;
+    if (Number.isSafeInteger(v.prestigeRebuild) && v.prestigeRebuild >= 0)
+      state.prestigeRebuild = v.prestigeRebuild;
+    state.prestigeDilithium = v.prestigeDilithium !== false;
     state.prestigeCalibration = calibrationMultiplier(v.prestigeCalibration);
     $("prestige-calibration").value = String(state.prestigeCalibration);
     for (const id of VIEW_CONTROL_IDS)

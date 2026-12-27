@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { demoProfile } from "../src/domain/engine.js";
-import { preloadEstimate } from "../src/ui/preload.js";
+import { prestigeEstimates } from "../src/domain/prestige.js";
 import { state } from "../src/browser/state.js";
 import { displayNumber } from "../src/ui/display.js";
 import { setupDom } from "./helpers/dom.mjs";
+
+const preloadEstimate = (p, items, event, calibration) =>
+  prestigeEstimates(p, items, { event, calibration })[0];
 
 test("calibration scales collected SE and its increase, adding only the calibrated gain to the balance", () => {
   const p = demoProfile(),
