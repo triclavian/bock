@@ -227,10 +227,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.title, /PoV Quick Routes/);
     assert.equal(doc.querySelectorAll(".g-toc").length, 0);
     assert.ok(doc.querySelector(".g-lead"));
-    assert.match(doc.querySelector(".g-lead").textContent, /Only Humility/i);
+    assert.match(doc.querySelector(".g-lead").textContent, /Bock’s optimizer/i);
     assert.match(
       doc.querySelector(".g-section h2").textContent,
-      /Three paths/i,
+      /Your first loop/i,
     );
     assert.match(
       doc.querySelector("#one-day-rule").textContent,
@@ -255,6 +255,8 @@ test("guides site renders overview, filters categories, navigates, searches, and
       ["General path", "Fast path", "Low-shift path"],
     );
     for (const [index, path] of paths.entries()) {
+      assert.equal(path.open, index === 0);
+      if (index === 0) path.querySelector("summary").click();
       assert.equal(path.open, false);
       path.querySelector("summary").click();
       assert.ok(path.open);
@@ -294,7 +296,9 @@ test("guides site renders overview, filters categories, navigates, searches, and
           assert.ok(
             row
               .querySelector("summary")
-              .textContent.includes((repeats + 1) * 7 + " ExHens"),
+              .textContent.includes(
+                (repeats + 1) * 7 - (from === 80 ? 1 : 0) + " ExHens",
+              ),
           );
         }
         if (from >= 50) {
@@ -342,6 +346,23 @@ test("guides site renders overview, filters categories, navigates, searches, and
           .textContent.includes(((100 * remaining) / 1e21).toFixed(1) + "%"),
       );
     }
+    assert.match(loop, /Only Humility/);
+    assert.match(
+      paths[0].textContent,
+      /Bank 290B.*15 BCRs.*18 Quintillion Chickens.*21 Corvettes/s,
+    );
+    assert.match(
+      paths[0].textContent,
+      /Bank 5T.*Bank 305T.*Bank 165T.*24 Galeggticas.*27 Defihents.*27 Voyeggers/s,
+    );
+    assert.match(
+      paths[0].textContent,
+      /Bank 180T.*Bank 165T.*Bank 120T.*3 Voyeggers.*6 ExHens/s,
+    );
+    assert.doesNotMatch(
+      doc.querySelector("#milestones").textContent,
+      /\d+[MBT] per |open your TE range/i,
+    );
     const fuel = doc.querySelector("#henerprise-fuel").textContent;
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
     assert.match(fuel, /CKRH.*Four shifts per refill/);

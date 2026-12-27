@@ -6,7 +6,12 @@ import { povIncome } from "../src/domain/pov-income.js";
 import { factors } from "../src/domain/engine.js";
 import { FARM_FACTS } from "../src/domain/farm.js";
 import { povCurve, curveMinutes, POV_FACTS } from "../src/domain/pov.js";
-import { planFuelTank, voyageSeconds } from "../src/domain/fuel-planner.js";
+import { SHIP_UNLOCK_LAUNCHES } from "../src/domain/rocket-report.js";
+import {
+  fuelMission,
+  planFuelTank,
+  voyageSeconds,
+} from "../src/domain/fuel-planner.js";
 import completion from "../src/data/completion-facts.json" with { type: "json" };
 import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
 import { povGuides } from "../src/guides/content/pov.js";
@@ -95,7 +100,65 @@ function daysPerEgg(row, f, gear) {
   return curveMinutes(curve, lifetime(row.to) - lifetime(row.from)) / 1440;
 }
 
-test("every route reaches all five lifetime targets and funds each ExHen batch", () => {
+function missions(row) {
+  return row.steps.flatMap((step) => step.flights ?? []);
+}
+
+function flightDays(row) {
+  return missions(row).reduce(
+    (days, [id, n]) =>
+      days +
+      (Math.ceil(n / 3) * voyageSeconds(id, id === 9 ? "epic" : "short", 60)) /
+        86400,
+    0,
+  );
+}
+
+test("every tank covers the planned launches in unlock order", () => {
+  const eggId = { C: 50, I: 51, R: 53, K: 54 };
+  for (const { rows } of paths) {
+    const launched = Array(10).fill(0);
+    for (const row of rows) {
+      let bank = {};
+      const before = launched[9];
+      for (const { egg, fuel, flights } of row.steps) {
+        if (fuel) {
+          assert.match(fuel, /^\d+[BT]$/);
+          bank[eggId[egg]] = parseInt(fuel) * (fuel.endsWith("B") ? 1e9 : 1e12);
+        }
+        if (!flights) continue;
+        assert.equal(egg, "H");
+        const total = Object.values(bank).reduce((sum, n) => sum + n, 0);
+        assert.ok(total <= (row.from < 50 ? 100 : 500) * 1e12);
+        for (const [id, n] of flights) {
+          if (id) assert.ok(launched[id - 1] >= SHIP_UNLOCK_LAUNCHES[id - 1]);
+          const mission = fuelMission(id, id === 9 ? "epic" : "short");
+          for (const { egg: key, amount } of mission.virtue) {
+            if (key === 52) continue; // Direct from Humility
+            bank[key] -= n * amount;
+            assert.ok(
+              bank[key] >= 0,
+              "Insufficient " + key + " for ship " + id,
+            );
+          }
+          launched[id] += n;
+        }
+        // Allow a small rounding buffer. No carry-over needed at the next visit.
+        assert.ok(
+          Object.values(bank).reduce((sum, n) => sum + n, 0) <= total * 0.02,
+        );
+        bank = {};
+      }
+      assert.deepEqual(bank, {});
+      const exhens = launched[9] - before;
+      assert.equal(exhens, 7 * row.batches - (row.from === 80 ? 1 : 0));
+      if (exhens) assert.ok(row.name.includes(exhens + " ExHens"));
+    }
+    assert.deepEqual(launched.slice(0, 9), SHIP_UNLOCK_LAUNCHES.slice(0, 9));
+  }
+});
+
+test("every route reaches all five lifetime targets", () => {
   for (const [index, { rows }] of paths.entries()) {
     let previous = 0;
     for (const row of rows) {
@@ -111,20 +174,6 @@ test("every route reaches all five lifetime targets and funds each ExHen batch",
       for (const step of row.steps)
         assert.ok(step.goal || step.fuel || step.finish);
       if (row.gear) assert.ok(row.route.endsWith("HKCIR"));
-      if (!row.batches) continue;
-      const bank = {};
-      let flights = 0;
-      for (const { egg, fuel, goal } of row.steps) {
-        if (fuel) bank[egg] = fuel;
-        if (egg === "H") {
-          assert.deepEqual(bank, { C: "175T", K: "175T", R: "140T" });
-          for (const key of Object.keys(bank)) delete bank[key];
-          assert.equal(goal, "Send 7 ExHens");
-          flights += 7;
-        }
-      }
-      assert.equal(flights, row.batches * 7);
-      assert.ok(row.name.includes(flights + " ExHens"));
     }
     assert.equal(previous, 490);
     assert.equal(
@@ -159,7 +208,7 @@ test("opening fleets can deliver within the planned times before the first gear 
       const days = first
         ? d(9, 6, 7) + d(10, 6, 7) + 3 * d(10, 6, 10)
         : d(13, 8, 10) + d(15, 8, 10) + 3 * d(15, 9, 12);
-      assert.ok(days < row.days);
+      assert.ok(days + flightDays(row) < row.days);
     }
 });
 
@@ -252,9 +301,11 @@ function fundingDays(row, f, gear) {
     );
     return model.income(1, "closed", 0, true) * 1440;
   }
-  return (
-    cost / income(before) + (row.batches * 7 * shop.shipPrices[9]) / income(f)
+  const launchCost = missions(row).reduce(
+    (sum, [id, count]) => sum + count * shop.shipPrices[id],
+    0,
   );
+  return cost / income(before) + launchCost / income(f);
 }
 
 test("all three schedules allow for research, ship waves, growth and delivery with their own optimized stones", () => {
@@ -265,7 +316,7 @@ test("all three schedules allow for research, ship waves, growth and delivery wi
       checkSplit(f, row.gear);
       const uptime = [0.97, 1, 0.92][index];
       const delivery = (5 * daysPerEgg(row, f, row.gear)) / uptime;
-      const flights = (row.batches * 3 * voyageSeconds(9, "epic", 60)) / 86400;
+      const flights = flightDays(row);
       const setup = Math.max(
         [15, 14, 25][index],
         fundingDays(row, f, rows[i - 1].next),

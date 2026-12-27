@@ -141,7 +141,7 @@ const fastStages = [
 ];
 const low = [
   stage(50, 42, starter),
-  stage(80, 49, defihent, dark(33, 5, 16), initialSet),
+  stage(80, 50, defihent, dark(33, 5, 16), initialSet),
   stage(125, 270, developed, dark(36, 10), basicSet, 2, "Metronomes"),
   stage(180, 365, late, neural(40, 5, 6), commonSet(5), 2, "Compasses"),
   stage(250, 435, late, neural(44, 11, 7), advancedSet(3), 2, "Gussets"),
@@ -149,9 +149,71 @@ const low = [
   stage(490, 600, null, relativity(54.25, 10, 9), generalSet(1)),
 ];
 
+// One tank per Humility visit. The guide uses rounded bank targets, checked
+// against the exact Virtue fuel recipes in test-pov-paths. H is fueled live.
+const shipNames = [
+  "Chicken Ones",
+  "Nines",
+  "Heavies",
+  "BCRs",
+  "Quintillion Chickens",
+  "Corvettes",
+  "Galeggticas",
+  "Defihents",
+  "Voyeggers",
+  "ExHens",
+];
+const opening = [
+  [0, 4],
+  [1, 6],
+  [2, 12],
+];
+const corvettes = [
+  [3, 15],
+  [4, 18],
+  [5, 21],
+];
+const refill = { bank: { C: "175T", K: "175T", R: "140T" }, flights: [[9, 7]] };
+
+function firstTank(from, to, batches) {
+  if (to === 20) return { bank: {}, flights: opening };
+  if (to === 50)
+    return {
+      bank: { I: "290B" },
+      flights: from ? corvettes : [...opening, ...corvettes],
+    };
+  // All 27 Defihents + 30 Voyeggers alone would need 504T.
+  if (from === 50)
+    return {
+      bank: { C: "305T", I: "5T", K: "165T" },
+      flights: [
+        [6, 24],
+        [7, 27],
+        [8, 27],
+      ],
+    };
+  if (from === 80)
+    return {
+      bank: { C: "180T", K: "165T", R: "120T" },
+      flights: [
+        [8, 3],
+        [9, 6],
+      ],
+    };
+  return batches ? refill : { bank: {}, flights: [] };
+}
+
 function stops({ from, to, build, batches }, skipSilos) {
   const steps = [];
   const stop = (egg, goal, fuel) => steps.push({ egg, goal, fuel });
+  const tank = firstTank(from, to, batches);
+  const { bank } = tank;
+  function launch({ flights }) {
+    const goal = flights
+      .map(([id, count]) => count + " " + shipNames[id])
+      .join(" → ");
+    steps.push({ egg: "H", goal: "Send " + goal, flights });
+  }
   const firstPass = (research, habs, vehicles) => {
     stop("C", research);
     if (!skipSilos) stop("R", from >= 250 ? "6 silos" : "3 silos");
@@ -165,17 +227,17 @@ function stops({ from, to, build, batches }, skipSilos) {
       "7 Double Semis",
     );
     stop("C", "Tiers 1–5 + Internal Hatchery Expansion 9");
-    stop("I", "4 Eggkeas", "10M per short BCR");
+    stop("I", "4 Eggkeas");
     stop("K", "10 Double Semis");
     stop("R", skipSilos ? "3 silos" : "Deliver");
-    stop("H", "Unlock BCRs · craft T3 Totem");
+    launch(tank);
   } else if (to === 50) {
     firstPass("Tiers 1–5 + Egg Loading Bots 1", "4 Towers", "10 Mega Semis");
-    stop("C", "Tiers 1–6 + Crystalline Shelling 1", "200B per Galeggtica");
-    stop("I", "4 Eggtopias", "5B per Corvette + 200B per Galeggtica");
+    stop("C", "Tiers 1–6 + Crystalline Shelling 1");
+    stop("I", "4 Eggtopias", bank.I);
     stop("K", "12 Hover Semis");
     stop("R", "5 silos");
-    stop("H", "Short Corvettes → Galeggticas · craft T4 Totem");
+    launch(tank);
   } else {
     if (from >= 250) {
       firstPass(
@@ -203,31 +265,17 @@ function stops({ from, to, build, batches }, skipSilos) {
           ? "Tiers 1–8 + Dark Containment 3"
           : "Tiers 1–8 + Dark Containment 5",
       );
-      stop("I", "4 Chicken Universes");
+      stop("I", "4 Chicken Universes", bank.I);
       stop("K", (from === 50 ? 15 : 16) + " trains × 5 cars");
     }
-    const fuel = batches ? "175T" : null;
-    stop(
-      "C",
-      build.research,
-      from === 50 ? "1T per Defihent + 10T per Voyegger" : fuel,
-    );
-    stop(
-      "K",
-      build.trains + " trains × " + build.cars + " cars",
-      from === 50 ? "1T per Defihent + 5T per Voyegger" : fuel,
-    );
-    if (from === 50) {
-      stop("R", "5 silos");
-      stop("H", "Short Defihents → short Voyeggers → Henerprise");
-    } else if (batches) {
-      for (let batch = 0; batch < batches; batch++) {
-        if (batch) {
-          stop("C", "", "175T");
-          stop("K", "", "175T");
-        }
-        stop("R", batch ? "" : "6 silos", "140T");
-        stop("H", "Send 7 ExHens");
+    stop("C", build.research, bank.C);
+    stop("K", build.trains + " trains × " + build.cars + " cars", bank.K);
+    if (from === 50 || batches) {
+      stop("R", from === 50 ? "5 silos" : "6 silos", bank.R);
+      launch(tank);
+      for (let batch = 1; batch < batches; batch++) {
+        for (const egg of "CKR") stop(egg, "", refill.bank[egg]);
+        launch(refill);
       }
     } else stop("H", "Equip delivery set");
     for (const egg of "KCIR") stop(egg, "");
@@ -241,6 +289,7 @@ function path(title, text, stages) {
   const fast = stages === fastStages;
   return {
     type: "pov-path",
+    open: stages === general,
     title,
     text,
     rows: stages.map((run, i) => {
@@ -251,12 +300,17 @@ function path(title, text, stages) {
         (fast && from < 250) || (stages === low && !from),
       );
       const route = steps.map((s) => s.egg).join("");
+      const exhens = steps.reduce(
+        (total, step) =>
+          total + (step.flights?.find(([id]) => id === 9)?.[1] ?? 0),
+        0,
+      );
       const name = batches
-        ? "Send " + 7 * batches + " ExHens for " + target
+        ? "Send " + exhens + " ExHens for " + target
         : to <= 50
           ? "Craft a T" + (to === 20 ? 3 : 4) + " Lunar Totem"
           : from === 50
-            ? "Unlock Henerprise"
+            ? "Send 27 Voyeggers"
             : "Deliver with " + build.cars + "-car trains";
       return {
         ...run,
@@ -278,7 +332,7 @@ function path(title, text, stages) {
 export const povPaths = [
   path(
     "General path",
-    "Buy silos early for longer breaks. Farm gear in batches of seven ExHens.",
+    "Buy silos early for longer breaks. Use ship drops to build your next set.",
     general,
   ),
   path(
