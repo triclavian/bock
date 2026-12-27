@@ -1,3 +1,4 @@
+import { scoreMember } from "./contract-score.js";
 import { applyEffect, artifactClarity } from "./effects.js";
 import { isVirtueEgg, ENLIGHTENMENT_EGG, CUSTOM_EGG } from "./shared.js";
 import shop from "../data/pov-shop-facts.json" with { type: "json" };
@@ -238,9 +239,9 @@ function farmContext(b, items = []) {
               .replace(/[-_]\d{4}$/, "")
               .replace(/[-_]+/g, " ")
               .replace(/\b\w/g, (c) => c.toUpperCase()) || "Contract";
-      const coopIdentifier =
-        read(lc, "coopIdentifier", "coop_identifier", "") ||
-        read(status, "coopIdentifier", "coop_identifier", "");
+      const localCoop = read(lc, "coopIdentifier", "coop_identifier", "");
+      const statusCoop = read(status, "coopIdentifier", "coop_identifier", "");
+      const coopIdentifier = localCoop || statusCoop;
       const grade =
           gradeNumber(read(lc, "grade", "grade", 0)) ||
           gradeNumber(status?.grade),
@@ -270,9 +271,11 @@ function farmContext(b, items = []) {
       // An anonymized public response cannot identify the player to remove
       // their outgoing Deflector. Use the equipped bonus from the same saved
       // farm as production; candidate loadouts must not change received buffs.
-      const outgoingDeflector = items
-        .filter((a) => a.id === 26 && equippedIds.includes(a.uid))
-        .reduce((n, a) => n + a.delta, 0);
+      const outgoing = (id) =>
+        items
+          .filter((a) => a.id === id && equippedIds.includes(a.uid))
+          .reduce((n, a) => n + a.delta, 0);
+      const outgoingDeflector = outgoing(26);
       const receivedTeamLay = Math.max(
         1,
         teamLay - (status?.ownBonusExcluded === false ? outgoingDeflector : 0),
@@ -314,7 +317,7 @@ function farmContext(b, items = []) {
                   rewardAmount: read(g, "rewardAmount", "reward_amount", null),
                 }),
               );
-              return {
+              const coop = {
                 ...status,
                 observedAt:
                   numeric(
@@ -322,6 +325,39 @@ function farmContext(b, items = []) {
                       read(status, "clientTimestamp", "client_timestamp") ||
                       read(b, "approxTime", "approx_time"),
                   ) || Date.now() / 1000,
+                secondsRemaining: read(
+                  status,
+                  "secondsRemaining",
+                  "seconds_remaining",
+                  null,
+                ),
+              };
+              const sameAttempt =
+                (contracts.contracts || []).includes(lc) &&
+                (!status.grade || gradeNumber(status.grade) === grade) &&
+                (!statusCoop ||
+                  statusCoop.toLowerCase() === localCoop.toLowerCase());
+              return {
+                ...coop,
+                grade,
+                maxCoopSize:
+                  numeric(
+                    read(contract, "maxCoopSize", "max_coop_size", null),
+                  ) || null,
+                lengthSeconds:
+                  numeric(read(gradeSpec, "lengthSeconds", "length_seconds")) ||
+                  numeric(read(contract, "lengthSeconds", "length_seconds")) ||
+                  null,
+                player: sameAttempt
+                  ? scoreMember(
+                      coop,
+                      read(b, "userName", "user_name", ""),
+                      lc.progress,
+                    )
+                  : null,
+                savedBuffs: set
+                  ? { lay: 1 + outgoingDeflector, earnings: 1 + outgoing(25) }
+                  : null,
                 goals,
                 target: Math.max(0, ...goals.map((g) => g.targetAmount)),
               };

@@ -8,8 +8,12 @@ const { render, selectGoal, setProfile, applyFarm } =
   await import("../src/browser/app.js");
 const { overallStats, renderCompletion } =
   await import("../src/ui/overview.js");
-const { renderUpgradeOptions, contractFinish, contractProgressHtml } =
-  await import("../src/ui/farm.js");
+const {
+  renderUpgradeOptions,
+  contractFinish,
+  contractProgressHtml,
+  renderContractProgress,
+} = await import("../src/ui/farm.js");
 const { displayNumber, bonusPercent, durationMinutes, eventTime } =
   await import("../src/ui/display.js");
 const { CATALOG } = await import("../src/domain/catalog.js");
@@ -1032,6 +1036,56 @@ assert.equal(
 assert.equal(progressBar.querySelector(".contract-progress-note"), null);
 
 assert.equal(contractFinish({}), null);
+// The score and the progress bar share one finish estimate.
+{
+  const own = {
+    isOwn: true,
+    shipped: 20,
+    rate: 1 / 3600,
+    offlineSeconds: 3600,
+  };
+  const c = {
+    observedAt: Date.now() / 1000,
+    grade: 5,
+    maxCoopSize: 10,
+    lengthSeconds: 6 * 86400,
+    secondsRemaining: 4 * 86400,
+    target: 450,
+    totalAmount: 209,
+    production: [own, { rate: 9 / 3600 }],
+    player: own,
+    savedBuffs: { lay: 1, earnings: 1 },
+  };
+  const live = { type: 3, contractId: "scoring", contractForecast: c };
+  const score = () => el("contract-progress").querySelector(".contract-score");
+  renderContractProgress(live);
+  assert.match(
+    score().querySelector("summary").textContent,
+    /25,988 CXP with 9 chicken runs/,
+  );
+  assert.match(score().textContent, /24,807 CXP/);
+  score().open = true;
+  renderContractProgress(live);
+  assert.ok(score().open);
+  assert.match(score().textContent, /[+]5% AA\/AAA/);
+  for (const grade of [1, 2, 3]) {
+    renderContractProgress({ ...live, contractForecast: { ...c, grade } });
+    assert.match(score().textContent, /20 chicken runs/);
+    assert.match(score().textContent, /Token bonus excluded/);
+    assert.match(score().textContent, /Max runs [+]6%/);
+    assert.doesNotMatch(score().textContent, /AA\/AAA/);
+  }
+  for (const changes of [
+    { player: null },
+    { secondsRemaining: 60 },
+    { totalAmount: 450 },
+  ]) {
+    renderContractProgress({ ...live, contractForecast: { ...c, ...changes } });
+    assert.equal(score(), null);
+  }
+  renderContractProgress({ type: 2 });
+  assert.equal(el("contract-progress").hidden, true);
+}
 const chartNow = 1800000000;
 const shadedForecast = contractFinish({
   contractForecast: {

@@ -203,7 +203,11 @@ function decodeCoop(bytes, ownIds, observedAt = Date.now() / 1000) {
   const buffs = (m) =>
     (m[13] || []).map((x) => {
       const v = wire(x);
-      return { eggLayingRate: first(v, 1, 1), serverTimestamp: first(v, 3) };
+      return {
+        eggLayingRate: first(v, 1, 1),
+        earnings: first(v, 2, 1),
+        serverTimestamp: first(v, 3, null),
+      };
     });
   // Histories are ordered oldest to current. server_timestamp can be an
   // elapsed-age counter in live replies, so the largest value can be oldest.
@@ -217,7 +221,7 @@ function decodeCoop(bytes, ownIds, observedAt = Date.now() / 1000) {
     coopIdentifier: str(c, 3),
     grade: first(c, 17),
     totalAmount: first(c, 2),
-    secondsRemaining: first(c, 5),
+    secondsRemaining: first(c, 5, null),
     allGoalsAchieved: !!first(c, 14),
     secondsSinceAllGoalsAchieved: first(c, 16, null),
     observedAt,
@@ -353,6 +357,12 @@ export function decodeLocalContract(x, details = false) {
     contractIdentifier:
       str(c, 24) || str(nested(c, 1), 1) || str(evaluation, 40),
     coopIdentifier: str(c, 2) || str(evaluation, 41),
+    ...(details === "active" && {
+      progress: fields(c, {
+        coopSharedEndTime: 5,
+        coopLastUploadedContribution: 11,
+      }),
+    }),
     ...(details === true && {
       progress: fields(
         c,
@@ -433,9 +443,10 @@ function decodeBackup(bytes, tool) {
   const contractDetails = profile || tool === "contracts";
   const uid = str(b, 18) || str(res, 2),
     oldid = str(b, 1),
-    decodeRun = (x) =>
-      decodeLocalContract(x, contractDetails || tool === "eggs-laid"),
-    localContracts = (contracts[1] || []).map(decodeRun);
+    details = contractDetails || tool === "eggs-laid",
+    localContracts = (contracts[1] || []).map((x) =>
+      decodeLocalContract(x, details || "active"),
+    );
   const inventory = (x) => {
     const i = wire(x);
     return {
@@ -710,7 +721,7 @@ function decodeBackup(bytes, tool) {
         ...decodeContractPlayerColleggtibles(nested(contracts, 5)),
       ],
       contracts: localContracts,
-      archive: (contracts[2] || []).map(decodeRun),
+      archive: (contracts[2] || []).map((x) => decodeLocalContract(x, details)),
       currentCoopStatuses: (contracts[4] || []).flatMap((x) => {
         try {
           const local = localContracts.find(

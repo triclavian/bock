@@ -425,6 +425,27 @@ button.member-rate:focus-visible {
   white-space: nowrap;
 }
 
+.contract-score {
+  margin-top: 7px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.contract-score summary {
+  font-size: inherit;
+}
+.contract-score b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.contract-score summary b {
+  color: var(--accent);
+}
 .contract-progress-finish.is-late,
 .contract-progress-label b.is-late {
   color: #b07326;

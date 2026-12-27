@@ -57,6 +57,14 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       const comparison = get("#metric-unit");
       if (comparison.textContent !== "Delivery vs equipped" || get("#multiplier").textContent !== "+34%")
         report.push("delivery comparison");
+      const progress = get("#contract-progress");
+      progress.hidden = false;
+      progress.innerHTML = '<details class="contract-score"><summary>Est. score <b>125,000 CXP</b> with 20 chicken runs</summary></details>';
+      const score = get(".contract-score");
+      const style = frame.contentWindow.getComputedStyle(score);
+      if (style.borderTopWidth !== "0px" || style.paddingLeft !== "0px" ||
+          frame.contentWindow.getComputedStyle(score.querySelector("summary")).fontSize !== style.fontSize)
+        report.push("contract score styling");
       const strip = get("#enlightenment-progress");
       strip.hidden = false;
       strip.innerHTML = ${JSON.stringify(trophies)};
@@ -76,6 +84,7 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
         frame.width = width;
         const rows = new Map();
         const errors = [];
+        if (score.scrollWidth > score.clientWidth + 1) errors.push("contract score overflow");
         const lineHeight = parseFloat(frame.contentWindow.getComputedStyle(comparison).lineHeight);
         if (!comparison.clientWidth || box(comparison).height > lineHeight + 1)
           errors.push("delivery comparison wrapped");
