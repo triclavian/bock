@@ -228,7 +228,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(doc.querySelectorAll(".g-toc").length, 0);
     assert.ok(doc.querySelector(".g-lead"));
     assert.match(doc.querySelector(".g-lead").textContent, /Only Humility/i);
-    assert.match(doc.querySelector(".g-section h2").textContent, /1-day rule/i);
+    assert.match(
+      doc.querySelector(".g-section h2").textContent,
+      /Three paths/i,
+    );
     assert.match(
       doc.querySelector("#one-day-rule").textContent,
       /delivery targets/i,
@@ -248,98 +251,102 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(doc.querySelector(".g-tldr"), null);
     const paths = [...doc.querySelectorAll("#milestones .g-path")];
     assert.deepEqual(
-      paths.map((path) => path.open),
-      [true, false],
+      paths.map((p) => p.querySelector("strong").textContent),
+      ["General path", "Fast path", "Low-shift path"],
     );
-    paths[1].querySelector("summary").click();
-    assert.equal(paths[1].open, true);
     for (const [index, path] of paths.entries()) {
+      assert.equal(path.open, false);
+      path.querySelector("summary").click();
+      assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
-      assert.equal(rows.length, 11);
+      assert.equal(rows.length, [11, 12, 7][index]);
       let shifts = 0;
-      for (const [i, row] of rows.entries()) {
+      for (const row of rows) {
         assert.equal(row.open, false);
-        const route = row
-          .querySelector(".g-run-focus b")
-          .textContent.replace(/\(CKRH ×(\d)\)/, (_, n) =>
-            "CKRH".repeat(Number(n)),
-          )
-          .replaceAll(" ", "");
-        assert.ok(route.startsWith(index && i < 5 ? "CI" : "CR"));
-        assert.deepEqual(new Set(route), new Set("CRIKH"));
-        if (i >= 8) assert.equal(route, "CRIKCHKCIRH");
+        row.querySelector("summary").click();
+        assert.ok(row.open);
+        const [from, to] = row
+          .querySelector("summary strong")
+          .textContent.split(" → ")
+          .map((s) => parseInt(s));
         const count = parseInt(row.querySelector(".g-run-shifts").textContent);
-        assert.equal(route.length - 1, count);
         shifts += count;
-        row.querySelector("summary").click();
-        assert.equal(row.open, true);
-        assert.ok(row.querySelectorAll(".g-run-body li").length >= 2);
-        const sets = [...row.querySelectorAll(".g-run-gear")];
-        assert.equal(sets.length, i < 2 || i === 10 ? 1 : 2);
-        for (const set of sets) {
-          assert.equal(set.querySelectorAll(".g-run-item").length, 4);
-          for (const image of set.querySelectorAll("img")) {
-            assert.ok(ASSETS[new URL(image.src).pathname.split("/").pop()]);
-          }
-        }
-        if (i < 10) {
-          const [, end] = row
-            .querySelector("summary strong")
-            .textContent.split(" → ");
-          assert.ok(sets.at(-1).textContent.includes("Next run · " + end));
-        }
-        if (i === 10) {
-          assert.equal(sets[0].querySelectorAll("artifact-glow").length, 4);
-          assert.equal(
-            sets[0].querySelectorAll(".g-run-sockets img").length,
-            index ? 11 : 8,
-          );
-          assert.equal(
-            sets[0].querySelectorAll('img[alt="T4 Quantum stone"]').length,
-            index,
-          );
-        }
-        if (index && i >= 3 && i <= 8)
+        const setup = [...row.querySelectorAll(".g-stops li")];
+        assert.equal(setup[0].querySelector("b").textContent, "C");
+        assert.equal(setup.at(-1).querySelector("b").textContent, "H");
+        assert.equal(
+          row.querySelector(".g-run-body").firstElementChild.className,
+          "g-stops",
+        );
+        const refill = row.querySelector(".g-refill");
+        const repeats = refill
+          ? Number(refill.textContent.match(/×(\d+)/)[1])
+          : 0;
+        assert.equal(
+          count,
+          setup.length - 1 + 4 * repeats + (from >= 50 ? 4 : 0),
+        );
+        if (refill) {
           assert.match(
-            row.querySelector(".g-run-focus").textContent,
-            /q\/hour avg/,
+            refill.textContent,
+            /C175T.*K175T.*R140T.*HSend 7 ExHens/,
           );
+          assert.ok(
+            row
+              .querySelector("summary")
+              .textContent.includes((repeats + 1) * 7 + " ExHens"),
+          );
+        }
+        if (from >= 50) {
+          assert.equal(
+            [...row.querySelectorAll(".g-deliver b")]
+              .map((e) => e.textContent)
+              .join(""),
+            "HKCIR",
+          );
+          if (to === 490)
+            assert.ok(
+              row
+                .querySelector(".g-deliver")
+                .textContent.includes(POV_FACTS.thresholds.at(-1) / 1e18 + "Q"),
+            );
+        } else {
+          const badges = [...row.querySelectorAll(".g-stop-target")];
+          assert.deepEqual(
+            badges.map((e) => e.textContent),
+            Array(5).fill(to === 20 ? "70B" : "150T"),
+          );
+        }
+        const sets = [...row.querySelectorAll(".g-run-gear")];
+        assert.equal(sets.length, Number(from >= 50) + Number(to < 490));
+        for (const set of sets)
+          assert.equal(set.querySelectorAll(".g-run-item").length, 4);
+        for (const image of row.querySelectorAll("img")) {
+          assert.ok(ASSETS[new URL(image.src).pathname.split("/").pop()]);
+        }
+        if (to < 490)
+          assert.ok(
+            sets.at(-1).textContent.includes("Next run · " + to + " TE"),
+          );
+        else assert.equal(sets[0].querySelectorAll("artifact-glow").length, 4);
         row.querySelector("summary").click();
         assert.equal(row.open, false);
       }
-      assert.equal(shifts, index ? 130 : 135);
-      const total = path.querySelector(".g-path-total").textContent;
-      assert.ok(total.includes(shifts + " shifts"));
-      assert.ok(total.includes(index ? "2.6 years" : "4.0 years"));
+      assert.ok(
+        path.querySelector("summary").textContent.includes(shifts + " shifts"),
+      );
       const remaining = shiftBudget(1e21, 0).points[shifts - 1].after;
-      assert.ok(total.includes(((100 * remaining) / 1e21).toFixed(1) + "%"));
-      for (const [i, start, end] of [
-        [9, 66, 80],
-        [10, 80, 98],
-      ]) {
-        const added =
-          POV_FACTS.thresholds[end - 1] - POV_FACTS.thresholds[start - 1];
-        const stats = rows[i].querySelectorAll(".g-run-stats strong");
-        assert.equal(stats[0].textContent, added / 1e18 + "Q");
-        const months = parseFloat(
-          rows[i].querySelector(".g-run-time").textContent,
-        );
-        const pace = (5 * added) / (months * 365.25 * 2 * 1e15);
-        assert.equal(stats[1].textContent, pace.toFixed(2) + "q/hour");
-      }
+      assert.ok(
+        path
+          .querySelector(".g-path-intro")
+          .textContent.includes(((100 * remaining) / 1e21).toFixed(1) + "%"),
+      );
     }
     const fuel = doc.querySelector("#henerprise-fuel").textContent;
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
     assert.match(fuel, /CKRH.*Four shifts per refill/);
-    assert.match(paths[0].textContent, /T4C Lunar Totem/);
-    assert.match(paths[0].textContent, /four Chicken Universes/);
-    assert.match(
-      paths[0].textContent,
-      /seven T2 Metronomes and four T3 Lenses/,
-    );
-    assert.match(paths[1].textContent, /three ExHen waves/);
-    assert.match(paths[0].textContent, /9\.45q\/hour/);
-    assert.match(paths[1].textContent, /12.00q\/hour/);
+    assert.match(paths[0].textContent, /4 Chicken Universes/);
+    assert.match(paths[1].textContent, /autoclicker/);
 
     // Search for 400 TE roadmap finds PoV Quick Routes
     search.value = "400 te";

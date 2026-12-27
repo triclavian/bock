@@ -1,4 +1,4 @@
-import { CATALOG, gearCode } from "../../domain/catalog.js";
+import { povPaths } from "./pov-paths.js";
 
 const silos = {
   icon: "egg_resilience.png",
@@ -16,303 +16,6 @@ const trucks = {
   label: "K",
   sub: "Kindness · Vehicles",
 };
-
-// Use the same catalog items (including their actual sockets) as the optimizer.
-function piece(id, code, name, stone) {
-  const item = CATALOG.find(
-    (a) => a.id === id && gearCode(a) + (a.rarity ? "" : "C") === code,
-  );
-  return {
-    ...item,
-    code,
-    short: name,
-    stones: Array.from({ length: item.slots }, stone),
-  };
-}
-
-function earnings(totem, necklace, ankh, cube, tier = 3) {
-  const lunar = () => CATALOG.find((a) => a.id === 33 && a.tier === tier);
-  return [
-    piece(0, totem, "Totem", lunar),
-    piece(6, necklace, "Necklace", lunar),
-    piece(12, ankh, "Ankh", lunar),
-    piece(23, cube, "Cube", lunar),
-  ];
-}
-
-// The fourth item only supplies sockets. Keep Quantum stones together so
-// players can see exactly which sockets to change as the fleet improves.
-function deliverySet(metro, compass, gusset, brooch, tier, quantum) {
-  const stone = () => {
-    const id = quantum-- > 0 ? 36 : 1;
-    return CATALOG.find((a) => a.id === id && a.tier === tier);
-  };
-  return [
-    piece(24, metro, "Metronome", stone),
-    piece(27, compass, "Compass", stone),
-    piece(8, gusset, "Gusset", stone),
-    piece(21, brooch, "Brooch", stone),
-  ];
-}
-
-const developed = earnings("T4R", "T4R", "T4R", "T4R");
-const late = earnings("T4E", "T4E", "T4R", "T4R");
-const generalFinish = deliverySet("T3E", "T4R", "T4E", "T4L", 4, 0);
-const fastFinish = deliverySet("T4L", "T4L", "T4L", "T4L", 4, 1);
-
-// Each row describes one ascension. Fast runs skip the early silo stop until 125 TE.
-const opening = "CRIKCIKRH";
-const delivery = "CRIKCHKCIRH";
-const ascensions = [
-  {
-    to: 20,
-    next: earnings("T3C", "T2C", "T1C", "T2C"),
-    route: opening,
-    time: [2, "day"],
-    fastTime: [1, "day"],
-    focus: "Buy two extra silos and craft a T3 Lunar Totem.",
-    detail: [
-      "On C, spend drone and gift gems on Nutritional Supplements, Comfortable Nests and Internal Hatcheries. On your return, buy Improved Genetics and Depot Worker Exoskeletons.",
-      "Buy silos 2 and 3 on R for nine hours away. On the second pass, aim for four Eggkeas on I and seven Double Semis on K.",
-      "Bank 10M Integrity per short BCR. On H, launch Chicken Ones, Nines and Heavies until BCRs unlock. Combine six T2 Lunar Totems into a T3 and equip it before prestige.",
-    ],
-    fastFocus: "Drone income and manual hatch rate",
-    fastDetail: [
-      "Skip the first R. Buy Better Incubators and Rooster Booster for faster refills, then Coordinated Clucking for the running bonus.",
-      "Bank 10M Integrity per short BCR. Craft and equip a T3 Lunar Totem on H for the next build.",
-    ],
-  },
-  {
-    to: 50,
-    next: earnings("T4C", "T2C", "T2C", "T2E", 2),
-    fastNext: earnings("T4R", "T2R", "T2R", "T2E", 2),
-    route: opening,
-    time: [2, "week"],
-    fastTime: [8, "day"],
-    focus: "Send short Corvettes or Galeggticas for a T4C Lunar Totem.",
-    detail: [
-      "On C, buy Improved Genetics, Even Bigger Eggs and Egg Loading Bots. On I, upgrade HAB 10,000s to Eggtopias. On K, replace Mega Semis with Hover Semis.",
-      "Bank 5B Integrity per short Cornish-Hen Corvette or 200B each of Integrity and Curiosity per short Galeggtica.",
-      "Craft a T4C Lunar Totem with six T3 Totems and one T2 Solar Titanium. Combine ten T1 Solar Titanium for one T2. Socket two Lunar Stones in a T2E Puzzle Cube.",
-    ],
-    fastFocus: "Ship turnaround and T4 Lunar Totem materials",
-    fastDetail: [
-      "With max FTL, send short Corvettes every 96 minutes with 5B Integrity each, or short Galeggticas every 144 minutes with 200B each of Integrity and Curiosity.",
-      "Combine six T2 Lunar Totems per T3. Save six T3s and one T2 Solar Titanium per attempt at a T4R or better. Put two Lunar Stones in a T2E Cube.",
-    ],
-  },
-  {
-    to: 80,
-    next: earnings("T4C", "T3R", "T3C", "T2E"),
-    fastNext: earnings("T4R", "T3E", "T3R", "T2E"),
-    gear: deliverySet("T2R", "T3C", "T2E", "T3E", 3, 5),
-    route: opening,
-    time: [5, "week"],
-    fastTime: [12, "day"],
-    focus: "Buy Hyperloops and target Necklaces and Ankhs on short Defihents.",
-    detail: [
-      "Time the second C for Friday’s 70% sale. Buy Time Compression for laying, Hover Upgrades for shipping and Autonomous Vehicles for more train slots.",
-      "Replace Planet Portals with Chicken Universes on I. On K, add cars to the shortest Hyperloops first, up to five per train.",
-      "Bank 1T each of C and K per short Defihent, or 3T each for extended flights. Use extended Defihents for a T3 Compass and Quantum Stones.",
-    ],
-    fastFocus: "Friday research sale and Defihent flight times",
-    fastDetail: [
-      "Buy Time Compression and Hover Upgrades on the second C. Reserve 1T each of C and K per short Defihent.",
-      "At max FTL, run 3h 12m shorts for Demeter’s Necklaces and Tungsten Ankhs. Use 19h 12m extended flights for Compasses and stones.",
-    ],
-  },
-  {
-    to: 100,
-    next: earnings("T4R", "T4R", "T3R", "T4C"),
-    fastNext: developed,
-    gear: deliverySet("T3R", "T3C", "T2E", "T3E", 3, 5),
-    fastGear: deliverySet("T3E", "T3R", "T2E", "T4E", 3, 7),
-    route: "CRIKCIRH CKRH",
-    time: [2.5, "month"],
-    fastTime: [24, "day"],
-    focus: "Unlock ExHens and finish all 17 Hyperloops on the refill K.",
-    detail: [
-      "On the first K, buy five-car Hyperloops in the slots you’ve unlocked. On the second C, max Autonomous Vehicles and buy Graviton Coupling 1 for six-car trains. Finish four Chicken Universes on I.",
-      "Bank 175T C, 175T K and 140T R per seven ExHens. Supply 25T H directly per launch and budget 310d gems each.",
-      "Target Quantum Metronomes if laying lags. If trucks fill first, target Interstellar Compasses and socket Quantum Stones.",
-    ],
-    fastFocus: "Delivery and three ExHen waves per tank",
-    fastDetail: [
-      "Finish Autonomous Vehicles on C and buy the remaining Hyperloops on the refill K. Buy Graviton Coupling 1 to unlock the sixth car.",
-      "Reserve 310d gems per ExHen. Launch 3 + 3 + 1 while delivering on H. At max FTL the seventh returns after 4.8 days. For 2q/hour, push Timeline Diversion for laying and Neural Net Refinement for shipping.",
-    ],
-  },
-  {
-    to: 125,
-    next: developed,
-    gear: deliverySet("T3E", "T3R", "T2E", "T4E", 3, 5),
-    fastGear: deliverySet("T3E", "T4C", "T2E", "T4E", 3, 4),
-    route: "CRIKCIRH (CKRH ×2)",
-    time: [4, "month"],
-    fastTime: [42, "day"],
-    focus: "Use two refills to craft T3 Metronomes and upgrade Compasses.",
-    detail: [
-      "Buy Dark Containment and Neural Net Refinement for shipping. Finish 17 six-car trains on the first refill K.",
-      "Use up to 14 ExHens to target Quantum Metronomes or Mercury’s Lenses. Each T3 attempt costs seven T2 Metronomes and four T3 Lenses. Keep a T3E for its two sockets.",
-      "For a T4 Interstellar Compass, save ten T3 Compasses and four T3 Tau Ceti Geodes. Target Geodes once you have the Compasses.",
-    ],
-    fastFocus: "Fleet capacity and Compass materials",
-    fastDetail: [
-      "Buy Graviton Coupling 1 and fill all 17 trains to six cars. Add Neural Net Refinement if the fleet still caps sales.",
-      "Split 14 ExHens between Quantum Metronomes and Interstellar Compasses. Reserve four T3 Tau Ceti Geodes per T4 craft of either artifact.",
-    ],
-  },
-  {
-    to: 160,
-    next: developed,
-    fastNext: late,
-    gear: deliverySet("T3E", "T3R", "T2E", "T4E", 3, 2),
-    fastGear: deliverySet("T3E", "T4R", "T2E", "T4E", 3, 1),
-    route: "CRIKCH (CKRH ×3) KCIR",
-    time: [4.5, "month"],
-    fastTime: [2.2, "month"],
-    focus:
-      "Extend trains to seven cars. Target Gussets on three ExHen refills.",
-    detail: [
-      "Run up to 21 ExHens on three refills. For an opening batch, reserve 20T Resilience per launch on the previous run’s last R, before spending it on ships.",
-      "Buy Graviton Coupling 2 and Wormhole Dampening on C. Add the seventh car to each train on K.",
-      "Switch to delivery gear on the last H for the H → K → C → I → R stretch.",
-    ],
-    fastFocus: "Delivery during three 500T refills",
-    fastDetail: [
-      "Restore the first R for overnight silos. For seven opening launches, carry 140T R into the run.",
-      "Buy Graviton Coupling 2 before the last refill K. Equip delivery gear on the last H so the entire H → K → C → I → R stretch uses it.",
-    ],
-  },
-  {
-    to: 200,
-    next: late,
-    gear: deliverySet("T3E", "T4R", "T2E", "T4L", 4, 3),
-    fastGear: deliverySet("T3E", "T4R", "T4E", "T4L", 4, 4),
-    route: "CRIKCH (CKRH ×2) KCIR",
-    time: [5, "month"],
-    fastTime: [3.7, "month"],
-    focus: "Craft a T4R Compass and find a three-slot stone holder.",
-    detail: [
-      "Max Dark Containment. Buy Neural Net Refinement for shipping and Timeline Diversion for laying.",
-      "Use the two ExHen refills for Interstellar Compasses and Tau Ceti Geodes. Save ten T3 Compasses and four T3 Geodes per T4 attempt.",
-      "Target Tachyon and Quantum Stones once you have the Compass. Keep T3 stones until you can upgrade them.",
-    ],
-    fastFocus: "Full-hab laying versus seven-car shipping",
-    fastDetail: [
-      "With full habs, buy Timeline Diversion if trains have spare capacity. Buy Neural Net Refinement if shipping is capped.",
-      "On the last H, use a three-slot legendary for extra stones. Keep a two-slot epic until one drops.",
-    ],
-  },
-  {
-    to: 250,
-    next: late,
-    gear: deliverySet("T3E", "T4R", "T2E", "T4L", 4, 4),
-    fastGear: deliverySet("T4E", "T4E", "T4E", "T4L", 4, 6),
-    route: "CRIKCH (CKRH ×2) KCIR",
-    time: [6, "month"],
-    fastTime: [4.2, "month"],
-    focus: "Extend trains to eight cars and craft for a T4E Gusset.",
-    detail: [
-      "Buy Graviton Coupling 3, then add one car to each seven-car train. Buy Hyper Portalling if shipping still limits deliveries.",
-      "Each T4 Gusset attempt costs eight T3 Gussets and three T3 Gold Meteorites. Target the missing ingredient on ExHens. Keep the two-slot T2E until you get a T4E.",
-      "Swap a Quantum Stone for a Tachyon Stone when shipping exceeds laying by more than 5%.",
-    ],
-    fastFocus: "Eight-car shipping and T4 delivery gear",
-    fastDetail: [
-      "Buy Graviton Coupling 3 and Hyper Portalling. Fit the eighth cars on K before the final H gear swap.",
-      "Aim for nine sockets first. Keep targeting Metronomes, Compasses and Gussets if you’re chasing the 11-slot finish.",
-    ],
-  },
-  {
-    to: 330,
-    next: late,
-    gear: deliverySet("T3E", "T4R", "T4E", "T4L", 4, 2),
-    fastGear: deliverySet("T4E", "T4E", "T4E", "T4L", 4, 3),
-    route: delivery,
-    time: [7.5, "month"],
-    fastTime: [5.2, "month"],
-    focus: "Skip refills. Buy Graviton Coupling 4 for nine-car trains.",
-    detail: [
-      "Time your second C for Friday’s 70% sale. Aim for Neural Net Refinement 23, Hyper Portalling 12 and Relativity Optimization 7.",
-      "Switch sets on the first H. Buy the ninth cars on K and finish Humility deliveries on the return trip.",
-    ],
-    fastFocus: "Tier 13 research costs and train length",
-    fastDetail: [
-      "Use Friday’s 70% discount on the second C. Prioritize Graviton Coupling and Hyper Portalling if shipping lags, Relativity Optimization if laying lags.",
-      "If Tier 13 stalls near 300 TE, an extra prestige banks about 117× earnings from 50 new TE. Budget another rebuild and its shifts.",
-    ],
-  },
-  {
-    to: 400,
-    next: late,
-    gear: generalFinish,
-    fastGear: fastFinish,
-    route: delivery,
-    time: [6.5, "month"],
-    fastTime: [4.9, "month"],
-    focus: "Max Graviton Coupling and extend every Hyperloop to ten cars.",
-    detail: [
-      "Finish Wormhole Dampening 25, Hyper Portalling 25 and Relativity Optimization 10 on C.",
-      "Buy the tenth cars on K before the long delivery stops. At 9.45q/hour, allow 37.4 days per egg.",
-    ],
-    fastFocus: "12q/hour cap · 147 days of delivery",
-    fastDetail: [
-      "Max Graviton Coupling, Hyper Portalling and Relativity Optimization. Extend all 17 trains to ten cars on K.",
-      "One Quantum Stone saves 2.3 days over eleven Tachyons. With the 250 TE set, use nine T4 Tachyons for 10.74q/hour.",
-    ],
-  },
-  {
-    to: 490,
-    gear: generalFinish,
-    fastGear: fastFinish,
-    route: delivery,
-    time: [10.5, "month"],
-    fastTime: [7.9, "month"],
-    focus: "Disable fuel storage and skip all ship launches.",
-    detail: [
-      "Buy four Chicken Universes and max Wormhole Dampening. Finish all 17 ten-car trains before settling on K.",
-      "Allow 60.7 days per egg. Keep silos full and check the lifetime total before shifting.",
-    ],
-    fastFocus: "12q/hour cap · 239 days of delivery",
-    fastDetail: [
-      "Turn off fuel storage. For 30 hours away, buy all ten silos on R. Extend all 17 trains to ten cars on K.",
-      "At 47.8 days per egg, 11 slots leave 34 hours for setup and downtime. With the 250 TE set and nine T4 Tachyons, allow 53.4 days per egg.",
-    ],
-  },
-];
-
-function samplePath(fast) {
-  return {
-    type: "pov-path",
-    fast,
-    title: fast ? "Fast path" : "General path",
-    text: fast
-      ? "Skip the first R through 125 TE. Fast targets assume autoclicker play, immediate relaunches, high ship stars and a high crafting level. Before 330 TE, the gear shown needs extra research to hit that pace."
-      : "Build with earnings gear. On Humility, switch to delivery gear once you can afford the remaining upgrades.",
-    rows: ascensions.map((run, i) => {
-      const route =
-        fast && run.to <= 125 ? run.route.replace(/^CR/, "C") : run.route;
-      const shifts =
-        route
-          .replace(/\(CKRH ×(\d)\)/, (_, n) => "CKRH".repeat(Number(n)))
-          .replaceAll(" ", "").length - 1;
-      const [count, unit] = fast ? run.fastTime : run.time;
-      return {
-        from: ascensions[i - 1]?.to ?? 0,
-        to: run.to,
-        route,
-        next: (fast && run.fastNext) || run.next,
-        gear: (fast && run.fastGear) || run.gear,
-        shifts,
-        time: count + " " + unit + (count === 1 ? "" : "s"),
-        days: count * { day: 1, week: 7, month: 365.25 / 12 }[unit],
-        name: fast ? run.fastFocus : run.focus,
-        steps: fast ? run.fastDetail : run.detail,
-      };
-    }),
-  };
-}
 
 export const povGuides = [
   {
@@ -503,9 +206,9 @@ export const povGuides = [
     category: "pov",
     title: "PoV Quick Routes & Gear",
     shortTitle: "PoV Routes & Gear",
-    lead: "Start on Curiosity for research. Add silos on Resilience, habs on Integrity and vehicles on Kindness. Only Humility lets you change artifacts or launch ships.",
+    lead: "These routes use Bock’s delivery, stone and shift calculations. Only Humility lets you change gear or launch ships.",
     summary:
-      "Plan your first Curiosity stop, choose gear on Humility and follow a sample route to 490 TE.",
+      "Compare General, Fast and Low-shift routes to 490 TE with goals and gear for every stop.",
     icon: "egg_integrity.png",
     keywords: [
       "pov guide",
@@ -540,8 +243,24 @@ export const povGuides = [
     tldr: [],
     sections: [
       {
+        id: "milestones",
+        title: "Three paths to 490 TE",
+        icon: "egg_truth.png",
+        blocks: [
+          {
+            type: "p",
+            text: "Open your TE range. Finish the listed tiers plus the named research level. Prestige after the last stop.",
+          },
+          ...povPaths,
+          {
+            type: "p",
+            text: "Estimates assume Pro Permit, max epic research and colleggtibles, Friday research sales and a 500T tank for Extended Henerprises (ExHens). Gear depends on drops.",
+          },
+        ],
+      },
+      {
         id: "one-day-rule",
-        title: "The 1-day rule",
+        title: "Going off plan · The 1-day rule",
         blocks: [
           {
             type: "callout",
@@ -597,7 +316,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "The first three ships run on Humility eggs alone. Bank Integrity eggs for BCRs and Cornish-Hen Corvettes. Add Curiosity eggs for Galeggticas. You can only fuel the ship itself on Humility.",
+            text: "The first three ships run on Humility eggs alone. Bank Integrity eggs for short BCRs (10M), Quintillion Chickens (10B) and Cornish-Hen Corvettes (5B). Add Curiosity eggs for Galeggticas. You can only fuel the ship itself on Humility.",
           },
         ],
       },
@@ -608,7 +327,7 @@ export const povGuides = [
         blocks: [
           {
             type: "callout",
-            tag: "Before 80 → 100 TE",
+            tag: "At 80 TE",
             text: "Upgrade your home Fuel Tank to 500T (Pro Permit, 14M Golden Eggs from 100T). A full refill supports seven Extended Henerprises (ExHens) on Humility. A 100T tank only fuels one, so you get far fewer chances at good artifacts.",
           },
           {
@@ -628,7 +347,7 @@ export const povGuides = [
       },
       {
         id: "best-pov-gear",
-        title: "Two sets for the sample path",
+        title: "When to swap sets",
         icon: "egg_humility.png",
         blocks: [
           {
@@ -705,19 +424,6 @@ export const povGuides = [
             slug: "ship-loot",
             text: "Check which ships drop each artifact →",
           },
-        ],
-      },
-      {
-        id: "milestones",
-        title: "Sample path to 490 TE",
-        icon: "egg_truth.png",
-        blocks: [
-          {
-            type: "p",
-            text: "Pro Permit, max epic research and max colleggtibles. Upgrade to a 500T tank before 80 TE. Aim for these sets as drops allow. Any spare artifact with the same socket count can replace the Brooch.",
-          },
-          samplePath(false),
-          samplePath(true),
         ],
       },
     ],

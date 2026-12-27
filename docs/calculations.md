@@ -55,20 +55,15 @@ All rows passed. Rates allow 1e-10 relative error. Capacities and prices require
 | Enlightenment gear, growth, earnings and purchase wait | Wasmegg Clarity effects and [independent forecasts](../scripts/compare-planners.mjs) | 2,088 gear effects, 32 forecasts, 160 trophy times, 30 max-research runs                                    |
 | Diamond housing and minimum Wormhole Dampening         | [Direct capacity formula](../test/test-calculations.mjs)                             | 260 scenarios, 2 maximum capacity targets                                                                   |
 
-### PoV route gear
+### PoV shift plans
 
-The [guide](../src/guides/content/pov.js) defines both sets for each stage. **Delivery** is for the current run. Use the first Humility stop except on routes ending in KCIR, where the last Humility stop precedes all five long deliveries. **Next run** is the earnings set to equip for the following Curiosity start. If a Gusset is locked, claim TE, ascend directly to Humility, change gear and prestige again for zero shifts. The last run ends at 490 TE.
+The [three paths](../src/guides/content/pov-paths.js) start each ascension at zero shifts for that run. Each change of egg adds one to the cumulative shift count. Each egg has its own lifetime counter. For a target of N TE, finish each egg at threshold N/5. Claim the pending TE after the final stop. The optional Humility start to reset gear after prestige costs zero shifts.
 
-The [route tests](../test/test-pov-paths.mjs) use four Chicken Universes, Pro Permit, max epic research and max colleggtibles. Each row fixes seven production research levels and train length. We checked all 20 earnings sets and 18 delivery sets against the Ascension Planner at the Wasmegg revision above using its artifact modifiers, habitat capacity, laying and shipping functions. Full-hab rates agreed to two decimals in q/hour. At 125 TE Wasmegg rounded up four extra habitat spaces.
+General budgets early silo stops. Fast assumes active autoclicker play, high ship stars, high crafting and immediate relaunches. The first two Fast stages use player-reported times of one and eight days. Low-shift uses the [seven-shift opening](https://www.reddit.com/r/EggsInc/comments/1o1eu4d/) and aims to finish below 100 shifts. The remaining route and times are Bock estimates.
 
-| Starting TE  | 50   | 80   | 100  | 125  | 160  | 200  | 250  | 330   | 400   |
-| ------------ | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ----- | ----- |
-| General gear | 0.58 | 1.05 | 1.33 | 1.90 | 2.85 | 4.16 | 7.17 | 9.45  | 9.45  |
-| Fast gear    | 0.58 | 1.12 | 1.35 | 2.02 | 2.95 | 4.72 | 7.81 | 12.00 | 12.00 |
+The [offline checks](../test/test-pov-paths.mjs) use a Pro Permit, max epic research and max colleggtibles. Each research snapshot buys unlocked levels up to a base price of 10 raised to the listed ceiling in gems. The guide shows fully completed tiers and only the last upgrade reached. Tests check this label, train slots and car limits against the shop data. The previous run’s earnings gear, doubled away income at capacity, regular silo refills, a 70% research sale and the fleet **before** the final Curiosity purchase give a lower bound on research time. Price each ExHen launch at 310d using the finished fleet and earnings gear.
 
-Both rows use the same research and fleet to isolate gear. Rates use 15 trains at 50 TE and 17 afterward. Stone counts maximize the lower of laying and shipping across all same-tier splits for those builds. A different fleet or research mix can change the split.
-
-General estimates from 50 TE include early stops before the fleet is complete, five setup days and 97% uptime. Fast times before 330 TE remain pace targets. For example, 80 → 100 TE in 24 days needs 2.00q/hour on average, above the 1.12q/hour with Fast gear at the reference research levels. Neither calculation forecasts drops or crafting luck.
+From 50 TE, test each stage with four Chicken Universes, its delivery set and every same-tier Quantum/Tachyon split. Allow a fresh population curve on each egg, the lifetime delivery difference, and 4.8 days per seven Extended Henerprises in three waves. General budgets 97% delivery uptime and at least 15 setup days, Fast 100% and 14 days, Low-shift 92% and 25 days. The plans assume the shown gear and research can be reached. They do not simulate each purchase, drops or crafting luck. Earlier stages use opening benchmarks.
 
 ## Loadout recommendations
 

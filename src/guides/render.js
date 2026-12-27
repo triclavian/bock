@@ -849,60 +849,86 @@ function runGear(label, items) {
   </div>`;
 }
 
-function renderPovPath({ fast, title, text, rows }) {
+const virtueEggs = {
+  C: "Curiosity",
+  I: "Integrity",
+  K: "Kindness",
+  R: "Resilience",
+  H: "Humility",
+};
+function stopIcon(egg) {
+  const name = virtueEggs[egg];
+  return `<span class="g-stop-egg" title="${name}" role="img" aria-label="${name}">${iconImg("egg_" + name.toLowerCase() + ".png")}<b>${egg}</b></span>`;
+}
+
+function runStops({ steps, shifts, batches, to, gear }) {
+  const target = POV_FACTS.thresholds[to / 5 - 1];
+  const amount =
+    target >= 1e18
+      ? Number((target / 1e18).toFixed(3)) + "Q"
+      : displayNumber(target).replace(" ", "");
+  // Show the first tank inline, then fold identical refills into one circuit.
+  const end = steps.findIndex((s) => s.egg === "H");
+  const setup = steps
+    .slice(0, end + 1)
+    .map(
+      ({ egg, goal, finish, fuel }, i) =>
+        `<li><span class="g-stop-num">${i || "Start"}</span>${stopIcon(egg)}<span>${esc(goal)}${fuel ? ` <span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`,
+    )
+    .join("");
+  let refill = "";
+  if (batches > 1) {
+    const circuit = steps
+      .slice(end + 1, end + 5)
+      .map(
+        ({ egg, goal, fuel }) =>
+          `<span>${stopIcon(egg)}${esc(fuel || goal)}</span>`,
+      )
+      .join("");
+    refill = `<div class="g-refill"><strong>Refill ×${batches - 1} · shifts ${end + 1}–${shifts - 4}</strong><div>${circuit}</div></div>`;
+  }
+  const order = steps
+    .slice(-5)
+    .map(
+      ({ egg }, i) =>
+        `<span><small>${shifts - 4 + i}</small>${stopIcon(egg)}</span>`,
+    )
+    .join(" → ");
+  return `<div class="g-stops">
+ <div class="g-stop-heading"><strong>Before shifting</strong><span>${gear ? "" : "Lifetime per egg"}</span></div>
+ <ol start="0">${setup}</ol>
+ ${refill}
+ ${gear ? `<div class="g-deliver"><strong>Deliver ${amount} lifetime per egg</strong><div>${order}</div></div>` : ""}
+ </div>`;
+}
+function renderPovPath({ title, text, rows }) {
   const totalShifts = rows.reduce((sum, row) => sum + row.shifts, 0);
   const years = (rows.reduce((sum, row) => sum + row.days, 0) / 365.25).toFixed(
     1,
   );
   const retained = shiftMetrics(totalShifts).remainPct.toFixed(1);
-  const rate = fast ? "12.00" : "9.45";
-  const finish = rows.at(-1).gear;
-  const names = finish.map((a) => a.code + " " + a.short).join(", ");
   const runs = rows
-    .map(({ from, to, time, days, route, shifts, name, steps, gear, next }) => {
-      // Equal targets across the five lifetime counters. The average includes setup time.
-      const target = POV_FACTS.thresholds[to / 5 - 1];
-      const gain = target - (from ? POV_FACTS.thresholds[from / 5 - 1] : 0);
-      const average = (gain * 5) / (days * 24);
-      const added =
-        gain >= 1e18
-          ? Number((gain / 1e18).toFixed(2)) + "Q"
-          : displayNumber(gain).replace(" ", "");
-      const pace =
-        average >= 1e15
-          ? (average / 1e15).toFixed(2) + "q"
-          : displayNumber(average).replace(" ", "");
-      const bottleneck =
-        fast && from >= 80 && from < 330 ? " · " + pace + "/hour avg" : "";
+    .map((row) => {
+      const { from, to, time, shifts, name, gear, next } = row;
       return `<details class="g-run">
       <summary>
         <strong>${from} → ${to} TE</strong>
         <span class="g-run-time">${esc(time)}</span>
         <span class="g-run-shifts">${shifts} shifts</span>
-        <span class="g-run-focus"><b>${esc(route)}</b> ${esc(name)}${bottleneck}</span>
+        <span class="g-run-focus">${esc(name)}</span>
       </summary>
       <div class="g-run-body">
-        <ul>${steps.map((step) => `<li>${esc(step)}</li>`).join("")}</ul>
-        ${gear ? runGear(route.endsWith("KCIR") ? "Delivery · Last H" : "Delivery · First H", gear) : ""}
+        ${runStops(row)}
+        ${gear ? runGear("Equip on last H", gear) : ""}
         ${next ? runGear("Next run · " + to + " TE", next) : ""}
-        <div class="g-run-stats">
-          <span>Add per egg<strong>${added}</strong></span>
-          <span>${bottleneck ? "Total to deliver" : "Avg. needed"}<strong>${bottleneck ? displayNumber(gain * 5).replace(" ", "") : pace + "/hour"}</strong></span>
-        </div>
       </div>
     </details>`;
     })
     .join("");
-  return `<details class="g-path" ${fast ? "" : "open"}>
+  return `<details class="g-path">
     <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ~${years} years</span></summary>
-    <div class="g-path-intro">
-      <p>${esc(text)}</p>
-      <div class="g-path-set"><div>${finish.map(pathIcon).join("")}</div><span><strong>${rate}q/hour</strong> at max research<br>${esc(names)} · ${esc(stoneSummary(finish))}</span></div>
-    </div>
+    <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s Soul Eggs</strong> from zero prior shifts.</div>
     ${runs}
-    <div class="g-path-total"><strong>Total · 490 TE</strong><span>${totalShifts} shifts · ~${years} years</span>
-      <span>Keep <b>${retained}%</b> of 1s Soul Eggs with zero prior shifts.</span>
-    </div>
   </details>`;
 }
 
