@@ -1098,6 +1098,39 @@ img[src^="/assets/icon_piggy.png"] {
 .g-run-time { font-weight: 600; }
 .g-run-shifts { color: var(--muted); }
 .g-run-body { padding: 0 18px 16px; }
+.g-run-gear {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: var(--panel);
+  border-radius: var(--radius-sm);
+  line-height: 1.35;
+}
+.g-run-label { display: grid; gap: 4px; }
+.g-run-label span { font-size: 12px; color: var(--ink-soft); }
+.g-run-items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g-run-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+}
+.g-run-item img { width: 44px; height: 44px; object-fit: contain; }
+.g-run-item b { color: var(--tone); margin-top: 3px; }
+.g-run-sockets { display: flex; margin-top: 3px; }
+.g-run-sockets img { width: 18px; height: 18px; }
+@container (max-width: 610px) {
+  .g-run-gear { grid-template-columns: 1fr; padding: 10px 4px; }
+  .g-run-label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; padding: 0 5px; }
+  .g-run-item, .g-run-label span { font-size: 11px; }
+}
+@container (max-width: 340px) {
+  .g-run-items { grid-template-columns: 1.28fr 1fr .9fr .95fr; }
+  .g-run-sockets img { width: 16px; height: 16px; }
+}
 .g-run-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -55,6 +55,21 @@ All rows passed. Rates allow 1e-10 relative error. Capacities and prices require
 | Enlightenment gear, growth, earnings and purchase wait | Wasmegg Clarity effects and [independent forecasts](../scripts/compare-planners.mjs) | 2,088 gear effects, 32 forecasts, 160 trophy times, 30 max-research runs                                    |
 | Diamond housing and minimum Wormhole Dampening         | [Direct capacity formula](../test/test-calculations.mjs)                             | 260 scenarios, 2 maximum capacity targets                                                                   |
 
+### PoV route gear
+
+The [guide](../src/guides/content/pov.js) defines both sets for each stage. **Delivery** is for the current run. Use the first Humility stop except on routes ending in KCIR, where the last Humility stop precedes all five long deliveries. **Next run** is the earnings set to equip for the following Curiosity start. If a Gusset is locked, claim TE, ascend directly to Humility, change gear and prestige again for zero shifts. The last run ends at 490 TE.
+
+The [route tests](../test/test-pov-paths.mjs) use four Chicken Universes, Pro Permit, max epic research and max colleggtibles. Each row fixes seven production research levels and train length. We checked all 20 earnings sets and 18 delivery sets against the Ascension Planner at the Wasmegg revision above using its artifact modifiers, habitat capacity, laying and shipping functions. Full-hab rates agreed to two decimals in q/hour. At 125 TE Wasmegg rounded up four extra habitat spaces.
+
+| Starting TE  | 50   | 80   | 100  | 125  | 160  | 200  | 250  | 330   | 400   |
+| ------------ | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ----- | ----- |
+| General gear | 0.58 | 1.05 | 1.33 | 1.90 | 2.85 | 4.16 | 7.17 | 9.45  | 9.45  |
+| Fast gear    | 0.58 | 1.12 | 1.35 | 2.02 | 2.95 | 4.72 | 7.81 | 12.00 | 12.00 |
+
+Both rows use the same research and fleet to isolate gear. Rates use 15 trains at 50 TE and 17 afterward. Stone counts maximize the lower of laying and shipping across all same-tier splits for those builds. A different fleet or research mix can change the split.
+
+General estimates from 50 TE include early stops before the fleet is complete, five setup days and 97% uptime. Fast times before 330 TE remain pace targets. For example, 80 → 100 TE in 24 days needs 2.00q/hour on average, above the 1.12q/hour with Fast gear at the reference research levels. Neither calculation forecasts drops or crafting luck.
+
 ## Loadout recommendations
 
 | Calculation                                                         | Reference                                                                                                   | Passed                                                       |

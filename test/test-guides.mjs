@@ -274,6 +274,31 @@ test("guides site renders overview, filters categories, navigates, searches, and
         row.querySelector("summary").click();
         assert.equal(row.open, true);
         assert.ok(row.querySelectorAll(".g-run-body li").length >= 2);
+        const sets = [...row.querySelectorAll(".g-run-gear")];
+        assert.equal(sets.length, i < 2 || i === 10 ? 1 : 2);
+        for (const set of sets) {
+          assert.equal(set.querySelectorAll(".g-run-item").length, 4);
+          for (const image of set.querySelectorAll("img")) {
+            assert.ok(ASSETS[new URL(image.src).pathname.split("/").pop()]);
+          }
+        }
+        if (i < 10) {
+          const [, end] = row
+            .querySelector("summary strong")
+            .textContent.split(" → ");
+          assert.ok(sets.at(-1).textContent.includes("Next run · " + end));
+        }
+        if (i === 10) {
+          assert.equal(sets[0].querySelectorAll("artifact-glow").length, 4);
+          assert.equal(
+            sets[0].querySelectorAll(".g-run-sockets img").length,
+            index ? 11 : 8,
+          );
+          assert.equal(
+            sets[0].querySelectorAll('img[alt="T4 Quantum stone"]').length,
+            index,
+          );
+        }
         if (index && i >= 3 && i <= 8)
           assert.match(
             row.querySelector(".g-run-focus").textContent,
@@ -395,7 +420,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(gear.querySelectorAll(".g-loadout-row").length, 2);
     assert.equal(gear.querySelectorAll(".g-item-card img").length, 8);
     assert.match(gear.textContent, /Only Humility/);
-    assert.match(gear.textContent, /100–125 claimed TE/);
+    assert.match(gear.textContent, /delivery gear on Defihents/);
     assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
 
     doc.querySelector('a[data-guide-slug="contract-delivery"]').click();
