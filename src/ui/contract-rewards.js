@@ -52,7 +52,7 @@ export function reward(g) {
     Object.hasOwn(FARM_FACTS.boosts, g.rewardSubType) &&
     FARM_FACTS.boosts[g.rewardSubType];
   if (boost)
-    return `${g.rewardAmount} × ${boost.value}× ${boost.type === "prism" ? "Tachyon Prism" : "Boost Beacon"} · ${duration(boosts.seconds[g.rewardSubType])}`;
+    return `${g.rewardAmount != null ? g.rewardAmount + " × " : ""}${boost.value}× ${boost.type === "prism" ? "Tachyon Prism" : "Boost Beacon"} · ${duration(boosts.seconds[g.rewardSubType])}`;
   const id = g.rewardSubType;
   if (id && g.rewardType === 9 && BOOST_MAP.has(id))
     return (

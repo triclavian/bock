@@ -297,22 +297,35 @@ function farmContext(b, items = []) {
                 .join(" · ")
             : null,
         contractForecast: status
-          ? {
-              ...status,
-              observedAt:
-                numeric(
-                  status.observedAt ||
-                    read(status, "clientTimestamp", "client_timestamp") ||
-                    read(b, "approxTime", "approx_time"),
-                ) || Date.now() / 1000,
-              goals: gradeSpec?.goals || contract.goals || [],
-              target: Math.max(
-                0,
-                ...(gradeSpec?.goals || contract.goals || []).map((g) =>
-                  numeric(read(g, "targetAmount", "target_amount")),
-                ),
-              ),
-            }
+          ? (() => {
+              const goals = (gradeSpec?.goals || contract.goals || []).map(
+                (g) => ({
+                  ...g,
+                  targetAmount: numeric(
+                    read(g, "targetAmount", "target_amount"),
+                  ),
+                  rewardType: read(g, "rewardType", "reward_type", null),
+                  rewardSubType: read(
+                    g,
+                    "rewardSubType",
+                    "reward_sub_type",
+                    "",
+                  ),
+                  rewardAmount: read(g, "rewardAmount", "reward_amount", null),
+                }),
+              );
+              return {
+                ...status,
+                observedAt:
+                  numeric(
+                    status.observedAt ||
+                      read(status, "clientTimestamp", "client_timestamp") ||
+                      read(b, "approxTime", "approx_time"),
+                  ) || Date.now() / 1000,
+                goals,
+                target: Math.max(0, ...goals.map((g) => g.targetAmount)),
+              };
+            })()
           : null,
         isVirtue,
         name: type === 3 ? contractName : isVirtue ? "Path of Virtue" : "Home",

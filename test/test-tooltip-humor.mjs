@@ -169,3 +169,36 @@ test("all PNG export dialogs share the same deduplicated FUN_NAMES roster", asyn
     await window.happyDOM.close();
   }
 });
+
+test("clicking .tracking-help[data-joke] refreshes humor on open even when mountTooltipBounds mounts first", async () => {
+  const { mountTooltipBounds } =
+    await import("../src/browser/tooltip-bounds.js");
+  const { window } = setupDom(
+    '<button type="button" class="tracking-help" data-joke="eggId" aria-expanded="false">ⓘ<span class="tracking-tooltip" role="tooltip">Help text.</span></button>',
+    new Map(),
+    "https://example.test/",
+    false,
+  );
+  try {
+    mountTooltipBounds(window.document);
+    mountTooltipHumor(window.document);
+    const trigger = window.document.querySelector(".tracking-help");
+    const tip = trigger.querySelector('[role="tooltip"]');
+    trigger.click();
+    assert.equal(trigger.hasAttribute("data-open"), true);
+    const first = tip.querySelector(".tooltip-joke")?.textContent;
+    assert.ok(TOOLTIP_JOKES.eggId.includes(first));
+    trigger.click();
+    assert.equal(trigger.hasAttribute("data-open"), false);
+    assert.equal(
+      tip.querySelector(".tooltip-joke")?.textContent,
+      first,
+      "closing click does not reroll the joke",
+    );
+    trigger.click();
+    assert.equal(trigger.hasAttribute("data-open"), true);
+    assert.notEqual(tip.querySelector(".tooltip-joke")?.textContent, first);
+  } finally {
+    await window.happyDOM.close();
+  }
+});
