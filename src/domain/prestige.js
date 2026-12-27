@@ -23,21 +23,35 @@ export function calibrationMultiplier(value) {
   return Number.isFinite(value) && value > 0 ? value : 1;
 }
 
-// The guide's ten-minute combos. Like boosts add before the Boost Beacon
-// and Monocle multiply each active family independently.
-export function prestigeBoosts(slots, multi, context = "auto") {
-  if (context === "0") return {};
-  if (context === "1") return { feed: 50 };
-  const soul = 500,
-    beacon = FARM_FACTS.boosts.boost_beacon_orange.value,
-    prism = FARM_FACTS.boosts.tachyon_prism_orange.value;
-  if (slots === 2) {
-    if (context === "2") return { feed: 50, soul };
-    return multi ? { prism, soul } : { soul, beacon };
+// Each preset fits one 10-minute timer. Add like boosts, then apply
+// Boost Beacons to each active family. Pro players can use two-boost sets too.
+const soul = 500,
+  beacon = FARM_FACTS.boosts.boost_beacon_orange.value,
+  budget = FARM_FACTS.boosts.boost_beacon_purple.value,
+  prism = FARM_FACTS.boosts.tachyon_prism_orange.value;
+
+export function prestigePresets(slots, multi, context = "auto") {
+  const presets = {};
+  if (context === "0") presets.none = {};
+  if (context === "1") presets.feed = { feed: 50 };
+  if (context === "2" && slots === 2) presets.feedSoul = { feed: 50, soul };
+  if (slots !== 2) {
+    const base = multi ? { feed: 50, prism, soul } : { feed: 100, soul };
+    presets.double = { ...base, beacon: 2 * beacon };
+    presets.extraFeed = { ...base, feed: base.feed + 50, beacon };
+    presets.budget = { ...base, beacon: 2 * budget };
   }
-  return multi
-    ? { feed: 50, prism, soul, beacon: 2 * beacon }
-    : { feed: 100, soul, beacon: 2 * beacon };
+  if (multi) {
+    presets.prismSoul = { prism, soul };
+    presets.smallPrism = {
+      prism: FARM_FACTS.boosts.tachyon_prism_purple_v2.value,
+      soul,
+    };
+  } else {
+    presets.beaconSoul = { soul, beacon };
+    presets.feedSoul = { feed: 50, soul };
+  }
+  return presets;
 }
 
 // Each band adds only its own increase. See docs/calculations.md.
@@ -62,7 +76,9 @@ export function prestigeEstimates(
   if (!(p.se > 0) || !Number.isFinite(earningsBonus(p))) return null;
   const stats = farmStats(universe, p, items);
   const gear = factors(items);
-  const boosts = p.prestigeBoosts ?? prestigeBoosts(p.slots, p.multistige);
+  const boosts =
+    p.prestigeBoosts ??
+    Object.values(prestigePresets(p.slots, p.multistige))[0];
   const boosted = (amount) =>
     amount ? amount * (boosts.beacon || 1) * gear.boost : 1;
   const growth =
@@ -124,6 +140,7 @@ export function prestigeEstimates(
       legs,
       legSeconds,
       population,
+      running: p.away ? null : running,
       gain,
       percent: (gain / p.se) * 100,
       total: p.se + gain,

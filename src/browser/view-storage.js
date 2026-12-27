@@ -51,6 +51,7 @@ export function rememberView() {
         droneBase: state.droneBase,
         droneEvent: state.droneEvent,
         prestigeEvent: state.prestigeEvent,
+        prestigeChoices: state.prestigeChoices,
         prestigeRebuild: state.prestigeRebuild,
         prestigeDilithium: state.prestigeDilithium,
         prestigeCalibration: state.prestigeCalibration,
@@ -96,6 +97,10 @@ export function restoreView() {
     $("resocket").checked = !!v.resocket;
     state.droneBase = [3, 6, 12, 24].includes(v.droneBase) ? v.droneBase : 24;
     state.droneEvent = [1, 2, 3, 4].includes(v.droneEvent) ? v.droneEvent : 1;
+    for (const key of ["preload2", "multi2", "preload4", "multi4"]) {
+      const choice = v.prestigeChoices?.[key];
+      if (typeof choice === "string") state.prestigeChoices[key] = choice;
+    }
     state.prestigeEvent = [1, 2, 3, 4].includes(v.prestigeEvent)
       ? v.prestigeEvent
       : 2;

@@ -23,7 +23,7 @@ import {
 import { overallStats } from "../ui/overview.js";
 import { mountCompletionExport } from "../ui/completion-png.js";
 import { renderPrestigeEstimate } from "../ui/preload.js";
-import { prestigeBoosts, prestigeEstimates } from "../domain/prestige.js";
+import { prestigePresets, prestigeEstimates } from "../domain/prestige.js";
 import {
   rememberView,
   restoreView,
@@ -125,6 +125,11 @@ function toast(msg) {
 }
 $("prestige-estimate").onchange = (e) => {
   const input = e.target;
+  if (input.matches("[data-prestige-preset]")) {
+    state.prestigeChoices[state.params.presetKey] = input.value;
+    render();
+    return;
+  }
   if (input.matches("[data-prestige-event]"))
     setState({ prestigeEvent: +input.value });
   else if (input.matches("[data-prestige-duration]"))
@@ -264,7 +269,13 @@ function render() {
   const multistige = state.goal === "prestige" && $("multistige").checked;
   const prestige = state.goal === "prestige";
   const slots = +$("slots").value;
-  const combo = prestige ? prestigeBoosts(slots, multistige, context) : null;
+  const presetKey = (multistige ? "multi" : "preload") + slots;
+  const presets =
+    prestige || custom ? prestigePresets(slots, multistige, context) : {};
+  const choice = state.prestigeChoices[presetKey];
+  const combo = Object.hasOwn(presets, choice)
+    ? presets[choice]
+    : Object.values(presets)[0];
   state.params = {
     ...state.profile,
     multistige,
@@ -279,12 +290,14 @@ function render() {
     pe: num("pe", state.profile.pe),
     rcb: plannerRCB ? baseRCB : (state.rcbOverride ?? baseRCB),
     slots,
+    presetKey,
+    presets,
     prestigeBoosts: combo,
     lay: num("lay", 100),
     ship: num("ship", 100),
     away: state.away,
-    feedBoost: combo ? !!combo.feed : boost > 0 && !enlightenment,
-    soulBoost: combo ? !!combo.soul : boost > 1 && !enlightenment,
+    feedBoost: prestige ? !!combo.feed : boost > 0 && !enlightenment,
+    soulBoost: prestige ? !!combo.soul : boost > 1 && !enlightenment,
     resocket: custom ? false : $("resocket").checked,
     required: ["delivery", "growth"].includes(state.goal) && keepDeflector,
     requiredGussets: multistige
@@ -683,6 +696,7 @@ for (const id of [
       $(id).reportValidity();
       return;
     }
+    if (id === "boost-context") state.prestigeChoices = {};
     if (id === "rcb")
       state.rcbOverride = $(id).value === "" ? null : $(id).valueAsNumber;
     render();

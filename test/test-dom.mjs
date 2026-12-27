@@ -84,13 +84,16 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     const split = (i) => estimate.querySelectorAll(".prestige-split")[i - 1];
     assert.match(split(2).textContent, /4:00/);
     assert.match(split(3).textContent, /2:00/);
-    assert.equal(split(3).textContent.split("→").length, 3);
+    assert.equal(split(3).nextElementSibling.textContent.split("→").length, 3);
     const edit = (selector, value) => {
       const input = estimate.querySelector(selector);
       input.value = value;
       input.dispatchEvent(new window.Event("change", { bubbles: true }));
     };
+    assert.equal(estimate.querySelector("details").open, false);
+    estimate.querySelector("details").open = true;
     edit("[data-prestige-rebuild]", "60");
+    assert.equal(estimate.querySelector("details").open, true);
     assert.match(split(3).textContent, /2:40/);
     const before = split(2).textContent;
     edit("[data-prestige-event]", "3");

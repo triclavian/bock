@@ -131,164 +131,118 @@
 }
 .prestige-estimate {
   border-top: 1px solid var(--line);
-  margin-top: 18px;
-  padding-top: 16px;
-}
-.preload-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 15px;
-}
-.prestige-assumptions,
-.preload-calibration {
-  display: block;
-  margin-top: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   font-size: 12px;
 }
-.preload-heading h3 {
-  margin-right: auto;
-  font-size: 16px;
-}
-.preload-heading label {
-  font-size: 12px;
-  color: var(--muted);
+.prestige-controls,
+.prestige-controls label,
+.prestige-boosts,
+.prestige-boosts span {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.preload-heading input,
-.preload-heading select {
-  font-size: 13px;
-  min-height: 32px;
-  padding: 5px 30px 5px 8px;
+.prestige-controls {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.prestige-controls > label:last-child {
+  margin-left: auto;
+}
+.prestige-controls :is(select,input) {
   width: auto;
+  min-height: 32px;
+  padding: 5px 26px 5px 8px;
+  font-size: 13px;
 }
-.preload-heading input {
-  width: 72px;
-  padding-right: 5px;
+.prestige-controls input {
+  width: 70px;
+  padding-right: 4px;
 }
-.prestige-comparison {
-  margin-top: 14px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+.prestige-boosts {
+  gap: 12px;
+  color: var(--ink);
 }
-.prestige-line,
-.prestige-split {
+.prestige-boosts span {
+  gap: 3px;
+}
+.preload-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.3fr 3.5fr 1fr 1fr;
-  gap: 4px 12px;
-  text-align: right;
-  align-items: center;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  margin: 10px 0;
+  background: var(--soft);
+  border-radius: 9px;
+  padding: 10px 14px;
 }
-.prestige-line > :first-child,
-.prestige-split > :first-child,
-.prestige-line > :nth-child(4),
-.leg-gains {
-  text-align: left;
-}
-.leg-gains,
-.prestige-split small,
-.prestige-line,
-.prestige-comparison > small {
-  color: var(--muted);
-  font-size: 12px;
-}
-.prestige-split {
-  border-bottom: 1px solid var(--line);
-  padding: 9px 0;
-}
-.prestige-comparison small {
+.preload-stats b {
   display: block;
+  margin-top: 3px;
+  font-size: 20px;
+  color: var(--ink);
 }
-.leg-detail {
-  display: contents;
-}
-.prestige-line > :nth-child(4),
-.leg-gains {
-  padding-left: 14px;
-}
-.prestige-assumptions span {
-  white-space: nowrap;
-}
-.leg-population span,
-.leg-gains span {
-  display: none;
-}
-.prestige-comparison details {
+.prestige-estimate details {
   margin: 0;
   padding: 0;
   border: 0;
 }
-.prestige-split.best b,
-.prestige-comparison summary {
+.prestige-estimate summary {
   color: var(--accent);
-}
-.prestige-comparison summary {
-  cursor: pointer;
   font-size: 13px;
-  padding: 10px 0 4px;
+  cursor: pointer;
 }
-@media (max-width: 800px) {
-  .prestige-line,
-  .prestige-split {
-    grid-template-columns: 1fr 1fr 1.2fr 1fr;
-    column-gap: 4px;
-  }
-  .prestige-line > :nth-child(3),
-  .prestige-line > :nth-child(4),
-  .prestige-split small {
-    display: none;
-  }
-  .leg-detail {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    display: flex;
-    text-align: left;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .leg-population {
-    flex-shrink: 0;
-  }
-  .leg-population span,
-  .leg-gains span {
-    display: inline;
-  }
+.prestige-estimate details[open] summary {
+  margin-bottom: 10px;
 }
-.preload-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
-  margin-top: 15px;
+.prestige-comparison {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  font-size: 13px;
+  margin-top: 10px;
 }
-.preload-stats > div {
-  background: var(--soft);
-  padding: 13px 15px;
-  border-radius: 9px;
+.prestige-comparison th {
+  text-align: inherit;
+  font-weight: 500;
 }
-.preload-stats span {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 4px;
+.prestige-comparison :is(td,th):first-child {
+  text-align: left;
 }
-.preload-stats b {
-  font-size: 23px;
-  font-weight: 600;
+.prestige-split {
+  border-top: 1px solid var(--line);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+}
+.prestige-split > * {
+  padding-top: 6px;
+}
+.prestige-comparison td[colspan] {
+  font-size: 12px;
+  padding-bottom: 6px;
 }
 @media (max-width: 650px) {
-  .preload-stats {
-    grid-template-columns: 1fr;
+  .prestige-controls {
+    column-gap: 6px;
   }
-  .preload-heading h3 {
+  .prestige-boosts {
+    order: 1;
     width: 100%;
   }
+  .prestige-boosts:empty {
+    display: none;
+  }
+  .preload-stats {
+    padding: 8px;
+    font-size: 11px;
+  }
+  .preload-stats b {
+    font-size: clamp(13px, 3.8vw, 17px);
+  }
   .prestige-comparison {
-    font-size: 13px;
+    font-size: 12px;
   }
 }
 /* Compact family overview, with the existing socket cards on demand. */
