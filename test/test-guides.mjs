@@ -261,7 +261,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       path.querySelector("summary").click();
       assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
-      assert.equal(rows.length, [11, 12, 7][index]);
+      assert.equal(rows.length, [11, 15, 8][index]);
       let shifts = 0;
       for (const row of rows) {
         assert.equal(row.open, false);
@@ -448,6 +448,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(gear.querySelectorAll(".g-loadout-row").length, 2);
     assert.equal(gear.querySelectorAll(".g-item-card img").length, 8);
     assert.match(gear.textContent, /Only Humility/);
+    assert.match(gear.textContent, /Brooch.*three-slot legendary/i);
     assert.match(gear.textContent, /delivery gear on Defihents/);
     assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
 

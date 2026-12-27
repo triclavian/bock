@@ -73,13 +73,32 @@ All rows passed. Rates allow 1e-10 relative error. Capacities and prices require
 
 The [three paths](../src/guides/content/pov-paths.js) start each ascension at zero shifts for that run. Each change of egg adds one to the cumulative shift count. Each egg has its own lifetime counter. For a target of N TE, finish each egg at threshold N/5. Claim the pending TE after the final stop. The optional Humility start to reset gear after prestige costs zero shifts.
 
-General budgets early silo stops. Fast assumes active autoclicker play, high ship stars, high crafting and immediate relaunches. The first two Fast stages use player-reported times of one and eight days. Low-shift uses the [seven-shift opening](https://www.reddit.com/r/EggsInc/comments/1o1eu4d/) and aims to finish below 100 shifts. The remaining route and times are Bock estimates.
+General budgets early silo stops. Fast assumes active autoclicker play, high ship stars, high crafting and immediate relaunches. The first two Fast stages use player-reported times of one and eight days. Low-shift reaches 490 TE in 99 shifts.
+
+**Low-shift opening.** A single 0 → 50 run could not fund Crystalline Shelling with zero TE and no gear. Split the 42 days at 20 TE. Take seven shifts to earn the first 20 TE and craft a T3 Lunar Totem. Use both for the next eight shifts. The [opening test](../test/test-pov-paths.mjs) charges research in quarter-power price bands, then charges silos, habs, vehicles and launches at their actual stops. Each purchase uses the preceding farm’s income at capacity. Allow one hour daily catching half the drones and one gift, up to three silo windows away, doubled income and sales of 70% on research, 80% on habs and 75% on vehicles. Count growth and delivery separately on each egg.
 
 The [offline checks](../test/test-pov-paths.mjs) use a Pro Permit, max epic research and max colleggtibles. Each research snapshot buys unlocked levels up to a base price of 10 raised to the listed ceiling in gems. The guide shows fully completed tiers and only the last upgrade reached. Tests check this label, train slots and car limits against the shop data. The previous run’s earnings gear, doubled away income at capacity, regular silo refills, a 70% research sale and the fleet **before** the final Curiosity purchase give a lower bound on research time. Launch funding uses each planned ship’s gem cost with the finished fleet and earnings gear.
 
 Tank targets cover one Humility visit, rounded up where useful. Humility eggs come directly from the farm. Use short missions through Voyegger. The 27 Defihents and 30 Voyeggers need 504T even before Galeggtica fuel. At 50 TE, bank 305T C, 5T I and 165T K for 24 Galeggticas, 27 Defihents and 27 Voyeggers. At 80 TE the final three Voyeggers share a 465T fill with six Extended Henerprises. Subsequent fills support seven each. Tests check the launch order, required fuel, capacity and flight time against Bock’s mission data.
 
-From 50 TE, test each stage with four Chicken Universes, its delivery set and every same-tier Quantum/Tachyon split. Allow a fresh population curve on each egg, the lifetime delivery difference, and 4.8 days per seven Extended Henerprises in three waves. General budgets 97% delivery uptime and at least 15 setup days, Fast 100% and 14 days, Low-shift 92% and 25 days. The plans assume the shown gear and research can be reached. They do not simulate each purchase, drops or crafting luck. Earlier stages use opening benchmarks.
+From 50 TE, test each stage with four Chicken Universes, its delivery set and every same-tier Quantum/Tachyon split. Allow a fresh population curve on each egg, the lifetime delivery difference, and 4.8 days per seven Extended Henerprises in three waves. General budgets 97% delivery uptime and at least 15 setup days, Fast 100% and seven days, Low-shift 92% and 25 days. These estimates assume the listed gear. Drop luck, crafting rolls, individual sale dates and time to fill tanks can change the result.
+
+#### Fast checkpoint search
+
+Run `node scripts/plan-pov.mjs` to compare routes and verify the guide. Keep the first 51 days through 80 TE fixed. Search every subsequent multiple of five TE through 490 with equal lifetime targets. Charge each of the five ship batches in order (69 ExHens total), then allow as many delivery runs as needed. The next gear set becomes available after its batch. For each possible start, search research ceilings in quarter powers of ten and every delivery stone split. The fastest arrival at a given TE and gear stage determines the remaining route.
+
+At the last Curiosity stop, price each research increment using income before buying it. Budget at least the full research cost divided by final income on the existing fleet. Add launch costs at the finished fleet’s income. Fast allows the longer of seven days or that funding time plus two days per rebuild. Rapid allows the longer of one day or funding time. Flight and delivery times are added separately.
+
+| Scenario                                 | Runs | Shifts | Days to 490 TE | Starting 1s SE left |
+| ---------------------------------------- | ---: | -----: | -------------: | ------------------: |
+| Original checkpoints, retuned builds     |   12 |    152 |          1,560 |              39.12% |
+| Retimed checkpoints, same run count      |   12 |    158 |          1,489 |              33.42% |
+| Fast                                     |   15 |    194 |          1,457 |               8.17% |
+| Rapid rebuilds                           |   20 |    250 |          1,422 |               0.09% |
+| Rapid with both T4L sets after 69 ExHens |   20 |    250 |          1,166 |               0.09% |
+| Rapid with both T4L sets at 80 TE        |   16 |    178 |          1,085 |              17.04% |
+
+The guide rounds each Fast stage up to a whole day (1,463 days total). Prestiging at 85, 90 and 95 TE brings the ship batches forward. The final two scenarios assume full legendary earnings and delivery sets with max stones. The first keeps all 69 ExHens and finishes the batches at 105 TE. The second grants both sets at 80 TE and skips further ship farming. Neither models the odds of obtaining those sets. The search holds the opening, gear progression and egg balance fixed, so it does not establish an absolute speed record.
 
 ## Loadout recommendations
 
