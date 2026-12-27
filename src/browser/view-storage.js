@@ -14,6 +14,7 @@ const VIEW_CONTROL_IDS = [
   "search",
   "boost-context",
   "display-mode",
+  "contract-delay",
 ];
 
 let restoring = false;

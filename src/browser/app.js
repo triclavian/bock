@@ -229,7 +229,11 @@ function setProfile(p) {
           )
           .join("")
       : '<option value="0">No farm data</option>';
+    $("contract-delay").selectedIndex = -1;
     restoreView();
+    if (!$("contract-delay").value)
+      $("contract-delay").value =
+        $("contract-delay").querySelector("[selected]").value;
     $("farm-select").value = String(state.selectedFarmIndex);
   });
   $("farm-select").disabled = !p.farms?.length;
@@ -636,6 +640,10 @@ const handleFarmUpgrade = (e) => {
 };
 $("upgrade-options").onclick = handleFarmUpgrade;
 $("bottleneck").onclick = handleFarmUpgrade;
+$("contract-delay").onchange = () => {
+  renderContractProgress(chosenFarm());
+  rememberView();
+};
 $("display-mode").onchange = () => {
   document.body.classList.toggle(
     "display-initials",

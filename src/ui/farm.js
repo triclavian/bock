@@ -485,7 +485,8 @@ function contractPrizes(c, shipped) {
     : "";
 }
 function scoreHtml(forecast) {
-  const estimate = contractScore(forecast);
+  const checkInDelay = Number($("contract-delay").value) * 60;
+  const estimate = contractScore({ ...forecast, checkInDelay });
   if (!estimate) return "";
   const {
     score,
@@ -497,11 +498,20 @@ function scoreHtml(forecast) {
     speed,
     artifacts,
   } = estimate;
+  const timing = !checkInDelay
+    ? "No check-in delay"
+    : forecast.ready + checkInDelay >= forecast.c.secondsRemaining
+      ? "Check-in at deadline"
+      : `Check-in ${durationMinutes(checkInDelay / 60)} after ETA`;
   const bonus = flatBonus ? `+${flatBonus}% AA/AAA` : "Token bonus excluded";
+  const assumption = runCap
+    ? ` with ${runCap} chicken ${runCap === 1 ? "run" : "runs"}`
+    : "";
   return `<details class="contract-score">
-    <summary>Est. score <b>${fmt(score)} CXP</b> with ${runCap} chicken ${runCap === 1 ? "run" : "runs"}</summary>
+    <summary>Est. score <b>${fmt(score)} CXP</b>${assumption}</summary>
     <div>${fmt(ratio)}× fair share · ${fmt(speed)}× speed · +${fmt(artifacts)}% artifacts · ${bonus}</div>
-    <div>Without runs <b>${fmt(noRuns)} CXP</b> · Max runs +${runBonus}%</div>
+    ${runCap ? `<div>Without runs <b>${fmt(noRuns)} CXP</b> · Max runs +${runBonus}%</div>` : ""}
+    ${timing} · <a href="/guide-data/contract-score.pdf" target="_blank" rel="noopener noreferrer">Score accuracy (PDF) ↗</a>
   </details>`;
 }
 function contractProgressHtml(a, now = Date.now() / 1000) {
@@ -551,7 +561,7 @@ function contractProgressHtml(a, now = Date.now() / 1000) {
     : [
         late ? "Not projected to finish before the deadline." : "",
         finishAt !== null
-          ? "Estimated finish: " +
+          ? "Estimated finish with prompt check-ins: " +
             (longFinish ? "in " + longFinish : eventTime(finishAt, now)) +
             "."
           : "",

@@ -22,10 +22,20 @@ Game protocol definitions, artifact values, and community reference data come fr
 
 - **Received Deflector bonus:** `1 + sum(other members' latest Deflector bonus - 1)`. Buff histories are ordered oldest-to-newest, so the final entry is always used. When a public co-op response anonymizes member IDs, the player's own equipped Deflector is subtracted once from the team total.
 - **Shipped backlog:** `src/domain/contract-shipping.js` estimates unreported eggs from reported delivery rate × elapsed time since the member's last save, capped by silo uptime, 30 hours, and the contract deadline.
-- **Estimated CXP** uses the [community formula](https://egg-inc.fandom.com/wiki/Contracts/Contract_Score) and [grade multipliers](https://ei.brndt.ca/cxp-v0.2.0.pdf) for active seasonal and leggacy coops. It projects all goals at the displayed ETA using grade duration, maximum coop size, pending eggs and current delivery rates. Buff history is weighted through the finish, with saved gear as a fallback. Live data lacks a reliable sent-run count, so the dashboard shows estimates with maximum runs and zero runs. Neither enters history or season totals.
-  - **C, B and A** credit full artifact buffs up to 10% averaged over the contract. Chicken runs add up to 6% after half the coop capacity times the contract length in days, rounded up and capped at 20 runs. The estimate excludes token credit because transfer timing is unavailable.
-  - **AA and AAA** use the [updated teamwork rules](https://medium.com/@kevin_67107/changes-to-cs-4ff41a7ed1e4) and a flat 5% bonus. Artifact credit caps at T3 common per artifact. Maximum chicken runs add 5% at capacity minus one or 20 runs, whichever is lower. Tokens add no direct credit.
+- **Estimated CXP** uses the [community formula](https://egg-inc.fandom.com/wiki/Contracts/Contract_Score) and [grade multipliers](https://ei.brndt.ca/cxp-v0.2.0.pdf) for active seasonal and leggacy coops. The ETA assumes everyone checks in when the coop has enough eggs. **Settings → Optimizer → Check-in delay** adds two hours by default to the scoring time, capped at the deadline. Each profile can change or disable it. This affects speed only. Contribution and buffs stop at the original ETA. Buff history is weighted through the finish, with saved gear as a fallback. Live data lacks a reliable sent-run count, so the dashboard shows estimates with maximum runs and zero runs. Neither enters history or season totals.
+  - **C, B and A** credit full artifact buffs up to 10% averaged over the contract. Chicken runs add up to 6% after half the current member count times the contract length in days, rounded up and capped at 20 runs. The estimate excludes token credit because transfer timing is unavailable.
+  - **AA and AAA** use the [updated teamwork rules](https://medium.com/@kevin_67107/changes-to-cs-4ff41a7ed1e4) and multiply the score including teamwork by 1.05. At T3 common or higher, a Deflector earns up to 7.5% and a Ship in a Bottle up to 1.875%. Chicken runs add up to 5% at the current member count minus one, capped at 20 runs. Tokens add no direct credit.
 - **Calculated Truth Eggs:** `src/ui/member-eb.js` optionally infers TE from a teammate's reported SE, PE, EB, research, and recognized artifacts only when the inverted result matches a whole integer within `0.005` TE. Otherwise it is omitted.
+
+### Contract score verification
+
+[One-page report](../src/data/contract-score.pdf) · December 27, 2026 · [Issue #139](https://github.com/triclavian/bock/issues/139)
+
+We matched 31,050 completed, positive CXP evaluations from 350 farms to 205 releases in 2026. We required one release matching the acceptance date and discarded evaluations predating that release. The sample includes 166 scores flagged for time or extra players. Each farm and release contributes once.
+
+To replay a completed evaluation with [scoreFromTotals](../src/domain/contract-score.js), use the grade, original length, completion time, contribution ratio, coop size and `5 × buffTimeValue / completionTime` for artifact credit. Compare the result with awarded CXP using absolute error divided by awarded CXP. With `chickenRunsSent`, 98.3% were within 1%. Assuming maximum runs, 58.3% were within 1% and 94.9% within 5%. These comparisons hold finish time and contribution fixed. They measure scoring accuracy, leaving live ETA accuracy untested.
+
+We also reconstructed 513 artifact histories from timed coop buffs, matching the evaluated duration, roster size, grade and a unique contribution. With actual runs, 387 of 388 AA/AAA scores matched exactly and one differed by 1 CXP. In C–A, every unflagged miss over 1 CXP involved sent tokens.
 
 ## Key game models
 

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contractScore, scoreMember } from "../src/domain/contract-score.js";
+import {
+  contractScore,
+  scoreMember,
+  scoreFromTotals,
+} from "../src/domain/contract-score.js";
 import { farmContext } from "../src/domain/farm.js";
 import { decodeBackup, field } from "../src/server/protocol.js";
 import { int, dbl } from "./helpers/wire.mjs";
@@ -30,7 +34,7 @@ test("AAA fair share includes pending eggs and future delivery at the coop ETA",
   // 20 + 1 pending + 24 future = 45, exactly one share even in an underfilled coop.
   // Three days out of six gives 1.5x speed, 23,625 base points.
   assert.deepEqual(estimate(), {
-    score: 25988,
+    score: 26047,
     noRuns: 24807,
     ratio: 1,
     speed: 1.5,
@@ -39,7 +43,7 @@ test("AAA fair share includes pending eggs and future delivery at the coop ETA",
     runBonus: 5,
     flatBonus: 5,
   });
-  assert.equal(estimate({ grade: 4, leggacy: true }).score, 18563);
+  assert.equal(estimate({ grade: 4, leggacy: true }).score, 18605);
   assert.equal(estimate({ maxCoopSize: 50 }).runCap, 20);
   assert.equal(
     estimate({ player: { ...player, shipped: 600 } }).score,
@@ -73,6 +77,73 @@ test("C, B and A use their grade multiplier and no flat or assumed token bonus",
   );
 });
 
+test("check-in delay only changes speed and stops at the deadline", () => {
+  const forecast = {
+    c: {
+      ...c,
+      contributors: [
+        { buffHistory: [{ serverTimestamp: day, eggLayingRate: 1.12 }] },
+      ],
+    },
+    ready: day,
+  };
+  const prompt = contractScore(forecast);
+  const late = contractScore({ ...forecast, checkInDelay: 7200 });
+  assert.equal(late.speed, 1 + 4 * (1 - 74 / 144) ** 3);
+  assert.equal(late.ratio, prompt.ratio);
+  assert.equal(late.artifacts, prompt.artifacts);
+  assert.ok(late.score < prompt.score && late.noRuns < prompt.noRuns);
+  assert.equal(contractScore({ ...forecast, checkInDelay: 4 * day }).speed, 1);
+  assert.equal(contractScore({ ...forecast, checkInDelay: -1 }), null);
+  assert.equal(
+    contractScore({ ...forecast, ready: 5 * day, checkInDelay: 7200 }),
+    null,
+  );
+});
+
+test("run credit follows membership while fair share still uses capacity", () => {
+  const production = [player, {}, {}];
+  const aaa = estimate({ production });
+  assert.equal(aaa.ratio, 1);
+  assert.equal(aaa.runCap, 2);
+  assert.equal(estimate({ grade: 3, production }).runCap, 9);
+  const solo = estimate({ production: [player] });
+  assert.equal(solo.runCap, 0);
+  assert.equal(solo.score, solo.noRuns);
+});
+
+test("historical runs use fractional thresholds and the bonus multiplies teamwork", () => {
+  const totals = {
+    length: 3 * day,
+    duration: 1.5 * day,
+    members: 3,
+    ratio: 1,
+    buffs: 0,
+    runs: 3,
+  };
+  for (const invalid of [
+    { members: 0 },
+    { members: -1 },
+    { runs: -1 },
+    { runs: NaN },
+    { runs: Infinity },
+    { duration: 4 * day },
+  ])
+    assert.equal(scoreFromTotals({ ...totals, grade: 1, ...invalid }), null);
+  // Three of 4.5 runs earn 4%.
+  const lower = scoreFromTotals({ ...totals, grade: 1 });
+  assert.equal(lower.runCap, 5);
+  assert.equal(lower.runBonus, 4);
+  assert.equal(lower.score, 2340);
+  const upper = scoreFromTotals({ ...totals, grade: 5, runs: 1, buffs: 7.5 });
+  assert.equal(upper.runBonus, 2.5);
+  assert.equal(
+    scoreFromTotals({ ...totals, grade: 5, members: 1, runs: 1 }).runBonus,
+    5,
+  );
+  assert.equal(upper.score, Math.ceil(15750 * 1.1 * 1.05));
+});
+
 test("lower grades cap artifact credit after weighting uptime", () => {
   const gear = { lay: 1.2, earnings: 2 };
   assert.equal(estimate({ grade: 1, savedBuffs: gear }).artifacts, 10);
@@ -102,15 +173,15 @@ test("buff history weights elapsed and projected time and caps each artifact at 
         },
       ],
     });
-    assert.equal(result.artifacts, 4.25);
+    assert.equal(result.artifacts, 6.25);
   }
   assert.equal(
     estimate({ savedBuffs: { lay: 1.12, earnings: 1.5 } }).artifacts,
-    6.375,
+    9.375,
   );
   assert.equal(
     estimate({ savedBuffs: { lay: 1.2, earnings: 2 } }).artifacts,
-    6.375,
+    9.375,
   );
 });
 
@@ -126,7 +197,7 @@ test("clock skew and omitted buff fields preserve earlier artifact uptime", () =
     ],
   });
   // Two days of Deflector and a projected day of Ship in a Bottle.
-  assert.equal(result.artifacts, 3.625);
+  assert.equal(result.artifacts, 5.625);
 });
 
 test("no estimate for unsupported, finished, late or unknown attempts", () => {
@@ -242,7 +313,7 @@ test("a live farm uses its grade duration and outgoing buffs, never an archived 
   const forecast = () => farmContext(backup).farms[0].contractForecast;
   assert.equal(forecast().lengthSeconds, 6 * day);
   assert.equal(forecast().maxCoopSize, 10);
-  assert.equal(estimate(forecast()).artifacts, 6.375);
+  assert.equal(estimate(forecast()).artifacts, 9.375);
   assert.equal(
     backup.contracts.contracts[0].progress.coopLastUploadedContribution,
     20,
