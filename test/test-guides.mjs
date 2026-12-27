@@ -1333,6 +1333,15 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     get("[data-farm-reset=loot]").click();
     assert.equal(target.checked, false);
     assert.equal(get('[name="stars"]').value, "4");
+    assert.equal(get('#loot-target-panel [data-ship-stars="9"]').value, "4");
+    const henTargetStars = get('#loot-target-panel [data-ship-stars="9"]');
+    henTargetStars.value = "8";
+    henTargetStars.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.equal(get('[name="stars"]').value, "8");
+    assert.equal(usingFarm(), false);
+    get("#loot-target-panel [data-target-reset]").click();
+    assert.equal(get('[name="stars"]').value, "4");
+    assert.ok(usingFarm());
     nav("soul-eggs");
     assert.ok(usingFarm());
     assert.equal(get('[aria-label="Prophecy Eggs"]').value, "120");

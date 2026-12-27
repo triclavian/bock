@@ -233,6 +233,11 @@ export const shipsGuides = [
         title: "Mission settings",
         blocks: [{ type: "ship-loot" }],
       },
+      {
+        id: "loot-target",
+        title: "Loot target",
+        blocks: [{ type: "ship-loot-target" }],
+      },
     ],
   },
   {

@@ -1,3 +1,4 @@
+import { voyageSeconds } from "./fuel-planner.js";
 import { normalMissionCapacity } from "./mission-capacity.js";
 
 export const DEFAULT_CONSTANTS = {
@@ -223,4 +224,149 @@ export function lootOdds(mission, artifact, _row, tier, rarity) {
     expected: launches * capacity * rate,
     median: Math.max(1, Math.ceil(-Math.LN2 / logMiss)),
   };
+}
+
+const DURATION_KEYS = ["short", "long", "epic"];
+export const MISSION_SLOTS = 3;
+
+export function targetCandidates(
+  data,
+  {
+    artifactIndex,
+    tier,
+    rarity = 0,
+    starsByShip = [],
+    research = 10,
+    ftl = 60,
+    slots = MISSION_SLOTS,
+    limit = 5,
+    minShare = 0.05,
+  },
+) {
+  const artifact = data.artifacts[artifactIndex];
+  const item = artifact?.tiers[tier - 1];
+  if (!item || !item.rarities.includes(rarity))
+    return { status: "invalid", rows: [] };
+  if (!item.drops) return { status: "craft-only", rows: [] };
+
+  const candidates = [];
+  for (let s = 0; s < data.ships.length; s++) {
+    const ship = data.ships[s];
+    for (let d = 0; d < ship.voyages.length; d++) {
+      const maxStars = ship.voyages[d].maxStars;
+      const stars = Math.max(
+        0,
+        Math.min(maxStars, Math.trunc(starsByShip?.[s] ?? 0)),
+      );
+      const seconds = voyageSeconds(s, DURATION_KEYS[d], ftl);
+      if (!(seconds > 0)) continue;
+      const launchesPerDay = (slots * 86400) / seconds;
+      for (const target of ship.canTarget ? [false, true] : [false]) {
+        const mission = missionAt(data, {
+          ship: s,
+          duration: d,
+          stars,
+          research,
+          launches: 1,
+          target,
+        });
+        const odds = lootOdds(mission, artifact, artifactIndex, tier, rarity);
+        if (odds.reason) continue;
+        const perLaunch = mission.capacity * odds.rate;
+        const perDay = perLaunch * launchesPerDay;
+        if (!(perDay > 0)) continue;
+        candidates.push({
+          ship: s,
+          shipName: ship.name,
+          shipKey: ship.key,
+          duration: d,
+          stars,
+          maxStars,
+          target,
+          capacity: mission.capacity,
+          seconds,
+          launchesPerDay,
+          rate: odds.rate,
+          single: odds.single,
+          perLaunch,
+          perDay,
+          daysPerItem: 1 / perDay,
+          medianLaunches: odds.median,
+          medianDays: odds.median / launchesPerDay,
+        });
+      }
+    }
+  }
+
+  candidates.sort(
+    (a, b) =>
+      b.perDay - a.perDay ||
+      a.seconds - b.seconds ||
+      b.ship - a.ship ||
+      Number(a.target) - Number(b.target),
+  );
+
+  if (!candidates.length) {
+    let unlock = null;
+    for (let s = data.ships.length - 1; s >= 0; s--) {
+      const ship = data.ships[s];
+      for (let d = ship.voyages.length - 1; d >= 0; d--) {
+        const maxStars = ship.voyages[d].maxStars;
+        const current = Math.max(
+          0,
+          Math.min(maxStars, Math.trunc(starsByShip?.[s] ?? 0)),
+        );
+        for (let stars = current + 1; stars <= maxStars; stars++) {
+          for (const target of ship.canTarget ? [false, true] : [false]) {
+            const mission = missionAt(data, {
+              ship: s,
+              duration: d,
+              stars,
+              research,
+              launches: 1,
+              target,
+            });
+            const odds = lootOdds(
+              mission,
+              artifact,
+              artifactIndex,
+              tier,
+              rarity,
+            );
+            if (odds.reason) continue;
+            const delta = stars - current;
+            if (
+              !unlock ||
+              delta < unlock.delta ||
+              (delta === unlock.delta && stars < unlock.stars) ||
+              (delta === unlock.delta &&
+                stars === unlock.stars &&
+                s > unlock.ship)
+            ) {
+              unlock = {
+                ship: s,
+                shipName: ship.name,
+                duration: d,
+                stars,
+                delta,
+                target,
+              };
+            }
+            break;
+          }
+        }
+      }
+    }
+    return { status: "needs-stars", rows: [], unlock };
+  }
+
+  const bestPerDay = candidates[0].perDay;
+  const mode =
+    bestPerDay >= 1 ? "per-day" : bestPerDay >= 1 / 7 ? "per-week" : "per-item";
+  const rows = candidates
+    .filter((c, i) => i === 0 || c.perDay >= bestPerDay * minShare)
+    .slice(0, limit)
+    .map((c) => ({ ...c, share: c.perDay / bestPerDay }));
+
+  return { status: "ok", mode, bestPerDay, rows };
 }
