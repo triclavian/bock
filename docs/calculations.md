@@ -75,41 +75,43 @@ The [three paths](../src/guides/content/pov-paths.js) start each ascension at ze
 
 | Guide     | Runs | Shifts |  Days | Starting 1s SE left | Final delivery |
 | --------- | ---: | -----: | ----: | ------------------: | -------------: |
-| General   |   10 |    137 | 1,738 |               53.8% |       10.30q/h |
-| Fast      |   12 |    182 | 1,185 |               14.4% |       12.00q/h |
-| Low-shift |    8 |     96 | 2,137 |               85.9% |        9.45q/h |
+| General   |   10 |    137 | 1,623 |               53.8% |       10.74q/h |
+| Fast      |   12 |    182 | 1,157 |               14.4% |       12.00q/h |
+| Low-shift |    8 |     96 | 1,952 |               85.9% |        9.45q/h |
 
-**General** keeps early silos, sends 20, 21, 14 and 14 ExHens, then adds seven each at 210 and 265 TE. With level 20–25 crafting and a three-slot holder, it targets a T4E Gusset by 210 TE, a T4E Metronome by 265 TE and a T4E Compass by 340 TE.
+The examples assume high-star ships unlocked through Henerprise at home. Ship stars, crafting level and prior crafts carry over. The PoV inventory starts empty. Gear milestones are inputs to the replay, not predicted drop dates.
 
-**Fast** keeps the reported one- and eight-day opening. It assumes autoclicker play, high ship stars, level 30 crafting, prior crafts of the target items, ingredient farming and immediate relaunches. Send 55 ExHens at 80 TE, 14 at 85 and seven each at 110, 135, 165 and 200. Progress through a T3L Ankh and T4E Metronome before completing the two T4L sets. By 200 TE, budget 12 T4 Lunar Stones for earnings. During the 200 → 240 run, finish the 11-slot delivery set. Rebalance for each fleet, ending with one Quantum and ten Tachyons.
+**General** sends 21, 21, 14 and 14 ExHens, then seven each at 210 and 265 TE. With level 20–25 crafting, use a T4E Totem, T4L Necklace, T3L Ankh and T4E Cube with T4 Lunar Stones from 210 TE. The stronger earnings fund deeper research. Target a T4E Gusset by 210 TE, a T4E Metronome by 265 TE and a T4E Compass by 340 TE.
+
+**Fast** assumes an autoclicker, level 30 crafting, high prior craft counts and immediate relaunches. Send 28, 21, 14, 14 and 14 ExHens. The last three runs each use one carried fill and one CKRH refill. Finish T4L earnings with 12 T4 Lunar Stones at 165 TE (77 ExHens) and T4L delivery at 200 TE (91 ExHens). Rebalance the 11 delivery slots for each fleet, ending with one Quantum and ten Tachyons.
 
 At 315 TE, the final Fast rebuild takes 11.6 days to fund on sale. Delivering the remaining eggs takes 413.1 days. The 426-day budget covers the full 315 → 490 TE run.
 
-**Low-shift** keeps the 20 TE prestige, T3 Totem restart and conservative delivery set. Going straight to Chicken Universes at 180 TE saves three shifts. Send 34 ExHens through 250 TE, then seven on the 250 → 330 run for a total of 41.
+**Low-shift** keeps the 20 TE prestige, T3 Totem restart and conservative delivery set. Going straight to Chicken Universes at 180 TE saves three shifts. Send 35 ExHens through 250 TE and seven more on the 250 → 330 run. A T3L Ankh with epic earnings pieces and T4 Lunar Stones funds nine-car trains at 250 TE.
 
 The [offline checks](../test/test-pov-paths.mjs) replay each stop using the previous run’s gear and claimed TE. They charge every research band, hab, fleet, silo and launch before crediting the upgrade. Research buys unlocked levels up to a base price of 10 raised to the listed ceiling in gems, in quarter-power increments. The guide shows completed tiers and the last upgrade reached. Check fleet slots and car limits at purchase time. During the opening, credit sales on completed eggs and allow Humility deliveries while ships fly.
 
 The model uses a Pro Permit, max epic research and colleggtibles, doubled earnings at capacity and sales of 70% on research, 80% on habs and 75% on vehicles. Compare away income with a mix of away time and active drones, using three silo windows for General and Low-shift and eight for Fast. Model three active hours on General and one on Low-shift at half catches, and 20 hours on Fast at full catches, with one gift per active hour. These are funding assumptions for the early farm. The model uses away earnings whenever they pay better.
 
-Tank targets cover one Humility visit, rounded up where useful. Humility eggs come directly from the farm. Use short missions through Voyegger. The 27 Defihents and 30 Voyeggers need 504T even before Galeggtica fuel. At 50 TE, bank 305T C, 5T I and 165T K for 24 Galeggticas, 27 Defihents and 27 Voyeggers. At 80 TE the final three Voyeggers share a 465T fill with six Extended Henerprises. Subsequent fills support seven each. Tests check the launch order, required fuel, capacity and flight time against Bock’s mission data.
+Start with 12 short Heavies fueled directly on Humility, then bank 150B Integrity for 30 short Corvettes at 20 TE. At 50 TE, bank 108T Curiosity, 18T Integrity and 90T Kindness for 90 short Galeggticas and 90 short Defihents. That covers seven days of ingredient flights at max FTL. From 80 TE every fill supports seven Extended Henerprises. Tests check the fuel recipe, tank capacity, launch cost and flight time for each visit.
 
 For a carry-over batch, bank 140T Resilience on the previous run’s last stop. During the next rebuild, bank 175T each on Curiosity and Kindness. This uses 490T without an extra shift. Charge all seven launches. Each listed CKRH refill costs four shifts.
 
-From 50 TE, check every same-tier Quantum/Tachyon split at the listed research and fleet. Start each egg with a fresh population curve. On Humility, count only deliveries possible with the previous gear while ships fly. If the goal finishes first, wait for the returns. Otherwise carry the flock forward and finish the balance with the new set. Seven ExHens take 4.8 days in three waves. The 55-ExHen run takes 37 flight days including Voyeggers, far longer than its Humility deliveries.
+From 50 TE, check every same-tier Quantum/Tachyon split at the listed research and fleet. Start each egg with a fresh population curve. On Humility, count only deliveries possible with the previous gear while ships fly. If the goal finishes first, wait for the returns. Otherwise carry the flock forward and finish the balance with the new set. Seven ExHens take 4.8 days in three waves. Fast’s first 28 ExHens take 19.2 days. Shifting later batches to longer runs reduces time spent waiting on Humility.
 
 Use the greater of funding time and the setup minimum. General uses 97% delivery uptime and 15 setup days, Low-shift 92% and 25 days. Fast uses 100% and seven days, falling to four at 165 TE. Row budgets include rounding and slack. Drop dates, extra ingredient flights, tank filling and sale calendars are not simulated.
 
 #### How much does gear matter?
 
-Run `node scripts/plan-pov.mjs` for a controlled comparison. Hold the original opening through 80 TE at 51 days, then search five-TE intervals, quarter-power research ceilings and all delivery stone splits. The first five ship groups total 69 ExHens. The rapid scenarios use a one-day rebuild minimum. They overlap up to one egg’s delivery time with flights, assuming the target gear for the whole egg. The guide’s stop-by-stop check above uses the previous gear until landing.
+Run `node scripts/plan-pov.mjs` for a controlled comparison. Hold the original opening through 80 TE at 51 days, then search five-TE intervals, quarter-power research ceilings and all delivery stone splits. The first five ship groups total 70 ExHens. The rapid scenarios use a one-day rebuild minimum. They overlap up to one egg’s delivery time with flights, assuming the target gear for the whole egg. The guide’s stop-by-stop check above uses the previous gear until landing.
 
 | Scenario                                 | Runs | Shifts | Days to 490 TE | Starting 1s SE left |
 | ---------------------------------------- | ---: | -----: | -------------: | ------------------: |
-| Original checkpoints, retuned builds     |   12 |    152 |          1,513 |              39.12% |
+| Original checkpoints, retuned builds     |   12 |    152 |          1,506 |              39.12% |
 | Retimed checkpoints, same run count      |   12 |    158 |          1,452 |              33.42% |
-| Weekly rebuilds                          |   14 |    181 |          1,429 |              15.07% |
-| Rapid with epic delivery pieces          |   19 |    237 |          1,399 |               0.35% |
-| Rapid with both T4L sets after 69 ExHens |   19 |    237 |          1,153 |               0.35% |
+| Weekly rebuilds                          |   14 |    181 |          1,430 |              15.07% |
+| Rapid with epic delivery pieces          |   19 |    237 |          1,401 |               0.35% |
+| Rapid with both T4L sets after 70 ExHens |   19 |    237 |          1,155 |               0.35% |
 | Rapid with both T4L sets at 80 TE        |   16 |    178 |          1,085 |              17.04% |
 
 The two 19-run scenarios differ by **246 days**, about eight months. The last scenario goes below three years by granting both sets at 80 TE and skipping all later ship farming. These are conditional times. For scale, Bock’s [loot model](../src/domain/guide-loot.js) gives a 2.9% chance of a T4L Metronome from 69 untargeted eight-star ExHens at max Zero-G, or 5.7% if all target Metronomes. That excludes crafting and Double Capacity. The guide treats the gear as milestones, with no guaranteed drop schedule.
@@ -120,13 +122,13 @@ Run `node scripts/explore-pov.mjs` to regroup the original ship batches freely, 
 
 | Rebuild minimum thereafter | Early trains | Runs | Shifts |  Days | Starting 1s SE left |
 | -------------------------- | ------------ | ---: | -----: | ----: | ------------------: |
-| 7 days                     | No           |   12 |    163 | 1,403 |              28.88% |
-| 7 days                     | Yes          |   12 |    175 | 1,383 |              19.16% |
-| 1 day                      | No           |   18 |    228 | 1,379 |               0.80% |
-| 1 day                      | Yes          |   12 |    181 | 1,362 |              15.07% |
-| 1 day                      | Yes          |   18 |    250 | 1,357 |               0.09% |
+| 7 days                     | No           |   12 |    163 | 1,406 |              28.88% |
+| 7 days                     | Yes          |   12 |    181 | 1,384 |              15.07% |
+| 1 day                      | No           |   18 |    232 | 1,383 |               0.56% |
+| 1 day                      | Yes          |   12 |    184 | 1,364 |              13.23% |
+| 1 day                      | Yes          |   18 |    262 | 1,361 |               0.02% |
 
-With early trains and rapid rebuilds, six more ascensions save about six days for 69 more shifts. The published Fast route keeps 12 runs and puts the emphasis on better gear.
+With early trains and rapid rebuilds, six more ascensions save about four days for 78 more shifts. The published Fast route keeps 12 runs and puts the emphasis on better gear.
 
 ## Loadout recommendations
 

@@ -217,16 +217,11 @@ export function tune(state, gear) {
   return best;
 }
 
-// The speed study compares grouping the same ten fills across different
-// numbers of ascensions. Keep its five original gear milestones independent
-// of the live guide, which combines the first four into one 55-ExHen run.
+// Keep the study's ten fills and five gear milestones independent of how
+// the live Fast path distributes its flights across ascensions.
 export function fastStudyRows() {
   const [general, fast] = povPaths.map((p) => p.rows);
-  const flights = fast
-    .filter((r) => !r.carry)
-    .flatMap((r) => r.steps.filter((s) => s.flights));
-  // Ignore the three opening ship ladders.
-  const tanks = flights.filter((s) => s.flights.some(([ship]) => ship === 9));
+  const tank = fast.find((r) => r.from === 80).steps.find((s) => s.flights);
   const developed = general.find((r) => r.to === 85).next;
   const late = general.find((r) => r.to === 170).next;
   const finished = fast.find((r) => r.to === 85);
@@ -240,7 +235,7 @@ export function fastStudyRows() {
       batches,
       gear,
       next,
-      steps: tanks.splice(0, batches),
+      steps: Array(batches).fill(tank),
       shifts: 13 + 4 * (batches - 1),
     };
   }

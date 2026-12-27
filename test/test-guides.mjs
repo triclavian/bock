@@ -296,9 +296,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
           assert.ok(
             row
               .querySelector("summary")
-              .textContent.includes(
-                (repeats + 1) * 7 - (from === 80 ? 1 : 0) + " ExHens",
-              ),
+              .textContent.includes((repeats + 1) * 7 + " ExHens"),
           );
         }
         if (from >= 50) {
@@ -347,17 +345,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
       );
     }
     assert.match(loop, /Only Humility/);
+    assert.match(paths[0].textContent, /Bank 150B.*30 Corvettes/s);
     assert.match(
       paths[0].textContent,
-      /Bank 290B.*15 BCRs.*18 Quintillion Chickens.*21 Corvettes/s,
+      /Bank 108T.*Bank 18T.*Bank 90T.*90 Galeggticas.*90 Defihents/s,
     );
     assert.match(
       paths[0].textContent,
-      /Bank 305T.*Bank 5T.*Bank 165T.*24 Galeggticas.*27 Defihents.*27 Voyeggers/s,
-    );
-    assert.match(
-      paths[0].textContent,
-      /Bank 180T.*Bank 165T.*Bank 120T.*3 Voyeggers.*6 ExHens/s,
+      /80 → 85 TE.*Bank 175T.*Bank 175T.*Bank 140T.*7 ExHens/s,
     );
     assert.doesNotMatch(
       doc.querySelector("#milestones").textContent,

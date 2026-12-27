@@ -314,7 +314,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "In our simulation, getting both legendary sets early saved eight months over epic gear.",
+            text: "All paths assume high-star ships unlocked through Henerprise at home. Ship stars, crafting level and craft counts carry over. Early legendary sets saved eight months in our simulation.",
           },
           ...povPaths,
           {
@@ -331,14 +331,14 @@ export const povGuides = [
           {
             type: "callout",
             tag: "At 50 TE",
-            text: "Upgrade your home Fuel Tank to 500T. Send 27 Voyeggers before 80 TE. The last 3 share the next tank with your first 6 ExHens.",
+            text: "Use a 500T tank. Send short Galeggticas and Defihents for crafting materials, then switch to ExHens at 80 TE.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Fill on the way to H.",
-                text: "Each refill after that covers seven ExHens. Bank 175T Curiosity, 175T Kindness and 140T Resilience. Supply Humility eggs directly.",
+                text: "Each fill covers seven ExHens. Bank 175T Curiosity, 175T Kindness and 140T Resilience. Supply Humility eggs directly.",
               },
               {
                 lead: "Carry 140T Resilience through prestige.",
@@ -352,7 +352,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Home ship stars, crafting level and craft counts carry over. Craft the same items at home to improve your odds. Run shorter missions on lower ships for ingredients.",
+            text: "Craft your target items at home to improve your odds on the Path.",
           },
         ],
       },
