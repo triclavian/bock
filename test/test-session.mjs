@@ -253,8 +253,17 @@ assert.equal(
 assert.equal(restored.el("resocket").checked, true);
 assert.equal(restored.el("slot-filter").value, "all");
 assert.equal(restored.el("search").value, "necklace");
+const delay = restored.el("contract-delay");
+assert.equal(delay.value, "120");
+delay.value = "0";
+delay.onchange();
+assert.equal(
+  JSON.parse(persistent.get(savedViewKey)).options["contract-delay"],
+  "0",
+);
 await restored.el("refresh-btn").onclick();
 await new Promise(setImmediate);
+assert.equal(delay.value, "0");
 assert.equal(restored.el("farm-select").value, "-1");
 assert.equal(restored.el("slot-filter").value, "all");
 assert.equal(
@@ -272,6 +281,7 @@ assert.equal(restored.el("rarity-filter").value, "all");
 assert.equal(restored.el("search").value, "");
 assert.equal(restored.el("boost-context").value, "auto");
 assert.equal(restored.el("display-mode").value, "images");
+assert.equal(delay.value, "120");
 assert.equal(
   restored.window.document.body.classList.contains("display-initials"),
   false,

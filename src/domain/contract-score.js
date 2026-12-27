@@ -68,7 +68,7 @@ const gradeMultipliers = [null, 1, 2, 3.5, 5, 7];
 
 // For active seasonal and leggacy contracts the live feed doesn't
 // report total runs sent, so compute both endpoints instead of guessing a count.
-export function contractScore({ c, ready }) {
+export function contractScore({ c, ready, checkInDelay = 0 }) {
   const {
     player,
     grade,
@@ -87,6 +87,7 @@ export function contractScore({ c, ready }) {
     !nonnegative(left) ||
     left > length ||
     !nonnegative(ready) ||
+    !nonnegative(checkInDelay) ||
     ready > left ||
     contractComplete(c) ||
     !(target > 0) ||
@@ -106,7 +107,9 @@ export function contractScore({ c, ready }) {
   return scoreFromTotals({
     grade,
     length,
-    duration,
+    // Waiting for a check-in costs speed. Don't credit extra eggs or
+    // artifact uptime after the coop already has enough to finish.
+    duration: Math.min(length, duration + checkInDelay),
     // Fair share uses capacity. Chicken runs use the participating roster.
     ratio: (eggs * size) / target,
     members: c.production?.length || size,
@@ -125,8 +128,22 @@ export function scoreFromTotals({
   ratio,
   members,
   buffs,
-  runs = members === 1 ? 0 : Infinity,
+  runs,
 }) {
+  if (
+    !Number.isInteger(grade) ||
+    !gradeMultipliers[grade] ||
+    !Number.isInteger(members) ||
+    members < 1 ||
+    !Number.isFinite(length) ||
+    !Number.isFinite(duration) ||
+    duration <= 0 ||
+    duration > length ||
+    !nonnegative(ratio) ||
+    !nonnegative(buffs) ||
+    (runs !== undefined && (!Number.isSafeInteger(runs) || runs < 0))
+  )
+    return null;
   const contribution =
     1 +
     (ratio <= 2.5
@@ -140,7 +157,6 @@ export function scoreFromTotals({
     contribution *
     speed;
   const modern = grade >= 4;
-  if (!Number.isFinite(base + buffs)) return null;
   const artifacts = Math.min(10, buffs);
   // Keep fractional thresholds until after pricing partial runs in C–A.
   // Token transfer timing is unavailable, so omit token credit.
@@ -150,13 +166,15 @@ export function scoreFromTotals({
     modern ? Math.max(1, members - 1) : (members * length) / (2 * 86400),
   );
   const runCap = members === 1 && !runs ? 0 : Math.ceil(threshold);
-  const runBonus = (modern ? 5 : 6) * Math.min(1, runs / threshold);
+  const runBonus = (modern ? 5 : 6) * Math.min(1, (runs ?? runCap) / threshold);
   const flatBonus = modern ? 5 : 0;
   // The AA/AAA multiplier applies to teamwork too. Round only once.
   const points = (credit) =>
     Math.ceil(base * (1 + (artifacts + credit) / 100) * (1 + flatBonus / 100));
+  const score = points(runBonus);
+  if (!Number.isFinite(score)) return null;
   return {
-    score: points(runBonus),
+    score,
     runBonus,
     flatBonus,
     noRuns: points(0),

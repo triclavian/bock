@@ -77,6 +77,30 @@ test("C, B and A use their grade multiplier and no flat or assumed token bonus",
   );
 });
 
+test("check-in delay only changes speed and stops at the deadline", () => {
+  const forecast = {
+    c: {
+      ...c,
+      contributors: [
+        { buffHistory: [{ serverTimestamp: day, eggLayingRate: 1.12 }] },
+      ],
+    },
+    ready: day,
+  };
+  const prompt = contractScore(forecast);
+  const late = contractScore({ ...forecast, checkInDelay: 7200 });
+  assert.equal(late.speed, 1 + 4 * (1 - 74 / 144) ** 3);
+  assert.equal(late.ratio, prompt.ratio);
+  assert.equal(late.artifacts, prompt.artifacts);
+  assert.ok(late.score < prompt.score && late.noRuns < prompt.noRuns);
+  assert.equal(contractScore({ ...forecast, checkInDelay: 4 * day }).speed, 1);
+  assert.equal(contractScore({ ...forecast, checkInDelay: -1 }), null);
+  assert.equal(
+    contractScore({ ...forecast, ready: 5 * day, checkInDelay: 7200 }),
+    null,
+  );
+});
+
 test("run credit follows membership while fair share still uses capacity", () => {
   const production = [player, {}, {}];
   const aaa = estimate({ production });
@@ -97,7 +121,16 @@ test("historical runs use fractional thresholds and the bonus multiplies teamwor
     buffs: 0,
     runs: 3,
   };
-  // Three of 4.5 runs earn 4%, not three fifths of 6%.
+  for (const invalid of [
+    { members: 0 },
+    { members: -1 },
+    { runs: -1 },
+    { runs: NaN },
+    { runs: Infinity },
+    { duration: 4 * day },
+  ])
+    assert.equal(scoreFromTotals({ ...totals, grade: 1, ...invalid }), null);
+  // Three of 4.5 runs earn 4%.
   const lower = scoreFromTotals({ ...totals, grade: 1 });
   assert.equal(lower.runCap, 5);
   assert.equal(lower.runBonus, 4);

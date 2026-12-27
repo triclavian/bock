@@ -387,8 +387,8 @@ export default {
         "content-type": "image/svg+xml",
         ...versionHeaders(url, FAVICON_VERSION),
       });
-    const report = GUIDE_REPORTS[url.pathname];
-    if (report)
+    if (Object.hasOwn(GUIDE_REPORTS, url.pathname)) {
+      const report = GUIDE_REPORTS[url.pathname];
       return cachedResponse(
         req,
         Uint8Array.from(atob(report.data), (c) => c.charCodeAt(0)),
@@ -399,6 +399,7 @@ export default {
           etag: report.etag,
         },
       );
+    }
     if (url.pathname === "/guide-data/ship-loot.json")
       return cachedResponse(req, GUIDE_LOOT, {
         "content-type": "application/json",

@@ -1036,7 +1036,7 @@ assert.equal(
 assert.equal(progressBar.querySelector(".contract-progress-note"), null);
 
 assert.equal(contractFinish({}), null);
-// The score and the progress bar share one finish estimate.
+// A late check-in affects the score without moving the production ETA.
 {
   const own = {
     isOwn: true,
@@ -1058,7 +1058,28 @@ assert.equal(contractFinish({}), null);
   };
   const live = { type: 3, contractId: "scoring", contractForecast: c };
   const score = () => el("contract-progress").querySelector(".contract-score");
+  const delay = el("contract-delay");
+  assert.equal(delay.value, "120");
   renderContractProgress(live);
+  const eta = el("contract-progress").querySelector(
+    ".contract-progress-finish",
+  ).textContent;
+  assert.match(score().textContent, /25,343 CXP/);
+  assert.match(score().textContent, /24,137 CXP/);
+  assert.match(score().textContent, /Check-in 2h after ETA/);
+  renderContractProgress({
+    ...live,
+    contractForecast: { ...c, secondsRemaining: 25 * 3600 },
+  });
+  assert.match(score().textContent, /Check-in at deadline/);
+  delay.value = "0";
+  renderContractProgress(live);
+  assert.equal(
+    el("contract-progress").querySelector(".contract-progress-finish")
+      .textContent,
+    eta,
+  );
+  assert.match(score().textContent, /No check-in delay/);
   assert.match(
     score().querySelector("summary").textContent,
     /26,047 CXP with 1 chicken run/,
@@ -1093,6 +1114,7 @@ assert.equal(contractFinish({}), null);
     renderContractProgress({ ...live, contractForecast: { ...c, ...changes } });
     assert.equal(score(), null);
   }
+  delay.value = "120";
   renderContractProgress({ type: 2 });
   assert.equal(el("contract-progress").hidden, true);
 }
@@ -1168,7 +1190,7 @@ assert.match(
 );
 assert.match(
   progressBar.querySelector(".contract-progress-finish").title,
-  /Not projected to finish before the deadline\. Estimated finish: in 4 months\. Deadline:/,
+  /Not projected to finish before the deadline\. Estimated finish with prompt check-ins: in 4 months\. Deadline:/,
 );
 progressBar.innerHTML = contractProgressHtml(
   { ...shortfall, c: { ...shortfall.c, secondsRemaining: null } },
