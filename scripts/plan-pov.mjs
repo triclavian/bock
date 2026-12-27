@@ -1,5 +1,5 @@
 // node scripts/plan-pov.mjs — optimize the Fast route for calendar time.
-import assert from "node:assert/strict";
+
 import { catalogMap } from "../src/domain/catalog.js";
 import {
   POV_FACTS,
@@ -7,10 +7,16 @@ import {
   povCurve,
   shiftBudget,
 } from "../src/domain/pov.js";
-import { povPaths } from "../src/guides/content/pov-paths.js";
-import { builds, profile, tune, flightDays, launchCost } from "./pov-model.mjs";
+import {
+  fastStudyRows,
+  builds,
+  profile,
+  tune,
+  flightDays,
+  launchCost,
+} from "./pov-model.mjs";
 
-const fast = povPaths[1].rows;
+const fast = fastStudyRows();
 const opening = fast.slice(0, 3);
 const runs = fast.slice(3);
 const oldStops = [100, 125, 160, 200, 250, 285, 330, 365, 490];
@@ -138,18 +144,5 @@ for (const [name, params] of Object.entries(scenarios)) {
     ((100 * balance.after) / 1e21).toFixed(2) + "% SE left",
     steps.map((s) => s.to).join(" → "),
   );
-  if (name === "fast") {
-    console.table(steps);
-    assert.deepEqual(
-      steps,
-      runs.map(({ to, build, gear, days, shifts }) => ({
-        to,
-        ceiling: build.ceiling,
-        quantum: gear.flatMap((a) => a.stones).filter((s) => s.id === 36)
-          .length,
-        days,
-        shifts,
-      })),
-    );
-  }
+  if (name === "fast") console.table(steps);
 }

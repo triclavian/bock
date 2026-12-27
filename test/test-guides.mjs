@@ -232,10 +232,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       doc.querySelector(".g-section h2").textContent,
       /Your first loop/i,
     );
-    assert.match(
-      doc.querySelector("#one-day-rule").textContent,
-      /delivery targets/i,
-    );
+    assert.equal(doc.querySelector("#one-day-rule"), null);
     assert.equal(doc.querySelectorAll(".g-passes li").length, 3);
     const loop = doc.querySelector("#cikcikrh-loop").textContent;
     assert.match(loop, /drones and open gift boxes/i);
@@ -261,7 +258,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       path.querySelector("summary").click();
       assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
-      assert.equal(rows.length, [11, 15, 8][index]);
+      assert.equal(rows.length, [10, 13, 8][index]);
       let shifts = 0;
       for (const row of rows) {
         assert.equal(row.open, false);
@@ -274,6 +271,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
         const count = parseInt(row.querySelector(".g-run-shifts").textContent);
         shifts += count;
         const setup = [...row.querySelectorAll(".g-stops li")];
+        assert.equal(setup[0].querySelector(".g-stop-num").textContent, "0");
         assert.equal(setup[0].querySelector("b").textContent, "C");
         assert.equal(setup.at(-1).querySelector("b").textContent, "H");
         assert.equal(
@@ -353,7 +351,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[0].textContent,
-      /Bank 5T.*Bank 305T.*Bank 165T.*24 Galeggticas.*27 Defihents.*27 Voyeggers/s,
+      /Bank 305T.*Bank 5T.*Bank 165T.*24 Galeggticas.*27 Defihents.*27 Voyeggers/s,
     );
     assert.match(
       paths[0].textContent,

@@ -25,7 +25,7 @@ function earnings(totem, necklace, ankh, cube, tier = 3) {
 
 // The fourth item only supplies sockets. Keep Quantum stones together so
 // players can see exactly which sockets to change as the fleet improves.
-function deliverySet(metro, compass, gusset, brooch, tier, quantum) {
+export function deliverySet(metro, compass, gusset, brooch, tier, quantum) {
   const stone = () => {
     const id = quantum-- > 0 ? 36 : 1;
     return CATALOG.find((a) => a.id === id && a.tier === tier);
@@ -63,7 +63,12 @@ const relativity = (price, level, cars) =>
     17,
     cars,
   );
-const complete = checkpoint(57, 13, null, null, 17, 10);
+const tenCars = checkpoint(54.5, 12, "Relativity Optimization", 10, 17, 10);
+const towerResearch = checkpoint(19, 5, "Genetic Purification", 12);
+const diversion = checkpoint(36.5, 9, "Timeline Diversion", 2);
+const sixCars = neural(37.25, 1, 6);
+const sevenCars = neural(41, 6, 7);
+const eightCars = neural(45.5, 13, 8);
 
 const first = earnings("T3C", "T2C", "T1C", "T2C");
 const starter = earnings("T4C", "T2C", "T2C", "T2E", 2);
@@ -81,76 +86,55 @@ function stage(to, days, next, build, gear, batches = 0, target) {
   return { to, days, next, build, gear, batches, target };
 }
 const general = [
-  stage(20, 2, first),
+  stage(20, 4, first),
   stage(50, 14, starter),
-  stage(80, 45, defihent, dark(33, 5, 16), initialSet),
+  stage(80, 50, defihent, dark(33, 5, 16), initialSet),
   stage(
-    100,
-    100,
-    earnings("T4R", "T4R", "T3R", "T4C"),
-    dark(36, 10),
-    basicSet,
-    1,
-    "Metronomes",
+    85,
+    80,
+    developed,
+    diversion,
+    commonSet(7),
+    3,
+    "Metronomes and Compasses",
   ),
-  stage(125, 120, developed, neural(38, 2, 6), commonSet(6), 2, "Compasses"),
-  stage(160, 210, developed, neural(40, 5, 6), commonSet(5), 3, "Gussets"),
-  stage(200, 220, late, neural(42.75, 9, 7), advancedSet(3), 2, "Compasses"),
-  stage(250, 285, late, neural(45.25, 13, 7), advancedSet(3), 2, "Gussets"),
-  stage(330, 335, late, relativity(49.25, 4, 8), generalSet(4)),
-  stage(400, 230, late, relativity(54.25, 10, 9), generalSet(1)),
-  stage(490, 340, null, complete, generalSet(0)),
+  stage(120, 135, developed, neural(37.75, 2, 6), commonSet(6), 3, "Gussets"),
+  stage(170, 260, late, neural(39.75, 5, 6), advancedSet(4), 2, "Compasses"),
+  stage(210, 210, late, neural(43.75, 11, 7), generalSet(3), 2, "Gussets"),
+  stage(265, 280, late, neural(45.75, 14, 8), generalSet(2)),
+  stage(340, 290, late, relativity(50, 5, 9), generalSet(2)),
+  stage(490, 500, null, tenCars, generalSet(0)),
 ];
-// Hold the first three runs fixed. The early five-TE ascensions move the same
-// ten ExHen tanks forward. See scripts/plan-pov.mjs for the checkpoint search.
+// Eight tank visits at 80 TE, two at 85. Buy trains during the research
+// phase of each subsequent run. Skip a return to K if the fleet is complete.
 const fastStages = [
   stage(20, 1, first),
   stage(50, 8, earnings("T4R", "T2R", "T2R", "T2E", 2)),
-  stage(80, 42, earnings("T4R", "T3E", "T3R", "T2E"), dark(35, 8), initialSet),
   stage(
-    85,
-    23,
-    developed,
-    checkpoint(36.25, 8, "Timeline Diversion", 1),
-    commonSet(7),
-    1,
-    "Metronomes",
-  ),
-  stage(
-    90,
+    80,
     29,
-    developed,
-    neural(37.25, 1, 6),
-    deliverySet("T3E", "T4C", "T2E", "T4E", 3, 5),
-    2,
-    "Compasses",
+    earnings("T4R", "T3E", "T3R", "T2E"),
+    dark(33.5, 6, 16),
+    initialSet,
   ),
+  stage(85, 64, fastLate, diversion, generalSet(8), 8, "delivery gear"),
+  stage(110, 65, fastLate, neural(38.25, 2, 6), fastSet(7), 2, "Metronomes"),
+  stage(135, 79, fastLate, neural(39.75, 5, 6), fastSet(6)),
+  stage(165, 114, fastLate, sevenCars, fastSet(5)),
+  stage(200, 140, fastLate, neural(43.75, 11, 7), fastSet(4)),
+  stage(240, 165, fastLate, neural(45.75, 14, 8), fastSet(3)),
+  stage(275, 126, fastLate, relativity(49, 4, 8), fastSet(5)),
+  stage(315, 118, fastLate, relativity(50.75, 6, 9), fastSet(3)),
   stage(
-    95,
-    33,
-    late,
-    neural(37.25, 1, 6),
-    deliverySet("T3E", "T4R", "T2E", "T4E", 3, 5),
-    3,
-    "Gussets",
-  ),
-  stage(110, 53, fastLate, neural(38.25, 2, 6), generalSet(6), 2, "Compasses"),
-  stage(135, 89, fastLate, neural(39.75, 5, 6), fastSet(6), 2, "Metronomes"),
-  stage(165, 115, fastLate, neural(41, 6, 7), fastSet(5)),
-  stage(205, 165, fastLate, neural(43.75, 11, 7), fastSet(4)),
-  stage(245, 169, fastLate, neural(45.75, 14, 8), fastSet(3)),
-  stage(280, 130, fastLate, relativity(49, 4, 8), fastSet(5)),
-  stage(320, 121, fastLate, relativity(50.75, 6, 9), fastSet(3)),
-  stage(
-    350,
-    88,
+    345,
+    87,
     fastLate,
     checkpoint(52.5, 10, "Relativity Optimization", 8, 17, 9),
     fastSet(2),
   ),
   stage(
     490,
-    397,
+    409,
     null,
     checkpoint(55, 12, "Relativity Optimization", 10, 17, 10),
     fastSet(0),
@@ -159,12 +143,12 @@ const fastStages = [
 const low = [
   stage(20, 14, first),
   stage(50, 28, starter),
-  stage(80, 50, defihent, dark(33, 5, 16), initialSet),
+  stage(80, 55, defihent, dark(33, 5, 16), initialSet),
   stage(125, 270, developed, dark(36, 10), basicSet, 2, "Metronomes"),
   stage(180, 365, late, neural(40, 5, 6), commonSet(5), 1, "Compasses"),
   stage(250, 435, late, neural(44, 11, 7), advancedSet(3), 2, "Gussets"),
-  stage(330, 370, late, relativity(49.25, 4, 8), advancedSet(3)),
-  stage(490, 600, null, relativity(54.25, 10, 9), generalSet(1)),
+  stage(330, 380, late, relativity(49.25, 4, 8), advancedSet(3)),
+  stage(490, 590, null, tenCars, generalSet(0)),
 ];
 
 // One tank per Humility visit. The guide uses rounded bank targets, checked
@@ -223,9 +207,15 @@ function firstTank(from, to, batches) {
 
 function stops({ from, to, build, batches }, stages) {
   const slow = stages === low;
-  const skipSilos = stages === fastStages && (from <= 50 || batches > 0);
+  const fast = stages === fastStages;
+  const direct = from >= (fast ? 250 : 170);
+  const skipSilos = fast && (from <= 50 || batches > 0);
   const steps = [];
-  const stop = (egg, goal, fuel) => steps.push({ egg, goal, fuel });
+  const stop = (egg, goal, fuel) => {
+    if (egg === "C" && goal)
+      steps.push({ egg, goal: goal.research, ceiling: goal.ceiling, fuel });
+    else steps.push({ egg, goal, fuel });
+  };
   const tank = firstTank(from, to, batches);
   const { bank } = tank;
   function launch({ flights }) {
@@ -236,17 +226,17 @@ function stops({ from, to, build, batches }, stages) {
   }
   const firstPass = (research, habs, vehicles) => {
     stop("C", research);
-    if (!skipSilos) stop("R", from >= 250 ? "6 silos" : "3 silos");
+    if (!skipSilos) stop("R", direct ? "6 silos" : "3 silos");
     stop("I", habs);
     stop("K", vehicles);
   };
   if (to === 20) {
     firstPass(
-      "Tiers 1–4 + Shell Fortification 4",
+      checkpoint(15, 4, "Shell Fortification", 4),
       "4 Bunkers",
       "7 Double Semis",
     );
-    stop("C", "Tiers 1–5 + Internal Hatchery Expansion 9");
+    stop("C", checkpoint(18, 5, "Internal Hatchery Expansion", 9));
     stop("I", "4 Eggkeas");
     if (!slow) stop("K", "10 Double Semis");
     stop("R", skipSilos ? "3 silos" : "Deliver");
@@ -254,53 +244,71 @@ function stops({ from, to, build, batches }, stages) {
   } else if (to === 50) {
     if (slow) {
       firstPass(
-        "Tiers 1–5 + Internal Hatchery Expansion 5",
+        checkpoint(17, 5, "Internal Hatchery Expansion", 5),
         "4 Hangars",
         "9 Mega Semis",
       );
-      stop("C", "Tiers 1–6 + Time Compression 9");
+      stop("C", checkpoint(23, 6, "Time Compression", 9));
     } else {
-      firstPass("Tiers 1–5 + Egg Loading Bots 1", "4 Towers", "10 Mega Semis");
-      stop("C", "Tiers 1–6 + Crystalline Shelling 1");
+      firstPass(
+        checkpoint(18, 5, "Internal Hatchery Expansion", 9),
+        "4 Towers",
+        "10 Mega Semis",
+      );
+      stop("C", checkpoint(24, 6, "Hover Upgrades", 3));
     }
     stop("I", "4 Eggtopias", bank.I);
     stop("K", "12 Hover Semis");
     stop("R", "5 silos");
     launch(tank);
   } else {
-    if (from >= 250) {
-      firstPass(
-        "Tiers 1–8 + Dark Containment 2",
-        "4 Chicken Universes",
-        "15 trains × 5 cars",
-      );
-    } else {
-      if (from === 50)
-        firstPass(
-          "Tiers 1–6 + Time Compression 9",
-          "4 Monoliths",
-          "4 trains × 5 cars",
-        );
-      else
-        firstPass(
-          "Tiers 1–7 + Neural Linking 5",
-          "4 Planet Portals",
-          "8 trains × 5 cars",
-        );
-      // Buy the large fleet and habs before saving for the last research pass.
-      stop(
-        "C",
-        from === 50
-          ? "Tiers 1–8 + Dark Containment 3"
-          : "Tiers 1–8 + Dark Containment 5",
-      );
+    const fleet = ({ trains, cars }, fuel) =>
+      stop("K", trains + " trains × " + cars + " cars", fuel);
+    // Buy the same six-car fleet on the preceding K when income allows.
+    const earlySix = !fast && from >= 120 && !direct;
+    if (from === 50) {
+      firstPass(towerResearch, "4 Towers", "10 Mega Semis");
+      stop("C", checkpoint(27, 7, "Neural Linking", 5));
+      stop("I", "4 Planet Portals");
+      stop("K", "8 trains × 5 cars");
+      stop("C", fast ? dark(32, 3, 15) : build, fast ? undefined : bank.C);
       stop("I", "4 Chicken Universes", bank.I);
-      stop("K", (from === 50 ? 15 : 16) + " trains × 5 cars");
+      if (fast) {
+        stop("K", "15 trains × 5 cars");
+        stop("C", build, bank.C);
+      }
+      fleet(build, bank.K);
+    } else {
+      if (direct) {
+        firstPass(dark(31, 2, 15), "4 Chicken Universes", "15 trains × 5 cars");
+      } else {
+        firstPass(
+          checkpoint(22, 5, "Time Compression", 6),
+          "4 Eggtopias",
+          "10 Hover Semis",
+        );
+        stop("C", earlySix ? sixCars : dark(33, 5, 16));
+        stop("I", "4 Chicken Universes");
+        if (earlySix) fleet(sixCars, bank.K);
+        else stop("K", "16 trains × 5 cars");
+      }
+      const via =
+        fast && !batches
+          ? from < 165
+            ? sixCars
+            : from < 240
+              ? sevenCars
+              : eightCars
+          : null;
+      if (via) {
+        stop("C", via);
+        fleet(via);
+      }
+      stop("C", build, bank.C);
+      if (!earlySix && via?.cars !== build.cars) fleet(build, bank.K);
     }
-    stop("C", build.research, bank.C);
-    stop("K", build.trains + " trains × " + build.cars + " cars", bank.K);
     if (from === 50 || batches) {
-      stop("R", from === 50 ? "5 silos" : "6 silos", bank.R);
+      stop("R", from === 50 ? "5 silos" : direct ? "" : "6 silos", bank.R);
       launch(tank);
       for (let batch = 1; batch < batches; batch++) {
         for (const egg of "CKR") stop(egg, "", refill.bank[egg]);
@@ -357,12 +365,12 @@ function path(title, text, stages) {
 export const povPaths = [
   path(
     "General path",
-    "Buy silos early for longer breaks. Use ship drops to build your next set.",
+    "Buy silos early. Send 41 ExHens by 120 TE to build your delivery set.",
     general,
   ),
   path(
     "Fast path",
-    "Prestige at 85, 90 and 95 TE to build gear sooner. Assumes autoclicker play, high-star ships, high crafting and immediate relaunches.",
+    "Send 55 ExHens at 80 TE, then 14 at 85. Assumes autoclicker play, high-star ships, high crafting and immediate relaunches.",
     fastStages,
   ),
   path(
