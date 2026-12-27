@@ -206,7 +206,7 @@ export const povGuides = [
     category: "pov",
     title: "PoV Quick Routes & Gear",
     shortTitle: "PoV Routes & Gear",
-    lead: "These routes use Bock’s delivery, stone and shift calculations. Only Humility lets you change gear or launch ships.",
+    lead: "We used Bock’s optimizer to plan every shift, ship launch and artifact set on three paths to 490 TE. Use the targets as a guide and adjust for your drops.",
     summary:
       "Compare General, Fast and Low-shift routes to 490 TE with goals and gear for every stop.",
     icon: "egg_integrity.png",
@@ -243,41 +243,13 @@ export const povGuides = [
     tldr: [],
     sections: [
       {
-        id: "milestones",
-        title: "Three paths to 490 TE",
-        icon: "egg_truth.png",
-        blocks: [
-          {
-            type: "p",
-            text: "Open your TE range. Finish the listed tiers plus the named research level. Prestige after the last stop.",
-          },
-          ...povPaths,
-          {
-            type: "p",
-            text: "Estimates assume Pro Permit, max epic research and colleggtibles, Friday research sales and a 500T tank for Extended Henerprises (ExHens). Gear depends on drops.",
-          },
-        ],
-      },
-      {
-        id: "one-day-rule",
-        title: "Going off plan · The 1-day rule",
-        blocks: [
-          {
-            type: "callout",
-            tag: "When to shift",
-            text: "If the next useful upgrade and the next TE are both over a day away, move to an egg where you can progress sooner. If a TE is 30 hours away but you can buy a truck in two hours, buy it first and check the new delivery time.",
-          },
-          {
-            type: "callout",
-            tag: "When to prestige",
-            text: "If all five eggs have stalled and you have pending TE, prestige to claim their bonuses. Once the farm builds quickly, ignore the 1-day rule. Stay for your delivery targets even when they take weeks.",
-          },
-        ],
-      },
-      {
         id: "cikcikrh-loop",
         title: "Your first loop",
         blocks: [
+          {
+            type: "p",
+            text: "Each egg lets you upgrade one part of the same farm. Build income on the first pass, then revisit each egg with more to spend. Only Humility lets you launch ships or change gear.",
+          },
           {
             type: "callout",
             tag: "First stop · Curiosity",
@@ -316,7 +288,39 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "The first three ships run on Humility eggs alone. Bank Integrity eggs for short BCRs (10M), Quintillion Chickens (10B) and Cornish-Hen Corvettes (5B). Add Curiosity eggs for Galeggticas. You can only fuel the ship itself on Humility.",
+            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short missions until Extended Henerprises (ExHens).",
+          },
+        ],
+      },
+      {
+        id: "milestones",
+        title: "Three paths to 490 TE",
+        icon: "egg_truth.png",
+        blocks: [
+          {
+            type: "p",
+            text: "Research targets show completed tiers plus the highest upgrade reached. Delivery totals are lifetime per egg. Prestige after the final stop.",
+          },
+          ...povPaths,
+          {
+            type: "p",
+            text: "Estimates assume a Pro Permit, max epic research and colleggtibles, Friday research sales and a 500T tank from 50 TE.",
+          },
+        ],
+      },
+      {
+        id: "one-day-rule",
+        title: "Going off plan · The 1-day rule",
+        blocks: [
+          {
+            type: "callout",
+            tag: "When to shift",
+            text: "If the next useful upgrade and the next TE are both over a day away, move to an egg where you can progress sooner. If a TE is 30 hours away but you can buy a truck in two hours, buy it first and check the new delivery time.",
+          },
+          {
+            type: "callout",
+            tag: "When to prestige",
+            text: "If all five eggs have stalled and you have pending TE, prestige to claim their bonuses. Once the farm builds quickly, ignore the 1-day rule. Stay for your delivery targets even when they take weeks.",
           },
         ],
       },
@@ -327,15 +331,15 @@ export const povGuides = [
         blocks: [
           {
             type: "callout",
-            tag: "At 80 TE",
-            text: "Upgrade your home Fuel Tank to 500T (Pro Permit, 14M Golden Eggs from 100T). A full refill supports seven Extended Henerprises (ExHens) on Humility. A 100T tank only fuels one, so you get far fewer chances at good artifacts.",
+            tag: "At 50 TE",
+            text: "Upgrade your home Fuel Tank to 500T. Send 27 Voyeggers before 80 TE. The last 3 share the next tank with your first 6 ExHens.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Fill on the way to H.",
-                text: "For seven ExHens, store at least 175T Curiosity, 175T Kindness and 140T Resilience. Leave a little extra where possible and check the actual amounts before shifting. Supply Humility eggs directly. For smaller tanks, budget 25T C, 25T K and 20T R per ship.",
+                text: "Each refill after that covers seven ExHens. Bank 175T Curiosity, 175T Kindness and 140T Resilience. Supply Humility eggs directly.",
               },
               {
                 lead: "CKRH · Four shifts per refill.",

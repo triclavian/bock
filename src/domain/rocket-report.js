@@ -5,7 +5,7 @@ import { missionPoints } from "./shared.js";
 import { savedShipFlights, starMilestones } from "./ship-flights.js";
 
 // Required total launches on each ship to unlock the next ship (wasmegg lib/missions.ts).
-const SHIP_UNLOCK_LAUNCHES = [4, 6, 12, 15, 18, 21, 24, 27, 30, 40];
+export const SHIP_UNLOCK_LAUNCHES = [4, 6, 12, 15, 18, 21, 24, 27, 30, 40];
 
 export function filterShipHistory(ships, missions = [], scope = "both") {
   if (scope === "both") return ships;
