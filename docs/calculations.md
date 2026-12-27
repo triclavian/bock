@@ -76,16 +76,16 @@ The [three paths](../src/guides/content/pov-paths.js) start each ascension at ze
 | Guide     | Runs | Shifts |  Days | Starting 1s SE left | Final delivery |
 | --------- | ---: | -----: | ----: | ------------------: | -------------: |
 | General   |   10 |    137 | 1,623 |               53.8% |       10.74q/h |
-| Fast      |   12 |    182 | 1,157 |               14.4% |       12.00q/h |
+| Fast      |   12 |    176 | 1,114 |               18.4% |       12.00q/h |
 | Low-shift |    8 |     96 | 1,952 |               85.9% |        9.45q/h |
 
 The examples assume high-star ships unlocked through Henerprise at home. Ship stars, crafting level and prior crafts carry over. The PoV inventory starts empty. Gear milestones are inputs to the replay, not predicted drop dates.
 
 **General** sends 21, 21, 14 and 14 ExHens, then seven each at 210 and 265 TE. With level 20–25 crafting, use a T4E Totem, T4L Necklace, T3L Ankh and T4E Cube with T4 Lunar Stones from 210 TE. The stronger earnings fund deeper research. Target a T4E Gusset by 210 TE, a T4E Metronome by 265 TE and a T4E Compass by 340 TE.
 
-**Fast** assumes an autoclicker, level 30 crafting, high prior craft counts and immediate relaunches. Send 28, 21, 14, 14 and 14 ExHens. The last three runs each use one carried fill and one CKRH refill. Finish T4L earnings with 12 T4 Lunar Stones at 165 TE (77 ExHens) and T4L delivery at 200 TE (91 ExHens). Rebalance the 11 delivery slots for each fleet, ending with one Quantum and ten Tachyons.
+**Fast** starts with every ship at max stars, level 30 crafting and high prior craft counts. Assume an autoclicker and immediate relaunches. Short missions supply ingredients for a T4E Totem and Necklace by 80 TE. Those earnings fund six-car trains before the first ExHens return, so go straight to 100 TE. Send 28, 21, 14 and 14 ExHens. The last two batches of 14 each use one carried fill and one CKRH refill. Target full T4L earnings with 12 T4 Lunar Stones at 145 TE (63 ExHens) and T4L delivery at 180 TE (77 ExHens). Rebalance the 11 delivery slots for each fleet, ending with one Quantum and ten Tachyons.
 
-At 315 TE, the final Fast rebuild takes 11.6 days to fund on sale. Delivering the remaining eggs takes 413.1 days. The 426-day budget covers the full 315 → 490 TE run.
+At 325 TE, the final Fast rebuild takes 4.5 days to fund on sale. Delivering the remaining eggs takes 395.2 days. The 401-day budget covers the full 325 → 490 TE run.
 
 **Low-shift** keeps the 20 TE prestige, T3 Totem restart and conservative delivery set. Going straight to Chicken Universes at 180 TE saves three shifts. Send 35 ExHens through 250 TE and seven more on the 250 → 330 run. A T3L Ankh with epic earnings pieces and T4 Lunar Stones funds nine-car trains at 250 TE.
 

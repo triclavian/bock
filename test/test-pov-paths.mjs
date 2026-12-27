@@ -127,7 +127,7 @@ test("pre-unlocked ships fit each tank and every ExHen batch is full", () => {
       if (exhens) assert.ok(row.name.includes(exhens + " ExHens"));
     }
     assert.deepEqual(bank, {});
-    assert.equal(launched, [84, 91, 42][index]);
+    assert.equal(launched, [84, 77, 42][index]);
   }
 });
 
@@ -157,7 +157,7 @@ test("every route reaches all five lifetime targets", () => {
     assert.equal(previous, 490);
     assert.equal(
       rows.reduce((n, r) => n + r.shifts, 0),
-      [137, 182, 96][index],
+      [137, 176, 96][index],
     );
   }
   assert.deepEqual(
@@ -365,14 +365,14 @@ test("flights only overlap H, at the delivery rate available before landing", ()
   assert.ok(deliveryDays(short, state, short.gear, 1) < flights);
   assert.equal(deliveryDays(short, state, short.gear, 1, flights), flights);
 
-  const long = fast.find((r) => r.from === 165);
+  const long = fast.find((r) => r.from === 145);
   const fleet = snapshot(long.build);
   const time = deliveryDays(long, fleet, long.gear, 1);
   const wave = flightDays(long);
   assert.ok(
     Math.abs(deliveryDays(long, fleet, long.gear, 1, wave) - time) < 1e-8,
   );
-  const oldGear = fast.find((r) => r.to === 165).gear;
+  const oldGear = fast.find((r) => r.to === 145).gear;
   const upgraded = deliveryDays(long, fleet, long.gear, 1, wave, oldGear);
   assert.ok(upgraded > time && upgraded < time + wave);
 });
@@ -385,9 +385,12 @@ test("stronger earnings are ready for the rebuild after prestige", () => {
   );
   assert.ok(general.flatMap((a) => a.stones).every((s) => s.tier === 4));
   const fast = paths[1].rows;
-  assert.ok(fast.find((r) => r.to === 165).next.every((a) => a.code === "T4L"));
-  assert.ok(fast.find((r) => r.to === 200).gear.every((a) => a.code === "T4L"));
-  assert.ok(fast.filter((r) => r.from >= 200).every((r) => !r.batches));
+  const first = fast.find((r) => r.from === 80);
+  assert.equal(first.build.cars, 6);
+  assert.equal(first.to, 100);
+  assert.ok(fast.find((r) => r.to === 145).next.every((a) => a.code === "T4L"));
+  assert.ok(fast.find((r) => r.to === 180).gear.every((a) => a.code === "T4L"));
+  assert.ok(fast.filter((r) => r.from >= 180).every((r) => !r.batches));
 });
 
 test("General upgrades the Metronome and Compass on their targeted flights", () => {
@@ -401,7 +404,7 @@ test("General upgrades the Metronome and Compass on their targeted flights", () 
   );
 });
 
-test("late delivery rates and the 315 TE Fast shortcut match the guide", () => {
+test("late delivery rates and the 325 TE Fast shortcut match the guide", () => {
   for (const [i, { rows }] of paths.entries()) {
     const { build, gear } = rows.at(-1);
     const { stats } = povCurve(snapshot(build), profile, gear);
@@ -412,9 +415,9 @@ test("late delivery rates and the 315 TE Fast shortcut match the guide", () => {
   }
   const fast = paths[1].rows;
   const last = fast.at(-1);
-  assert.equal(last.from, 315);
+  assert.equal(last.from, 325);
   const { funding } = priceRoute(last, fast.at(-2), 1);
-  assert.ok(funding > 4 && funding <= 12);
+  assert.ok(funding > 4 && funding <= 5);
   assert.equal(setupDays(last.from, 1, funding), funding);
   assert.equal(setupDays(last.from, 1, 1), 4);
 });

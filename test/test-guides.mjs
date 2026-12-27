@@ -362,14 +362,21 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
     assert.match(fuel, /CKRH.*Four shifts per refill/);
     assert.match(paths[0].textContent, /4 Chicken Universes/);
-    assert.match(paths[1].textContent, /autoclicker/);
+    assert.match(
+      paths[1].textContent,
+      /all ship stars maxed.*level 30 crafting.*autoclicker/,
+    );
+    assert.match(
+      paths[1].querySelector(".g-path-intro a").href,
+      /ascension-planner\/$/,
+    );
     assert.match(
       paths[0].textContent,
       /Bank 140T R before prestige.*210 → 265 TE.*Use 140T R from the previous run/s,
     );
     assert.match(
       paths[1].textContent,
-      /315 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
+      /325 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
     );
     assert.match(paths[2].textContent, /250 → 330 TE.*Send 7 ExHens/s);
 
@@ -472,7 +479,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 96.*General 137.*Fast 182/,
+      /Low-shift 96.*General 137.*Fast 176/,
     );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);

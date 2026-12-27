@@ -224,7 +224,6 @@ export function fastStudyRows() {
   const tank = fast.find((r) => r.from === 80).steps.find((s) => s.flights);
   const developed = general.find((r) => r.to === 85).next;
   const late = general.find((r) => r.to === 170).next;
-  const finished = fast.find((r) => r.to === 85);
   // Hold the original epic endgame fixed for comparisons with legendary gear.
   const final = {
     gear: deliverySet("T4E", "T4E", "T4E", "T4L", 4, 7),
@@ -242,11 +241,17 @@ export function fastStudyRows() {
   const delivery = { ...final, steps: [], batches: 0 };
   return [
     ...fast.slice(0, 2),
-    { ...fast[2], days: 42, shifts: 13 },
+    {
+      ...fast[2],
+      gear: deliverySet("T3R", "T3C", "T2E", "T3E", 3, 5),
+      next: developed,
+      days: 42,
+      shifts: 13,
+    },
     group(1, general.find((r) => r.to === 85).gear, developed),
     group(2, deliverySet("T3E", "T4C", "T2E", "T4E", 3, 5), developed),
     group(3, deliverySet("T3E", "T4R", "T2E", "T4E", 3, 5), late),
-    group(2, finished.gear, final.next),
+    group(2, deliverySet("T3E", "T4R", "T4E", "T4L", 4, 8), final.next),
     group(2, final.gear, final.next),
     { ...delivery, from: 135, shifts: 13 },
     { ...delivery, from: 280, shifts: 10 },

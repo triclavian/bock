@@ -904,7 +904,14 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
  ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
 }
-function renderPovPath({ title, text, rows, open, shifts: totalShifts }) {
+function renderPovPath({
+  title,
+  text,
+  rows,
+  open,
+  planner,
+  shifts: totalShifts,
+}) {
   const years = (rows.reduce((sum, row) => sum + row.days, 0) / 365.25).toFixed(
     1,
   );
@@ -929,7 +936,7 @@ function renderPovPath({ title, text, rows, open, shifts: totalShifts }) {
     .join("");
   return `<details class="g-path"${open ? " open" : ""}>
     <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ~${years} years</span></summary>
-    <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s Soul Eggs</strong> from zero prior shifts.</div>
+    <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s Soul Eggs</strong> from zero prior shifts.${planner ? ` Behind pace? Follow General or replan with <a href="${esc(planner[1])}" target="_blank" rel="noopener noreferrer">${esc(planner[0])}</a>.` : ""}</div>
     ${runs}
   </details>`;
 }

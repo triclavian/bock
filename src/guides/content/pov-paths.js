@@ -1,3 +1,4 @@
+import { ascension } from "./reading.js";
 import { CATALOG, gearCode } from "../../domain/catalog.js";
 
 // Use the same catalog items (including their actual sockets) as the optimizer.
@@ -71,13 +72,15 @@ const sevenCars = neural(41, 6, 7);
 const eightCars = neural(45.5, 13, 8);
 const nineCars = relativity(50, 5, 9);
 const earlyFleet = new Map([
-  [110, sixCars],
-  [135, sevenCars],
-  [165, sevenCars],
-  [200, eightCars],
-  [240, eightCars],
-  [275, nineCars],
-  [315, nineCars],
+  [80, sixCars],
+  [100, sixCars],
+  [125, sevenCars],
+  [145, sevenCars],
+  [180, eightCars],
+  [220, eightCars],
+  [255, nineCars],
+  [295, nineCars],
+  [325, nineCars],
 ]);
 
 const first = earnings("T3C", "T2C", "T1C", "T2C");
@@ -133,30 +136,49 @@ const general = [
   ),
   stage(490, 445, null, fullFleet, epicSet(0)),
 ];
-// Spread launches across five runs to overlap more H deliveries.
+// Spread launches across four runs to overlap more H deliveries.
 // Buy trains during research and skip the return to K when possible.
 const fastStages = [
   stage(20, 1, first),
   stage(50, 8, earnings("T4R", "T2R", "T2R", "T2E", 2)),
-  stage(80, 30, developed, dark(33.5, 6, 16), basicSet),
-  stage(85, 36, epicTotem, diversion, generalSet(8), 4, "delivery gear"),
-  stage(110, 59, epicTotem, neural(39, 3, 6), epicSet(7), 3, "Metronomes"),
-  carryFuel(
-    stage(135, 76, legendaryTotem, neural(40.5, 6, 6), epicSet(6), 2),
-    "Totems",
+  stage(80, 28, late, dark(33.5, 6, 16), commonSet(7)),
+  stage(
+    100,
+    56,
+    earnings("T4L", "T4L", "T3L", "T4E", 4),
+    neural(37.75, 2, 6),
+    generalSet(6),
+    4,
+    "delivery gear",
+  ),
+  stage(
+    125,
+    68,
+    legendaryTotem,
+    neural(40.25, 5, 6),
+    epicSet(6),
+    3,
+    "Compasses",
   ),
   carryFuel(
-    stage(165, 94, legendary, neural(43.25, 10, 7), mixedSet(4), 2),
+    stage(145, 62, legendary, neural(41.25, 7, 7), mixedSet(4), 2),
     "Ankhs",
   ),
   carryFuel(
-    stage(200, 110, legendary, neural(45, 13, 7), maxSet(5), 2),
+    stage(180, 102, legendary, neural(43.75, 11, 7), maxSet(5), 2),
     "Metronomes",
   ),
-  stage(240, 137, legendary, relativity(47, 2, 8), maxSet(7)),
-  stage(275, 87, legendary, nineCars, maxSet(4)),
-  stage(315, 93, legendary, relativity(51.5, 7, 9), maxSet(4)),
-  stage(490, 426, null, fullFleet, maxSet(1)),
+  stage(220, 127, legendary, neural(45.75, 14, 8), maxSet(4)),
+  stage(255, 97, legendary, relativity(49, 4, 8), maxSet(6)),
+  stage(295, 95, legendary, relativity(50.75, 6, 9), maxSet(4)),
+  stage(
+    325,
+    69,
+    legendary,
+    checkpoint(52.5, 10, "Relativity Optimization", 8, 17, 9),
+    maxSet(3),
+  ),
+  stage(490, 401, null, fullFleet, maxSet(1)),
 ];
 const lowEarnings = earnings("T4E", "T4E", "T3L", "T4E", 4);
 const low = [
@@ -318,7 +340,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
   return steps;
 }
 
-function path(title, text, stages) {
+function path(title, text, stages, planner) {
   const rows = stages.map((run, i) => {
     const from = stages[i - 1]?.to ?? 0;
     const { days, to, batches, target, build } = run;
@@ -355,6 +377,7 @@ function path(title, text, stages) {
   return {
     type: "pov-path",
     open: stages === general,
+    planner,
     title,
     text,
     rows,
@@ -369,8 +392,9 @@ export const povPaths = [
   ),
   path(
     "Fast path",
-    "Assumes an autoclicker, immediate relaunches and level 30 crafting with high craft counts. Target full T4L earnings by 165 TE and delivery by 200 TE across 91 ExHens.",
+    "Start with all ship stars maxed, level 30 crafting and high craft counts. With an autoclicker and immediate relaunches, aim for full T4L earnings by 145 TE and delivery by 180 TE (77 ExHens).",
     fastStages,
+    ascension,
   ),
   path(
     "Low-shift path",
