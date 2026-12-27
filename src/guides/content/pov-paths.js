@@ -114,15 +114,7 @@ const general = [
   stage(20, 4, first),
   stage(50, 14, starter),
   stage(80, 50, defihent, dark(33, 5, 16), initialSet),
-  stage(
-    85,
-    45,
-    developed,
-    diversion,
-    commonSet(7),
-    3,
-    "Metronomes and Compasses",
-  ),
+  stage(85, 45, developed, diversion, commonSet(7), 3, "Metronomes and Geodes"),
   stage(120, 125, late, neural(37.75, 2, 6), commonSet(6), 3, "Gussets"),
   stage(170, 240, late, neural(40.5, 6, 6), advancedSet(4), 2, "Compasses"),
   stage(210, 205, epicTotem, neural(43.75, 11, 7), generalSet(3), 2, "Gussets"),
@@ -149,7 +141,7 @@ const fastStages = [
     neural(37.75, 2, 6),
     generalSet(6),
     4,
-    "delivery gear",
+    "Geodes and delivery sets",
   ),
   stage(
     125,
@@ -182,10 +174,9 @@ const fastStages = [
 ];
 const lowEarnings = earnings("T4E", "T4E", "T3L", "T4E", 4);
 const low = [
-  stage(20, 14, first),
-  stage(50, 28, starter),
+  stage(50, 45, starter),
   stage(80, 55, defihent, dark(33, 5, 16), initialSet),
-  stage(125, 200, developed, sixCars, basicSet, 2, "Metronomes"),
+  stage(125, 200, developed, sixCars, basicSet, 2, "Metronomes and Geodes"),
   stage(180, 350, late, neural(40.5, 6, 6), commonSet(5), 1, "Compasses"),
   stage(
     250,
@@ -206,11 +197,11 @@ const low = [
 // One tank per Humility visit. The guide uses rounded bank targets, checked
 // against the exact Virtue fuel recipes in test-pov-paths. H is fueled live.
 const shipNames = {
-  2: "Heavies",
-  5: "Corvettes",
-  6: "Galeggticas",
-  7: "Defihents",
-  9: "ExHens",
+  2: "short Chicken Heavies",
+  5: "short Corvettes",
+  6: "short Galeggticas",
+  7: "short Defihents",
+  9: "extended Henerprises",
 };
 
 // Home unlocks let us pick ingredient runs by fuel and gem budget.
@@ -241,11 +232,14 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
   };
   const tank = firstTank(from, batches);
   const { bank } = tank;
-  function launch({ flights }) {
-    const goal = flights
-      .map(([id, count]) => count + " " + shipNames[id])
-      .join(" → ");
-    steps.push({ egg: "H", goal: "Send " + goal, flights });
+  function launch({ flights }, note = "", equip) {
+    const goal =
+      "Send " +
+      flights.map(([id, count]) => count + " " + shipNames[id]).join(" → ") +
+      note;
+    steps.push(
+      equip ? { egg: "H", goal, flights, equip } : { egg: "H", goal, flights },
+    );
   }
   const firstPass = (research, habs, vehicles) => {
     stop("C", research);
@@ -253,7 +247,21 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
     stop("I", habs);
     stop("K", vehicles);
   };
-  if (to === 20) {
+  if (from === 0 && to === 50) {
+    firstPass(
+      checkpoint(15, 4, "Shell Fortification", 4),
+      "4 Bunkers",
+      "7 Double Semis",
+    );
+    launch(tank, " · equip T3 Totem", first);
+    stop("C", checkpoint(22, 5, "Time Compression", 6));
+    stop("I", "4 Eggtopias");
+    stop("K", "11 Hover Semis");
+    stop("C", checkpoint(25, 6, "Crystalline Shelling", 1));
+    stop("I", "", "150B");
+    stop("R", "5 silos");
+    launch(firstTank(20, 0));
+  } else if (to === 20) {
     firstPass(
       checkpoint(15, 4, "Shell Fortification", 4),
       "4 Bunkers",
@@ -265,21 +273,12 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
     stop("R", skipSilos ? "3 silos" : "Deliver");
     launch(tank);
   } else if (to === 50) {
-    if (slow) {
-      firstPass(
-        checkpoint(17, 5, "Internal Hatchery Expansion", 5),
-        "4 Hangars",
-        "9 Mega Semis",
-      );
-      stop("C", checkpoint(23, 6, "Time Compression", 9));
-    } else {
-      firstPass(
-        checkpoint(18, 5, "Internal Hatchery Expansion", 9),
-        "4 Towers",
-        "10 Mega Semis",
-      );
-      stop("C", checkpoint(24, 6, "Hover Upgrades", 3));
-    }
+    firstPass(
+      checkpoint(18, 5, "Internal Hatchery Expansion", 9),
+      "4 Towers",
+      "10 Mega Semis",
+    );
+    stop("C", checkpoint(24, 6, "Hover Upgrades", 3));
     stop("I", "4 Eggtopias", bank.I);
     stop("K", "12 Hover Semis");
     stop("R", "5 silos");
@@ -324,7 +323,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
       if (!earlySix && via?.cars !== build.cars) fleet(build, bank.K);
     }
     if (from === 50 || batches) {
-      if (!carry)
+      if (!carry && !(slow && from === 50))
         stop("R", from === 50 ? "5 silos" : direct ? "" : "6 silos", bank.R);
       launch(tank);
       for (let batch = 1; batch < batches; batch++) {
@@ -352,12 +351,14 @@ function path(title, text, stages, planner) {
       0,
     );
     const name = batches
-      ? "Send " + exhens + " ExHens for " + target
-      : to <= 50
-        ? "Craft a T" + (to === 20 ? 3 : 4) + " Lunar Totem"
-        : from === 50
-          ? "Farm crafting ingredients"
-          : "Deliver with " + build.cars + "-car trains";
+      ? "Send " + exhens + " extended Henerprises for " + target
+      : from === 0 && to === 50
+        ? "Craft T3 & T4 Lunar Totems"
+        : to <= 50
+          ? "Craft a T" + (to === 20 ? 3 : 4) + " Lunar Totem"
+          : from === 50
+            ? "Farm crafting ingredients"
+            : "Deliver with " + build.cars + "-car trains";
     return {
       ...run,
       from,
@@ -387,18 +388,18 @@ function path(title, text, stages, planner) {
 export const povPaths = [
   path(
     "General path",
-    "Buy silos early. With level 20–25 crafting and 84 ExHens, aim for a legendary Necklace and Ankh by 210 TE and epic delivery gear by 340 TE.",
+    "Buy silos early. With level 20–25 crafting and 84 extended Henerprises, aim for a legendary Necklace and Ankh by 210 TE and epic delivery artifacts by 340 TE.",
     general,
   ),
   path(
     "Fast path",
-    "Assumes all ship stars maxed, level 30 crafting, high craft counts, average luck, an autoclicker and immediate relaunches. Aim for full T4L earnings by 145 TE and delivery by 180 TE (77 ExHens).",
+    "Assumes all ship stars maxed, level 30 crafting, high craft counts, average luck, an autoclicker and immediate relaunches. Aim for full T4L earnings by 145 TE and delivery by 180 TE (77 extended Henerprises).",
     fastStages,
     ascension,
   ),
   path(
     "Low-shift path",
-    "Prestige at 20 TE and restart with a T3 Totem. Budget an hour a day for drones early on. Send 42 ExHens across four runs.",
+    "Push to 50 TE on the first ascent by equipping a T3 Totem mid-run. Budget an hour a day for drones early on. Send 42 extended Henerprises across four runs.",
     low,
   ),
 ];

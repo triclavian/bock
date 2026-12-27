@@ -124,7 +124,8 @@ test("pre-unlocked ships fit each tank and every ExHen batch is full", () => {
       }
       const exhens = launched - before;
       assert.equal(exhens, 7 * row.batches);
-      if (exhens) assert.ok(row.name.includes(exhens + " ExHens"));
+      if (exhens)
+        assert.ok(row.name.includes(exhens + " extended Henerprises"));
     }
     assert.deepEqual(bank, {});
     assert.equal(launched, [84, 77, 42][index]);
@@ -157,20 +158,20 @@ test("every route reaches all five lifetime targets", () => {
     assert.equal(previous, 490);
     assert.equal(
       rows.reduce((n, r) => n + r.shifts, 0),
-      [137, 176, 96][index],
+      [137, 176, 91][index],
     );
   }
   assert.deepEqual(
     paths[1].rows.slice(0, 2).map((r) => r.days),
     [1, 8],
   );
-  assert.equal(paths[2].rows[0].route, "CRIKCIRH");
+  assert.equal(paths[2].rows[0].route, "CRIKHCIKCIRH");
 });
 
 // Walk the displayed stops in order. Price purchases before adding their
 // production. No credit for unclaimed TE, later artifacts or prior cash.
 function priceRoute(row, previous, index) {
-  const gear = previous?.next ?? [];
+  let gear = previous?.next ?? [];
   const uptime = [0.97, 1, 0.92][index];
   const state = {
     eggId: 50,
@@ -285,7 +286,13 @@ function priceRoute(row, previous, index) {
       const n = parseInt(goal);
       charge(shopAt(53, n).find((a) => a.name === "Silo " + n).price);
       state.silosOwned = n;
-    } else if (s.flights) charge(launchCost({ steps: [s] }));
+    } else if (s.flights) {
+      charge(launchCost({ steps: [s] }));
+      if (s.equip) {
+        funding += flightDays({ steps: [s] });
+        gear = s.equip;
+      }
+    }
     if (s.finish) {
       delivery += deliveryDays(
         row,

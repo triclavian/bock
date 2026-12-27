@@ -100,7 +100,7 @@ export const povGuides = [
                 name: "Humility",
                 icon: "egg_humility.png",
                 unlocked: "Ships",
-                note: "Launch PoV ships & get PoV gear.",
+                note: "Launch PoV ships & get PoV artifacts.",
               },
             ],
           },
@@ -137,7 +137,7 @@ export const povGuides = [
               },
               {
                 lead: "Contracts & Weekly Events still work:",
-                text: "Contracts keep your normal EB, boosts, and gear. Friday's 70% Common Research sale and Monday's 2× Earnings also apply inside PoV—timing Curiosity on Friday is huge.",
+                text: "Contracts keep your normal EB, boosts, and artifacts. Friday's 70% Common Research sale and Monday's 2× Earnings also apply inside PoV—timing Curiosity on Friday is huge.",
               },
               {
                 lead: "What carries over between PoV runs:",
@@ -217,11 +217,11 @@ export const povGuides = [
   {
     slug: "pov-routes",
     category: "pov",
-    title: "PoV Quick Routes & Gear",
-    shortTitle: "PoV Routes & Gear",
-    lead: "We used Bock’s optimizer to plan every shift, ship launch and artifact set on three paths to 490 TE. Each path uses a fixed set of gear and play assumptions.",
+    title: "PoV Quick Routes & Artifacts",
+    shortTitle: "PoV Routes & Artifacts",
+    lead: "We used Bock’s optimizer to plan every shift, ship launch and artifact set on three paths to 490 TE. Each path uses fixed artifact and play assumptions.",
     summary:
-      "Compare General, Fast and Low-shift routes to 490 TE with goals and gear for every stop.",
+      "Compare General, Fast and Low-shift routes to 490 TE with goals and artifacts for every stop.",
     icon: "egg_integrity.png",
     keywords: [
       "pov guide",
@@ -260,7 +260,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Each egg lets you upgrade one part of the same farm. Build income on the first pass, then revisit each egg with more to spend. Only Humility lets you launch ships or change gear.",
+            text: "Each egg lets you upgrade one part of the same farm. Build income on the first pass, then revisit each egg with more to spend. Only Humility lets you launch ships or change artifacts.",
           },
           {
             type: "callout",
@@ -300,7 +300,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short missions until Extended Henerprises (ExHens).",
+            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short missions on early ships, then extended Henerprises from 80 TE.",
           },
         ],
       },
@@ -320,7 +320,7 @@ export const povGuides = [
           ...povPaths,
           {
             type: "p",
-            text: "Assumes a Pro Permit, max epic research and colleggtibles, sale prices and a 500T tank from 50 TE. Gear targets depend on drops and crafts—if anything gets off track, replan with",
+            text: "Assumes a Pro Permit, max epic research and colleggtibles, sale prices and a 500T tank from 50 TE. Artifact targets depend on drops and crafts—if anything gets off track, replan with",
             link: ascension,
           },
         ],
@@ -333,18 +333,18 @@ export const povGuides = [
           {
             type: "callout",
             tag: "At 50 TE",
-            text: "Use a 500T tank. Send short Galeggticas and Defihents for crafting materials, then switch to ExHens at 80 TE.",
+            text: "Use a 500T tank. Short Chicken Heavies, Corvettes, Galeggticas and Defihents supply early artifacts and crafting materials; switch to extended Henerprises at 80 TE for Metronomes, Compasses, Geodes and T4 stones.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Fill on the way to H.",
-                text: "Each fill covers seven ExHens. Bank 175T Curiosity, 175T Kindness and 140T Resilience. Supply Humility eggs directly.",
+                text: "Each fill covers seven extended Henerprises. Bank 175T Curiosity, 175T Kindness and 140T Resilience. Supply Humility eggs directly.",
               },
               {
                 lead: "Carry 140T Resilience through prestige.",
-                text: "Bank it on the last R, then fill C and K next run. Send seven ExHens while delivering on H with no extra shifts.",
+                text: "Bank it on the last R, then fill C and K next run. Send seven extended Henerprises while delivering on H with no extra shifts.",
               },
               {
                 lead: "CKRH · Four shifts per refill.",
@@ -365,7 +365,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Only Humility lets you change PoV gear. Its ships build a separate inventory that carries over between runs. Use the best tiers you have.",
+            text: "Only Humility lets you change PoV artifacts. Its ships build a separate inventory that carries over between runs. Use the best tiers you have.",
           },
           {
             type: "loadout-list",
@@ -398,7 +398,7 @@ export const povGuides = [
               },
               {
                 name: "Delivery set · When upgrades are affordable",
-                note: "Start collecting delivery gear on Defihents. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
+                note: "Start collecting delivery artifacts on short Defihents. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",
@@ -430,7 +430,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "To start the next run with your Totem, claim your TE, ascend straight to H, equip earnings gear and prestige again. This costs zero shifts.",
+            text: "To start the next run with your Totem, claim your TE, ascend straight to H, equip earnings artifacts and prestige again. This costs zero shifts.",
           },
           {
             type: "guide-link",
