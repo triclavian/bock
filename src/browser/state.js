@@ -1,10 +1,16 @@
 import { analysisCache } from "./analysis.js";
+import { DEFAULT_RUNNING_PERCENT } from "../domain/prestige.js";
 import { demoProfile } from "../domain/engine.js";
 // Mutable dashboard state. Views import this object; domain modules remain stateless.
 export function defaultFarmView() {
   return {
     rcbOverride: null,
     prestigeEvent: 2,
+    prestigeChoices: {},
+    multistige: false,
+    prestigeRebuild: null,
+    prestigeRunning: DEFAULT_RUNNING_PERCENT,
+    prestigeDilithium: true,
     prestigeCalibration: 1,
     goal: "current",
     away: false,

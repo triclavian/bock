@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { setupDom } from "./helpers/dom.mjs";
+import { state } from "../src/browser/state.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { catalogMap } from "../src/domain/catalog.js";
-import { optimize, value } from "../src/domain/engine.js";
-import { preloadEstimate } from "../src/ui/preload.js";
+import { demoProfile, optimize, value } from "../src/domain/engine.js";
+import { prestigeEstimates, prestigePresets } from "../src/domain/prestige.js";
 
 const gear = (key, ...stones) => ({
   ...catalogMap.get(key),
@@ -94,7 +97,93 @@ test("preloads fill habs, fresh legs grow, and lunar uses away earnings", () => 
       (away ? 100 * 1.4 : 940 / 540) ** 0.21,
     );
   }
-  const active = preloadEstimate(base, [totem, vial]);
-  const away = preloadEstimate({ ...base, away: true }, [totem, vial]);
-  near(away.gain / active.gain, (140 / 940) ** 0.21);
+  const [active] = prestigeEstimates(base, [totem, vial]);
+  const [away] = prestigeEstimates({ ...base, away: true }, [totem, vial]);
+  assert.ok(away.gain < active.gain);
+  assert.ok(
+    away.gain > prestigeEstimates({ ...base, away: true }, [vial])[0].gain,
+  );
+  assert.equal(
+    away.gain,
+    prestigeEstimates({ ...base, away: true }, [totem])[0].gain,
+  );
+});
+
+test("ten-minute presets respect permit limits and boost the right families", () => {
+  for (const multi of [false, true]) {
+    const free = prestigePresets(2, multi);
+    const pro = prestigePresets(4, multi);
+    assert.equal(Object.keys(free).length, 2);
+    for (const [key, combo] of Object.entries(pro)) {
+      const count =
+        (combo.feed || 0) / 50 +
+        Number(!!combo.prism) +
+        Number(!!combo.soul) +
+        (combo.beacon === 20 ? 2 : (combo.beacon || 0) / 50);
+      assert.equal(count, key in free ? 2 : 5);
+      assert.equal(!!combo.prism, multi);
+      if (key in free) assert.deepEqual(combo, free[key]);
+    }
+    assert.equal(pro.extraFeed.feed, multi ? 100 : 150);
+    assert.equal(pro.extraFeed.beacon, 50);
+    assert.equal(pro.double.beacon, 100);
+    assert.equal(pro.budget.beacon, 20);
+  }
+  const { double, extraFeed } = prestigePresets(4, false);
+  const payout = (boosts) =>
+    prestigeEstimates({ ...base, prestigeBoosts: boosts }, [])[0].gain;
+  // Three feeds and one beacon produce 1.5 × 0.5² of the virtual earnings.
+  near(payout(extraFeed), payout({ ...double, feed: double.feed * 0.375 }));
+  const free = prestigePresets(2, false);
+  near(payout(free.feedSoul), payout(free.beaconSoul));
+});
+
+test("prestige picks persist per profile, permit and strategy without stale gear", async () => {
+  const { window } = setupDom(readFileSync("src/page.html", "utf8"));
+  try {
+    const { setProfile, selectGoal } = await import("../src/browser/app.js");
+    const profile = { ...demoProfile(), sourceEid: "boost-fixture" };
+    const doc = window.document;
+    const preset = () => doc.querySelector("[data-prestige-preset]");
+    const change = (el, v) => {
+      el.value = v;
+      el.dispatchEvent(new window.Event("change", { bubbles: true }));
+    };
+    setProfile(profile);
+    selectGoal("prestige");
+    const collect = () => doc.querySelector(".preload-stats b").textContent;
+    const original = collect();
+    change(preset(), "extraFeed");
+    assert.notEqual(collect(), original);
+    assert.equal(state.params.prestigeBoosts.feed, 150);
+    const multi = doc.getElementById("multistige");
+    multi.click();
+    assert.equal(preset().value, "double");
+    change(preset(), "budget");
+    change(doc.querySelector("[data-prestige-rebuild]"), "75");
+    change(doc.querySelector("[data-prestige-running]"), "85");
+    doc.querySelector('[data-multistige="false"]').click();
+    assert.equal(preset().value, "extraFeed");
+    change(doc.getElementById("slots"), "2");
+    assert.equal(preset().options.length, 2);
+    assert.equal(state.params.feedBoost, false);
+    change(preset(), "feedSoul");
+    assert.equal(state.params.feedBoost, true);
+    change(doc.getElementById("slots"), "4");
+    assert.equal(preset().value, "extraFeed");
+    setProfile({ ...profile, sourceEid: "another-fixture" });
+    selectGoal("prestige");
+    assert.equal(preset().value, "double");
+    assert.equal(state.prestigeRebuild, null);
+    assert.equal(state.prestigeRunning, 90);
+    setProfile(profile);
+    assert.equal(state.prestigeRebuild, 75);
+    assert.equal(state.prestigeRunning, 85);
+    assert.equal(preset().value, "extraFeed");
+    multi.click();
+    assert.equal(preset().querySelector("option[selected]").value, "budget");
+    assert.equal(state.params.prestigeBoosts.beacon, 20);
+  } finally {
+    await window.happyDOM.close();
+  }
 });

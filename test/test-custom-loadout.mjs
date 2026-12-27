@@ -5,7 +5,7 @@ import { demoProfile, value } from "../src/domain/engine.js";
 import { catalogMap } from "../src/domain/catalog.js";
 import { compareCustomSet } from "../src/domain/loadout-comparison.js";
 import { customDelta } from "../src/ui/custom-loadout.js";
-import { preloadEstimate } from "../src/ui/preload.js";
+import { prestigeEstimates } from "../src/domain/prestige.js";
 import { state } from "../src/browser/state.js";
 import { normalize } from "../src/domain/profile.js";
 
@@ -38,7 +38,7 @@ const comparison = compareCustomSet({
   params,
   items: [necklace, cube],
   equipped: [],
-  preload: (gear) => preloadEstimate(params, gear, 2, 1),
+  preload: (gear) => prestigeEstimates(params, gear, { event: 2 })[0],
 });
 assert.equal(get(comparison, "activeEarnings").values[0], 1.1);
 assert.equal(get(comparison, "activeResearch").values[0], 1.1 / 0.95);

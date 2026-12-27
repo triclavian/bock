@@ -32,8 +32,12 @@ export function compareCustomSet({
       prestige: normal
         ? score(gear, "prestige", {
             away: false,
-            feedBoost: true,
-            soulBoost: true,
+            feedBoost: params.prestigeBoosts
+              ? !!params.prestigeBoosts.feed
+              : true,
+            soulBoost: params.prestigeBoosts
+              ? !!params.prestigeBoosts.soul
+              : true,
           })
         : null,
       preload: normal ? (preload?.(gear)?.gain ?? null) : null,

@@ -22,7 +22,8 @@ import {
 } from "../ui/farm.js";
 import { overallStats } from "../ui/overview.js";
 import { mountCompletionExport } from "../ui/completion-png.js";
-import { renderPrestigeEstimate, preloadEstimate } from "../ui/preload.js";
+import { renderPrestigeEstimate, prestigeOptions } from "../ui/preload.js";
+import { prestigePresets, prestigeEstimates } from "../domain/prestige.js";
 import {
   rememberView,
   restoreView,
@@ -122,12 +123,34 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 3000);
 }
+$("prestige-estimate").onclick = (e) => {
+  if (!e.target.matches("[data-prestige-auto]")) return;
+  setState({ prestigeRebuild: null });
+  renderPrestigeEstimate();
+  rememberView();
+};
 $("prestige-estimate").onchange = (e) => {
-  if (e.target.matches("[data-prestige-event]")) {
-    setState({ prestigeEvent: +e.target.value });
-    renderPrestigeEstimate();
-    rememberView();
+  const input = e.target;
+  if (input.matches("[data-prestige-preset]")) {
+    state.prestigeChoices[state.params.presetKey] = input.value;
+    render();
+    return;
   }
+  if (input.matches("[data-prestige-event]"))
+    setState({ prestigeEvent: +input.value });
+  else if (input.matches("[data-prestige-duration]"))
+    setState({ prestigeDilithium: input.value === "dilithium" });
+  else if (input.matches("[data-prestige-rebuild], [data-prestige-running]")) {
+    if (!input.reportValidity()) return;
+    if (input.matches("[data-prestige-running]"))
+      setState({ prestigeRunning: input.valueAsNumber });
+    else
+      setState({
+        prestigeRebuild: input.value === "" ? null : input.valueAsNumber,
+      });
+  } else return;
+  renderPrestigeEstimate();
+  rememberView();
 };
 $("prestige-calibration").oninput = () => {
   const input = $("prestige-calibration");
@@ -170,7 +193,6 @@ function setProfile(p) {
     state.expandedFamilies.clear();
     state.inventoryLimits.clear();
     $("inventory-view").value = "auto";
-    $("multistige").checked = false;
     $("prestige-calibration").value = "1";
     $("prestige-calibration").setCustomValidity("");
     $("prestige-calibration").removeAttribute("aria-invalid");
@@ -216,12 +238,16 @@ function setProfile(p) {
   ProgressView.setAccount(p);
 }
 
-function render() {
-  for (const b of $("play-mode").children) {
-    const active = b.dataset.away === String(state.away);
+function renderMode(id, key) {
+  for (const b of $(id).children) {
+    const active = b.dataset[key] === String(state[key]);
     b.classList.toggle("active", active);
     b.setAttribute("aria-pressed", String(active));
   }
+}
+function render() {
+  renderMode("play-mode", "away");
+  renderMode("prestige-mode", "multistige");
   $("loadout-section").classList.remove("hidden");
   const selected = chosenFarm();
   const selectedPov = isPov(selected);
@@ -235,12 +261,8 @@ function render() {
   $("rcb").value = state.rcbOverride ?? baseRCB;
   const g = GOALS[state.goal];
   renderGoals($("goals"), state.goal, selected);
-  const boost =
-    $("boost-context").value === "auto"
-      ? state.goal === "prestige"
-        ? 2
-        : 0
-      : +$("boost-context").value;
+  const context = $("boost-context").value;
+  const boost = context === "auto" ? 0 : +context;
   const num = (id, fallback) =>
     $(id).checkValidity() && Number.isFinite($(id).valueAsNumber)
       ? +$(id).value
@@ -256,8 +278,17 @@ function render() {
       !["current", "delivery", "growth"].includes(state.goal) ||
       !available.some((a) => a.id === 26),
   );
-  $("multistige-option").hidden = state.goal !== "prestige";
-  const multistige = state.goal === "prestige" && $("multistige").checked;
+  $("prestige-mode").classList.toggle("hidden", state.goal !== "prestige");
+  const multistige = state.goal === "prestige" && state.multistige;
+  const prestige = state.goal === "prestige";
+  const slots = +$("slots").value;
+  const presetKey = (multistige ? "multi" : "preload") + slots;
+  const presets =
+    prestige || custom ? prestigePresets(slots, multistige, context) : {};
+  const choice = state.prestigeChoices[presetKey];
+  const combo = Object.hasOwn(presets, choice)
+    ? presets[choice]
+    : Object.values(presets)[0];
   state.params = {
     ...state.profile,
     multistige,
@@ -271,12 +302,15 @@ function render() {
     stonePool: farmStones(selected),
     pe: num("pe", state.profile.pe),
     rcb: plannerRCB ? baseRCB : (state.rcbOverride ?? baseRCB),
-    slots: +$("slots").value,
+    slots,
+    presetKey,
+    presets,
+    prestigeBoosts: combo,
     lay: num("lay", 100),
     ship: num("ship", 100),
     away: state.away,
-    feedBoost: boost > 0 && !enlightenment,
-    soulBoost: boost > 1 && !enlightenment,
+    feedBoost: prestige ? !!combo.feed : boost > 0 && !enlightenment,
+    soulBoost: prestige ? !!combo.soul : boost > 1 && !enlightenment,
     resocket: custom ? false : $("resocket").checked,
     required: ["delivery", "growth"].includes(state.goal) && keepDeflector,
     requiredGussets: multistige
@@ -287,6 +321,13 @@ function render() {
     "hidden",
     !["wealth", "research", "prestige"].includes(state.goal),
   );
+  if ((prestige || custom) && !selectedPov && !enlightenment) {
+    const duration = optimize(available, "duration", {
+      ...state.params,
+      resocket: prestige ? state.params.resocket : !!state.socketModes.prestige,
+    });
+    state.params.dilithiumSeconds = Math.round(600 * duration.score);
+  }
   const slotIds = selected?.equipmentSlots || selected?.equippedIds || [];
   const actualSlots = Array.from(
       { length: state.profile.slots },
@@ -446,12 +487,15 @@ function render() {
       items: state.result.items,
       equipped: equipmentKnown ? equipped : null,
       preload: (items) =>
-        preloadEstimate(
-          { ...state.params, away: false },
+        prestigeEstimates(
+          {
+            ...state.params,
+            away: false,
+            rcb: state.rcbOverride ?? prestigeRCB(state.profile.epic),
+          },
           items,
-          state.prestigeEvent,
-          state.prestigeCalibration,
-        ),
+          prestigeOptions(),
+        )?.[0],
       droneBase: state.droneBase,
       droneEvent: state.droneEvent,
     });
@@ -473,8 +517,6 @@ function render() {
   renderPrestigeEstimate();
   rememberView();
 }
-// Observed preloaded-prestige calibration retained from the original farm model.
-// 13.02q at a 2x event corresponds to 6.51q at the normal event multiplier.
 
 function clearInventoryFilters(term = "") {
   $("search").value = term;
@@ -637,16 +679,16 @@ $("inventory-grid").onclick = (e) => {
     );
   }
 };
-$("play-mode").onclick = (e) => {
-  if (e.target.dataset.away === undefined) return;
-  state.away = e.target.dataset.away === "true";
-  for (const b of $("play-mode").children) {
-    const active = b.dataset.away === String(state.away);
-    b.classList.toggle("active", active);
-    b.setAttribute("aria-pressed", String(active));
-  }
-  render();
-};
+for (const [id, key] of [
+  ["play-mode", "away"],
+  ["prestige-mode", "multistige"],
+]) {
+  $(id).onclick = (e) => {
+    if (e.target.dataset[key] === undefined) return;
+    setState({ [key]: e.target.dataset[key] === "true" });
+    render();
+  };
+}
 for (const id of [
   "pe",
   "rcb",
@@ -661,6 +703,7 @@ for (const id of [
       $(id).reportValidity();
       return;
     }
+    if (id === "boost-context") state.prestigeChoices = {};
     if (id === "rcb")
       state.rcbOverride = $(id).value === "" ? null : $(id).valueAsNumber;
     render();
@@ -732,7 +775,6 @@ $("farm-panel").addEventListener("click", (e) => {
       farm,
     );
 });
-$("multistige").onchange = () => render();
 try {
   $("show-all-tiers").checked =
     localStorage.getItem("egg-show-all-tiers") !== "false";

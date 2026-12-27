@@ -1,5 +1,5 @@
 import { GOALS } from "../domain/catalog.js";
-import { calibrationMultiplier } from "../ui/preload.js";
+import { calibrationMultiplier } from "../domain/prestige.js";
 import { $ } from "../ui/display.js";
 import { contractKey } from "./requirements.js";
 import { chosenFarm } from "./selectors.js";
@@ -39,7 +39,7 @@ export function rememberView() {
       viewKey(),
       JSON.stringify({
         inventoryDefaults: 2,
-        multistige: $("multistige").checked,
+        multistige: state.multistige,
         farm: f?.contractId || (f?.snapshotOnly && "pov-progress") || f?.eggId,
         goal: state.goal,
         away: state.away,
@@ -51,6 +51,10 @@ export function rememberView() {
         droneBase: state.droneBase,
         droneEvent: state.droneEvent,
         prestigeEvent: state.prestigeEvent,
+        prestigeChoices: state.prestigeChoices,
+        prestigeRebuild: state.prestigeRebuild,
+        prestigeRunning: state.prestigeRunning,
+        prestigeDilithium: state.prestigeDilithium,
         prestigeCalibration: state.prestigeCalibration,
         options: Object.fromEntries(
           VIEW_CONTROL_IDS.map((id) => [id, $(id).value]),
@@ -78,7 +82,7 @@ export function restoreView() {
       state.deflectorRequirements.set(contractKey(f), true);
     for (const id of v.expandedFamilies || [])
       if (Number.isInteger(id)) state.expandedFamilies.add(id);
-    $("multistige").checked = v.multistige === true;
+    state.multistige = v.multistige === true;
     if (GOALS[v.goal]) state.goal = v.goal;
     state.away = !!v.away;
     Object.assign(state.socketModes, v.socketModes || {});
@@ -94,9 +98,22 @@ export function restoreView() {
     $("resocket").checked = !!v.resocket;
     state.droneBase = [3, 6, 12, 24].includes(v.droneBase) ? v.droneBase : 24;
     state.droneEvent = [1, 2, 3, 4].includes(v.droneEvent) ? v.droneEvent : 1;
+    for (const key of ["preload2", "multi2", "preload4", "multi4"]) {
+      const choice = v.prestigeChoices?.[key];
+      if (typeof choice === "string") state.prestigeChoices[key] = choice;
+    }
     state.prestigeEvent = [1, 2, 3, 4].includes(v.prestigeEvent)
       ? v.prestigeEvent
       : 2;
+    if (Number.isSafeInteger(v.prestigeRebuild) && v.prestigeRebuild >= 0)
+      state.prestigeRebuild = v.prestigeRebuild;
+    if (
+      Number.isInteger(v.prestigeRunning) &&
+      v.prestigeRunning >= 0 &&
+      v.prestigeRunning <= 100
+    )
+      state.prestigeRunning = v.prestigeRunning;
+    state.prestigeDilithium = v.prestigeDilithium !== false;
     state.prestigeCalibration = calibrationMultiplier(v.prestigeCalibration);
     $("prestige-calibration").value = String(state.prestigeCalibration);
     for (const id of VIEW_CONTROL_IDS)

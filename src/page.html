@@ -384,9 +384,10 @@
                         Away
                       </button>
                     </div>
-                    <label class="socket-option" id="multistige-option" hidden>
-                      <input type="checkbox" id="multistige" />Multistige
-                    </label>
+                    <div class="segmented hidden" role="group" id="prestige-mode" aria-label="Prestiges">
+                      <button type="button" data-multistige="false">Single</button>
+                      <button type="button" data-multistige="true" id="multistige">Multiple</button>
+                    </div>
                     <label class="socket-option hidden" id="deflector-option"
                       title="Keep your strongest owned Deflector in delivery calculations."
                       ><input type="checkbox" id="require-deflector" />Require deflector</label
