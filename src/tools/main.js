@@ -27,8 +27,8 @@ $("title").textContent = {
   consumption: "Consumption sheet",
 }[tool];
 document.title = $("title").textContent + " · The Bock Stops Here";
-mountTooltipBounds(document);
 mountTooltipHumor(document);
+mountTooltipBounds(document);
 const siteNav = mountSiteNav();
 mountCommunityStats();
 if (tool !== "eggs-laid") mountArtifactGlow(document.defaultView);

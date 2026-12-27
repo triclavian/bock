@@ -157,3 +157,55 @@ const custom = decodeCustomEgg(
 );
 assert.equal(custom.identifier, "future-egg");
 assert.equal(custom.name, "Future Egg");
+
+const { farmContext } = await import("../src/domain/farm.js");
+const { reward } = await import("../src/ui/contract-rewards.js");
+const snakeFarms = farmContext({
+  farms: [{ farm_type: 3, egg_type: 1, contract_id: "snake-contract" }],
+  contracts: {
+    contracts: [
+      {
+        contract_identifier: "snake-contract",
+        coop_identifier: "coop-1",
+        contract: {
+          identifier: "snake-contract",
+          name: "Snake Contract",
+          goals: [
+            {
+              target_amount: 1e15,
+              reward_type: 9,
+              reward_sub_type: "tachyon_prism_orange",
+              reward_amount: 2,
+            },
+            {
+              target_amount: 5e15,
+              reward_type: 4,
+              reward_amount: 1,
+            },
+          ],
+        },
+      },
+    ],
+    current_coop_statuses: [
+      {
+        contract_identifier: "snake-contract",
+        coop_identifier: "coop-1",
+        total_amount: 2e15,
+      },
+    ],
+  },
+});
+const snakeContract = snakeFarms.farms[0];
+assert.equal(snakeContract.contractForecast.target, 5e15);
+assert.equal(snakeContract.contractForecast.goals.length, 2);
+assert.equal(snakeContract.contractForecast.goals[0].targetAmount, 1e15);
+assert.equal(snakeContract.contractForecast.goals[0].rewardType, 9);
+assert.equal(
+  snakeContract.contractForecast.goals[0].rewardSubType,
+  "tachyon_prism_orange",
+);
+assert.equal(snakeContract.contractForecast.goals[0].rewardAmount, 2);
+assert.equal(
+  reward({ rewardType: 9, rewardSubType: "tachyon_prism_orange" }),
+  "1000× Tachyon Prism · 10m",
+);
