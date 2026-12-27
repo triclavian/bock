@@ -1,3 +1,5 @@
+import { CATALOG, gearCode } from "../../domain/catalog.js";
+
 const silos = {
   icon: "egg_resilience.png",
   label: "R",
@@ -15,12 +17,56 @@ const trucks = {
   sub: "Kindness · Vehicles",
 };
 
+// Use the same catalog items (including their actual sockets) as the optimizer.
+function piece(id, code, name, stone) {
+  const item = CATALOG.find(
+    (a) => a.id === id && gearCode(a) + (a.rarity ? "" : "C") === code,
+  );
+  return {
+    ...item,
+    code,
+    short: name,
+    stones: Array.from({ length: item.slots }, stone),
+  };
+}
+
+function earnings(totem, necklace, ankh, cube, tier = 3) {
+  const lunar = () => CATALOG.find((a) => a.id === 33 && a.tier === tier);
+  return [
+    piece(0, totem, "Totem", lunar),
+    piece(6, necklace, "Necklace", lunar),
+    piece(12, ankh, "Ankh", lunar),
+    piece(23, cube, "Cube", lunar),
+  ];
+}
+
+// The fourth item only supplies sockets. Keep Quantum stones together so
+// players can see exactly which sockets to change as the fleet improves.
+function deliverySet(metro, compass, gusset, brooch, tier, quantum) {
+  const stone = () => {
+    const id = quantum-- > 0 ? 36 : 1;
+    return CATALOG.find((a) => a.id === id && a.tier === tier);
+  };
+  return [
+    piece(24, metro, "Metronome", stone),
+    piece(27, compass, "Compass", stone),
+    piece(8, gusset, "Gusset", stone),
+    piece(21, brooch, "Brooch", stone),
+  ];
+}
+
+const developed = earnings("T4R", "T4R", "T4R", "T4R");
+const late = earnings("T4E", "T4E", "T4R", "T4R");
+const generalFinish = deliverySet("T3E", "T4R", "T4E", "T4L", 4, 0);
+const fastFinish = deliverySet("T4L", "T4L", "T4L", "T4L", 4, 1);
+
 // Each row describes one ascension. Fast runs skip the early silo stop until 125 TE.
 const opening = "CRIKCIKRH";
 const delivery = "CRIKCHKCIRH";
 const ascensions = [
   {
     to: 20,
+    next: earnings("T3C", "T2C", "T1C", "T2C"),
     route: opening,
     time: [2, "day"],
     fastTime: [1, "day"],
@@ -38,6 +84,8 @@ const ascensions = [
   },
   {
     to: 50,
+    next: earnings("T4C", "T2C", "T2C", "T2E", 2),
+    fastNext: earnings("T4R", "T2R", "T2R", "T2E", 2),
     route: opening,
     time: [2, "week"],
     fastTime: [8, "day"],
@@ -55,6 +103,9 @@ const ascensions = [
   },
   {
     to: 80,
+    next: earnings("T4C", "T3R", "T3C", "T2E"),
+    fastNext: earnings("T4R", "T3E", "T3R", "T2E"),
+    gear: deliverySet("T2R", "T3C", "T2E", "T3E", 3, 5),
     route: opening,
     time: [5, "week"],
     fastTime: [12, "day"],
@@ -62,16 +113,20 @@ const ascensions = [
     detail: [
       "Time the second C for Friday’s 70% sale. Buy Time Compression for laying, Hover Upgrades for shipping and Autonomous Vehicles for more train slots.",
       "Replace Planet Portals with Chicken Universes on I. On K, add cars to the shortest Hyperloops first, up to five per train.",
-      "Bank 1T each of C and K per short Defihent, or 3T each for extended flights targeting Lunar or Shell Stones. Equip Demeter’s Necklace and Tungsten Ankh alongside the Totem and Cube.",
+      "Bank 1T each of C and K per short Defihent, or 3T each for extended flights. Use extended Defihents for a T3 Compass and Quantum Stones.",
     ],
     fastFocus: "Friday research sale and Defihent flight times",
     fastDetail: [
       "Buy Time Compression and Hover Upgrades on the second C. Reserve 1T each of C and K per short Defihent.",
-      "At max FTL, run 3h 12m shorts for Demeter’s Necklaces and Tungsten Ankhs. Reserve 19h 12m extended flights for Lunar or Shell Stones.",
+      "At max FTL, run 3h 12m shorts for Demeter’s Necklaces and Tungsten Ankhs. Use 19h 12m extended flights for Compasses and stones.",
     ],
   },
   {
     to: 100,
+    next: earnings("T4R", "T4R", "T3R", "T4C"),
+    fastNext: developed,
+    gear: deliverySet("T3R", "T3C", "T2E", "T3E", 3, 5),
+    fastGear: deliverySet("T3E", "T3R", "T2E", "T4E", 3, 7),
     route: "CRIKCIRH CKRH",
     time: [2.5, "month"],
     fastTime: [24, "day"],
@@ -84,11 +139,14 @@ const ascensions = [
     fastFocus: "Delivery and three ExHen waves per tank",
     fastDetail: [
       "Finish Autonomous Vehicles on C and buy the remaining Hyperloops on the refill K. Buy Graviton Coupling 1 to unlock the sixth car.",
-      "Reserve 310d gems per ExHen. Launch 3 + 3 + 1 while delivering on H. At max FTL the seventh returns after 4.8 days.",
+      "Reserve 310d gems per ExHen. Launch 3 + 3 + 1 while delivering on H. At max FTL the seventh returns after 4.8 days. For 2q/hour, push Timeline Diversion for laying and Neural Net Refinement for shipping.",
     ],
   },
   {
     to: 125,
+    next: developed,
+    gear: deliverySet("T3E", "T3R", "T2E", "T4E", 3, 5),
+    fastGear: deliverySet("T3E", "T4C", "T2E", "T4E", 3, 4),
     route: "CRIKCIRH (CKRH ×2)",
     time: [4, "month"],
     fastTime: [42, "day"],
@@ -106,6 +164,10 @@ const ascensions = [
   },
   {
     to: 160,
+    next: developed,
+    fastNext: late,
+    gear: deliverySet("T3E", "T3R", "T2E", "T4E", 3, 2),
+    fastGear: deliverySet("T3E", "T4R", "T2E", "T4E", 3, 1),
     route: "CRIKCH (CKRH ×3) KCIR",
     time: [4.5, "month"],
     fastTime: [2.2, "month"],
@@ -114,7 +176,7 @@ const ascensions = [
     detail: [
       "Run up to 21 ExHens on three refills. For an opening batch, reserve 20T Resilience per launch on the previous run’s last R, before spending it on ships.",
       "Buy Graviton Coupling 2 and Wormhole Dampening on C. Add the seventh car to each train on K.",
-      "On the last H, equip a T3E Metronome, T3R Compass, T2E Gusset and T4E Brooch. Start with five T3 Tachyon and two T3 Quantum Stones.",
+      "Switch to delivery gear on the last H for the H → K → C → I → R stretch.",
     ],
     fastFocus: "Delivery during three 500T refills",
     fastDetail: [
@@ -124,23 +186,29 @@ const ascensions = [
   },
   {
     to: 200,
+    next: late,
+    gear: deliverySet("T3E", "T4R", "T2E", "T4L", 4, 3),
+    fastGear: deliverySet("T3E", "T4R", "T4E", "T4L", 4, 4),
     route: "CRIKCH (CKRH ×2) KCIR",
     time: [5, "month"],
     fastTime: [3.7, "month"],
-    focus: "Craft a T4R Compass and swap the Chalice for three stone slots.",
+    focus: "Craft a T4R Compass and find a three-slot stone holder.",
     detail: [
       "Max Dark Containment. Buy Neural Net Refinement for shipping and Timeline Diversion for laying.",
       "Use the two ExHen refills for Interstellar Compasses and Tau Ceti Geodes. Save ten T3 Compasses and four T3 Geodes per T4 attempt.",
-      "On the last H, replace the Chalice with a T4L Brooch, Necklace or Totem. Try five T4 Tachyon and three T4 Quantum Stones across eight slots.",
+      "Target Tachyon and Quantum Stones once you have the Compass. Keep T3 stones until you can upgrade them.",
     ],
     fastFocus: "Full-hab laying versus seven-car shipping",
     fastDetail: [
       "With full habs, buy Timeline Diversion if trains have spare capacity. Buy Neural Net Refinement if shipping is capped.",
-      "Replace the Chalice on the last H with a three-slot legendary. Use Tachyon Stones for laying or Quantum Stones for shipping.",
+      "On the last H, use a three-slot legendary for extra stones. Keep a two-slot epic until one drops.",
     ],
   },
   {
     to: 250,
+    next: late,
+    gear: deliverySet("T3E", "T4R", "T2E", "T4L", 4, 4),
+    fastGear: deliverySet("T4E", "T4E", "T4E", "T4L", 4, 6),
     route: "CRIKCH (CKRH ×2) KCIR",
     time: [6, "month"],
     fastTime: [4.2, "month"],
@@ -148,23 +216,26 @@ const ascensions = [
     detail: [
       "Buy Graviton Coupling 3, then add one car to each seven-car train. Buy Hyper Portalling if shipping still limits deliveries.",
       "Each T4 Gusset attempt costs eight T3 Gussets and three T3 Gold Meteorites. Target the missing ingredient on ExHens. Keep the two-slot T2E until you get a T4E.",
-      "On H, start with four T4 Tachyon and four T4 Quantum Stones. Swap one T4 Quantum for a T4 Tachyon only when shipping exceeds laying by more than 5%.",
+      "Swap a Quantum Stone for a Tachyon Stone when shipping exceeds laying by more than 5%.",
     ],
-    fastFocus: "Eight-car shipping and the 11-slot delivery set",
+    fastFocus: "Eight-car shipping and T4 delivery gear",
     fastDetail: [
       "Buy Graviton Coupling 3 and Hyper Portalling. Fit the eighth cars on K before the final H gear swap.",
-      "Reserve three sockets each on the T4L Metronome, Gusset and fourth legendary, plus two on the T4L Compass. Add Quantum Stones while shipping trails laying.",
+      "Aim for nine sockets first. Keep targeting Metronomes, Compasses and Gussets if you’re chasing the 11-slot finish.",
     ],
   },
   {
     to: 330,
+    next: late,
+    gear: deliverySet("T3E", "T4R", "T4E", "T4L", 4, 2),
+    fastGear: deliverySet("T4E", "T4E", "T4E", "T4L", 4, 3),
     route: delivery,
     time: [7.5, "month"],
     fastTime: [5.2, "month"],
     focus: "Skip refills. Buy Graviton Coupling 4 for nine-car trains.",
     detail: [
       "Time your second C for Friday’s 70% sale. Aim for Neural Net Refinement 23, Hyper Portalling 12 and Relativity Optimization 7.",
-      "On H, equip the T3E Metronome, T4R Compass, T4E Gusset and a three-slot legendary. Fit six T4 Tachyon and two T4 Quantum Stones, then buy the ninth cars on K.",
+      "Switch sets on the first H. Buy the ninth cars on K and finish Humility deliveries on the return trip.",
     ],
     fastFocus: "Tier 13 research costs and train length",
     fastDetail: [
@@ -174,34 +245,39 @@ const ascensions = [
   },
   {
     to: 400,
+    next: late,
+    gear: generalFinish,
+    fastGear: fastFinish,
     route: delivery,
     time: [6.5, "month"],
     fastTime: [4.9, "month"],
     focus: "Max Graviton Coupling and extend every Hyperloop to ten cars.",
     detail: [
       "Finish Wormhole Dampening 25, Hyper Portalling 25 and Relativity Optimization 10 on C.",
-      "On H, replace both Quantum Stones with T4 Tachyon Stones. Buy the tenth cars on K before the long delivery stops. At 9.45q/hour, allow 37.4 days per egg.",
+      "Buy the tenth cars on K before the long delivery stops. At 9.45q/hour, allow 37.4 days per egg.",
     ],
     fastFocus: "12q/hour cap · 147 days of delivery",
     fastDetail: [
-      "Max Graviton Coupling, Hyper Portalling and Relativity Optimization. Leave H with ten T4 Tachyon Stones and one T4 Quantum Stone, then extend all 17 trains to ten cars.",
-      "Eleven Tachyon Stones cap shipping at 11.82q/hour. The Quantum Stone saves about 2.3 days across the five eggs.",
+      "Max Graviton Coupling, Hyper Portalling and Relativity Optimization. Extend all 17 trains to ten cars on K.",
+      "One Quantum Stone saves 2.3 days over eleven Tachyons. With the 250 TE set, use nine T4 Tachyons for 10.74q/hour.",
     ],
   },
   {
     to: 490,
+    gear: generalFinish,
+    fastGear: fastFinish,
     route: delivery,
     time: [10.5, "month"],
     fastTime: [7.9, "month"],
     focus: "Disable fuel storage and skip all ship launches.",
     detail: [
       "Buy four Chicken Universes and max Wormhole Dampening. Finish all 17 ten-car trains before settling on K.",
-      "Run eight T4 Tachyon Stones for 60.7 days per egg. With the full 11-slot legendary set, switch to ten T4 Tachyon Stones and one T4 Quantum Stone.",
+      "Allow 60.7 days per egg. Keep silos full and check the lifetime total before shifting.",
     ],
     fastFocus: "12q/hour cap · 239 days of delivery",
     fastDetail: [
       "Turn off fuel storage. For 30 hours away, buy all ten silos on R. Extend all 17 trains to ten cars on K.",
-      "Budget 47.8 days per egg. Setup and empty silos together can cost at most 34 hours.",
+      "At 47.8 days per egg, 11 slots leave 34 hours for setup and downtime. With the 250 TE set and nine T4 Tachyons, allow 53.4 days per egg.",
     ],
   },
 ];
@@ -212,11 +288,8 @@ function samplePath(fast) {
     fast,
     title: fast ? "Fast path" : "General path",
     text: fast
-      ? "Skip the early silo stop through 125 TE. Assumes autoclicker play, immediate relaunches, high ship stars and a high crafting level."
-      : "Equip the Lunar Totem and Puzzle Cube before each research build. Switch to this delivery set on H by 330 TE.",
-    caption: fast
-      ? "T4L Metronome, Compass and Gusset + a three-slot T4L. Ten T4 Tachyon Stones and one T4 Quantum Stone."
-      : "T3E Metronome, T4R Compass, T4E Gusset and a three-slot T4L. Eight T4 Tachyon Stones.",
+      ? "Skip the first R through 125 TE. Fast targets assume autoclicker play, immediate relaunches, high ship stars and a high crafting level. Before 330 TE, the gear shown needs extra research to hit that pace."
+      : "Build with earnings gear. On Humility, switch to delivery gear once you can afford the remaining upgrades.",
     rows: ascensions.map((run, i) => {
       const route =
         fast && run.to <= 125 ? run.route.replace(/^CR/, "C") : run.route;
@@ -229,6 +302,8 @@ function samplePath(fast) {
         from: ascensions[i - 1]?.to ?? 0,
         to: run.to,
         route,
+        next: (fast && run.fastNext) || run.next,
+        gear: (fast && run.fastGear) || run.gear,
         shifts,
         time: count + " " + unit + (count === 1 ? "" : "s"),
         days: count * { day: 1, week: 7, month: 365.25 / 12 }[unit],
@@ -591,7 +666,7 @@ export const povGuides = [
               },
               {
                 name: "Delivery set · When upgrades are affordable",
-                note: "Around 100–125 claimed TE, start building this set. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
+                note: "Start collecting delivery gear on Defihents. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",
@@ -619,7 +694,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. At full habs, swap the Chalice on H for more delivery stone slots.",
+            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. At full habs, swap the Chalice on H for more stone slots.",
           },
           {
             type: "p",
@@ -639,7 +714,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Pro Permit, max epic research and max colleggtibles. Upgrade the Fuel Tank from 100T to 500T before 80 TE (14M Golden Eggs).",
+            text: "Pro Permit, max epic research and max colleggtibles. Upgrade to a 500T tank before 80 TE. Aim for these sets as drops allow. Any spare artifact with the same socket count can replace the Brooch.",
           },
           samplePath(false),
           samplePath(true),

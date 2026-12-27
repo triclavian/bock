@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { catalogMap } from "../src/domain/catalog.js";
+import { factors } from "../src/domain/engine.js";
 import { FARM_FACTS } from "../src/domain/farm.js";
 import { povCurve, curveMinutes, POV_FACTS } from "../src/domain/pov.js";
 import { planFuelTank, voyageSeconds } from "../src/domain/fuel-planner.js";
@@ -32,30 +33,67 @@ const farm = {
     level: prices.length,
   })),
 };
-// Representative builds for the general path. These are snapshots, not
-// predictions of which drops a player will get on a given flight.
-const starter = ["24:2:1", "27:2:0", "8:1:2", "21:2:2"];
-const intermediate = ["24:2:2", "27:2:1", "8:1:2", "21:3:2"];
-const advanced = ["24:2:2", "27:3:1", "8:1:2", "21:3:3"];
-const general = ["24:2:2", "27:3:1", "8:3:2", "21:3:3"];
-const legendary = ["24:3:3", "27:3:3", "8:3:3", "21:3:3"];
-function deliveryGear(keys, quantum, stoneLevel = 2) {
-  let slots = 0;
-  return keys.map((key) => {
-    const artifact = catalogMap.get(key);
-    const stones = Array.from({ length: artifact.slots }, () =>
-      catalogMap.get((slots++ < quantum ? "36:" : "1:") + stoneLevel + ":0"),
-    );
-    return { ...artifact, stones };
-  });
+test("both paths give legal next-run goals through 400 TE and finish with delivery only", () => {
+  for (const { rows } of paths) {
+    let previous = 0;
+    for (const { from, to, next, gear } of rows) {
+      assert.equal(Boolean(gear), from >= 50);
+      assert.equal(Boolean(next), to < 490);
+      for (const set of [next, gear].filter(Boolean)) {
+        assert.equal(set.length, profile.slots);
+        assert.equal(new Set(set.map((a) => a.id)).size, profile.slots);
+        for (const a of set) {
+          assert.equal(a.stones.length, catalogMap.get(a.key).slots);
+          for (const stone of a.stones) {
+            assert.equal(stone.type, 1);
+            assert.ok(
+              set === next ? stone.id === 33 : [1, 36].includes(stone.id),
+            );
+          }
+        }
+      }
+      if (next) {
+        assert.deepEqual(
+          next.map((a) => a.id),
+          [0, 6, 12, 23],
+        );
+        const { egg, away, cost } = factors(next);
+        const buyingPower = (egg * away) / cost;
+        assert.ok(buyingPower >= previous);
+        previous = buyingPower;
+      }
+    }
+  }
+});
+
+// On these research and fleet snapshots, compare every split of the same tier.
+function checkSplit(f, gear) {
+  const stones = gear.flatMap((a) => a.stones);
+  const rate = (set) => {
+    const { stats } = povCurve(f, profile, set);
+    return Math.min(stats.capacity * stats.layingPerChicken, stats.shipping);
+  };
+  const actual = rate(gear);
+  const { level } = stones[0];
+  for (let quantum = 0; quantum <= stones.length; quantum++) {
+    let used = 0;
+    const other = gear.map((a) => ({
+      ...a,
+      stones: a.stones.map(() =>
+        catalogMap.get((used++ < quantum ? "36:" : "1:") + level + ":0"),
+      ),
+    }));
+    assert.ok(actual >= rate(other) * (1 - 1e-12));
+  }
 }
+
 function daysPerEgg(row, f, gear) {
   const lifetime = (te) => POV_FACTS.thresholds[te / 5 - 1] ?? 0;
   const curve = povCurve(f, { ...profile, te: row.from }, gear);
   return curveMinutes(curve, lifetime(row.to) - lifetime(row.from)) / 1440;
 }
 
-test("general estimates cover representative delivery stages, including stops before the final fleet", () => {
+test("both paths balance delivery stones and the general schedule covers the early fleet", () => {
   // Model the production levels that change each bottleneck. Max other
   // levels isolate delivery time from the five days allowed for setup.
   const ids = [
@@ -67,19 +105,19 @@ test("general estimates cover representative delivery stages, including stops be
     "wormhole_dampening",
     "timeline_diversion",
   ];
-  for (const [from, keys, quantum, levels] of [
-    [50, starter, 5, [0, 6, 0, 0, 0, 0, 0]],
-    [80, starter, 5, [1, 13, 1, 0, 0, 0, 7]],
-    [100, intermediate, 5, [1, 16, 4, 0, 0, 0, 14]],
-    [125, intermediate, 2, [2, 21, 9, 0, 0, 5, 25]],
-    [160, advanced, 3, [2, 25, 14, 0, 0, 12, 42]],
-    [200, advanced, 4, [3, 25, 17, 2, 3, 18, 50]],
-    [250, general, 2, [4, 25, 23, 12, 7, 25, 50]],
-    [330, general, 0, [5, 25, 25, 25, 10, 25, 50]],
-    [400, general, 0, [5, 25, 25, 25, 10, 25, 50]],
+  for (const [from, levels] of [
+    [50, [0, 6, 0, 0, 0, 0, 0]],
+    [80, [1, 13, 1, 0, 0, 0, 7]],
+    [100, [1, 16, 4, 0, 0, 0, 14]],
+    [125, [2, 21, 9, 0, 0, 5, 25]],
+    [160, [2, 25, 14, 0, 0, 12, 42]],
+    [200, [3, 25, 17, 2, 3, 18, 50]],
+    [250, [4, 25, 23, 12, 7, 25, 50]],
+    [330, [5, 25, 25, 25, 10, 25, 50]],
+    [400, [5, 25, 25, 25, 10, 25, 50]],
   ]) {
     const row = paths[0].rows.find((r) => r.from === from);
-    const gear = deliveryGear(keys, quantum, from < 160 ? 1 : 2);
+    const { gear } = row;
     const f = {
       ...farm,
       trainLength: Array(17).fill(5 + levels[0]),
@@ -93,11 +131,14 @@ test("general estimates cover representative delivery stages, including stops be
       vehicles: Array(12).fill(11),
       trainLength: Array(12).fill(5),
     };
+    const later = { ...f, vehicles: Array(15).fill(11) };
+    const fleet = from === 50 ? later : f;
+    checkSplit(fleet, gear);
+    checkSplit(fleet, paths[1].rows.find((r) => r.from === from).gear);
     const full = daysPerEgg(row, f, gear);
     let days = 5 * full;
     if (from === 50) {
       // C and I before the second K, K and R before the first gear swap on H.
-      const later = { ...f, vehicles: Array(15).fill(11) };
       days =
         2 * daysPerEgg(row, early, []) +
         2 * daysPerEgg(row, later, []) +
@@ -118,7 +159,7 @@ test("general estimates cover representative delivery stages, including stops be
 
 test("the stated full-research sets fit and meet the late delivery goals", () => {
   for (const { fast, rows } of paths) {
-    const gear = deliveryGear(fast ? legendary : general, fast ? 1 : 0);
+    const gear = rows.at(-1).gear;
     assert.equal(gear.flatMap((a) => a.stones).length, fast ? 11 : 8);
     const { stats } = povCurve(farm, profile, gear);
     const rate = stats.capacity * stats.layingPerChicken;
@@ -127,8 +168,7 @@ test("the stated full-research sets fit and meet the late delivery goals", () =>
     for (const row of rows.slice(-2)) {
       const days = 5 * daysPerEgg(row, farm, gear);
       assert.ok(days <= row.days && row.days - days < 16);
-      if (fast)
-        assert.ok(5 * daysPerEgg(row, farm, deliveryGear(legendary, 0)) > days);
+      assert.deepEqual(row.gear, gear);
     }
   }
 });

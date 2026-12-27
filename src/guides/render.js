@@ -809,25 +809,57 @@ function renderClarityExample(block, sockets) {
    </div>`;
 }
 
-function renderPovPath({ fast, title, text, caption, rows }) {
+function stoneSummary(items) {
+  const stones = items.flatMap((a) => a.stones);
+  return [...new Set(stones)]
+    .map((stone) => {
+      const count = stones.filter((s) => s === stone).length;
+      return (
+        count + "× T" + stone.tier + " " + stone.family.replace(" stone", "")
+      );
+    })
+    .join(" · ");
+}
+
+function pathIcon(item) {
+  return gearIcon(iconImg(item.image.replace("/assets/", "")), item.code);
+}
+
+function runGear(label, items) {
+  const slots = items
+    .map((a) => {
+      const sockets = a.stones
+        .map(
+          (s) =>
+            `<img loading="lazy" src="${esc(assetUrl(s.image))}" alt="${esc("T" + s.tier + " " + s.family)}">`,
+        )
+        .join("");
+      const title = [a.name, a.effect, stoneSummary([a])]
+        .filter(Boolean)
+        .join(" · ");
+      return `<div class="g-run-item rarity-${a.rarity}" title="${esc(title)}">
+      ${pathIcon(a)}<b>${esc(a.code)}</b><span>${esc(a.short)}</span>
+      ${sockets ? `<div class="g-run-sockets">${sockets}</div>` : ""}
+    </div>`;
+    })
+    .join("");
+  return `<div class="g-run-gear">
+    <div class="g-run-label"><strong>${esc(label)}</strong><span>${esc(stoneSummary(items))}</span></div>
+    <div class="g-run-items">${slots}</div>
+  </div>`;
+}
+
+function renderPovPath({ fast, title, text, rows }) {
   const totalShifts = rows.reduce((sum, row) => sum + row.shifts, 0);
   const years = (rows.reduce((sum, row) => sum + row.days, 0) / 365.25).toFixed(
     1,
   );
   const retained = shiftMetrics(totalShifts).remainPct.toFixed(1);
   const rate = fast ? "12.00" : "9.45";
-  const gear = [
-    ["quantum_metronome", fast ? "T4L" : "T3E"],
-    ["interstellar_compass", fast ? "T4L" : "T4R"],
-    ["ornate_gusset", fast ? "T4L" : "T4E"],
-    ["aurelian_brooch", "T4L"],
-  ]
-    .map(([key, code]) =>
-      gearIcon(iconImg("afx_" + key + "_" + code[1] + ".png"), code),
-    )
-    .join("");
+  const finish = rows.at(-1).gear;
+  const names = finish.map((a) => a.code + " " + a.short).join(", ");
   const runs = rows
-    .map(({ from, to, time, days, route, shifts, name, steps }) => {
+    .map(({ from, to, time, days, route, shifts, name, steps, gear, next }) => {
       // Equal targets across the five lifetime counters. The average includes setup time.
       const target = POV_FACTS.thresholds[to / 5 - 1];
       const gain = target - (from ? POV_FACTS.thresholds[from / 5 - 1] : 0);
@@ -851,6 +883,8 @@ function renderPovPath({ fast, title, text, caption, rows }) {
       </summary>
       <div class="g-run-body">
         <ul>${steps.map((step) => `<li>${esc(step)}</li>`).join("")}</ul>
+        ${gear ? runGear(route.endsWith("KCIR") ? "Delivery · Last H" : "Delivery · First H", gear) : ""}
+        ${next ? runGear("Next run · " + to + " TE", next) : ""}
         <div class="g-run-stats">
           <span>Add per egg<strong>${added}</strong></span>
           <span>${bottleneck ? "Total to deliver" : "Avg. needed"}<strong>${bottleneck ? displayNumber(gain * 5).replace(" ", "") : pace + "/hour"}</strong></span>
@@ -863,7 +897,7 @@ function renderPovPath({ fast, title, text, caption, rows }) {
     <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ~${years} years</span></summary>
     <div class="g-path-intro">
       <p>${esc(text)}</p>
-      <div class="g-path-set"><div>${gear}</div><span><strong>${rate}q/hour</strong> · ${esc(caption)}</span></div>
+      <div class="g-path-set"><div>${finish.map(pathIcon).join("")}</div><span><strong>${rate}q/hour</strong> at max research<br>${esc(names)} · ${esc(stoneSummary(finish))}</span></div>
     </div>
     ${runs}
     <div class="g-path-total"><strong>Total · 490 TE</strong><span>${totalShifts} shifts · ~${years} years</span>
