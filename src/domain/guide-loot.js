@@ -238,6 +238,7 @@ export function targetCandidates(
     starsByShip = [],
     research = 10,
     ftl = 60,
+    maxShip = data.ships.length - 1,
     slots = MISSION_SLOTS,
     limit = 5,
     minShare = 0.05,
@@ -249,8 +250,9 @@ export function targetCandidates(
     return { status: "invalid", rows: [] };
   if (!item.drops) return { status: "craft-only", rows: [] };
 
+  const lastShip = Math.min(maxShip, data.ships.length - 1);
   const candidates = [];
-  for (let s = 0; s < data.ships.length; s++) {
+  for (let s = 0; s <= lastShip; s++) {
     const ship = data.ships[s];
     for (let d = 0; d < ship.voyages.length; d++) {
       const maxStars = ship.voyages[d].maxStars;
@@ -292,7 +294,7 @@ export function targetCandidates(
           perDay,
           daysPerItem: 1 / perDay,
           medianLaunches: odds.median,
-          medianDays: odds.median / launchesPerDay,
+          medianDays: (Math.ceil(odds.median / slots) * seconds) / 86400,
         });
       }
     }
@@ -308,7 +310,7 @@ export function targetCandidates(
 
   if (!candidates.length) {
     let unlock = null;
-    for (let s = data.ships.length - 1; s >= 0; s--) {
+    for (let s = lastShip; s >= 0; s--) {
       const ship = data.ships[s];
       for (let d = ship.voyages.length - 1; d >= 0; d--) {
         const maxStars = ship.voyages[d].maxStars;
@@ -357,6 +359,8 @@ export function targetCandidates(
         }
       }
     }
+    if (!unlock && lastShip < data.ships.length - 1)
+      return { status: "unflown", rows: [] };
     return { status: "needs-stars", rows: [], unlock };
   }
 

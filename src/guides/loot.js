@@ -61,7 +61,7 @@ function formatFlight(seconds) {
   if (mins < 60) return `${mins}m`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (h < 24) return m ? `${h}h ${m}m` : `${h}h`;
+  if (h < 24) return h < 20 && m ? `${h}h ${m}m` : `${h}h`;
   const d = Math.floor(h / 24);
   const rh = h % 24;
   return rh ? `${d}d ${rh}h` : `${d}d`;
@@ -294,6 +294,9 @@ function targetResultsHtml(data, state, result) {
   if (result.status === "craft-only") {
     return '<div class="target-empty">Craft only — does not drop from ships.</div>';
   }
+  if (result.status === "unflown") {
+    return '<div class="target-empty">No drops from ships flown so far.</div>';
+  }
   if (result.status === "needs-stars") {
     const hint = result.unlock
       ? ` Unlocks at ${result.unlock.stars}★ ${durationNames[result.unlock.duration]} ${esc(result.unlock.shipName)}.`
@@ -319,7 +322,7 @@ function targetResultsHtml(data, state, result) {
             : `${formatSpan(row.daysPerItem)} / drop`;
       const secondary =
         mode === "per-item"
-          ? `${num(Math.max(1, Math.round(1 / row.perLaunch)))} launches · 50% in ${formatSpan(row.medianDays)}`
+          ? `${num(Math.max(1, Math.round(1 / row.single)))} launches · 50% in ${formatSpan(row.medianDays)}`
           : `${expected(row.perLaunch)} / launch · ${formatFlight(row.seconds)}`;
       const starControl =
         row.maxStars > 0
@@ -333,7 +336,7 @@ function targetResultsHtml(data, state, result) {
  ${iconHtml}
  <div class="target-ship">
   <div class="target-ship-head"><strong>${esc(row.shipName)}</strong>${starControl}</div>
-  <div class="target-meta"><span>${durationNames[row.duration]}</span>${modeTag}</div>
+  <div class="target-meta"><span>${durationNames[row.duration]}</span>${modeTag}${row.ship > state.flownThrough ? "<span>Unflown</span>" : ""}</div>
  </div>
  <div class="target-stat">
   <strong class="target-rate">${esc(primary)}</strong>
@@ -358,6 +361,8 @@ export function renderLoot(root, data, farm, targetRoot = null) {
   );
   const state = {
     ship: initialShip,
+    flownThrough: farm ? (farm.ship ?? -1) : data.ships.length - 1,
+    includeUnflown: false,
     starsByShip: data.ships.map((_, i) => savedStars(i)),
     stars: savedStars(initialShip),
     research: savedResearch,
@@ -387,6 +392,7 @@ export function renderLoot(root, data, farm, targetRoot = null) {
 
   const matchesFarm = () =>
     Boolean(farm) &&
+    !state.includeUnflown &&
     state.research === savedResearch &&
     state.ftl === savedFtl &&
     data.ships.every((_, i) => state.starsByShip[i] === savedStars(i));
@@ -408,12 +414,14 @@ export function renderLoot(root, data, farm, targetRoot = null) {
     if (!farm) return;
     state.starsByShip = data.ships.map((_, i) => savedStars(i));
     state.stars = state.starsByShip[state.ship];
+    state.includeUnflown = false;
     state.research = savedResearch;
     state.ftl = savedFtl;
     find('[name="research"]').value = String(state.research);
   }
 
   function setMaxAllStars() {
+    state.includeUnflown = state.flownThrough < data.ships.length - 1;
     state.starsByShip = data.ships.map((_, i) => maxStarsFor(i));
     state.stars = state.starsByShip[state.ship];
   }
@@ -463,6 +471,7 @@ export function renderLoot(root, data, farm, targetRoot = null) {
 
     const result = targetCandidates(data, {
       artifactIndex: state.goalItem,
+      maxShip: state.includeUnflown ? undefined : state.flownThrough,
       tier: state.goalTier,
       rarity: state.goalRarity,
       starsByShip: state.starsByShip,
@@ -476,6 +485,11 @@ export function renderLoot(root, data, farm, targetRoot = null) {
     }
 
     const actions = [];
+    if (state.flownThrough < data.ships.length - 1) {
+      actions.push(
+        `<button type="button" class="target-link-btn" data-toggle-unflown>${state.includeUnflown ? "Hide" : "Include"} unflown ships</button>`,
+      );
+    }
     if (!allMaxStars()) {
       actions.push(
         '<button type="button" class="target-link-btn" data-target-max>Max all ★</button>',
@@ -665,6 +679,12 @@ export function renderLoot(root, data, farm, targetRoot = null) {
       if (b.dataset.targetRarity) {
         state.goalRarity = Number(b.dataset.targetRarity);
         drawTarget();
+        return;
+      }
+      if (b.hasAttribute("data-toggle-unflown")) {
+        state.includeUnflown = !state.includeUnflown;
+        draw();
+        tFind("[data-toggle-unflown]").focus({ preventScroll: true });
         return;
       }
       if (b.hasAttribute("data-target-max")) {

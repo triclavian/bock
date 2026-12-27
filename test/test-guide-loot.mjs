@@ -382,6 +382,9 @@ test("targetCandidates ranks top missions, switches rate modes, and handles craf
     t4lGusset.rows[0].daysPerItem > 45 && t4lGusset.rows[0].daysPerItem < 90,
   );
   assert.equal(t4lGusset.rows.length, 4);
+  const best = t4lGusset.rows[0];
+  assert.equal(best.medianLaunches, 79);
+  assert.equal(best.medianDays, 43.2); // 27 complete batches of three.
 
   // Lower FTL slows time-based rate proportionally without affecting early ships (<4).
   const t3GoldNoFtl = targetCandidates(data, {
@@ -492,12 +495,44 @@ test("Loot Target UI shares ship stars, Zero-G, and FTL with Mission settings an
 
     // Max all ★ updates all ships in both views; Restore farm restores saved stars, Zero-G, and FTL.
     target.querySelector("[data-target-max]").click();
+    const ftl = target.querySelector('[name="ftl"]');
+    ftl.value = "60";
+    ftl.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.match(
+      target.querySelector(".target-sub").textContent,
+      /114 launches · 50% in 43 days/,
+    );
     assert.equal(target.querySelector('[data-fleet-stars="9"]').value, "8");
     target.querySelector("[data-target-reset]").click();
     assert.equal(explorer.querySelector('[name="stars"]').value, "5");
     assert.equal(explorer.querySelector('[name="research"]').value, "8");
     assert.equal(target.querySelector('[name="ftl"]').value, "40");
     assert.ok(explorer.querySelector(".farm-source .is-farm"));
+  } finally {
+    win.close();
+  }
+});
+
+test("Loot target limits farm recommendations to flown ships until previewed", () => {
+  const win = new Window();
+  try {
+    const explorer = win.document.createElement("div");
+    const target = win.document.createElement("div");
+    win.document.body.append(explorer, target);
+    renderLoot(
+      explorer,
+      data,
+      { ship: 2, stars: { 2: 1 }, research: 0, ftl: 0 },
+      target,
+    );
+    const find = (q) => target.querySelector(q);
+    assert.match(find(".target-empty").textContent, /ships flown/);
+    find("[data-toggle-unflown]").click();
+    assert.match(find(".target-row").textContent, /Unflown/);
+    find("[data-target-reset]").click();
+    find('[data-target-tier="1"]').click();
+    assert.ok(find(".target-row"));
+    assert.doesNotMatch(find("#target-results").textContent, /Unflown/);
   } finally {
     win.close();
   }
