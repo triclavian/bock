@@ -260,7 +260,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       path.querySelector("summary").click();
       assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
-      assert.equal(rows.length, [10, 12, 8][index]);
+      assert.equal(rows.length, [10, 12, 7][index]);
       let shifts = 0;
       for (const row of rows) {
         assert.equal(row.open, false);
@@ -291,12 +291,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
         if (refill) {
           assert.match(
             refill.textContent,
-            /C175T.*K175T.*R140T.*HSend 7 ExHens/,
+            /C175T.*K175T.*R140T.*H7 extended Henerprises/,
           );
           assert.ok(
             row
               .querySelector("summary")
-              .textContent.includes((repeats + 1) * 7 + " ExHens"),
+              .textContent.includes(
+                (repeats + 1) * 7 + " extended Henerprises",
+              ),
           );
         }
         if (from >= 50) {
@@ -345,18 +347,19 @@ test("guides site renders overview, filters categories, navigates, searches, and
       );
     }
     assert.match(loop, /Only Humility/);
-    assert.match(paths[0].textContent, /Bank 150B.*30 Corvettes/s);
+    assert.match(paths[0].textContent, /12 short Chicken Heavies/);
+    assert.match(paths[0].textContent, /Bank 150B.*30 short Corvettes/s);
     assert.match(
       paths[0].textContent,
-      /Bank 108T.*Bank 18T.*Bank 90T.*90 Galeggticas.*90 Defihents/s,
+      /Bank 108T.*Bank 18T.*Bank 90T.*90 short Galeggticas.*90 short Defihents/s,
     );
     assert.match(
       paths[0].textContent,
-      /80 → 85 TE.*Bank 175T.*Bank 175T.*Bank 140T.*7 ExHens/s,
+      /80 → 85 TE.*Bank 175T.*Bank 175T.*Bank 140T.*7 extended Henerprises/s,
     );
     assert.doesNotMatch(
       doc.querySelector("#milestones").textContent,
-      /\d+[MBT] per |open your TE range/i,
+      /\d+[MBT] per |open your TE range|ExHen|\bgear\b/i,
     );
     const fuel = doc.querySelector("#henerprise-fuel").textContent;
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
@@ -386,7 +389,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
       paths[1].textContent,
       /325 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
     );
-    assert.match(paths[2].textContent, /250 → 330 TE.*Send 7 ExHens/s);
+    assert.match(
+      paths[2].textContent,
+      /0 → 50 TE.*12 short Chicken Heavies.*30 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
+    );
 
     // Search for 400 TE roadmap finds PoV Quick Routes
     search.value = "400 te";
@@ -471,7 +477,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       gear.textContent,
       /Brooch \/ Chalice.*Stone holder.*three-slot legendary/is,
     );
-    assert.match(gear.textContent, /delivery gear on Defihents/);
+    assert.match(gear.textContent, /delivery artifacts on short Defihents/);
     assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
 
     doc.querySelector('a[data-guide-slug="contract-delivery"]').click();
@@ -487,7 +493,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 96.*General 137.*Fast 176/,
+      /Low-shift 91.*General 137.*Fast 176/,
     );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);

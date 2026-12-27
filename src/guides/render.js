@@ -869,7 +869,10 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
       ? Number((target / 1e18).toFixed(3)) + "Q"
       : displayNumber(target).replace(" ", "");
   // Show the first tank inline, then fold identical refills into one circuit.
-  const end = steps.findIndex((s) => s.egg === "H");
+  const end =
+    batches > 1
+      ? steps.findIndex((s) => s.egg === "H")
+      : steps.findLastIndex((s) => s.egg === "H");
   const setup = steps
     .slice(0, end + 1)
     .map(
@@ -883,7 +886,7 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
       .slice(end + 1, end + 5)
       .map(
         ({ egg, goal, fuel }) =>
-          `<span>${stopIcon(egg)}${esc(fuel || goal)}</span>`,
+          `<span>${stopIcon(egg)}${esc(fuel || goal.replace(/^Send /, ""))}</span>`,
       )
       .join("");
     refill = `<div class="g-refill"><strong>Refill ×${batches - 1} · shifts ${end + 1}–${shifts - 4}</strong><div>${circuit}</div></div>`;
