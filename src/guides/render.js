@@ -899,9 +899,9 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
  <div class="g-stop-heading"><strong>Before shifting</strong><span>${gear ? "" : "Lifetime per egg"}</span></div>
  <ol start="0">${setup}</ol>
  ${refill}
- ${carry ? `<div>Use ${esc(carry)} R from the previous run.</div>` : ""}
+ ${carry ? `<div class="g-fuel-note">Use ${esc(carry)} R from the previous run.</div>` : ""}
  ${gear ? `<div class="g-deliver"><strong>Deliver ${amount} lifetime per egg</strong><div>${order}</div></div>` : ""}
- ${bank ? `<div>Bank ${esc(bank)} R before prestige.</div>` : ""}
+ ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
 }
 function renderPovPath({ title, text, rows, open, shifts: totalShifts }) {

@@ -88,6 +88,7 @@ const basicSet = deliverySet("T3R", "T3C", "T2E", "T3E", 3, 5);
 const commonSet = (q) => deliverySet("T3E", "T3R", "T2E", "T4E", 3, q);
 const advancedSet = (q) => deliverySet("T3E", "T4R", "T2E", "T4L", 4, q);
 const generalSet = (q) => deliverySet("T3E", "T4R", "T4E", "T4L", 4, q);
+const epicMetro = deliverySet("T4E", "T4R", "T4E", "T4L", 4, 3);
 const epicSet = (q) => deliverySet("T4E", "T4E", "T4E", "T4L", 4, q);
 const mixedSet = (q) => deliverySet("T4E", "T4L", "T4L", "T4L", 4, q);
 const maxSet = (q) => deliverySet("T4L", "T4L", "T4L", "T4L", 4, q);
@@ -123,7 +124,7 @@ const general = [
   stage(170, 255, late, neural(39.75, 5, 6), advancedSet(4), 2, "Compasses"),
   stage(210, 205, late, neural(43.75, 11, 7), generalSet(3), 2, "Gussets"),
   carryFuel(
-    stage(265, 260, late, neural(45.75, 14, 8), epicSet(3)),
+    stage(265, 270, late, neural(45.75, 14, 8), epicMetro),
     "Metronomes",
   ),
   carryFuel(stage(340, 270, late, nineCars, epicSet(3)), "Compasses"),

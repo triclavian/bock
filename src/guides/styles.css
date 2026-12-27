@@ -1112,6 +1112,7 @@ img[src^="/assets/icon_piggy.png"] {
 .g-stop-egg img { width: 22px; height: 22px; object-fit: contain; }
 .g-refill, .g-deliver { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
 .g-deliver strong, .g-stop-target { color: var(--truth); }
+.g-fuel-note { margin-top: 6px; color: var(--ink-soft); }
 .g-bank { color: var(--ink-soft); font-weight: 600; }
 .g-bank::before { content: "· "; }
 .g-stop-target { background: var(--truth-tint); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }

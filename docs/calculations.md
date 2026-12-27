@@ -75,11 +75,11 @@ The [three paths](../src/guides/content/pov-paths.js) start each ascension at ze
 
 | Guide     | Runs | Shifts |  Days | Starting 1s SE left | Final delivery |
 | --------- | ---: | -----: | ----: | ------------------: | -------------: |
-| General   |   10 |    137 | 1,728 |               53.8% |       10.30q/h |
+| General   |   10 |    137 | 1,738 |               53.8% |       10.30q/h |
 | Fast      |   12 |    182 | 1,185 |               14.4% |       12.00q/h |
 | Low-shift |    8 |     96 | 2,137 |               85.9% |        9.45q/h |
 
-**General** keeps early silos, sends 20, 21, 14 and 14 ExHens, then adds seven each at 210 and 265 TE. It targets T4E Metronome, Compass and Gusset with a three-slot holder and level 20–25 crafting.
+**General** keeps early silos, sends 20, 21, 14 and 14 ExHens, then adds seven each at 210 and 265 TE. With level 20–25 crafting and a three-slot holder, it targets a T4E Gusset by 210 TE, a T4E Metronome by 265 TE and a T4E Compass by 340 TE.
 
 **Fast** keeps the reported one- and eight-day opening. It assumes autoclicker play, high ship stars, level 30 crafting, prior crafts of the target items, ingredient farming and immediate relaunches. Send 55 ExHens at 80 TE, 14 at 85 and seven each at 110, 135, 165 and 200. Progress through a T3L Ankh and T4E Metronome before completing the two T4L sets. By 200 TE, budget 12 T4 Lunar Stones for earnings. During the 200 → 240 run, finish the 11-slot delivery set. Rebalance for each fleet, ending with one Quantum and ten Tachyons.
 

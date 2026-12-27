@@ -378,6 +378,17 @@ test("flights only overlap H, at the delivery rate available before landing", ()
   assert.ok(upgraded > time && upgraded < time + wave);
 });
 
+test("General upgrades the Metronome and Compass on their targeted flights", () => {
+  const runs = paths[0].rows.filter((row) => row.carry);
+  assert.deepEqual(
+    runs.map(({ target, gear }) => [target, gear[0].code, gear[1].code]),
+    [
+      ["Metronomes", "T4E", "T4R"],
+      ["Compasses", "T4E", "T4E"],
+    ],
+  );
+});
+
 test("late delivery rates and the 315 TE Fast shortcut match the guide", () => {
   for (const [i, { rows }] of paths.entries()) {
     const { build, gear } = rows.at(-1);
