@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { catalogMap } from "../src/domain/catalog.js";
+import { tierUnlocks } from "../src/domain/pov-shop.js";
+import { povIncome } from "../src/domain/pov-income.js";
 import { factors } from "../src/domain/engine.js";
 import { FARM_FACTS } from "../src/domain/farm.js";
 import { povCurve, curveMinutes, POV_FACTS } from "../src/domain/pov.js";
@@ -33,7 +35,7 @@ const farm = {
     level: prices.length,
   })),
 };
-test("both paths give legal next-run goals through 400 TE and finish with delivery only", () => {
+test("all paths give legal next-run goals and finish with delivery only", () => {
   for (const { rows } of paths) {
     let previous = 0;
     for (const { from, to, next, gear } of rows) {
@@ -93,82 +95,186 @@ function daysPerEgg(row, f, gear) {
   return curveMinutes(curve, lifetime(row.to) - lifetime(row.from)) / 1440;
 }
 
-test("both paths balance delivery stones and the general schedule covers the early fleet", () => {
-  // Model the production levels that change each bottleneck. Max other
-  // levels isolate delivery time from the five days allowed for setup.
-  const ids = [
-    "micro_coupling",
-    "dark_containment",
-    "neural_net_refine",
-    "hyper_portalling",
-    "relativity_optimization",
-    "wormhole_dampening",
-    "timeline_diversion",
-  ];
-  for (const [from, levels] of [
-    [50, [0, 6, 0, 0, 0, 0, 0]],
-    [80, [1, 13, 1, 0, 0, 0, 7]],
-    [100, [1, 16, 4, 0, 0, 0, 14]],
-    [125, [2, 21, 9, 0, 0, 5, 25]],
-    [160, [2, 25, 14, 0, 0, 12, 42]],
-    [200, [3, 25, 17, 2, 3, 18, 50]],
-    [250, [4, 25, 23, 12, 7, 25, 50]],
-    [330, [5, 25, 25, 25, 10, 25, 50]],
-    [400, [5, 25, 25, 25, 10, 25, 50]],
-  ]) {
-    const row = paths[0].rows.find((r) => r.from === from);
-    const { gear } = row;
-    const f = {
-      ...farm,
-      trainLength: Array(17).fill(5 + levels[0]),
-      commonResearch: farm.commonResearch.map((r) => ({
-        ...r,
-        level: levels[ids.indexOf(r.id)] ?? r.level,
-      })),
-    };
-    const early = {
-      ...f,
-      vehicles: Array(12).fill(11),
-      trainLength: Array(12).fill(5),
-    };
-    const later = { ...f, vehicles: Array(15).fill(11) };
-    const fleet = from === 50 ? later : f;
-    checkSplit(fleet, gear);
-    checkSplit(fleet, paths[1].rows.find((r) => r.from === from).gear);
-    const full = daysPerEgg(row, f, gear);
-    let days = 5 * full;
-    if (from === 50) {
-      // C and I before the second K, K and R before the first gear swap on H.
-      days =
-        2 * daysPerEgg(row, early, []) +
-        2 * daysPerEgg(row, later, []) +
-        daysPerEgg(row, later, gear);
-    } else if (from === 80 || from === 100) {
-      // Last I before the first H. C can use delivery gear, but precedes
-      // the fleet upgrade on K. Earlier contributions to K/R/H are ignored.
-      days =
-        daysPerEgg(row, early, []) + daysPerEgg(row, early, gear) + 3 * full;
+test("every route reaches all five lifetime targets and funds each ExHen batch", () => {
+  for (const [index, { rows }] of paths.entries()) {
+    let previous = 0;
+    for (const row of rows) {
+      assert.equal(row.from, previous);
+      previous = row.to;
+      assert.equal(row.shifts, row.route.length - 1);
+      assert.equal(row.route[0], "C");
+      assert.ok(row.to > row.from && POV_FACTS.thresholds[row.to / 5 - 1]);
+      assert.deepEqual(
+        row.steps.filter((s) => s.finish).map((s) => s.egg),
+        [...(row.gear ? "HKCIR" : "CIKRH")],
+      );
+      for (const step of row.steps)
+        assert.ok(step.goal || step.fuel || step.finish);
+      if (row.gear) assert.ok(row.route.endsWith("HKCIR"));
+      if (!row.batches) continue;
+      const bank = {};
+      let flights = 0;
+      for (const { egg, fuel, goal } of row.steps) {
+        if (fuel) bank[egg] = fuel;
+        if (egg === "H") {
+          assert.deepEqual(bank, { C: "175T", K: "175T", R: "140T" });
+          for (const key of Object.keys(bank)) delete bank[key];
+          assert.equal(goal, "Send 7 ExHens");
+          flights += 7;
+        }
+      }
+      assert.equal(flights, row.batches * 7);
+      assert.ok(row.name.includes(flights + " ExHens"));
     }
-    const estimate = days / 0.97 + 5;
-    assert.ok(
-      estimate <= row.days && row.days - estimate < 16,
-      from + " TE: " + estimate + " days",
+    assert.equal(previous, 490);
+    assert.equal(
+      rows.reduce((n, r) => n + r.shifts, 0),
+      [150, 152, 95][index],
     );
   }
+  assert.deepEqual(
+    paths[1].rows.slice(0, 2).map((r) => r.days),
+    [1, 8],
+  );
+  assert.equal(paths[2].rows[0].route, "CIKCIKRH");
 });
 
-test("the stated full-research sets fit and meet the late delivery goals", () => {
-  for (const { fast, rows } of paths) {
-    const gear = rows.at(-1).gear;
-    assert.equal(gear.flatMap((a) => a.stones).length, fast ? 11 : 8);
-    const { stats } = povCurve(farm, profile, gear);
-    const rate = stats.capacity * stats.layingPerChicken;
-    assert.ok(rate < stats.shipping);
-    assert.equal(((rate * 60) / 1e15).toFixed(2), fast ? "12.00" : "9.45");
-    for (const row of rows.slice(-2)) {
-      const days = 5 * daysPerEgg(row, farm, gear);
-      assert.ok(days <= row.days && row.days - days < 16);
-      assert.deepEqual(row.gear, gear);
+test("opening fleets can deliver within the planned times before the first gear swap", () => {
+  for (const { rows } of paths)
+    for (const row of rows.filter((r) => r.to <= 50)) {
+      const first = row.to === 20;
+      const d = (hab, vehicle, n) =>
+        daysPerEgg(
+          row,
+          {
+            ...farm,
+            commonResearch: researchAt(first ? 18 : 25),
+            habs: Array(4).fill(hab),
+            vehicles: Array(n).fill(vehicle),
+            trainLength: Array(n).fill(1),
+          },
+          [],
+        );
+      // Last C uses both early purchases. Last I still has the early trucks.
+      const days = first
+        ? d(9, 6, 7) + d(10, 6, 7) + 3 * d(10, 6, 10)
+        : d(13, 8, 10) + d(15, 8, 10) + 3 * d(15, 9, 12);
+      assert.ok(days < row.days);
+    }
+});
+
+function researchAt(ceiling) {
+  let bought = 0;
+
+  const commonResearch = shop.research.map(({ id, prices, tier }) => {
+    const level =
+      bought < tierUnlocks[tier - 1]
+        ? 0
+        : prices.filter((p) => p <= 10 ** ceiling).length;
+    bought += level;
+
+    return { id, level };
+  });
+  return commonResearch;
+}
+function snapshot({ ceiling, trains, cars, research }) {
+  const commonResearch = researchAt(ceiling);
+  const levels = new Map(commonResearch.map(({ id, level }) => [id, level]));
+  const unfinished = shop.research.find(
+    (r) => levels.get(r.id) < r.prices.length,
+  );
+  const last = shop.research.findLast((r) => levels.get(r.id) > 0);
+  assert.equal(
+    research,
+    unfinished
+      ? "Tiers 1–" +
+          (unfinished.tier - 1) +
+          " + " +
+          last.name +
+          " " +
+          levels.get(last.id)
+      : "Tiers 1–13",
+  );
+  assert.equal(cars, 5 + levels.get("micro_coupling"));
+  const slots = [
+    "vehicle_reliablity",
+    "excoskeletons",
+    "traffic_management",
+    "egg_loading_bots",
+    "autonomous_vehicles",
+  ];
+  assert.equal(
+    trains,
+    slots.reduce((n, id) => n + levels.get(id), 4),
+  );
+  return {
+    ...farm,
+    commonResearch,
+    vehicles: Array(trains).fill(11),
+    trainLength: Array(trains).fill(cars),
+  };
+}
+
+// Check affordability against the fleet already in place at the final C.
+// This is a necessary income bound, not a simulation of individual purchases.
+function fundingDays(row, f, gear) {
+  const items = gear.map((a, uid) => ({ ...a, uid }));
+  const p = { ...profile, te: row.from, items };
+  const discount =
+    (1 - p.epic.find((r) => r.id === "cheaper_research").level * 0.05) *
+    0.3 *
+    p.collectibles[9] *
+    factors(gear).cost;
+  const cost =
+    shop.research.reduce(
+      (t, r, i) =>
+        t +
+        r.prices.slice(0, f.commonResearch[i].level).reduce((a, b) => a + b, 0),
+      0,
+    ) * discount;
+  const k = row.steps.filter((s) => s.egg === "K" && s.goal).at(-2);
+  const n = parseInt(k.goal);
+  const before = {
+    ...f,
+    vehicles: Array(n).fill(11),
+    trainLength: Array(n).fill(5),
+  };
+  function income(snapshotFarm) {
+    const pop = povCurve(snapshotFarm, p, gear).stats.capacity;
+    const model = povIncome(
+      {
+        ...snapshotFarm,
+        numChickens: pop,
+        silosOwned: 1,
+        equippedIds: items.map((a) => a.uid),
+      },
+      p,
+    );
+    return model.income(1, "closed", 0, true) * 1440;
+  }
+  return (
+    cost / income(before) + (row.batches * 7 * shop.shipPrices[9]) / income(f)
+  );
+}
+
+test("all three schedules allow for research, ship waves, growth and delivery with their own optimized stones", () => {
+  for (const [index, { rows, title }] of paths.entries()) {
+    for (const [i, row] of rows.entries()) {
+      if (!row.build) continue;
+      const f = snapshot(row.build);
+      checkSplit(f, row.gear);
+      const uptime = [0.97, 1, 0.92][index];
+      const delivery = (5 * daysPerEgg(row, f, row.gear)) / uptime;
+      const flights = (row.batches * 3 * voyageSeconds(9, "epic", 60)) / 86400;
+      const setup = Math.max(
+        [15, 14, 25][index],
+        fundingDays(row, f, rows[i - 1].next),
+      );
+      const days = delivery + flights + setup;
+      assert.ok(
+        days <= row.days,
+        title + " at " + row.from + " TE needs " + days + " days",
+      );
     }
   }
 });

@@ -103,6 +103,8 @@ export const reading = {
   ],
   "pov-shifts": [ascension, wiki("Path_of_Virtue", "Path of Virtue")],
   "pov-routes": [
+    thread("1o1eu4d", "Squid’s seven-shift opening"),
+    thread("1qu4zju", "Squid’s second ascent"),
     thread("1wjxcax", "Laser’s 50 TE route"),
     ascension,
     virtue,

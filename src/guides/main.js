@@ -130,7 +130,7 @@ function extractBlockText(b, parts) {
             r.route,
             r.from + " → " + r.to + " TE",
             r.time,
-            ...r.steps,
+            ...r.steps.map((step) => step.goal),
           );
         if (r.name) parts.push(r.name);
         if (r.note) parts.push(r.note);
