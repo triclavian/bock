@@ -25,16 +25,16 @@ export function scoreMember(coop, name, progress) {
     : null;
 }
 
-// T3 common caps affect only score credit, never actual delivery rates.
-function buffPoints(lay, earnings) {
-  return (
-    5 *
-    (7.5 * Math.min(0.12, Math.max(0, lay - 1)) +
-      0.75 * Math.min(0.5, Math.max(0, earnings - 1)))
-  );
+// C through A credit the full buffs, capped after averaging their uptime.
+// AA and AAA cap each artifact at T3 common before averaging.
+function buffPoints(lay, earnings, modern) {
+  const deflector = Math.max(0, lay - 1);
+  const ship = Math.max(0, earnings - 1);
+  if (!modern) return 5 * (7.5 * deflector + 0.75 * ship);
+  return 5 * (7.5 * Math.min(0.12, deflector) + 0.75 * Math.min(0.5, ship));
 }
 
-function artifactBonus(c, elapsed, ready) {
+function artifactBonus(c, elapsed, ready, modern) {
   const history = c.player.isOwn ? c.contributors?.[0]?.buffHistory : null;
   // Integrate from newest to oldest. Relative stamps are ages in seconds.
   // Keep the current buffs through the projected finish.
@@ -45,17 +45,19 @@ function artifactBonus(c, elapsed, ready) {
     const age = stamp > 1e9 ? c.observedAt - stamp : stamp;
     if (!nonnegative(age) || age < end) break;
     const start = Math.min(age, elapsed);
-    total += (start - end) * buffPoints(eggLayingRate, earnings);
+    total += (start - end) * buffPoints(eggLayingRate, earnings, modern);
     end = start;
     if (end === elapsed || i === 0) return total / (elapsed + ready);
   }
   // Masked rosters lack a personal history. Approximate uptime from saved gear.
   return c.savedBuffs
-    ? buffPoints(c.savedBuffs.lay, c.savedBuffs.earnings)
+    ? buffPoints(c.savedBuffs.lay, c.savedBuffs.earnings, modern)
     : null;
 }
 
-// Current AA/AAA seasonal and leggacy contracts. The live feed doesn't
+const gradeMultipliers = [null, 1, 2, 3.5, 5, 7];
+
+// For active seasonal and leggacy contracts the live feed doesn't
 // report total runs sent, so compute both endpoints instead of guessing a count.
 export function contractScore({ c, ready }) {
   const {
@@ -68,7 +70,8 @@ export function contractScore({ c, ready }) {
   } = c;
   if (
     !player ||
-    (grade !== 4 && grade !== 5) ||
+    !Number.isInteger(grade) ||
+    !gradeMultipliers[grade] ||
     !Number.isInteger(size) ||
     size < 2 ||
     !Number.isFinite(length) ||
@@ -98,17 +101,28 @@ export function contractScore({ c, ready }) {
   const speed = 1 + 4 * (1 - duration / length) ** 3;
   const base =
     187.5 *
-    (grade === 5 ? 7 : 5) *
+    gradeMultipliers[grade] *
     (1 + length / 259200) *
     contribution *
     speed;
-  const artifacts = artifactBonus(c, elapsed, ready);
-  if (artifacts === null || !Number.isFinite(base + artifacts)) return null;
-  const runCap = Math.min(size - 1, 20);
-  // Flat five points on the base, plus up to five for chicken runs.
-  const points = (runs) => Math.ceil((base * (105 + artifacts + runs)) / 100);
+  const modern = grade >= 4;
+  const buffs = artifactBonus(c, elapsed, ready, modern);
+  if (buffs === null || !Number.isFinite(base + buffs)) return null;
+  const artifacts = Math.min(10, buffs);
+  // In C–A each run earns max(0.3, 12 / (size × days)) up to 6%.
+  // Token transfer timing is unavailable, so omit token credit.
+  const runCap = Math.min(
+    20,
+    modern ? size - 1 : Math.ceil((size * length) / (2 * 86400)),
+  );
+  const runBonus = modern ? 5 : 6;
+  const flatBonus = modern ? 5 : 0;
+  const points = (runs) =>
+    Math.ceil((base * (100 + flatBonus + artifacts + runs)) / 100);
   return {
-    score: points(5),
+    score: points(runBonus),
+    runBonus,
+    flatBonus,
     noRuns: points(0),
     runCap,
     ratio,

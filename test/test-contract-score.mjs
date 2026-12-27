@@ -36,6 +36,8 @@ test("AAA fair share includes pending eggs and future delivery at the coop ETA",
     speed: 1.5,
     artifacts: 0,
     runCap: 9,
+    runBonus: 5,
+    flatBonus: 5,
   });
   assert.equal(estimate({ grade: 4, leggacy: true }).score, 18563);
   assert.equal(estimate({ maxCoopSize: 50 }).runCap, 20);
@@ -43,6 +45,49 @@ test("AAA fair share includes pending eggs and future delivery at the coop ETA",
     estimate({ player: { ...player, shipped: 600 } }).score,
     estimate({ player: { ...player, shipped: 900 } }).score,
   );
+});
+
+test("C, B and A use their grade multiplier and no flat or assumed token bonus", () => {
+  for (const [grade, multiplier] of [
+    [1, 1],
+    [2, 2],
+    [3, 3.5],
+  ]) {
+    const result = estimate({ grade });
+    const base = 3375 * multiplier;
+    assert.equal(result.noRuns, Math.ceil(base));
+    assert.equal(result.score, Math.ceil((base * 106) / 100));
+    assert.equal(result.runCap, 20);
+    assert.equal(result.runBonus, 6);
+    assert.equal(result.flatBonus, 0);
+  }
+  // Three slots over three days need five runs, including repeat visits.
+  assert.equal(
+    estimate({
+      grade: 2,
+      maxCoopSize: 3,
+      lengthSeconds: 3 * day,
+      secondsRemaining: 2 * day,
+    }).runCap,
+    5,
+  );
+});
+
+test("lower grades cap artifact credit after weighting uptime", () => {
+  const gear = { lay: 1.2, earnings: 2 };
+  assert.equal(estimate({ grade: 1, savedBuffs: gear }).artifacts, 10);
+  const result = estimate({
+    grade: 3,
+    contributors: [
+      {
+        buffHistory: [
+          { eggLayingRate: 1.2, earnings: 2, serverTimestamp: day },
+        ],
+      },
+    ],
+  });
+  // Full buffs earn 11.25% for two thirds of the projected duration.
+  assert.ok(Math.abs(result.artifacts - 7.5) < 1e-10);
 });
 
 test("buff history weights elapsed and projected time and caps each artifact at T3C", () => {
@@ -71,7 +116,7 @@ test("buff history weights elapsed and projected time and caps each artifact at 
 
 test("no estimate for unsupported, finished, late or unknown attempts", () => {
   for (const changes of [
-    { grade: 3 },
+    { grade: 6 },
     { grade: 0 },
     { player: null },
     { maxCoopSize: 1 },

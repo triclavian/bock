@@ -1067,6 +1067,14 @@ assert.equal(contractFinish({}), null);
   score().open = true;
   renderContractProgress(live);
   assert.ok(score().open);
+  assert.match(score().textContent, /[+]5% AA\/AAA/);
+  for (const grade of [1, 2, 3]) {
+    renderContractProgress({ ...live, contractForecast: { ...c, grade } });
+    assert.match(score().textContent, /20 chicken runs/);
+    assert.match(score().textContent, /Token bonus excluded/);
+    assert.match(score().textContent, /Max runs [+]6%/);
+    assert.doesNotMatch(score().textContent, /AA\/AAA/);
+  }
   for (const changes of [
     { player: null },
     { secondsRemaining: 60 },

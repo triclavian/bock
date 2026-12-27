@@ -487,11 +487,21 @@ function contractPrizes(c, shipped) {
 function scoreHtml(forecast) {
   const estimate = contractScore(forecast);
   if (!estimate) return "";
-  const { score, noRuns, runCap, ratio, speed, artifacts } = estimate;
+  const {
+    score,
+    noRuns,
+    runCap,
+    runBonus,
+    flatBonus,
+    ratio,
+    speed,
+    artifacts,
+  } = estimate;
+  const bonus = flatBonus ? `+${flatBonus}% AA/AAA` : "Token bonus excluded";
   return `<details class="contract-score">
     <summary>Est. score <b>${fmt(score)} CXP</b> with ${runCap} chicken ${runCap === 1 ? "run" : "runs"}</summary>
-    <div>${fmt(ratio)}× fair share · ${fmt(speed)}× speed · +${fmt(artifacts)}% artifacts · +5% AA/AAA</div>
-    <div>Without runs <b>${fmt(noRuns)} CXP</b> · Max runs +5%</div>
+    <div>${fmt(ratio)}× fair share · ${fmt(speed)}× speed · +${fmt(artifacts)}% artifacts · ${bonus}</div>
+    <div>Without runs <b>${fmt(noRuns)} CXP</b> · Max runs +${runBonus}%</div>
   </details>`;
 }
 function contractProgressHtml(a, now = Date.now() / 1000) {
