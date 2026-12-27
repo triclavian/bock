@@ -18,7 +18,6 @@ import { shopTargets } from "../src/domain/pov-shop.js";
 import { FLEET_RESEARCH } from "../src/domain/advice.js";
 import { factors } from "../src/domain/engine.js";
 import { povCurve, POV_FACTS } from "../src/domain/pov.js";
-import { SHIP_UNLOCK_LAUNCHES } from "../src/domain/rocket-report.js";
 import {
   fuelMission,
   planFuelTank,
@@ -85,14 +84,14 @@ function checkSplit(f, gear) {
   }
 }
 
-test("every tank covers the planned launches in unlock order", () => {
+test("pre-unlocked ships fit each tank and every ExHen batch is full", () => {
   const eggId = { C: 50, I: 51, R: 53, K: 54 };
   for (const [index, { rows }] of paths.entries()) {
-    const launched = Array(10).fill(0);
+    let launched = 0;
     let bank = {};
     for (const row of rows) {
       assert.deepEqual(bank, row.carry ? { 53: 140e12 } : {});
-      const before = launched[9];
+      const before = launched;
       for (const { egg, fuel, flights } of row.steps) {
         if (fuel) {
           assert.match(fuel, /^\d+[BT]$/);
@@ -104,7 +103,8 @@ test("every tank covers the planned launches in unlock order", () => {
         const total = Object.values(bank).reduce((sum, n) => sum + n, 0);
         assert.ok(total <= (row.from < 50 ? 100 : 500) * 1e12);
         for (const [id, n] of flights) {
-          if (id) assert.ok(launched[id - 1] >= SHIP_UNLOCK_LAUNCHES[id - 1]);
+          if (row.from >= 80) assert.deepEqual([id, n], [9, 7]);
+          else assert.ok(id < 8);
           const mission = fuelMission(id, id === 9 ? "epic" : "short");
           for (const { egg: key, amount } of mission.virtue) {
             if (key === 52) continue; // Direct from Humility
@@ -114,7 +114,7 @@ test("every tank covers the planned launches in unlock order", () => {
               "Insufficient " + key + " for ship " + id,
             );
           }
-          launched[id] += n;
+          if (id === 9) launched += n;
         }
         // Discard only rounding surplus. Fuel banked after H survives prestige.
         assert.ok(
@@ -122,13 +122,12 @@ test("every tank covers the planned launches in unlock order", () => {
         );
         bank = {};
       }
-      const exhens = launched[9] - before;
-      assert.equal(exhens, 7 * row.batches - (row.from === 80 ? 1 : 0));
+      const exhens = launched - before;
+      assert.equal(exhens, 7 * row.batches);
       if (exhens) assert.ok(row.name.includes(exhens + " ExHens"));
     }
     assert.deepEqual(bank, {});
-    assert.deepEqual(launched.slice(0, 9), SHIP_UNLOCK_LAUNCHES.slice(0, 9));
-    assert.equal(launched[9], [83, 97, 41][index]);
+    assert.equal(launched, [84, 77, 42][index]);
   }
 });
 
@@ -158,7 +157,7 @@ test("every route reaches all five lifetime targets", () => {
     assert.equal(previous, 490);
     assert.equal(
       rows.reduce((n, r) => n + r.shifts, 0),
-      [137, 182, 96][index],
+      [137, 176, 96][index],
     );
   }
   assert.deepEqual(
@@ -366,16 +365,32 @@ test("flights only overlap H, at the delivery rate available before landing", ()
   assert.ok(deliveryDays(short, state, short.gear, 1) < flights);
   assert.equal(deliveryDays(short, state, short.gear, 1, flights), flights);
 
-  const long = fast.find((r) => r.from === 200);
+  const long = fast.find((r) => r.from === 145);
   const fleet = snapshot(long.build);
   const time = deliveryDays(long, fleet, long.gear, 1);
   const wave = flightDays(long);
   assert.ok(
     Math.abs(deliveryDays(long, fleet, long.gear, 1, wave) - time) < 1e-8,
   );
-  const oldGear = fast.find((r) => r.to === 200).gear;
+  const oldGear = fast.find((r) => r.to === 145).gear;
   const upgraded = deliveryDays(long, fleet, long.gear, 1, wave, oldGear);
   assert.ok(upgraded > time && upgraded < time + wave);
+});
+
+test("stronger earnings are ready for the rebuild after prestige", () => {
+  const general = paths[0].rows.find((r) => r.to === 210).next;
+  assert.deepEqual(
+    general.map((a) => a.code),
+    ["T4E", "T4L", "T3L", "T4E"],
+  );
+  assert.ok(general.flatMap((a) => a.stones).every((s) => s.tier === 4));
+  const fast = paths[1].rows;
+  const first = fast.find((r) => r.from === 80);
+  assert.equal(first.build.cars, 6);
+  assert.equal(first.to, 100);
+  assert.ok(fast.find((r) => r.to === 145).next.every((a) => a.code === "T4L"));
+  assert.ok(fast.find((r) => r.to === 180).gear.every((a) => a.code === "T4L"));
+  assert.ok(fast.filter((r) => r.from >= 180).every((r) => !r.batches));
 });
 
 test("General upgrades the Metronome and Compass on their targeted flights", () => {
@@ -389,20 +404,20 @@ test("General upgrades the Metronome and Compass on their targeted flights", () 
   );
 });
 
-test("late delivery rates and the 315 TE Fast shortcut match the guide", () => {
+test("late delivery rates and the 325 TE Fast shortcut match the guide", () => {
   for (const [i, { rows }] of paths.entries()) {
     const { build, gear } = rows.at(-1);
     const { stats } = povCurve(snapshot(build), profile, gear);
     const rate =
       (Math.min(stats.capacity * stats.layingPerChicken, stats.shipping) * 60) /
       1e15;
-    assert.equal(rate.toFixed(2), ["10.30", "12.00", "9.45"][i]);
+    assert.equal(rate.toFixed(2), ["10.74", "12.00", "9.45"][i]);
   }
   const fast = paths[1].rows;
   const last = fast.at(-1);
-  assert.equal(last.from, 315);
+  assert.equal(last.from, 325);
   const { funding } = priceRoute(last, fast.at(-2), 1);
-  assert.ok(funding > 4 && funding <= 12);
+  assert.ok(funding > 4 && funding <= 5);
   assert.equal(setupDays(last.from, 1, funding), funding);
   assert.equal(setupDays(last.from, 1, 1), 4);
 });

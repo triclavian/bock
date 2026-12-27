@@ -874,7 +874,7 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
     .slice(0, end + 1)
     .map(
       ({ egg, goal, finish, fuel }, i) =>
-        `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(goal)}${fuel ? ` <span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`,
+        `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(goal)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`,
     )
     .join("");
   let refill = "";
@@ -904,7 +904,14 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
  ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
 }
-function renderPovPath({ title, text, rows, open, shifts: totalShifts }) {
+function renderPovPath({
+  title,
+  text,
+  rows,
+  open,
+  planner,
+  shifts: totalShifts,
+}) {
   const years = (rows.reduce((sum, row) => sum + row.days, 0) / 365.25).toFixed(
     1,
   );
@@ -929,7 +936,7 @@ function renderPovPath({ title, text, rows, open, shifts: totalShifts }) {
     .join("");
   return `<details class="g-path"${open ? " open" : ""}>
     <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ~${years} years</span></summary>
-    <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s Soul Eggs</strong> from zero prior shifts.</div>
+    <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s Soul Eggs</strong> from zero prior shifts.${planner ? ` Behind pace? Follow General or replan with <a href="${esc(planner[1])}" target="_blank" rel="noopener noreferrer">${esc(planner[0].replace(" · ", "’s "))}</a>.` : ""}</div>
     ${runs}
   </details>`;
 }
@@ -951,7 +958,7 @@ function renderBlock(block, uiState) {
     case "soul-comparison":
       return '<div id="soul-comparison"></div>';
     case "p":
-      return `<p>${esc(block.text)}</p>`;
+      return `<p>${esc(block.text)}${block.link ? ` <a href="${esc(block.link[1])}" target="_blank" rel="noopener noreferrer">${esc(block.link[0].replace(" · ", "’s "))}</a>.` : ""}</p>`;
     case "bullets":
       return `<ul class="g-bullets">${block.items
         .map(

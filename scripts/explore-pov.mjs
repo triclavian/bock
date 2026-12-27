@@ -142,7 +142,7 @@ for (let from = 50; from < 490; from += 5) {
   for (let start = first; start <= done; start++) {
     const arrivals = states[from / 5][start];
     if (!arrivals[0].size) continue;
-    // The first visit through Voyegger supplies the initial delivery set.
+    // The first Defihent visit supplies the initial delivery set.
     for (let end = Math.max(first + 1, start); end <= done; end++) {
       for (const { to, best } of edges(from, start, end)) {
         for (const [i, step] of best.entries()) {

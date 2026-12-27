@@ -296,9 +296,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
           assert.ok(
             row
               .querySelector("summary")
-              .textContent.includes(
-                (repeats + 1) * 7 - (from === 80 ? 1 : 0) + " ExHens",
-              ),
+              .textContent.includes((repeats + 1) * 7 + " ExHens"),
           );
         }
         if (from >= 50) {
@@ -347,17 +345,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
       );
     }
     assert.match(loop, /Only Humility/);
+    assert.match(paths[0].textContent, /Bank 150B.*30 Corvettes/s);
     assert.match(
       paths[0].textContent,
-      /Bank 290B.*15 BCRs.*18 Quintillion Chickens.*21 Corvettes/s,
+      /Bank 108T.*Bank 18T.*Bank 90T.*90 Galeggticas.*90 Defihents/s,
     );
     assert.match(
       paths[0].textContent,
-      /Bank 305T.*Bank 5T.*Bank 165T.*24 Galeggticas.*27 Defihents.*27 Voyeggers/s,
-    );
-    assert.match(
-      paths[0].textContent,
-      /Bank 180T.*Bank 165T.*Bank 120T.*3 Voyeggers.*6 ExHens/s,
+      /80 → 85 TE.*Bank 175T.*Bank 175T.*Bank 140T.*7 ExHens/s,
     );
     assert.doesNotMatch(
       doc.querySelector("#milestones").textContent,
@@ -367,14 +362,29 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
     assert.match(fuel, /CKRH.*Four shifts per refill/);
     assert.match(paths[0].textContent, /4 Chicken Universes/);
-    assert.match(paths[1].textContent, /autoclicker/);
+    assert.match(
+      paths[1].textContent,
+      /all ship stars maxed.*level 30 crafting.*average luck.*autoclicker/,
+    );
+    assert.match(
+      paths[1].querySelector(".g-path-intro a").href,
+      /ascension-planner\/$/,
+    );
+    assert.match(
+      doc.querySelector("#milestones > p:last-of-type a").href,
+      /ascension-planner\/$/,
+    );
+    assert.doesNotMatch(
+      doc.querySelector("#milestones").textContent,
+      /\bR\s*·\s*Bank/,
+    );
     assert.match(
       paths[0].textContent,
       /Bank 140T R before prestige.*210 → 265 TE.*Use 140T R from the previous run/s,
     );
     assert.match(
       paths[1].textContent,
-      /315 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
+      /325 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
     );
     assert.match(paths[2].textContent, /250 → 330 TE.*Send 7 ExHens/s);
 
@@ -477,7 +487,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 96.*General 137.*Fast 182/,
+      /Low-shift 96.*General 137.*Fast 176/,
     );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);

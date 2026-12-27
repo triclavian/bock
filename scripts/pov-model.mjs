@@ -217,19 +217,13 @@ export function tune(state, gear) {
   return best;
 }
 
-// The speed study compares grouping the same ten fills across different
-// numbers of ascensions. Keep its five original gear milestones independent
-// of the live guide, which combines the first four into one 55-ExHen run.
+// Keep the study's ten fills and five gear milestones independent of how
+// the live Fast path distributes its flights across ascensions.
 export function fastStudyRows() {
   const [general, fast] = povPaths.map((p) => p.rows);
-  const flights = fast
-    .filter((r) => !r.carry)
-    .flatMap((r) => r.steps.filter((s) => s.flights));
-  // Ignore the three opening ship ladders.
-  const tanks = flights.filter((s) => s.flights.some(([ship]) => ship === 9));
+  const tank = fast.find((r) => r.from === 80).steps.find((s) => s.flights);
   const developed = general.find((r) => r.to === 85).next;
   const late = general.find((r) => r.to === 170).next;
-  const finished = fast.find((r) => r.to === 85);
   // Hold the original epic endgame fixed for comparisons with legendary gear.
   const final = {
     gear: deliverySet("T4E", "T4E", "T4E", "T4L", 4, 7),
@@ -240,18 +234,24 @@ export function fastStudyRows() {
       batches,
       gear,
       next,
-      steps: tanks.splice(0, batches),
+      steps: Array(batches).fill(tank),
       shifts: 13 + 4 * (batches - 1),
     };
   }
   const delivery = { ...final, steps: [], batches: 0 };
   return [
     ...fast.slice(0, 2),
-    { ...fast[2], days: 42, shifts: 13 },
+    {
+      ...fast[2],
+      gear: deliverySet("T3R", "T3C", "T2E", "T3E", 3, 5),
+      next: developed,
+      days: 42,
+      shifts: 13,
+    },
     group(1, general.find((r) => r.to === 85).gear, developed),
     group(2, deliverySet("T3E", "T4C", "T2E", "T4E", 3, 5), developed),
     group(3, deliverySet("T3E", "T4R", "T2E", "T4E", 3, 5), late),
-    group(2, finished.gear, final.next),
+    group(2, deliverySet("T3E", "T4R", "T4E", "T4L", 4, 8), final.next),
     group(2, final.gear, final.next),
     { ...delivery, from: 135, shifts: 13 },
     { ...delivery, from: 280, shifts: 10 },
