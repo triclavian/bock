@@ -160,7 +160,9 @@ test("prestige picks persist per profile, permit and strategy without stale gear
     multi.click();
     assert.equal(preset().value, "double");
     change(preset(), "budget");
-    multi.click();
+    change(doc.querySelector("[data-prestige-rebuild]"), "75");
+    change(doc.querySelector("[data-prestige-running]"), "85");
+    doc.querySelector('[data-multistige="false"]').click();
     assert.equal(preset().value, "extraFeed");
     change(doc.getElementById("slots"), "2");
     assert.equal(preset().options.length, 2);
@@ -172,7 +174,11 @@ test("prestige picks persist per profile, permit and strategy without stale gear
     setProfile({ ...profile, sourceEid: "another-fixture" });
     selectGoal("prestige");
     assert.equal(preset().value, "double");
+    assert.equal(state.prestigeRebuild, null);
+    assert.equal(state.prestigeRunning, 90);
     setProfile(profile);
+    assert.equal(state.prestigeRebuild, 75);
+    assert.equal(state.prestigeRunning, 85);
     assert.equal(preset().value, "extraFeed");
     multi.click();
     assert.equal(preset().querySelector("option[selected]").value, "budget");

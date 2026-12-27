@@ -139,6 +139,7 @@
 }
 .prestige-controls,
 .prestige-controls label,
+.rebuild-control,
 .prestige-boosts,
 .prestige-boosts span {
   display: flex;
@@ -161,6 +162,18 @@
 .prestige-controls input {
   width: 70px;
   padding-right: 4px;
+}
+.rebuild-control input::placeholder {
+  color: var(--ink);
+  opacity: 1;
+}
+.prestige-auto {
+  border: 0;
+  background: none;
+  padding: 4px;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
 }
 .prestige-boosts {
   gap: 12px;
@@ -224,6 +237,11 @@
   padding-bottom: 6px;
 }
 @media (max-width: 650px) {
+  #prestige-mode button,
+  #play-mode button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
   .prestige-controls {
     column-gap: 6px;
   }

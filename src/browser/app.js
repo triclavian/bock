@@ -22,7 +22,7 @@ import {
 } from "../ui/farm.js";
 import { overallStats } from "../ui/overview.js";
 import { mountCompletionExport } from "../ui/completion-png.js";
-import { renderPrestigeEstimate } from "../ui/preload.js";
+import { renderPrestigeEstimate, prestigeOptions } from "../ui/preload.js";
 import { prestigePresets, prestigeEstimates } from "../domain/prestige.js";
 import {
   rememberView,
@@ -123,6 +123,12 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 3000);
 }
+$("prestige-estimate").onclick = (e) => {
+  if (!e.target.matches("[data-prestige-auto]")) return;
+  setState({ prestigeRebuild: null });
+  renderPrestigeEstimate();
+  rememberView();
+};
 $("prestige-estimate").onchange = (e) => {
   const input = e.target;
   if (input.matches("[data-prestige-preset]")) {
@@ -134,10 +140,14 @@ $("prestige-estimate").onchange = (e) => {
     setState({ prestigeEvent: +input.value });
   else if (input.matches("[data-prestige-duration]"))
     setState({ prestigeDilithium: input.value === "dilithium" });
-  else if (input.matches("[data-prestige-rebuild]")) {
-    if (!input.reportValidity() || !Number.isSafeInteger(input.valueAsNumber))
-      return;
-    setState({ prestigeRebuild: input.valueAsNumber });
+  else if (input.matches("[data-prestige-rebuild], [data-prestige-running]")) {
+    if (!input.reportValidity()) return;
+    if (input.matches("[data-prestige-running]"))
+      setState({ prestigeRunning: input.valueAsNumber });
+    else
+      setState({
+        prestigeRebuild: input.value === "" ? null : input.valueAsNumber,
+      });
   } else return;
   renderPrestigeEstimate();
   rememberView();
@@ -183,7 +193,6 @@ function setProfile(p) {
     state.expandedFamilies.clear();
     state.inventoryLimits.clear();
     $("inventory-view").value = "auto";
-    $("multistige").checked = false;
     $("prestige-calibration").value = "1";
     $("prestige-calibration").setCustomValidity("");
     $("prestige-calibration").removeAttribute("aria-invalid");
@@ -229,12 +238,16 @@ function setProfile(p) {
   ProgressView.setAccount(p);
 }
 
-function render() {
-  for (const b of $("play-mode").children) {
-    const active = b.dataset.away === String(state.away);
+function renderMode(id, key) {
+  for (const b of $(id).children) {
+    const active = b.dataset[key] === String(state[key]);
     b.classList.toggle("active", active);
     b.setAttribute("aria-pressed", String(active));
   }
+}
+function render() {
+  renderMode("play-mode", "away");
+  renderMode("prestige-mode", "multistige");
   $("loadout-section").classList.remove("hidden");
   const selected = chosenFarm();
   const selectedPov = isPov(selected);
@@ -265,8 +278,8 @@ function render() {
       !["current", "delivery", "growth"].includes(state.goal) ||
       !available.some((a) => a.id === 26),
   );
-  $("multistige-option").hidden = state.goal !== "prestige";
-  const multistige = state.goal === "prestige" && $("multistige").checked;
+  $("prestige-mode").classList.toggle("hidden", state.goal !== "prestige");
+  const multistige = state.goal === "prestige" && state.multistige;
   const prestige = state.goal === "prestige";
   const slots = +$("slots").value;
   const presetKey = (multistige ? "multi" : "preload") + slots;
@@ -481,13 +494,7 @@ function render() {
             rcb: state.rcbOverride ?? prestigeRCB(state.profile.epic),
           },
           items,
-          {
-            event: state.prestigeEvent,
-            calibration: state.prestigeCalibration,
-            seconds: state.prestigeDilithium
-              ? state.params.dilithiumSeconds
-              : 600,
-          },
+          prestigeOptions(),
         )?.[0],
       droneBase: state.droneBase,
       droneEvent: state.droneEvent,
@@ -672,16 +679,16 @@ $("inventory-grid").onclick = (e) => {
     );
   }
 };
-$("play-mode").onclick = (e) => {
-  if (e.target.dataset.away === undefined) return;
-  state.away = e.target.dataset.away === "true";
-  for (const b of $("play-mode").children) {
-    const active = b.dataset.away === String(state.away);
-    b.classList.toggle("active", active);
-    b.setAttribute("aria-pressed", String(active));
-  }
-  render();
-};
+for (const [id, key] of [
+  ["play-mode", "away"],
+  ["prestige-mode", "multistige"],
+]) {
+  $(id).onclick = (e) => {
+    if (e.target.dataset[key] === undefined) return;
+    setState({ [key]: e.target.dataset[key] === "true" });
+    render();
+  };
+}
 for (const id of [
   "pe",
   "rcb",
@@ -768,7 +775,6 @@ $("farm-panel").addEventListener("click", (e) => {
       farm,
     );
 });
-$("multistige").onchange = () => render();
 try {
   $("show-all-tiers").checked =
     localStorage.getItem("egg-show-all-tiers") !== "false";

@@ -425,7 +425,7 @@ export const prestigingGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Under Prestige, turn on Multistige to optimize each fresh leg without locking a Gusset and see your Dilithium timer.",
+            text: "Under Prestige, choose Multiple to compare legs. Expand the comparison to change the EB-based rebuild time or use the base timer.",
           },
         ],
       },

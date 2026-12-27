@@ -68,12 +68,33 @@ export function soulEggsFromEarnings(earnings) {
   return eggs;
 }
 
+// Heuristic for one return to a fully researched Universe farm. Use starting
+// base EB so all splits share one editable pace, independent of prestige gear.
+export function prestigeRebuildSeconds(ebPercent) {
+  const stops = ebPercent < 1e18 ? 3 : ebPercent < 1e22 ? 2 : 1;
+  const research = Math.max(0, 30 - Math.log10(Math.max(1, ebPercent))) * 7.5;
+  return Math.min(300, 60 + 30 * (stops - 1) + 5 * Math.round(research / 5));
+}
+
+export const DEFAULT_RUNNING_PERCENT = 90;
+export const DILITHIUM_SWAP_SECONDS = 5;
+
 export function prestigeEstimates(
   p,
   items,
-  { seconds = 600, rebuild = 120, event = 1, calibration = 1 } = {},
+  {
+    seconds = 600,
+    rebuild,
+    swap = 0,
+    runningPercent = DEFAULT_RUNNING_PERCENT,
+    event = 1,
+    calibration = 1,
+  } = {},
 ) {
-  if (!(p.se > 0) || !Number.isFinite(earningsBonus(p))) return null;
+  const eb = earningsBonus(p);
+  if (!(p.se > 0) || !Number.isFinite(eb)) return null;
+  const rebuildSeconds = rebuild ?? prestigeRebuildSeconds(eb);
+  const available = seconds - swap;
   const stats = farmStats(universe, p, items);
   const gear = factors(items);
   const boosts =
@@ -86,7 +107,8 @@ export function prestigeEstimates(
   const start = p.multistige ? 0 : stats.capacity * (p.away ? 1 : 0.95);
   const fullMinutes = (stats.capacity - start) / growth;
   const deliveryCap = stats.shipping / stats.layingPerChicken;
-  const running = (p.rcb ?? prestigeRCB(p.epic)) + gear.terra;
+  const peak = (p.rcb ?? prestigeRCB(p.epic)) + gear.terra;
+  const running = 1 + (peak - 1) * (runningPercent / 100);
   const away =
     gear.away * (p.collectibles?.[2] || 1) * (p.slots === 2 ? 0.5 : 1);
   // Video doubler, income boosts and soul collection rate all precede the curve.
@@ -109,9 +131,10 @@ export function prestigeEstimates(
   const payout = (1 + level * 0.1) * event * calibrationMultiplier(calibration);
 
   const rows = [];
-  for (let count = 1; count <= (p.multistige ? 12 : 1); count++) {
-    const legSeconds = (seconds - (count - 1) * rebuild) / count;
-    if (legSeconds <= 0) break;
+  // Bound the comparison even for a manual zero-second rebuild.
+  for (let count = 1; count <= (p.multistige ? 30 : 1); count++) {
+    const legSeconds = (available - (count - 1) * rebuildSeconds) / count;
+    if (legSeconds < 1) break;
     const minutes = legSeconds / 60;
     // Integrate linear growth until shipping or housing caps delivery.
     // Full habs also end the running bonus, even if shipping capped first.

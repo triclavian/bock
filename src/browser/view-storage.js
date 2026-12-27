@@ -39,7 +39,7 @@ export function rememberView() {
       viewKey(),
       JSON.stringify({
         inventoryDefaults: 2,
-        multistige: $("multistige").checked,
+        multistige: state.multistige,
         farm: f?.contractId || (f?.snapshotOnly && "pov-progress") || f?.eggId,
         goal: state.goal,
         away: state.away,
@@ -53,6 +53,7 @@ export function rememberView() {
         prestigeEvent: state.prestigeEvent,
         prestigeChoices: state.prestigeChoices,
         prestigeRebuild: state.prestigeRebuild,
+        prestigeRunning: state.prestigeRunning,
         prestigeDilithium: state.prestigeDilithium,
         prestigeCalibration: state.prestigeCalibration,
         options: Object.fromEntries(
@@ -81,7 +82,7 @@ export function restoreView() {
       state.deflectorRequirements.set(contractKey(f), true);
     for (const id of v.expandedFamilies || [])
       if (Number.isInteger(id)) state.expandedFamilies.add(id);
-    $("multistige").checked = v.multistige === true;
+    state.multistige = v.multistige === true;
     if (GOALS[v.goal]) state.goal = v.goal;
     state.away = !!v.away;
     Object.assign(state.socketModes, v.socketModes || {});
@@ -106,6 +107,12 @@ export function restoreView() {
       : 2;
     if (Number.isSafeInteger(v.prestigeRebuild) && v.prestigeRebuild >= 0)
       state.prestigeRebuild = v.prestigeRebuild;
+    if (
+      Number.isInteger(v.prestigeRunning) &&
+      v.prestigeRunning >= 0 &&
+      v.prestigeRunning <= 100
+    )
+      state.prestigeRunning = v.prestigeRunning;
     state.prestigeDilithium = v.prestigeDilithium !== false;
     state.prestigeCalibration = calibrationMultiplier(v.prestigeCalibration);
     $("prestige-calibration").value = String(state.prestigeCalibration);

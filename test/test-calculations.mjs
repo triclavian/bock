@@ -26,6 +26,7 @@ import { researchPlan } from "../src/domain/pov-research-plan.js";
 import { povIncome } from "../src/domain/pov-income.js";
 import {
   prestigeEstimates,
+  prestigeRebuildSeconds,
   soulEggsFromEarnings,
 } from "../src/domain/prestige.js";
 
@@ -238,16 +239,62 @@ test("preload integrates production and applies prestige bonuses after the curve
   // Net offset from the six completed brackets below 1e60.
   const offset = 155837117430.2757;
   for (const event of [1, 2, 3, 4]) {
-    const [row] = prestigeEstimates(p, [], { event });
+    const [row] = prestigeEstimates(p, [], { event, runningPercent: 100 });
     near(row.gain, ((earnings / 1e6) ** 0.21 - offset) * 3 * event);
     near(row.total, p.se + row.gain);
   }
   assert.equal(prestigeEstimates({ ...p, se: 0 }, []), null);
 });
 
+test("automatic rebuild estimates fall with base EB and fewer research stops", () => {
+  assert.deepEqual(
+    [1, 1e17, 1e18, 1e21, 1e22, 1e24, 1e30, 1e36].map(prestigeRebuildSeconds),
+    [300, 220, 180, 160, 120, 105, 60, 60],
+  );
+  const p = { ...base, pe: 0, soulBase: 1, multistige: true };
+  const low = prestigeEstimates(p, []);
+  const high = prestigeEstimates({ ...p, se: 1e28 }, []);
+  assert.equal(low[1].legSeconds, 190);
+  assert.equal(high[1].legSeconds, 270);
+  assert.equal(low.length, 3);
+  assert.equal(high.length, 10);
+  assert.equal(prestigeEstimates(p, [], { rebuild: 0 })[2].legSeconds, 200);
+  assert.equal(prestigeEstimates(p, [], { rebuild: 0 }).length, 30);
+  assert.equal(
+    prestigeEstimates({ ...p, se: 1e28 }, [], { seconds: 1511, swap: 5 })
+      .length,
+    25,
+  );
+});
+
+test("gear swap costs time once and only active earnings depend on running uptime", () => {
+  const p = { ...base, multistige: true };
+  const settings = { seconds: 905, swap: 5, rebuild: 90 };
+  const [one, , three] = prestigeEstimates(p, [], settings);
+  assert.equal(one.legSeconds, 900);
+  assert.equal(three.legSeconds, 240);
+  near(one.running, 1 + 539 * 0.9);
+  const perfect = prestigeEstimates(p, [], {
+    ...settings,
+    runningPercent: 100,
+  })[0];
+  assert.ok(perfect.gain > one.gain);
+  const idle = prestigeEstimates(p, [], { ...settings, runningPercent: 0 })[0];
+  assert.equal(idle.running, 1);
+  const away = { ...p, away: true };
+  assert.deepEqual(
+    prestigeEstimates(away, [], settings),
+    prestigeEstimates(away, [], { ...settings, runningPercent: 0 }),
+  );
+});
+
 test("multistige uses one timer, resets the curve and banks each payout", () => {
   const p = { ...base, pe: 0, soulBase: 1, multistige: true };
-  const [one, two, three] = prestigeEstimates(p, [], { event: 2 });
+  const [one, two, three] = prestigeEstimates(p, [], {
+    event: 2,
+    rebuild: 120,
+    runningPercent: 100,
+  });
   assert.deepEqual(
     [one.legSeconds, two.legSeconds, three.legSeconds],
     [600, 240, 120],

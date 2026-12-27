@@ -82,8 +82,11 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     $("multistige").click();
     const estimate = $("prestige-estimate");
     const split = (i) => estimate.querySelectorAll(".prestige-split")[i - 1];
-    assert.match(split(2).textContent, /4:00/);
-    assert.match(split(3).textContent, /2:00/);
+    assert.match(estimate.querySelector("summary").textContent, /Compare 1–/);
+    assert.doesNotMatch(estimate.textContent, /best/i);
+    const autoTime = split(3).textContent;
+    assert.equal(estimate.querySelector("[data-prestige-rebuild]").value, "");
+    assert.match(estimate.textContent, /Auto · EB/);
     assert.equal(split(3).nextElementSibling.textContent.split("→").length, 3);
     const edit = (selector, value) => {
       const input = estimate.querySelector(selector);
@@ -103,8 +106,18 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     assert.match(estimate.textContent, /No time for 3/);
     edit("[data-prestige-rebuild]", "120");
     edit("[data-prestige-event]", "2");
+    assert.match(split(2).textContent, /4:00/);
+    assert.match(split(3).textContent, /2:00/);
+    estimate.querySelector("[data-prestige-auto]").click();
+    assert.equal(split(3).textContent, autoTime);
+    edit("[data-prestige-rebuild]", "0");
+    assert.match(split(3).textContent, /3:20/);
+    edit("[data-prestige-rebuild]", "");
+    assert.equal(split(3).textContent, autoTime);
+    edit("[data-prestige-running]", "100");
+    assert.notEqual(split(3).textContent, autoTime);
     assert.doesNotMatch($("prestige-estimate").textContent, /Preload estimate/);
-    $("multistige").click();
+    $("prestige-mode").querySelector('[data-multistige="false"]').click();
     assert.match($("prestige-estimate").textContent, /Preload estimate/);
     $("play-mode").querySelector('[data-away="true"]').click();
     assert.match($("prestige-estimate").textContent, /Lunar preload estimate/);

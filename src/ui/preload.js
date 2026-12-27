@@ -1,7 +1,12 @@
 import { $, displayNumber, bonusPercent } from "./display.js";
 import { assetUrl } from "./asset-url.js";
 import { state } from "../browser/state.js";
-import { prestigeEstimates } from "../domain/prestige.js";
+import { earningsBonus } from "../domain/shared.js";
+import {
+  DILITHIUM_SWAP_SECONDS,
+  prestigeRebuildSeconds,
+  prestigeEstimates,
+} from "../domain/prestige.js";
 
 const names = {
   double: "Pro · Double beacon",
@@ -76,30 +81,48 @@ function summary(rows, multi) {
   return `<div class="preload-stats">${stats.map(([label, amount]) => `<div><span>${label}</span><b>${amount}</b></div>`).join("")}</div>`;
 }
 
+export function prestigeOptions() {
+  const seconds =
+    state.prestigeDilithium && state.params.dilithiumSeconds > 600
+      ? state.params.dilithiumSeconds
+      : 600;
+  return {
+    seconds,
+    swap: seconds > 600 ? DILITHIUM_SWAP_SECONDS : 0,
+    runningPercent: state.prestigeRunning,
+    rebuild: state.prestigeRebuild,
+    event: state.prestigeEvent,
+    calibration: state.prestigeCalibration,
+  };
+}
+
+function rebuildControl(p) {
+  const auto = prestigeRebuildSeconds(earningsBonus(p));
+  const hint =
+    state.prestigeRebuild == null
+      ? "<span>Auto · EB</span>"
+      : `<button type="button" class="prestige-auto" data-prestige-auto>Auto · ${auto}s</button>`;
+  return `<div class="rebuild-control"><label>Rebuild (s) <input type="number" min="0" max="86400" step="1" data-prestige-rebuild placeholder="${auto}" value="${state.prestigeRebuild ?? ""}"></label>${hint}</div>`;
+}
+
 export function renderPrestigeEstimate() {
   const box = $("prestige-estimate");
   box.classList.toggle("hidden", state.goal !== "prestige");
   if (state.goal !== "prestige") return;
   const p = state.params;
-  const timer =
-    p.dilithiumSeconds > 600 && state.prestigeDilithium
-      ? p.dilithiumSeconds
-      : 600;
-  const rows = prestigeEstimates(p, state.result.items, {
-    seconds: timer,
-    rebuild: state.prestigeRebuild,
-    event: state.prestigeEvent,
-    calibration: state.prestigeCalibration,
-  });
+  const settings = prestigeOptions();
+  const { seconds: timer, swap } = settings;
+  const rows = prestigeEstimates(p, state.result.items, settings);
   if (!rows?.length) {
     box.innerHTML =
       '<p class="muted">Load a profile with Soul Eggs to estimate a prestige.</p>';
     return;
   }
   const multi = p.multistige;
-  const best = rows.reduce((a, b) => (a.gain >= b.gain ? a : b));
   const title = multi
-    ? "Compare legs"
+    ? rows.length > 1
+      ? `Compare 1–${rows.length} legs`
+      : "Leg details"
     : p.away
       ? "Lunar preload estimate"
       : "Preload estimate";
@@ -121,10 +144,11 @@ export function renderPrestigeEstimate() {
       ${[1, 2, 3, 4].map((n) => `<option value="${n}"${n === state.prestigeEvent ? " selected" : ""}>${n}×</option>`).join("")}
     </select></label></div>
     ${summary(rows, multi)}
-    <details${open ? " open" : ""}><summary>${title} · ${clock(timer)}${multi && rows.length > 1 ? ` · ${best.legs.length} ${best.legs.length === 1 ? "leg" : "legs"} best (${displayNumber(best.gain)} SE)` : ""}</summary>
+    <details${open ? " open" : ""}><summary>${title} · ${clock(timer)}</summary>
       <div class="prestige-controls">${duration}
-      ${multi ? `<label>Rebuild (s) <input type="number" required min="0" step="1" data-prestige-rebuild value="${state.prestigeRebuild}"></label>` : ""}
-      <span>Maxed Universe · 2× video · ${multi ? "Fresh legs" : p.away ? "Full habs" : "95% full"}${p.away ? " · Away" : " · " + displayNumber(rows[0].running) + "× running"}</span></div>
+      ${multi ? rebuildControl(p) : ""}
+      ${p.away ? "" : `<label>Running (%) <input type="number" required min="0" max="100" step="1" data-prestige-running value="${state.prestigeRunning}"></label>`}
+      <span>Maxed Universe · 2× video · ${multi ? "Fresh legs" : p.away ? "Full habs" : "95% full"}${p.away ? " · Away" : " · " + displayNumber(rows[0].running) + "× avg"}${swap ? " · " + swap + "s swap" : ""}</span></div>
       ${multi ? comparison(rows) : ""}
     </details>
     ${multi && rows.length < 3 ? `<small>No time for ${rows.length + 1} prestiges after rebuilds.</small>` : ""}
