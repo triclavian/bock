@@ -114,6 +114,21 @@ test("buff history weights elapsed and projected time and caps each artifact at 
   );
 });
 
+test("clock skew and omitted buff fields preserve earlier artifact uptime", () => {
+  const result = estimate({
+    contributors: [
+      {
+        buffHistory: [
+          { eggLayingRate: 1.12, serverTimestamp: c.observedAt - 2 * day },
+          { earnings: 1.5, serverTimestamp: c.observedAt + 1 },
+        ],
+      },
+    ],
+  });
+  // Two days of Deflector and a projected day of Ship in a Bottle.
+  assert.equal(result.artifacts, 3.625);
+});
+
 test("no estimate for unsupported, finished, late or unknown attempts", () => {
   for (const changes of [
     { grade: 6 },
@@ -146,6 +161,48 @@ test("masked rosters require a unique player and matching evidence", () => {
     null,
   );
   assert.equal(scoreMember(coop, "Other", progress), null);
+  assert.equal(
+    scoreMember({ ...coop, secondsRemaining: null }, "Farmer", {
+      coopSharedEndTime: c.observedAt,
+    }),
+    null,
+  );
+  assert.equal(
+    scoreMember({ ...coop, observedAt: null }, "Farmer", {
+      coopSharedEndTime: c.secondsRemaining,
+    }),
+    null,
+  );
+});
+
+test("masked scores use the normalized observation time and the local coop code", () => {
+  const member = { name: "Farmer", shipped: 20, rate: 1 };
+  const local = {
+    contract_identifier: "sample",
+    coop_identifier: "Fresh",
+    progress: { coopSharedEndTime: c.observedAt + c.secondsRemaining },
+  };
+  const status = {
+    contract_identifier: "sample",
+    coop_identifier: "fresh",
+    client_timestamp: c.observedAt,
+    seconds_remaining: c.secondsRemaining,
+    production: [member],
+  };
+  const backup = {
+    user_name: "Farmer",
+    farms: [{ farm_type: 3, egg_type: 5, contract_id: "sample" }],
+    contracts: { contracts: [local], current_coop_statuses: [status] },
+  };
+  const forecast = () => farmContext(backup).farms[0].contractForecast;
+  assert.equal(forecast().player, member);
+  delete status.client_timestamp;
+  backup.approx_time = c.observedAt;
+  assert.equal(forecast().player, member);
+  local.coop_identifier = "other";
+  assert.equal(forecast().player, null);
+  local.coop_identifier = "";
+  assert.equal(forecast().player, null);
 });
 
 test("a live farm uses its grade duration and outgoing buffs, never an archived attempt", () => {

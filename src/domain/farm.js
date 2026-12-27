@@ -239,9 +239,9 @@ function farmContext(b, items = []) {
               .replace(/[-_]\d{4}$/, "")
               .replace(/[-_]+/g, " ")
               .replace(/\b\w/g, (c) => c.toUpperCase()) || "Contract";
-      const coopIdentifier =
-        read(lc, "coopIdentifier", "coop_identifier", "") ||
-        read(status, "coopIdentifier", "coop_identifier", "");
+      const localCoop = read(lc, "coopIdentifier", "coop_identifier", "");
+      const statusCoop = read(status, "coopIdentifier", "coop_identifier", "");
+      const coopIdentifier = localCoop || statusCoop;
       const grade =
           gradeNumber(read(lc, "grade", "grade", 0)) ||
           gradeNumber(status?.grade),
@@ -317,8 +317,28 @@ function farmContext(b, items = []) {
                   rewardAmount: read(g, "rewardAmount", "reward_amount", null),
                 }),
               );
-              return {
+              const coop = {
                 ...status,
+                observedAt:
+                  numeric(
+                    status.observedAt ||
+                      read(status, "clientTimestamp", "client_timestamp") ||
+                      read(b, "approxTime", "approx_time"),
+                  ) || Date.now() / 1000,
+                secondsRemaining: read(
+                  status,
+                  "secondsRemaining",
+                  "seconds_remaining",
+                  null,
+                ),
+              };
+              const sameAttempt =
+                (contracts.contracts || []).includes(lc) &&
+                (!status.grade || gradeNumber(status.grade) === grade) &&
+                (!statusCoop ||
+                  statusCoop.toLowerCase() === localCoop.toLowerCase());
+              return {
+                ...coop,
                 grade,
                 maxCoopSize:
                   numeric(
@@ -328,23 +348,16 @@ function farmContext(b, items = []) {
                   numeric(read(gradeSpec, "lengthSeconds", "length_seconds")) ||
                   numeric(read(contract, "lengthSeconds", "length_seconds")) ||
                   null,
-                player:
-                  (contracts.contracts || []).includes(lc) &&
-                  (!status.grade || gradeNumber(status.grade) === grade) &&
-                  (!status.coopIdentifier ||
-                    status.coopIdentifier.toLowerCase() ===
-                      coopIdentifier.toLowerCase())
-                    ? scoreMember(status, b.userName, lc.progress)
-                    : null,
+                player: sameAttempt
+                  ? scoreMember(
+                      coop,
+                      read(b, "userName", "user_name", ""),
+                      lc.progress,
+                    )
+                  : null,
                 savedBuffs: set
                   ? { lay: 1 + outgoingDeflector, earnings: 1 + outgoing(25) }
                   : null,
-                observedAt:
-                  numeric(
-                    status.observedAt ||
-                      read(status, "clientTimestamp", "client_timestamp") ||
-                      read(b, "approxTime", "approx_time"),
-                  ) || Date.now() / 1000,
                 goals,
                 target: Math.max(0, ...goals.map((g) => g.targetAmount)),
               };

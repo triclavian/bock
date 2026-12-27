@@ -16,7 +16,9 @@ export function scoreMember(coop, name, progress) {
   const [member] = matches;
   const deadline = progress.coopSharedEndTime;
   if (deadline > 0)
-    return Math.abs(coop.observedAt + coop.secondsRemaining - deadline) <= 30
+    return Number.isFinite(coop.observedAt) &&
+      Number.isFinite(coop.secondsRemaining) &&
+      Math.abs(coop.observedAt + coop.secondsRemaining - deadline) <= 30
       ? member
       : null;
   return member.shipped > 0 &&
@@ -41,8 +43,13 @@ function artifactBonus(c, elapsed, ready, modern) {
   let end = -ready,
     total = 0;
   for (let i = (history?.length ?? 0) - 1; i >= 0; i--) {
-    const { serverTimestamp: stamp, eggLayingRate, earnings } = history[i];
-    const age = stamp > 1e9 ? c.observedAt - stamp : stamp;
+    const {
+      serverTimestamp: stamp,
+      eggLayingRate = 1,
+      earnings = 1,
+    } = history[i];
+    // A server clock ahead of the snapshot gives the latest buff zero past uptime.
+    const age = stamp > 1e9 ? Math.max(0, c.observedAt - stamp) : stamp;
     if (!nonnegative(age) || age < end) break;
     const start = Math.min(age, elapsed);
     total += (start - end) * buffPoints(eggLayingRate, earnings, modern);
