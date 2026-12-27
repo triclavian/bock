@@ -276,7 +276,10 @@ test("Ship stars use launch batches, saved FTL and independent farm filters", (t
   rocketsView(data);
   assert.match($("#rocket-stars summary").textContent, /1 maxed ship/);
   assert.match($("#ship-history-rows .rocket-rating").textContent, /6 \/ 8/);
-  assert.match($("#mission-history .columns").textContent, /Total slots/);
+  assert.match(
+    $("#mission-history .columns").textContent,
+    /FlightsPointsTotal items/,
+  );
   const goal = () => $("#star-estimates .star-goal").textContent;
   assert.match(goal(), /20d 19h40 launches/);
   $('[data-slots="1"]').click();

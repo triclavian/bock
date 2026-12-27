@@ -108,7 +108,7 @@ function historyRow(s, available, maxCompleted) {
     ${counts.map((n, i) => `<span class="duration"><small>${["Short", "Standard", "Extended", "Tutorial"][i]}</small>${number(n)}</span>`).join("")}
     <strong class="total">${number(s.completed)}${share}</strong>
     <span class="points"><small>Points</small>${number(s.points)}</span>
-    <span class="capacity"><small>Total slots</small>${number(s.capacity)}</span>
+    <span class="capacity"><small>Total items</small>${number(s.capacity)}</span>
     <span class="flight-time"><small>Flight time</small>${esc(flightTime(s.flightSeconds))}</span>
   </div>`;
 }
@@ -179,17 +179,17 @@ export function rocketsView(data, loadLoot) {
   ${rocketTanksSection(tanks)}
   ${starSection(ships)}
   <section id="mission-history">
-    <div class="bar"><h2>Mission history</h2>
-      <div class="scope-tabs" role="group" aria-label="Mission history farm">
+    <div class="bar"><h2>Ship logs</h2>
+      <div class="scope-tabs" role="group" aria-label="Ship logs farm">
         <button type="button" data-history-scope="both" aria-pressed="true">Both</button>
         <button type="button" data-history-scope="home" aria-pressed="false">Home</button>
         <button type="button" data-history-scope="virtue" aria-pressed="false">Virtue</button>
       </div>
-      <a class="inventory-link" href="/guides/legendary-luck">Luck ›</a>
+      <a class="inventory-link" href="/guides/ship-loot#mission-odds">Loot ›</a>
     </div>
-    <div class="ship columns"><span>Ship</span><span>Short</span><span>Standard</span><span>Extended</span><span>Tutorial</span><span>Total</span><span>Points</span><span>Total slots</span><span>Flight time</span></div>
+    <div class="ship columns"><span>Ship</span><span>Short</span><span>Standard</span><span>Extended</span><span>Tutorial</span><span>Flights</span><span>Points</span><span>Total items</span><span>Flight time</span></div>
     <div id="ship-history-rows"></div>
-    <p class="note">Slots and flight time are totals for completed flights. Stars include all launches.</p>
+    <p class="note">Total items counts loot slots across completed flights. Stars include all launches.</p>
   </section>
   <section id="mission-log"></section>`;
 

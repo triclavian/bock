@@ -252,11 +252,10 @@ test("Rockets compute and display cumulative flight time and omit empty capacity
   assert.match($(".metrics").textContent, /Launches3Home 3 · Virtue 0/);
   assert.match($(".ship.line").textContent, /5d/);
   assert.match($("#summary").textContent, /5d flight time/);
-  assert.ok($('a[href="/guides/legendary-luck"]'));
-
-  $("#state-filter").value = "Exploring";
-  $("#state-filter").onchange();
-  assert.doesNotMatch($("#summary").textContent, /Loot slots unavailable/);
+  assert.ok($('#mission-history a[href="/guides/ship-loot#mission-odds"]'));
+  assert.equal($("#mission-history h2").textContent, "Ship logs");
+  assert.equal($("#state-filter"), null);
+  assert.equal($("#mission-log .filters").children.length, 4);
 
   profileView(profileData);
   assert.match(document.body.textContent, /Total flight time5d/);

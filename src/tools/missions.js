@@ -194,7 +194,6 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
       "targets",
       ordered.map(targetLabel),
     )}</select>
-    <select id="state-filter" aria-label="Mission status">${options("statuses", ordered.map(status))}</select>
   </div>
   <div class="note" id="summary"></div><div class="bar pages"><span id="page-count" aria-live="polite"></span>
     <button id="prev-page">Previous</button><button id="next-page">Next</button>
@@ -203,10 +202,9 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
     $("ship-filter"),
     $("farm-filter"),
     $("voyage-filter"),
-    $("state-filter"),
     $("target-filter"),
   ];
-  const columns = [name, farm, voyage, status, targetLabel];
+  const columns = [name, farm, voyage, targetLabel];
   let page = 0;
   function render() {
     const matches = ordered.filter((m) =>

@@ -941,7 +941,7 @@ summary {
   min-height: 40px;
 }
 #mission-log .filters {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: 1.5fr 1fr 1fr 1.5fr;
 }
 @media (max-width: 850px) {
   .metrics {
