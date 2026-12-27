@@ -226,7 +226,6 @@ export const povGuides = [
       "loop",
       "route",
       "when to shift",
-      "1 day",
       "wasmegg",
       "bock",
       "quick guide",
@@ -305,22 +304,6 @@ export const povGuides = [
           {
             type: "p",
             text: "Estimates assume a Pro Permit, max epic research and colleggtibles, Friday research sales and a 500T tank from 50 TE.",
-          },
-        ],
-      },
-      {
-        id: "one-day-rule",
-        title: "Going off plan · The 1-day rule",
-        blocks: [
-          {
-            type: "callout",
-            tag: "When to shift",
-            text: "If the next useful upgrade and the next TE are both over a day away, move to an egg where you can progress sooner. If a TE is 30 hours away but you can buy a truck in two hours, buy it first and check the new delivery time.",
-          },
-          {
-            type: "callout",
-            tag: "When to prestige",
-            text: "If all five eggs have stalled and you have pending TE, prestige to claim their bonuses. Once the farm builds quickly, ignore the 1-day rule. Stay for your delivery targets even when they take weeks.",
           },
         ],
       },
@@ -417,7 +400,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. The Brooch just holds stones. Any three-slot legendary works, including a Chalice for faster hatching.",
+            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. The Brooch holds stones. Any three-slot legendary works, including a Chalice for faster hatching.",
           },
           {
             type: "p",

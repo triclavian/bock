@@ -2268,12 +2268,6 @@ img[src^="/assets/icon_piggy.png"] {
   .g-segmented button { padding: 5px 8px; }
 }
 
-@media (min-width: 740px) {
-  #one-day-rule { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-  #one-day-rule > .g-section-head { grid-column: 1/-1; margin: 0; }
-  #one-day-rule > .g-callout { margin: 0; }
-}
-
 #soul-comparison { --series: var(--soul); --series-tint: var(--soul-tint); }
 #soul-comparison[data-truth] { --series: var(--truth); --series-tint: var(--truth-tint); }
 #compare .g-section-head { margin-bottom: 10px; }

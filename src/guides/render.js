@@ -873,7 +873,7 @@ function runStops({ steps, shifts, batches, to, gear }) {
     .slice(0, end + 1)
     .map(
       ({ egg, goal, finish, fuel }, i) =>
-        `<li><span class="g-stop-num">${i || "Start"}</span>${stopIcon(egg)}<span>${esc(goal)}${fuel ? ` <span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`,
+        `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(goal)}${fuel ? ` <span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`,
     )
     .join("");
   let refill = "";
