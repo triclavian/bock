@@ -1,4 +1,5 @@
 import { povPaths } from "./pov-paths.js";
+import { ascension } from "./reading.js";
 
 const silos = {
   icon: "egg_resilience.png",
@@ -319,7 +320,8 @@ export const povGuides = [
           ...povPaths,
           {
             type: "p",
-            text: "Assumes a Pro Permit, max epic research and colleggtibles, sale prices and a 500T tank from 50 TE. Gear targets depend on drops and crafts.",
+            text: "Assumes a Pro Permit, max epic research and colleggtibles, sale prices and a 500T tank from 50 TE. Gear targets depend on drops and crafts—if anything gets off track, replan with",
+            link: ascension,
           },
         ],
       },

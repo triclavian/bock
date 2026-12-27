@@ -364,11 +364,19 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(paths[0].textContent, /4 Chicken Universes/);
     assert.match(
       paths[1].textContent,
-      /all ship stars maxed.*level 30 crafting.*autoclicker/,
+      /all ship stars maxed.*level 30 crafting.*average luck.*autoclicker/,
     );
     assert.match(
       paths[1].querySelector(".g-path-intro a").href,
       /ascension-planner\/$/,
+    );
+    assert.match(
+      doc.querySelector("#milestones > p:last-of-type a").href,
+      /ascension-planner\/$/,
+    );
+    assert.doesNotMatch(
+      doc.querySelector("#milestones").textContent,
+      /\bR\s*·\s*Bank/,
     );
     assert.match(
       paths[0].textContent,

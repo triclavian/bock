@@ -392,7 +392,7 @@ export const povPaths = [
   ),
   path(
     "Fast path",
-    "Start with all ship stars maxed, level 30 crafting and high craft counts. With an autoclicker and immediate relaunches, aim for full T4L earnings by 145 TE and delivery by 180 TE (77 ExHens).",
+    "Assumes all ship stars maxed, level 30 crafting, high craft counts, average luck, an autoclicker and immediate relaunches. Aim for full T4L earnings by 145 TE and delivery by 180 TE (77 ExHens).",
     fastStages,
     ascension,
   ),
