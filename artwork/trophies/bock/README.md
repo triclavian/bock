@@ -17,7 +17,14 @@ Use one observation per farm. Report coverage separately for each metric and exc
 
 [Scoring](../../../src/domain/bock-trophies.js) uses the existing Profile and Contracts calculations. Call `bockTrophyProgress(report, backup.stats.eggTotals, seasons, peakSE)` with an account report, the Profile decoder's raw totals and the output of `seasonReport`. Supply an observed raw SE peak when available. Otherwise only the current balance is verifiable. No pending SE or TE, elite drone counter, reserved egg slot or Virtue production is added. Each season in a qualifying window must have positive credited CXP. A current season counts immediately. The scoring function performs no requests or writes.
 
-The [preview renderer](../../../src/tools/bock-trophies.js) uses the existing badge styles and detail dialog. Each transparent 240 × 358 WebP is named `<id>-<tier>.webp`. The [offline tests](../../../test/test-bock-trophies.mjs) exercise the case and guard against public inclusion. After review, update thresholds in the scoring module, register the artwork in the tool asset bundle and connect the renderer to Profile in a separate change. There is no URL or browser setting to reveal it.
+The [preview renderer](../../../src/tools/bock-trophies.js) uses the existing badge styles and detail dialog. Matching the [Wasmegg trophies](../README.md), each standalone 320 × 512 SVG (`<id>-<tier>.svg`) embeds a transparent illustrated mount aligned to the shared pedestal baseline, with game artwork from `src/data/assets.json` in separate `<image data-item="...">` layers:
+
+- **Soul Harvester** embeds `egg_soul` with a purple radial aura.
+- **Truth Seeker** embeds `egg_truth` behind a clipped foreground lotus-petal layer.
+- **The Full Omelette** embeds five home eggs (`egg_edible`, `egg_tachyon`, `egg_dilithium`, `egg_antimatter`, `egg_enlightenment`) behind the clipped front rim of the nest.
+- **Drone Hunter**, **Phoenix Rising**, and **Four Seasons** use sculpted metallic mounts in Bronze, Silver, and Gold with 1-, 2-, and 3-star plaques.
+
+Each transparent 224 × 358 WebP (`<id>-<tier>.webp`) is exported from its matching SVG. The [offline tests](../../../test/test-bock-trophies.mjs) exercise the case, verify every SVG and WebP asset, and guard against public inclusion. After review, update thresholds in the scoring module, register the artwork in the tool asset bundle and connect the renderer to Profile in a separate change. There is no URL or browser setting to reveal it.
 
 ## Artwork
 
