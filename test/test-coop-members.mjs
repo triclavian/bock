@@ -558,3 +558,112 @@ test("group active boosts without gear and omit timers", () => {
   assert.doesNotMatch(row.textContent, /6m|10m|check-in|×2/i);
   assert.equal(row.querySelectorAll("img").length, 2);
 });
+
+test("combine boosts of different tiers and display member count out of maxCoopSize", () => {
+  const boost = (id, s) => field(15, [...field(1, id), ...double(2, s)]);
+  const coop = {
+    ...decodeCoop(
+      new Uint8Array(
+        field(
+          4,
+          field(18, [
+            ...boost("tachyon_prism_orange", 500),
+            ...boost("tachyon_prism_blue_v2", 400),
+            ...boost("tachyon_prism_blue_v2", 300),
+            ...boost("dilithium_bulb", 200),
+            ...boost("boost_beacon_blue", 200),
+          ]),
+        ),
+      ),
+      [],
+    ),
+    maxCoopSize: 6,
+  };
+  const { window } = setupDom('<div id="members"></div>');
+  const root = window.document.getElementById("members");
+  createCoopMemberView(root).render({
+    type: 3,
+    contractId: "fast-slopes",
+    contractForecast: coop,
+  });
+  assert.match(
+    root.querySelector(".member-heading").textContent,
+    /1\/6 members/,
+  );
+  root.querySelector("[data-member-row]").click();
+  const row = root.querySelector(".member-gear-row");
+  assert.match(row.textContent, /1020× Tachyon Prism/);
+  assert.doesNotMatch(
+    row.textContent,
+    /(?:^|\D)1000× Tachyon Prism|(?:^|\D)20× Tachyon Prism/,
+  );
+  assert.match(row.textContent, /Dilithium Warming Bulb/);
+  assert.match(row.textContent, /2× Boost Beacon/);
+  assert.equal(row.querySelectorAll(".member-boosts img").length, 5);
+});
+
+test("mobile compact teammate artifacts show full details on click/hover and stay quiet on desktop", () => {
+  const coop = {
+    observedAt: 1700000000,
+    production: [
+      {
+        name: "h3lmdallr",
+        rate: 1e12,
+        shipped: 1e15,
+        artifactSlots: 4,
+        artifacts: [
+          {
+            spec: { name: 9, level: 3, rarity: 3 },
+            stones: [{ name: 39, level: 2 }],
+          },
+        ],
+      },
+    ],
+  };
+  const { window } = setupDom('<div id="members"></div>');
+  let mobile = false;
+  window.matchMedia = (q) => ({
+    matches: mobile && q === "(max-width: 700px)",
+  });
+  const root = window.document.getElementById("members");
+  createCoopMemberView(root).render({
+    type: 3,
+    contractId: "compact-gear",
+    contractForecast: coop,
+  });
+  root.querySelector("[data-member-row]").click();
+  const card = root.querySelector(".member-loadout [data-gear-tip]");
+  const tip = root.querySelector(".member-rate-tip");
+  assert.ok(card);
+  assert.doesNotMatch(card.textContent, /×1/);
+
+  // On desktop, full card details are already visible so clicking does not pop up a duplicate tooltip.
+  card.click();
+  assert.equal(tip.hidden, true);
+
+  // On mobile, first tap fires mouseover -> focusin -> click and must keep the tip open.
+  mobile = true;
+  card.dispatchEvent(new window.Event("mouseover", { bubbles: true }));
+  card.dispatchEvent(new window.Event("focusin", { bubbles: true }));
+  card.click();
+  assert.equal(tip.hidden, false);
+  assert.match(tip.textContent, /The chalice/);
+  assert.match(tip.textContent, /internal hatchery rate/i);
+  assert.match(tip.textContent, /T4 Prophecy stone/);
+
+  // A second tap closes the pinned tip.
+  card.click();
+  assert.equal(tip.hidden, true);
+
+  // Keyboard focus followed by Enter pins the tip open; a second Enter closes it.
+  card.dispatchEvent(new window.Event("focusin", { bubbles: true }));
+  assert.equal(tip.hidden, false);
+  card.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+  );
+  assert.equal(tip.hidden, false);
+  card.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+  );
+  assert.equal(tip.hidden, true);
+});

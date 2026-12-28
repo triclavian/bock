@@ -279,7 +279,6 @@ function renderFarm(farm, stats) {
       !isPov(farm) && !enlightenment && stats.limiting === "habitat",
     layingLimited =
       !shippingLimited &&
-      !habitatLimited &&
       (stats.limiting === "laying" || stats.laying <= stats.shipping),
     row = (glyph, label, value, unit, bar, sub, metricState = "", badge = "") =>
       '<div class="farm-metric"' +
@@ -373,9 +372,13 @@ function renderFarm(farm, stats) {
       state.profile,
     );
     const status = productionStatus(state.lastAdvice, farm);
+    const condition =
+      status.delivery !== undefined && stats.limiting === "habitat"
+        ? labels.laying
+        : labels[stats.limiting];
     renderFarmStatus(
       status,
-      labels[stats.limiting],
+      condition,
       state.lastAdvice?.artifacts?.changesStones,
     );
     renderUpgradeOptions(state.lastAdvice, status.source);
@@ -639,10 +642,15 @@ function renderFarmStatus(status, condition = "", changesStones = false) {
       status.baseline > 0
         ? bonusPercent(status.delivery / status.baseline) + " delivery"
         : "Start delivery";
+    const targetRate =
+      condition === "Shipping limited"
+        ? "shipping"
+        : condition === "Laying limited"
+          ? "laying"
+          : "";
     const action = gear
-      ? changesStones
-        ? "With stone changes"
-        : ""
+      ? (changesStones ? "Switch artifacts & stones" : "Switch artifacts") +
+        (targetRate ? " for more " + targetRate : "")
       : status.naturalGrowth && !status.target
         ? "At full habs"
         : status.action;

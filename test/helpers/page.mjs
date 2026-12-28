@@ -8,8 +8,8 @@ export async function bootPage(path, { fetchImpl, storage = {} } = {}) {
   const res = await worker.fetch(new Request(url));
   assert.equal(res.status, 200, path);
   const html = await res.text();
-  const script = html.match(/<script>([\s\S]*?)<\/script>/);
-  assert.ok(script, path);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.ok(scripts.length > 0, path);
   const win = new Window({
     url,
     settings: {
@@ -21,13 +21,13 @@ export async function bootPage(path, { fetchImpl, storage = {} } = {}) {
     },
   });
   try {
-    win.document.write(html.replace(script[0], ""));
+    win.document.write(html.replace(/<script>[\s\S]*?<\/script>/g, ""));
     win.setInterval = () => 0;
     win.scrollTo = () => {};
     win.fetch = fetchImpl ?? (async () => Response.json({}));
     for (const [key, value] of Object.entries(storage))
       win.localStorage.setItem(key, value);
-    win.eval(script[1]);
+    for (const [, code] of scripts) win.eval(code);
     return win;
   } catch (error) {
     await win.happyDOM.close();

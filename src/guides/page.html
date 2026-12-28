@@ -9,6 +9,23 @@
     />
     <title>Guides — The Bock Stops Here</title>
     <meta name="theme-color" content="#5654d7" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var p = localStorage.getItem("bock-theme");
+        var d =
+          p === "dark" ||
+          (p !== "light" &&
+            matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = d ? "dark" : "light";
+        document.documentElement.dataset.themePreference =
+          p === "light" || p === "dark" ? p : "system";
+        if (d) {
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute("content", "#151624");
+        }
+      } catch {}
+    </script>
     <link rel="icon" href="/favicon.svg?v=indigo3" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

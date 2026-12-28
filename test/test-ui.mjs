@@ -211,7 +211,10 @@ el("farm-select").onchange();
 assert.notEqual(el("lay").value, oldLay);
 assert.match(el("bottleneck").innerHTML, /Shipping limited/);
 assert.equal(el("bottleneck").dataset.level, "red");
-assert.match(el("bottleneck").textContent, /With stone changes/);
+assert.match(
+  el("bottleneck").textContent,
+  /Switch artifacts & stones for more shipping/,
+);
 assert.doesNotMatch(
   el("bottleneck").textContent,
   /Action needed|Improvement available/,
@@ -2538,6 +2541,46 @@ assert.equal(
   popMetric.querySelector(".limit-badge").textContent,
   "Habitats full",
 );
+const layMetric = el("farm-metrics").querySelectorAll(".farm-metric")[0];
+assert.equal(layMetric.querySelector(".limit-badge").textContent, "Bottleneck");
+
+const layingLimitedProfile = demoProfile();
+const bestGusset = layingLimitedProfile.items.find((a) => a.id === 8);
+layingLimitedProfile.farms[0] = {
+  ...layingLimitedProfile.farms[0],
+  equippedIds: [],
+};
+layingLimitedProfile.farms[1] = {
+  ...layingLimitedProfile.farms[1],
+  numChickens: 13834800000,
+  habs: [18, 18, 18, 18],
+  vehicles: Array(17).fill(11),
+  trainLength: Array(17).fill(10),
+  equippedIds: bestGusset ? [bestGusset.uid] : [],
+  equipmentKnown: true,
+};
+setProfile(layingLimitedProfile);
+el("farm-select").value = "1";
+el("farm-select").onchange();
+assert.equal(
+  el("farm-metrics")
+    .querySelectorAll(".farm-metric")[2]
+    .querySelector(".limit-badge").textContent,
+  "Habitats full",
+);
+assert.equal(
+  el("farm-metrics")
+    .querySelectorAll(".farm-metric")[0]
+    .querySelector(".limit-badge").textContent,
+  "Bottleneck",
+);
+assert.match(el("bottleneck").textContent, /Laying limited/);
+assert.doesNotMatch(el("bottleneck").textContent, /Habitats full/);
+assert.match(
+  el("bottleneck").textContent,
+  /Switch artifacts(?: & stones)? for more laying/,
+);
+setProfile(cleanupProfile);
 el("inventory-view").value = "overview";
 el("inventory-view").onchange();
 assert.ok(el("inventory-grid").querySelector(".inventory-overview-head"));
