@@ -1077,12 +1077,55 @@ assert.equal(contractFinish({}), null);
   ).textContent;
   assert.match(score().textContent, /25,343 CXP/);
   assert.match(score().textContent, /24,137 CXP/);
-  assert.match(score().textContent, /Check-in 2h after ETA/);
+  assert.match(score().textContent, /Includes 2h for check-in/);
+  score().open = true;
+  renderContractProgress(live);
+  const slider = () => score().querySelector("input");
+  const selectFinish = (minutes) => {
+    slider().value = String(minutes);
+    slider().dispatchEvent(new window.Event("input"));
+  };
+  const finish = (hour) => eventTime(c.observedAt + hour * 3600);
+  const label = () => score().querySelector(".score-preview b").textContent;
+  // At current rates the eggs are ready in 24h. Score the displayed time
+  // directly, including when only part of the default wait has elapsed.
+  assert.equal(label(), `Finish ${finish(26)} · Default`);
+  assert.match(score().textContent, /25,343 CXP/);
+  selectFinish(-60);
+  assert.equal(label(), `Finish ${finish(25)} · −1h`);
+  assert.match(score().textContent, /25,690 CXP/);
+  assert.match(score().textContent, /[+]347 CXP vs. default/);
+  assert.match(score().textContent, /Includes 1h for check-in/);
+  selectFinish(-120);
+  assert.equal(label(), `Finish ${finish(24)} · −2h`);
+  assert.match(score().textContent, /26,047 CXP/);
+  assert.match(score().textContent, /No check-in delay/);
+  selectFinish(-180);
+  assert.match(score().textContent, /26,347 CXP/);
+  assert.match(score().textContent, /1h before production ETA/);
+  selectFinish(60);
+  assert.equal(label(), `Finish ${finish(27)} · +1h`);
+  assert.match(score().textContent, /25,006 CXP/);
+  assert.equal(delay.value, "120");
+  score().querySelector(".score-preview button").click();
+  assert.equal(label(), `Finish ${finish(26)} · Default`);
+  assert.match(score().textContent, /25,343 CXP/);
   renderContractProgress({
     ...live,
     contractForecast: { ...c, secondsRemaining: 25 * 3600 },
   });
   assert.match(score().textContent, /Check-in at deadline/);
+  assert.equal(label(), `Finish ${finish(25)} · Default`);
+  assert.equal(slider().max, "0");
+  selectFinish(-60);
+  assert.equal(label(), `Finish ${finish(24)} · −1h`);
+  assert.match(score().textContent, /No check-in delay/);
+  delay.value = "720";
+  renderContractProgress(live);
+  assert.equal(label(), `Finish ${finish(36)} · Default`);
+  assert.equal(slider().min, "-720");
+  selectFinish(-720);
+  assert.match(score().textContent, /26,047 CXP/);
   delay.value = "0";
   renderContractProgress(live);
   assert.equal(
@@ -1100,18 +1143,15 @@ assert.equal(contractFinish({}), null);
     score().querySelector("a").getAttribute("href"),
     "/guide-data/contract-score.pdf",
   );
-  score().open = true;
-  renderContractProgress(live);
   assert.ok(score().open);
-  const slider = () => score().querySelector("input");
+  assert.equal(slider().value, "0");
   assert.equal(slider().min, "-480");
   assert.equal(slider().max, "480");
   const etaGuide = () => score().querySelector(".score-eta").style.left;
-  slider().value = "240";
-  slider().dispatchEvent(new window.Event("input"));
-  assert.match(score().textContent, /CXP vs. ETA/);
-  assert.match(score().textContent, /24,917 CXP/);
-  assert.match(score().textContent, /23,730 CXP/);
+  selectFinish(240);
+  assert.match(score().textContent, /CXP vs. default/);
+  assert.match(score().textContent, /24,679 CXP/);
+  assert.match(score().textContent, /23,504 CXP/);
   assert.equal(score().querySelector("i").style.left, "75%");
   assert.equal(etaGuide(), "50%");
   assert.equal(delay.value, "0");
@@ -1143,8 +1183,10 @@ assert.equal(contractFinish({}), null);
     contractForecast: { ...c, totalAmount: 425, production: [own] },
   });
   assert.match(score().textContent, /24,807 CXP/);
-  assert.equal(slider().max, "0");
-  assert.equal(etaGuide(), "100%");
+  // A solo producer can still check in late.
+  assert.equal(slider().max, "480");
+  selectFinish(240);
+  assert.match(score().textContent, /23,504 CXP/);
   assert.doesNotMatch(score().textContent, /chicken run|Without runs|Max runs/);
   for (const changes of [
     { player: null },
