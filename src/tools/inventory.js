@@ -113,11 +113,10 @@ function tierSummary(t, variants, counts, compact = false) {
       return `<span class="${label}">${number(n)} ${label}</span>`;
     });
   const crafts = [];
-  if (t.crafts != null || t.directCraftable != null)
-    crafts.push(`<span>Crafted ${number(t.crafts)}</span>`);
-  if (t.directCraftable != null)
+  if (t.crafts > 0) crafts.push(`<span>Crafted ${number(t.crafts)}</span>`);
+  if (t.directCraftable > 0)
     crafts.push(
-      `<span class="${t.directCraftable > 0 ? "earned" : ""}">Can craft ${number(t.directCraftable)}</span>`,
+      `<span class="earned">Can craft ${number(t.directCraftable)}</span>`,
     );
   return `<span class="tier-icon">${icon(compact ? t : variants.find((a) => !a.rarity), compact ? 36 : 56)}</span>
     <span class="tier-info">
