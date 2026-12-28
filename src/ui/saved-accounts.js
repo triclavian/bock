@@ -183,6 +183,13 @@ export function accountDisplayName(account) {
   return account.name || maskPlayerId(account.eid);
 }
 
+export function loadFarmButtonLabel(inputValue) {
+  const accounts = readSavedAccounts();
+  if (!accounts.length) return "Load farm";
+  const id = normalizePlayerId(inputValue);
+  return !id || !accounts.some((a) => a.eid === id) ? "Add farm" : "Load farm";
+}
+
 // Mounts the header profile dropdown and any saved-account lists (in Settings
 // or inline connect forms). Reuses the same patterns and styles across
 // Dashboard, Tools, and Guides.
@@ -325,6 +332,14 @@ export function mountAccountSwitcher({
       row.append(pick, remove);
       frag.append(row);
     }
+    if (container.hasAttribute("data-show-add")) {
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "saved-account-add";
+      addBtn.dataset.accountAdd = "";
+      addBtn.textContent = "+ Add another Egg ID";
+      frag.append(addBtn);
+    }
     container.replaceChildren(frag);
   }
 
@@ -353,6 +368,11 @@ export function mountAccountSwitcher({
   }
 
   function handleListClick(e) {
+    if (e.target.closest?.("[data-account-add]")) {
+      setMenuOpen(false);
+      onAdd?.();
+      return;
+    }
     const removeBtn = e.target.closest?.("[data-remove-eid]");
     if (removeBtn) {
       const eid = removeBtn.dataset.removeEid;

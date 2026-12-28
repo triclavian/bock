@@ -583,12 +583,14 @@ $("custom-comparison").onchange = (e) => {
   details.querySelector("[" + attribute + "]")?.focus({ preventScroll: true });
 };
 let accountSwitcher;
+let session;
 const siteNav = mountSiteNav({
   onSelectTab: (tab) => ProgressView.selectTab?.(tab),
   onOpenDrawer: () => accountSwitcher?.close(),
   onOpenSettings: () => {
     accountSwitcher?.close();
     accountSwitcher?.render();
+    session?.syncLoadButton?.();
     const el = $("settings-message");
     if (el) {
       el.textContent = "";
@@ -828,7 +830,7 @@ for (const id of [
     renderInventory();
     rememberView();
   };
-const session = createSession({
+session = createSession({
   setProfile,
   showMessage,
   toast,
@@ -849,13 +851,14 @@ accountSwitcher = mountAccountSwitcher({
     void session.switchAccount(eid);
   },
   onAdd: () => {
-    siteNav.openSettings();
+    if (!$("settings-dialog")?.open) siteNav.openSettings();
     if ($("eid")) {
       $("eid").value = "";
       void session.syncTrackingInput();
       $("eid").focus();
     }
   },
+  onRemove: () => session.syncLoadButton(),
 });
 $("find-id").onclick = () => {
   refreshJoke($("help").querySelector("p"), "eggId");

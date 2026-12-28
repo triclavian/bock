@@ -7,6 +7,7 @@ import { refreshJoke } from "../ui/tooltip-humor.js";
 import {
   ACTIVE_EID_KEY,
   activateSavedAccount,
+  loadFarmButtonLabel,
   normalizePlayerId,
   updateSavedAccountName,
 } from "../ui/saved-accounts.js";
@@ -265,9 +266,13 @@ export function createSession({
         $("refresh-btn").disabled = false;
         $("track-progress").disabled = false;
         $("load-btn").disabled = false;
-        $("load-btn").textContent = "Load farm";
+        syncLoadButton();
       }
     }
+  }
+  function syncLoadButton() {
+    if (!$("load-btn").disabled)
+      $("load-btn").textContent = loadFarmButtonLabel($("eid").value);
   }
   $("refresh-btn").onclick = () => {
     if (state.profile.sourceEid) void loadProfile(state.profile.sourceEid);
@@ -279,6 +284,7 @@ export function createSession({
 
   $("eid").oninput = () => {
     $("eid").value = normalizePlayerId($("eid").value);
+    syncLoadButton();
     void readTrackingChoice();
   };
 
@@ -293,10 +299,15 @@ export function createSession({
       $("eid").value = startupId;
       void loadProfile(startupId, { auto: true });
     }
+    syncLoadButton();
   }
   return {
     restoreAccount,
     switchAccount: (id) => loadProfile(id, { switchAccount: true }),
-    syncTrackingInput: () => readTrackingChoice(),
+    syncLoadButton,
+    syncTrackingInput: () => {
+      syncLoadButton();
+      return readTrackingChoice();
+    },
   };
 }
