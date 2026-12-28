@@ -541,6 +541,9 @@ button.member-rate:focus-visible {
   width: 24px;
   height: 24px;
 }
+.member-boosts img + img {
+  margin-inline-start: -15px;
+}
 
 .contract-score .text-button {
   font-size: inherit;

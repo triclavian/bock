@@ -183,6 +183,9 @@
 .prestige-boosts span {
   gap: 3px;
 }
+.prestige-boosts img + img {
+  margin-inline-start: -12px;
+}
 .preload-stats {
   display: grid;
   grid-auto-flow: column;
