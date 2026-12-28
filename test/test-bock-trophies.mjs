@@ -10,6 +10,7 @@ import { accountReport } from "../src/domain/account-report.js";
 import { seasonReport } from "../src/domain/contract-report.js";
 import { decodeBackup, field } from "../src/server/protocol.js";
 import { mountBockTrophies } from "../src/tools/bock-trophies.js";
+import assets from "../src/data/assets.json" with { type: "json" };
 import { setupDom } from "./helpers/dom.mjs";
 
 const ids = [
@@ -98,7 +99,22 @@ test("Four Seasons uses the best contiguous calendar window, even across winter"
     assert.equal(best(seasons([1e6, 1e6, gap, 1e6, 1e6])), null);
 });
 
-test("six preview badges, all files available offline, no public trophy assets or profile code", (t) => {
+function webpSize(bytes) {
+  assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+  assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+  assert.equal(bytes.toString("ascii", 12, 16), "VP8X");
+  return [1 + bytes.readUIntLE(24, 3), 1 + bytes.readUIntLE(27, 3)];
+}
+
+test("null or missing inputs never throw", () => {
+  for (const args of [[], [null, null, null], [{}, [], [null, { id: 42 }]]]) {
+    const scores = bockTrophyProgress(...args);
+    assert.equal(scores.length, 6);
+    assert.ok(scores.every((x) => x.level === null && x.value === null));
+  }
+});
+
+test("six preview badges, all SVGs and 224x358 WebPs available offline, no public trophy assets or profile code", (t) => {
   const { window } = setupDom('<div id="report"><section></section></div>');
   t.after(() => window.close());
   const root = document.querySelector("section");
@@ -111,18 +127,71 @@ test("six preview badges, all files available offline, no public trophy assets o
   assert.equal(root.querySelectorAll("button").length, 6);
   assert.equal(root.querySelectorAll(".locked").length, 3);
   assert.equal(root.querySelector(".trophy-count").textContent, "3/6");
+  assert.deepEqual(
+    Array.from(root.querySelectorAll("[data-badge]"), (el) => el.dataset.badge),
+    [
+      "soul-harvester",
+      "truth-seeker",
+      "phoenix-rising",
+      "drone-hunter",
+      "the-full-omelette",
+      "four-seasons",
+    ],
+  );
   assert.match(root.querySelector("img").src, /soul-harvester-gold.webp$/);
-  root.querySelector("button").click();
+  assert.equal(
+    root.querySelector('[data-badge="soul-harvester"] small').textContent,
+    "✓ Gold",
+  );
+  assert.equal(
+    root.querySelector('[data-badge="drone-hunter"] small').textContent,
+    "1 / 25,000",
+  );
+  assert.equal(
+    root.querySelector('[data-badge="four-seasons"] small').textContent,
+    "No record",
+  );
+  root.querySelector('[data-badge="soul-harvester"]').click();
   assert.equal(document.querySelectorAll("dialog[open] .badge-row").length, 3);
   assert.match(document.querySelector("dialog").textContent, /10 s/);
+  document.querySelector("dialog[open] button").click();
+  root.querySelector('[data-badge="truth-seeker"]').click();
+  assert.equal(document.querySelectorAll("dialog[open] .badge-row").length, 4);
+  assert.match(document.querySelector("dialog").textContent, /To Gold.*150/);
+  document.querySelector("dialog[open] button").click();
+
+  const expectedItems = {
+    "soul-harvester": ["egg_soul"],
+    "truth-seeker": ["egg_truth"],
+    "the-full-omelette": [
+      "egg_edible",
+      "egg_tachyon",
+      "egg_dilithium",
+      "egg_antimatter",
+      "egg_enlightenment",
+    ],
+  };
   const bundle = readFileSync("build/worker.js", "utf8");
   for (const { name, id } of bockTrophies) {
     assert.ok(!bundle.includes(name));
     for (const tier of trophyTiers) {
-      const file = id + "-" + tier.toLowerCase() + ".webp";
+      const stem = id + "-" + tier.toLowerCase();
+      const svg = readFileSync(
+        "artwork/trophies/bock/" + stem + ".svg",
+        "utf8",
+      );
+      assert.match(
+        svg,
+        /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="320" height="512" viewBox="0 0 320 512">/,
+      );
+      const items = [...svg.matchAll(/data-item="([^"]+)"/g)].map((m) => m[1]);
+      assert.deepEqual(items, expectedItems[id] || []);
+      for (const item of items) assert.ok(assets[item + ".webp"], item);
+      const file = stem + ".webp";
       const bytes = readFileSync("artwork/trophies/bock/" + file);
-      assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+      assert.deepEqual(webpSize(bytes), [224, 358]);
       assert.ok(!bundle.includes(file));
+      assert.ok(!bundle.includes(stem + ".svg"));
     }
   }
 });

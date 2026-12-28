@@ -49,8 +49,12 @@ const valid = (value) => Number.isFinite(value) && value >= 0;
 function bestFourSeasons(seasons) {
   const scores = new Map();
   const quarters = ["winter", "spring", "summer", "fall"];
-  for (const { id, score } of seasons) {
-    const match = /^(winter|spring|summer|fall)_(\d{4})$/.exec(id);
+  for (const season of seasons || []) {
+    const id = season?.id;
+    const score = season?.score;
+    const match =
+      typeof id === "string" &&
+      /^(winter|spring|summer|fall)_(\d{4})$/.exec(id);
     if (!match || !valid(score)) continue;
     const slot = 4 * Number(match[2]) + quarters.indexOf(match[1]);
     scores.set(slot, Math.max(score, scores.get(slot) ?? 0));
@@ -71,11 +75,12 @@ function bestFourSeasons(seasons) {
 // An existing observed peak can preserve Soul Harvester after a shift.
 // This function never reads history itself or remembers an award.
 export function bockTrophyProgress(
-  { activity, se, te },
+  report,
   eggTotals = [],
   seasons = [],
   peakSE = null,
 ) {
+  const { activity, se, te } = report || {};
   // The reserved slot and five Virtue eggs follow Edible through Enlightenment.
   const home = Array.from({ length: 19 }, (_, i) => eggTotals?.[i]);
   const balances = [se, peakSE].filter(valid);
