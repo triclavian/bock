@@ -138,7 +138,7 @@ function mountCollection(data) {
       ${tierSummary(t, variantsFor(t), counts, true)}
     </button>`;
   }
-  function renderCollection() {
+  function renderCollection(stored) {
     tiers = selector.value === "Virtue" ? data.virtueTiers : data.tiers;
     if (!tiers?.length) {
       $("collection-totals").textContent =
@@ -146,7 +146,7 @@ function mountCollection(data) {
       document.querySelector(".collection").replaceChildren();
       return;
     }
-    copies = data.items.filter((x) => x.farm === selector.value);
+    copies = stored;
     counts = new Map();
     for (const x of copies)
       counts.set(x.key, (counts.get(x.key) ?? 0) + x.quantity);
@@ -226,7 +226,7 @@ function mountCollection(data) {
 }
 
 export function inventoryView(data) {
-  const { items } = data;
+  const items = data.items ?? [];
   const collection = data.tiers?.length
     ? `  <section id="collection-view">
     <div class="bar"><h2>Artifact collection</h2><span>${data.craftingLevel ? "Level " + data.craftingLevel + " · " : ""}${number(data.craftingXp)} crafting XP</span></div>
@@ -279,7 +279,7 @@ export function inventoryView(data) {
     if (renderCollection) {
       $("collection-view").hidden = !overview;
       if (overview) {
-        renderCollection();
+        renderCollection(stored);
         visible = stored;
         $("download").disabled = !hasArtifacts(visible);
         return;

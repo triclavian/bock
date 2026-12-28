@@ -346,3 +346,12 @@ test("Items and stones displays all matching stacks on first render", (t) => {
   inventoryView({ items });
   assert.equal(document.querySelectorAll("[data-stack]").length, items.length);
 });
+
+test("Collection opens tier details without an item list", (t) => {
+  const $ = mount(t);
+  const { tiers } = inventoryTool(baseBackup());
+  inventoryView({ tiers });
+  $('[data-tier="8:3:0"]').click();
+  assert.match($("dialog[open] .tier-summary").textContent, /T4 Gusset × 0/);
+  assert.equal($("#download").disabled, true);
+});
