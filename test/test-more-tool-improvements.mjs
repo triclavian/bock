@@ -303,10 +303,15 @@ test("Collection shows every tier, farm-specific copies and shared lifetime craf
     stack(8, 3, 3, 4),
     { ...stack(8, 3, 3, 1), itemId: "equipped" },
     stack(8, 2, 0, 1064),
+    stack(8, 1, 0, 100),
+    stack(30, 1, 0, 6),
     stack(17, 2, 0, 399),
   ];
   db.activeArtifactSets = [{ slots: [{ occupied: true, itemId: "equipped" }] }];
-  db.artifactStatus = [{ spec: { name: 8, level: 3 }, count: 400 }];
+  db.artifactStatus = [
+    { spec: { name: 8, level: 0 }, count: 0 },
+    { spec: { name: 8, level: 3 }, count: 400 },
+  ];
   db.virtueAfxDb = { inventoryItems: [stack(8, 3, 2, 2)], artifactStatus: [] };
   const data = inventoryTool(backup);
   inventoryView(data);
@@ -322,7 +327,13 @@ test("Collection shows every tier, farm-specific copies and shared lifetime craf
     ["5 Legendary", "7 Epic"],
   );
   assert.match(tile().textContent, /Crafted 400 Can craft 133/);
-  assert.doesNotMatch($('[data-tier="8:0:0"]').textContent, /Legendary/);
+  const first = $('[data-tier="8:0:0"]');
+  assert.doesNotMatch(first.textContent, /Legendary|Crafted|Can craft/);
+  first.click();
+  assert.doesNotMatch($("dialog[open] .tier-summary").textContent, /Crafted/);
+  $("dialog[open] button").click();
+  assert.doesNotMatch($('[data-tier="8:2:0"]').textContent, /Crafted/);
+  assert.match($('[data-tier="8:2:0"]').textContent, /Can craft 3/);
   tile().click();
   const card = () => $("dialog[open] .tier-summary");
   assert.match(
@@ -334,11 +345,9 @@ test("Collection shows every tier, farm-specific copies and shared lifetime craf
   $("#farm-filter").value = "Virtue";
   $("#farm-filter").onchange();
   tile().click();
-  assert.match(
-    card().textContent,
-    /T4 Gusset × 2\s+2 Epic\s+Crafted 400 Can craft 0/,
-  );
-  assert.doesNotMatch(tile().textContent, /Legendary/);
+  assert.match(card().textContent, /T4 Gusset × 2\s+2 Epic\s+Crafted 400/);
+  assert.doesNotMatch(tile().textContent, /Legendary|Can craft/);
+  assert.doesNotMatch(card().textContent, /Can craft/);
   assert.equal(card().querySelector(".earned"), null);
 });
 
