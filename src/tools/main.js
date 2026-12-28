@@ -4,6 +4,15 @@ import { validPlayerId } from "../domain/shared.js";
 import { mountTooltipBounds } from "../browser/tooltip-bounds.js";
 import { mountTooltipHumor } from "../ui/tooltip-humor.js";
 import { mountSiteNav } from "../ui/site-nav.js";
+import {
+  ACTIVE_EID_KEY,
+  TOOLS_EID_KEY,
+  mountAccountSwitcher,
+  normalizePlayerId,
+  rememberActiveEid,
+  rememberSavedAccount,
+  updateSavedAccountName,
+} from "../ui/saved-accounts.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { updateShipCountdowns } from "../ui/ship-flights.js";
 import { rememberAcre } from "./wasmegg.js";
@@ -32,7 +41,14 @@ $("title").textContent = {
 document.title = $("title").textContent + " · The Bock Stops Here";
 mountTooltipHumor(document);
 mountTooltipBounds(document);
-const siteNav = mountSiteNav();
+let accountSwitcher;
+const siteNav = mountSiteNav({
+  onOpenDrawer: () => accountSwitcher?.close(),
+  onOpenSettings: () => {
+    accountSwitcher?.close();
+    accountSwitcher?.render();
+  },
+});
 mountCommunityStats();
 if (tool !== "eggs-laid" && tool !== "links")
   mountArtifactGlow(document.defaultView);
@@ -64,15 +80,17 @@ function syncAccountUi(farmName) {
   if ($("change")) $("change").hidden = isStaticTool;
 }
 
-async function load(eid) {
+async function load(eid, { manual = false } = {}) {
   if (isStaticTool) return;
   if (loading) return;
+  eid = normalizePlayerId(eid);
   if (!validPlayerId(eid)) {
     $("message").textContent = "Enter EI followed by 16 digits.";
     return;
   }
   loading = true;
-  $("message").textContent = current ? "Refreshing farm…" : "Loading farm…";
+  $("message").textContent =
+    current === eid ? "Refreshing farm…" : "Loading farm…";
   $("load").hidden = true;
   $("refresh").disabled = $("change").disabled = true;
   $("report").setAttribute("aria-busy", "true");
@@ -87,7 +105,9 @@ async function load(eid) {
     if (!data) throw Error("Could not load farm. Please retry.");
     if (!res.ok) throw Error(data.error || "Could not load farm.");
     $("report").inert = false;
-    const farmName = data.name || "Your farm";
+    if (current && current !== eid) researchPlan = undefined;
+    const realName = data.name || "";
+    const farmName = realName || "Your farm";
     $("snapshot").textContent = data.savedAt
       ? "Saved " +
         new Date(data.savedAt * 1000).toLocaleString(undefined, {
@@ -154,12 +174,20 @@ async function load(eid) {
     )
       $(location.hash.slice(1))?.scrollIntoView();
     current = eid;
-    syncAccountUi(farmName);
-    try {
-      sessionStorage.setItem("bock-tools-eid", eid);
-    } catch {
-      /* Storage disabled */
+    if (manual) {
+      rememberActiveEid(eid);
+      rememberSavedAccount(eid, realName);
+    } else {
+      try {
+        sessionStorage.setItem(TOOLS_EID_KEY, eid);
+      } catch {
+        /* Storage disabled */
+      }
+      updateSavedAccountName(eid, realName);
     }
+    syncAccountUi(farmName);
+    accountSwitcher?.render();
+    if (manual && $("settings-dialog")?.open) $("settings-dialog").close();
   } catch (error) {
     $("message").textContent =
       (current ? "Showing previous save. " : "") +
@@ -186,12 +214,30 @@ function switchFarm() {
   $("report").replaceChildren();
   $("eid").value = "";
   syncAccountUi(null);
+  accountSwitcher?.render();
   if ($("settings-dialog")?.open) $("settings-dialog").close();
   $("eid").focus();
   try {
-    sessionStorage.setItem("bock-tools-eid", "");
+    sessionStorage.setItem(TOOLS_EID_KEY, "");
   } catch {}
 }
+
+accountSwitcher = mountAccountSwitcher({
+  trigger: $("connect-toggle"),
+  menu: $("profile-menu"),
+  lists: [$("saved-accounts"), $("load-saved-accounts")],
+  getCurrentEid: () => current,
+  isDisabled: () => isStaticTool,
+  onOpenMenu: () => siteNav.closeTools(),
+  onSelect: (eid) => {
+    if (eid === current) {
+      if ($("settings-dialog")?.open) $("settings-dialog").close();
+      return;
+    }
+    void load(eid, { manual: true });
+  },
+  onAdd: switchFarm,
+});
 
 $("refresh").onclick = () => {
   if (current) load(current);
@@ -203,6 +249,7 @@ if ($("connect-toggle")) {
       siteNav.openSettings();
       return;
     }
+    if (accountSwitcher.toggle()) return;
     if (current) siteNav.openSettings();
     else {
       $("load").hidden = false;
@@ -212,12 +259,12 @@ if ($("connect-toggle")) {
 }
 $("load").onsubmit = (e) => {
   e.preventDefault();
-  load($("eid").value.trim().toUpperCase());
+  load($("eid").value, { manual: true });
 };
 syncAccountUi(null);
 const saved =
-  stored("sessionStorage", "bock-tools-eid") ??
-  stored("localStorage", "egg-forge-eid");
+  stored("sessionStorage", TOOLS_EID_KEY) ??
+  stored("localStorage", ACTIVE_EID_KEY);
 if (tool === "consumption") {
   $("load").hidden = true;
   consumptionView();
@@ -229,7 +276,7 @@ if (tool === "consumption") {
   // Back/Forward may restore a document from before a farm switch.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
-    const selected = stored("sessionStorage", "bock-tools-eid");
+    const selected = stored("sessionStorage", TOOLS_EID_KEY);
     if (selected != null && selected !== (current ?? "")) location.reload();
   });
 }

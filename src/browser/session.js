@@ -4,9 +4,21 @@ import { normalize } from "../domain/profile.js";
 import { validPlayerId } from "../domain/shared.js";
 import { ProgressView } from "../ui/progress.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
+import {
+  ACTIVE_EID_KEY,
+  normalizePlayerId,
+  rememberActiveEid,
+  rememberSavedAccount,
+  updateSavedAccountName,
+} from "../ui/saved-accounts.js";
 // Own network cancellation, per-ID preferences and account event handlers.
 // UI orchestration enters through callbacks; this module never imports app.js.
-export function createSession({ setProfile, showMessage, toast }) {
+export function createSession({
+  setProfile,
+  showMessage,
+  toast,
+  onAccountsChange,
+}) {
   const trackingChoices = new Map();
   // A remembered "on" is not a new opt-in: the database record may be deleted.
   // Only a manual first load or an explicit selection may start tracking.
@@ -149,9 +161,6 @@ export function createSession({ setProfile, showMessage, toast }) {
   };
   let requestSeq = 0,
     loadController;
-  function normalizePlayerId(value) {
-    return value.trim().toUpperCase();
-  }
   function bookmarkedPlayerId() {
     // Fragments stay out of the page request; query links work too.
     for (const params of [
@@ -166,7 +175,10 @@ export function createSession({ setProfile, showMessage, toast }) {
     }
     return null;
   }
-  async function loadProfile(id, { auto = false, manual = false } = {}) {
+  async function loadProfile(
+    id,
+    { auto = false, manual = false, switchAccount = false } = {},
+  ) {
     id = normalizePlayerId(id);
     if (!validPlayerId(id))
       return showMessage("Enter EI followed by 16 digits.");
@@ -187,7 +199,13 @@ export function createSession({ setProfile, showMessage, toast }) {
     $("track-progress").disabled = true;
     $("load-btn").disabled = true;
     $("load-btn").textContent = "Loading…";
-    showMessage(auto ? "Loading your remembered farm…" : "");
+    showMessage(
+      auto
+        ? "Loading your remembered farm…"
+        : switchAccount
+          ? "Switching farm…"
+          : "",
+    );
     try {
       const res = await fetch("/api/profile", {
         method: "POST",
@@ -213,14 +231,13 @@ export function createSession({ setProfile, showMessage, toast }) {
       setProfile(p);
       // Restoring or refreshing a prior farm must not override a switch
       // made elsewhere while its request was in flight.
-      if (manual || (auto && bookmarkedPlayerId() === id)) {
-        try {
-          localStorage.setItem("egg-forge-eid", id);
-        } catch {}
-        try {
-          sessionStorage.setItem("bock-tools-eid", id);
-        } catch {}
+      if (manual || switchAccount || (auto && bookmarkedPlayerId() === id)) {
+        rememberActiveEid(id);
+        rememberSavedAccount(id, p.name);
+      } else {
+        updateSavedAccountName(id, p.name);
       }
+      onAccountsChange?.();
       if (
         data.tracking?.available &&
         typeof data.tracking.enabled === "boolean"
@@ -229,7 +246,8 @@ export function createSession({ setProfile, showMessage, toast }) {
         if (normalizePlayerId($("eid").value) === id)
           $("track-progress").checked = data.tracking.enabled;
       }
-      if (manual && $("settings-dialog")?.open) $("settings-dialog").close();
+      if ((manual || switchAccount) && $("settings-dialog")?.open)
+        $("settings-dialog").close();
       showMessage(
         data.tracking?.available === false
           ? "Farm loaded. Progress tracking is temporarily unavailable."
@@ -270,7 +288,7 @@ export function createSession({ setProfile, showMessage, toast }) {
     let startupId = bookmarkedPlayerId();
     if (!startupId) {
       try {
-        startupId = localStorage.getItem("egg-forge-eid");
+        startupId = localStorage.getItem(ACTIVE_EID_KEY);
       } catch {}
     }
     if (validPlayerId(startupId)) {
@@ -278,5 +296,9 @@ export function createSession({ setProfile, showMessage, toast }) {
       void loadProfile(startupId, { auto: true });
     }
   }
-  return { restoreAccount };
+  return {
+    restoreAccount,
+    switchAccount: (id) => loadProfile(id, { switchAccount: true }),
+    syncTrackingInput: () => readTrackingChoice(),
+  };
 }

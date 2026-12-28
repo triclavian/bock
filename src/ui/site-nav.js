@@ -59,8 +59,7 @@ export function mountSiteNav({
   }
 
   if (toolsBtn && toolsMenu) {
-    toolsBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
+    toolsBtn.addEventListener("click", () => {
       setToolsOpen(toolsMenu.hidden);
     });
     toolsBtn.addEventListener("keydown", (e) => {
@@ -208,5 +207,12 @@ export function mountSiteNav({
     }
   }
 
-  return { openSettings, openDonate, setDrawerOpen, syncActiveTab, applyTheme };
+  return {
+    openSettings,
+    openDonate,
+    setDrawerOpen,
+    syncActiveTab,
+    applyTheme,
+    closeTools: () => setToolsOpen(false),
+  };
 }
