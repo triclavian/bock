@@ -644,10 +644,6 @@ h3 {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px #5654d713;
 }
-.inventory-card .slot-caption {
-  margin-top: 0;
-  padding: 4px 0;
-}
 .stone-box.empty,
 .inventory-card .stone-box.empty {
   border-color: #deddea;
@@ -847,8 +843,7 @@ select:focus-visible {
   background: #faf9ff;
   box-shadow: 0 4px 20px #7776e41a;
 }
-.artifact .stone-slots,
-.artifact .slot-caption {
+.artifact .stone-slots {
   border-top: 1px solid #f0eff6;
   padding-top: 10px;
 }

@@ -111,7 +111,7 @@ function slotsHtml(a, context = "loadout") {
           },
         ).join("") +
         "</div>"
-    : '<div class="slot-caption">No stone slots</div>';
+    : "";
 }
 function card(a, change = null) {
   return (

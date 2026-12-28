@@ -489,14 +489,7 @@
   border-color: var(--line);
 }
 
-:root[data-theme="dark"] .loadout .slot-caption {
-  background: var(--bg);
-  border-top-color: var(--line-soft);
-  color: var(--muted);
-}
-
 :root[data-theme="dark"] .artifact .stone-slots,
-:root[data-theme="dark"] .artifact .slot-caption,
 :root[data-theme="dark"] .craft-options,
 :root[data-theme="dark"] .stone-tier {
   border-top-color: var(--line-soft);

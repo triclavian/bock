@@ -707,11 +707,6 @@ main {
 .stone-effect {
   line-height: 1.4;
 }
-.slot-caption {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 10px;
-}
 #loadout-impact {
   display: inline-block;
   max-width: 100%;
