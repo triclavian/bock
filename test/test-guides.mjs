@@ -329,7 +329,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       );
     }
     assert.match(loop, /Only Humility/);
-    assert.match(paths[0].textContent, /12 short Chicken Heavies/);
+    assert.match(paths[0].textContent, /24 short Chicken Heavies/);
     assert.match(paths[0].textContent, /Bank 150B.*30 short Corvettes/s);
     assert.match(
       paths[0].textContent,
@@ -349,7 +349,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(paths[0].textContent, /4 Chicken Universes/);
     assert.match(
       paths[1].textContent,
-      /all ship stars maxed.*level 30 crafting.*average luck.*autoclicker/,
+      /all ship stars maxed.*level 30 crafting.*autoclicker/,
     );
     assert.match(
       paths[1].querySelector(".g-path-intro a").href,
@@ -373,7 +373,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[2].textContent,
-      /0 → 50 TE.*12 short Chicken Heavies.*30 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
+      /0 → 50 TE.*24 short Chicken Heavies.*Equip T3 Totem, T2 Necklace, T1 Ankh, T2 Cube.*30 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
     );
 
     // Search for 400 TE roadmap finds PoV Quick Routes

@@ -240,7 +240,9 @@ export function fastStudyRows() {
   }
   const delivery = { ...final, steps: [], batches: 0 };
   return [
-    ...fast.slice(0, 2),
+    // Preserve the original 51-day opening for the controlled comparison.
+    { ...fast[0], days: 1 },
+    fast[1],
     {
       ...fast[2],
       gear: deliverySet("T3R", "T3C", "T2E", "T3E", 3, 5),

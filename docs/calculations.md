@@ -76,7 +76,7 @@ The [three paths](../src/guides/content/pov-paths.js) start each ascension at ze
 | Guide     | Runs | Shifts |  Days | Starting 1s SE left | Final delivery |
 | --------- | ---: | -----: | ----: | ------------------: | -------------: |
 | General   |   10 |    137 | 1,623 |               53.8% |       10.74q/h |
-| Fast      |   12 |    176 | 1,114 |               18.4% |       12.00q/h |
+| Fast      |   12 |    176 | 1,115 |               18.4% |       12.00q/h |
 | Low-shift |    7 |     91 | 1,955 |               88.4% |        9.45q/h |
 
 The examples assume high-star ships unlocked through Henerprise at home. Ship stars, crafting level and prior crafts carry over. The PoV inventory starts empty. Artifact milestones are inputs to the replay, not predicted drop dates.
@@ -87,13 +87,13 @@ The examples assume high-star ships unlocked through Henerprise at home. Ship st
 
 At 325 TE, the final Fast rebuild takes 4.5 days to fund on sale. Delivering the remaining eggs takes 395.2 days. The 401-day budget covers the full 325 → 490 TE run.
 
-**Low-shift** pushes straight to 50 TE on the first ascent in 11 shifts by sending 12 short Chicken Heavies mid-run to craft and equip a T3 Totem, then 30 short Corvettes at the end for a T4 Totem. Skipping the extra Resilience silo stop at 50 TE saves another shift (25 shifts to 80 TE, 91 total). Going straight to Chicken Universes at 180 TE saves three shifts. Send 35 extended Henerprises through 250 TE and seven more on the 250 → 330 run. A T3L Ankh with epic earnings pieces and T4 Lunar Stones funds nine-car trains at 250 TE.
+**Low-shift** pushes straight to 50 TE on the first ascent in 11 shifts by sending 24 short Chicken Heavies mid-run to equip a T3 Totem, T2 Necklace, T1 Ankh and T2 Cube, then 30 short Corvettes at the end for a T4 Totem. Skipping the extra Resilience silo stop at 50 TE saves another shift (25 shifts to 80 TE, 91 total). Going straight to Chicken Universes at 180 TE saves three shifts. Send 35 extended Henerprises through 250 TE and seven more on the 250 → 330 run. A T3L Ankh with epic earnings pieces and T4 Lunar Stones funds nine-car trains at 250 TE.
 
 The [offline checks](../test/test-pov-paths.mjs) replay each stop using the previous run’s artifacts and claimed TE (plus any mid-run equip after its ship wave returns). They charge every research band, hab, fleet, silo and launch before crediting the upgrade. Research buys unlocked levels up to a base price of 10 raised to the listed ceiling in gems, in quarter-power increments. The guide shows completed tiers and the last upgrade reached. Check fleet slots and car limits at purchase time. During the opening, credit sales on completed eggs and allow Humility deliveries while ships fly.
 
 The model uses a Pro Permit, max epic research and colleggtibles, doubled earnings at capacity and sales of 70% on research, 80% on habs and 75% on vehicles. Compare away income with a mix of away time and active drones, using three silo windows for General and Low-shift and eight for Fast. Model three active hours on General and one on Low-shift at half catches, and 20 hours on Fast at full catches, with one gift per active hour. These are funding assumptions for the early farm. The model uses away earnings whenever they pay better.
 
-Start with 12 short Chicken Heavies fueled directly on Humility, then bank 150B Integrity for 30 short Corvettes (at 20 TE on General and Fast, or mid-run on Low-shift). At 50 TE, bank 108T Curiosity, 18T Integrity and 90T Kindness for 90 short Galeggticas and 90 short Defihents. That covers seven days of ingredient flights at max FTL. From 80 TE every fill supports seven extended Henerprises. Tests check the fuel recipe, tank capacity, launch cost and flight time for each visit.
+Start with 24 short Chicken Heavies fueled directly on Humility. At max stars and Zero-G, the loot model estimates a 98% chance of enough Totem ingredients for T3 (18 T1 equivalents). Fast budgets two days for the first ascent. Bank 150B Integrity for 30 short Corvettes (at 20 TE on General and Fast, or mid-run on Low-shift). At 50 TE, bank 108T Curiosity, 18T Integrity and 90T Kindness for 90 short Galeggticas and 90 short Defihents. That covers seven days of ingredient flights at max FTL. From 80 TE every fill supports seven extended Henerprises. Tests check the fuel recipe, tank capacity, launch cost and flight time for each visit.
 
 For a carry-over batch, bank 140T Resilience on the previous run’s last stop. During the next rebuild, bank 175T each on Curiosity and Kindness. This uses 490T without an extra shift. Charge all seven launches. Each listed CKRH refill costs four shifts.
 
