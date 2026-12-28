@@ -1092,6 +1092,31 @@ assert.equal(contractFinish({}), null);
   score().open = true;
   renderContractProgress(live);
   assert.ok(score().open);
+  const slider = () => score().querySelector("input");
+  assert.equal(slider().min, "-480");
+  assert.equal(slider().max, "480");
+  slider().value = "240";
+  slider().dispatchEvent(new window.Event("input"));
+  assert.match(score().textContent, /CXP vs. ETA/);
+  assert.match(score().textContent, /24,917 CXP/);
+  assert.match(score().textContent, /23,730 CXP/);
+  assert.equal(score().querySelector("i").style.left, "75%");
+  assert.equal(delay.value, "0");
+  renderContractProgress(live);
+  assert.equal(slider().value, "240");
+  score().querySelector(".score-preview button").click();
+  assert.match(score().textContent, /26,047 CXP/);
+  renderContractProgress({
+    ...live,
+    contractForecast: { ...c, secondsRemaining: 25 * 3600 },
+  });
+  assert.equal(slider().max, "60");
+  renderContractProgress({
+    ...live,
+    contractForecast: { ...c, totalAmount: 439 },
+  });
+  assert.equal(slider().min, "-60");
+  renderContractProgress(live);
   assert.match(score().textContent, /[+]5% AA\/AAA/);
   for (const grade of [1, 2, 3]) {
     renderContractProgress({ ...live, contractForecast: { ...c, grade } });
@@ -1105,6 +1130,7 @@ assert.equal(contractFinish({}), null);
     contractForecast: { ...c, totalAmount: 425, production: [own] },
   });
   assert.match(score().textContent, /24,807 CXP/);
+  assert.equal(slider().max, "0");
   assert.doesNotMatch(score().textContent, /chicken run|Without runs|Max runs/);
   for (const changes of [
     { player: null },
