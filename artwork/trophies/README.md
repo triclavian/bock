@@ -2,7 +2,7 @@
 
 ![Seven trophy designs](Bock-Trophies.png)
 
-Each standalone SVG embeds a transparent illustrated mount. Game artwork sits in separate image layers labeled with the asset key from `src/data/assets.json`. The mounts and icons are raster images. Edit the SVG layers for positioning, masks, lighting and scale.
+Each standalone SVG embeds a transparent illustrated mount. Game artwork uses separate 256 × 256 PNG layers decoded from `src/data/assets.json` and labeled with the asset key. The mounts and icons are raster images. Edit the SVG layers for positioning, masks, lighting and scale.
 
 - NAH uses the Enlightenment Egg, T4 Ornate Gusset and three T4 Clarity Stones.
 - FED runs from Edible at the bottom left through Universe on the third shelf, with Enlightenment under the crown.
