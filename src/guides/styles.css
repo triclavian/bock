@@ -2573,7 +2573,7 @@ img[src^="/assets/icon_piggy.png"] {
  cursor: pointer;
 }
 .target-row { border-bottom: 1px solid var(--line); }
-#loot-target-panel .target-toggle { position: absolute; right: 0; width: 24px; height: 34px; color: var(--muted); }
+#loot-target-panel .target-toggle { position: absolute; right: 0; width: 24px; height: 24px; color: var(--muted); }
 .target-toggle[aria-expanded=true] { transform: rotate(90deg); }
 .target-summary:hover .target-toggle, .target-chance-head strong { color: var(--tone); }
 .target-timeline { margin: 8px 0 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 12px; }
