@@ -66,7 +66,6 @@ const relativity = (price, level, cars) =>
   );
 const fullFleet = checkpoint(55, 12, "Relativity Optimization", 10, 17, 10);
 const towerResearch = checkpoint(19, 5, "Genetic Purification", 12);
-const diversion = checkpoint(36.5, 9, "Timeline Diversion", 2);
 const sixCars = neural(37.25, 1, 6);
 const sevenCars = neural(41, 6, 7);
 const eightCars = neural(45.5, 13, 8);
@@ -85,20 +84,23 @@ const earlyFleet = new Map([
 
 const first = earnings("T3C", "T2C", "T1C", "T2C");
 const starter = earnings("T4C", "T2C", "T2C", "T2E", 2);
-const defihent = earnings("T4R", "T3E", "T3R", "T2E");
-const initialSet = deliverySet("T2R", "T3C", "T2E", "T3E", 3, 5);
-const basicSet = deliverySet("T3R", "T3C", "T2E", "T3E", 3, 5);
+const fastStarter = earnings("T4C", "T2R", "T2R", "T2E", 2);
+const defihent = earnings("T4R", "T3E", "T3R", "T3R");
+const fastDefihent = earnings("T4E", "T4E", "T3R", "T3R");
+const initialSet = deliverySet("T2R", "T3R", "T2E", "T3E", 3, 6);
 const commonSet = (q) => deliverySet("T3E", "T3R", "T2E", "T4E", 3, q);
-const advancedSet = (q) => deliverySet("T3E", "T4R", "T2E", "T4L", 4, q);
+const midSet = (q) => deliverySet("T3E", "T4R", "T4E", "T4E", 4, q);
 const generalSet = (q) => deliverySet("T3E", "T4R", "T4E", "T4L", 4, q);
-const epicMetro = deliverySet("T4E", "T4R", "T4E", "T4L", 4, 5);
+const epicMetro = (q) => deliverySet("T4E", "T4R", "T4E", "T4L", 4, q);
 const epicSet = (q) => deliverySet("T4E", "T4E", "T4E", "T4L", 4, q);
+const fastMidSet = (q) => deliverySet("T4E", "T4L", "T4E", "T4L", 4, q);
 const mixedSet = (q) => deliverySet("T4E", "T4L", "T4L", "T4L", 4, q);
 const maxSet = (q) => deliverySet("T4L", "T4L", "T4L", "T4L", 4, q);
 
+const fastEarlyEpic = earnings("T4E", "T4L", "T3L", "T4E", 3);
 const epicTotem = earnings("T4E", "T4L", "T3L", "T4E", 4);
-const legendaryTotem = earnings("T4L", "T4L", "T3L", "T4L", 4);
-const legendary = earnings("T4L", "T4L", "T4L", "T4L", 4);
+const legendaryTotem = earnings("T4L", "T4L", "T3L", "T4E", 4);
+const legendary = earnings("T4L", "T4L", "T3L", "T4L", 4);
 
 // A row ends at a prestige. The starting egg costs no shift.
 function stage(to, days, next, build, gear, batches = 0, target) {
@@ -114,58 +116,78 @@ const general = [
   stage(20, 4, first),
   stage(50, 14, starter),
   stage(80, 50, defihent, dark(33, 5, 16), initialSet),
-  stage(85, 45, developed, diversion, commonSet(7), 3, "Metronomes and Geodes"),
-  stage(120, 125, late, neural(37.75, 2, 6), commonSet(6), 3, "Gussets"),
-  stage(170, 240, late, neural(40.5, 6, 6), advancedSet(4), 2, "Compasses"),
-  stage(210, 205, epicTotem, neural(43.75, 11, 7), generalSet(3), 2, "Gussets"),
+  stage(100, 75, developed, sixCars, commonSet(7), 3, "Geodes and Metronomes"),
+  stage(120, 83, late, neural(38.5, 3, 6), commonSet(6), 3, "Metronomes"),
+  stage(170, 234, late, neural(40.25, 5, 6), generalSet(5), 2, "Gussets"),
+  stage(
+    210,
+    190,
+    epicTotem,
+    neural(43.75, 11, 7),
+    epicMetro(4),
+    2,
+    "Compasses",
+  ),
   carryFuel(
-    stage(265, 260, epicTotem, relativity(47, 2, 8), epicMetro),
+    stage(265, 250, epicTotem, relativity(47, 2, 8), epicSet(6)),
     "Metronomes",
   ),
   carryFuel(
-    stage(340, 235, epicTotem, relativity(50.75, 6, 9), epicSet(3)),
+    stage(340, 234, epicTotem, relativity(50.75, 6, 9), epicSet(3)),
     "Compasses",
   ),
-  stage(490, 445, null, fullFleet, epicSet(0)),
+  carryFuel(
+    stage(490, 442, null, fullFleet, epicSet(0)),
+    "Compasses and Metronomes",
+  ),
 ];
-// Spread launches across four runs to overlap more H deliveries.
-// Buy trains during research and skip the return to K when possible.
+// Spread launches across runs to overlap more H deliveries and carry free R
+// fuel into later runs. Buy trains during research and skip R when possible.
 const fastStages = [
   stage(20, 2, first),
-  stage(50, 8, earnings("T4R", "T2R", "T2R", "T2E", 2)),
-  stage(80, 28, late, dark(33.5, 6, 16), commonSet(7)),
+  stage(50, 11, fastStarter),
+  stage(80, 35, fastDefihent, dark(33, 5, 16), initialSet),
   stage(
     100,
-    56,
-    earnings("T4L", "T4L", "T3L", "T4E", 4),
-    neural(37.75, 2, 6),
-    generalSet(6),
+    60,
+    fastEarlyEpic,
+    sixCars,
+    midSet(6),
     4,
     "Geodes and delivery sets",
   ),
   stage(
     125,
-    68,
+    71,
     legendaryTotem,
-    neural(40.25, 5, 6),
+    neural(39.75, 5, 6),
     epicSet(6),
     3,
+    "Metronomes",
+  ),
+  carryFuel(
+    stage(145, 63, legendary, neural(41.25, 7, 7), fastMidSet(4), 2),
     "Compasses",
   ),
   carryFuel(
-    stage(145, 62, legendary, neural(41.25, 7, 7), mixedSet(4), 2),
-    "Ankhs",
+    stage(180, 108, legendary, neural(43.75, 11, 7), mixedSet(4), 2),
+    "Gussets",
   ),
   carryFuel(
-    stage(180, 102, legendary, neural(43.75, 11, 7), maxSet(5), 2),
+    stage(220, 129, legendary, neural(45.75, 14, 8), maxSet(4)),
+    "Geodes",
+  ),
+  carryFuel(
+    stage(255, 101, legendary, relativity(49, 4, 8), maxSet(6)),
     "Metronomes",
   ),
-  stage(220, 127, legendary, neural(45.75, 14, 8), maxSet(4)),
-  stage(255, 97, legendary, relativity(49, 4, 8), maxSet(6)),
-  stage(295, 95, legendary, relativity(50.75, 6, 9), maxSet(4)),
+  carryFuel(
+    stage(295, 97, legendary, relativity(50.75, 6, 9), maxSet(4)),
+    "Geodes",
+  ),
   stage(
     325,
-    69,
+    70,
     legendary,
     checkpoint(52.5, 10, "Relativity Optimization", 8, 17, 9),
     maxSet(3),
@@ -174,24 +196,21 @@ const fastStages = [
 ];
 const lowEarnings = earnings("T4E", "T4E", "T3L", "T4E", 4);
 const low = [
-  stage(50, 45, starter),
+  stage(50, 50, starter),
   stage(80, 55, defihent, dark(33, 5, 16), initialSet),
-  stage(125, 200, developed, sixCars, basicSet, 2, "Metronomes and Geodes"),
-  stage(180, 350, late, neural(40.5, 6, 6), commonSet(5), 1, "Compasses"),
+  stage(125, 180, developed, sixCars, commonSet(7), 2, "Geodes"),
+  stage(180, 310, late, neural(40.25, 5, 6), midSet(5), 1, "Gussets"),
   stage(
     250,
-    415,
+    375,
     lowEarnings,
     neural(44.5, 12, 7),
-    advancedSet(3),
+    epicMetro(4),
     2,
-    "Gussets",
+    "Metronomes",
   ),
-  carryFuel(
-    stage(330, 320, lowEarnings, relativity(50.25, 5, 9), generalSet(2)),
-    "Gussets",
-  ),
-  stage(490, 570, null, fullFleet, generalSet(0)),
+  carryFuel(stage(330, 288, lowEarnings, nineCars, epicSet(3)), "Compasses"),
+  carryFuel(stage(490, 495, null, fullFleet, epicSet(0)), "Compasses"),
 ];
 
 // One tank per Humility visit. The guide uses rounded bank targets, checked
@@ -199,22 +218,18 @@ const low = [
 const shipNames = {
   2: "short Chicken Heavies",
   5: "short Corvettes",
-  6: "short Galeggticas",
-  7: "short Defihents",
+  7: "extended Defihents",
   9: "extended Henerprises",
 };
 
 // Home unlocks let us pick ingredient runs by fuel and gem budget.
 function firstTank(from, batches) {
   if (from === 0) return { bank: {}, flights: [[2, 24]] };
-  if (from === 20) return { bank: { I: "150B" }, flights: [[5, 30]] };
+  if (from === 20) return { bank: { I: "225B" }, flights: [[5, 45]] };
   if (from === 50)
     return {
-      bank: { C: "108T", I: "18T", K: "90T" },
-      flights: [
-        [6, 90],
-        [7, 90],
-      ],
+      bank: { C: "90T", K: "90T" },
+      flights: [[7, 30]],
     };
   return batches ? refill : { bank: {}, flights: [] };
 }
@@ -261,7 +276,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
     stop("I", "4 Eggtopias");
     stop("K", "11 Hover Semis");
     stop("C", checkpoint(25, 6, "Crystalline Shelling", 1));
-    stop("I", "", "150B");
+    stop("I", "", "225B");
     stop("R", "5 silos");
     launch(firstTank(20, 0));
   } else if (to === 20) {
@@ -318,12 +333,14 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
         else stop("K", "16 trains × 5 cars");
       }
       const via = fast && earlyFleet.get(from);
-      if (via) {
+      const detour = via && via.ceiling < build.ceiling;
+      if (detour) {
         stop("C", via);
         fleet(via, via.cars === build.cars ? bank.K : undefined);
       }
       stop("C", build, bank.C);
-      if (!earlySix && via?.cars !== build.cars) fleet(build, bank.K);
+      if (!earlySix && !(detour && via.cars === build.cars))
+        fleet(build, bank.K);
     }
     if (from === 50 || batches) {
       if (!carry && !(slow && from === 50))
@@ -391,18 +408,18 @@ function path(title, text, stages, planner) {
 export const povPaths = [
   path(
     "General path",
-    "Buy silos early. With level 20–25 crafting and 84 extended Henerprises, aim for a legendary Necklace and Ankh by 210 TE and epic delivery artifacts by 340 TE.",
+    "Buy silos early. With level 20–25 crafting and 91 extended Henerprises (time late batches for 2× capacity events), aim for a legendary Necklace and Ankh by 210 TE and epic delivery artifacts by 265 TE.",
     general,
   ),
   path(
     "Fast path",
-    "Assumes all ship stars maxed, level 30 crafting, high craft counts, an autoclicker and immediate relaunches. Aim for full T4L earnings by 145 TE and delivery by 180 TE (77 extended Henerprises).",
+    "Assumes all ship stars maxed, level 30 crafting, high craft counts, an autoclicker and immediate relaunches. Send 98 extended Henerprises (carrying fuel into late runs for zero extra shifts) for T4L earnings by 145 TE and delivery by 220 TE.",
     fastStages,
     ascension,
   ),
   path(
     "Low-shift path",
-    "Push to 50 TE on the first ascent by equipping a T3 Totem mid-run. Budget an hour a day for drones early on. Send 42 extended Henerprises across four runs.",
+    "Push to 50 TE on the first ascent by equipping a T3 Totem mid-run. Budget an hour a day for drones early on. Send 49 extended Henerprises across five runs, launching six per tank during 2× capacity events.",
     low,
   ),
 ];

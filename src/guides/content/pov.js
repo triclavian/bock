@@ -106,7 +106,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Buy enough hab space before leaving Integrity. Your habs keep filling while you buy trucks on Kindness, but expanding again takes another shift back to Integrity.",
+            text: "Buy enough hab space before leaving Integrity. Shifting resets your flock and gems to zero, and expanding habs again takes another shift back to Integrity.",
           },
         ],
       },
@@ -300,7 +300,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short missions on early ships, then extended Henerprises (ExHens) from 80 TE.",
+            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short Chicken Heavies and Corvettes early, extended Defihents at 50 TE, then extended Henerprises (ExHens) from 80 TE.",
           },
         ],
       },
@@ -320,7 +320,7 @@ export const povGuides = [
           ...povPaths,
           {
             type: "p",
-            text: "Assumes a Pro Permit, max epic research and colleggtibles, sale prices and a 500T tank from 50 TE. Artifact targets depend on drops and crafts—if anything gets off track, replan with",
+            text: "Assumes a Pro Permit, max epic research and colleggtibles, Friday research sales (plus hab and vehicle sales on longer runs) and a 500T tank from 50 TE. Artifact targets depend on drops and crafts—if anything gets off track, replan with",
             link: ascension,
           },
         ],
@@ -333,7 +333,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "At 50 TE",
-            text: "Use a 500T tank. Short Chicken Heavies, Corvettes, Galeggticas and Defihents supply early artifacts and crafting materials; switch to extended Henerprises at 80 TE for Metronomes, Compasses, Geodes and T4 stones.",
+            text: "Use a 500T tank. Short Chicken Heavies and Corvettes supply early Totems and Cubes, extended Defihents supply T3 stones and starter delivery pieces, and extended Henerprises from 80 TE bring Metronomes, Compasses, Geodes and T4 stones.",
           },
           {
             type: "bullets",
@@ -345,6 +345,10 @@ export const povGuides = [
               {
                 lead: "Carry 140T Resilience through prestige.",
                 text: "Bank it on the last R, then fill C and K next run. Send seven extended Henerprises while delivering on H with no extra shifts.",
+              },
+              {
+                lead: "Time long stays for 2× Capacity.",
+                text: "During a 48-hour Double Capacity event, six extended Henerprises in two waves yield 12 ships of loot for zero extra shifts.",
               },
               {
                 lead: "CKRH · Four shifts per refill.",
@@ -398,7 +402,7 @@ export const povGuides = [
               },
               {
                 name: "Delivery set · When upgrades are affordable",
-                note: "Start collecting delivery artifacts on short Defihents. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
+                note: "Start collecting delivery artifacts on extended Defihents. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",

@@ -330,14 +330,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
     }
     assert.match(loop, /Only Humility/);
     assert.match(paths[0].textContent, /24 short Chicken Heavies/);
-    assert.match(paths[0].textContent, /Bank 150B.*30 short Corvettes/s);
+    assert.match(paths[0].textContent, /Bank 225B.*45 short Corvettes/s);
     assert.match(
       paths[0].textContent,
-      /Bank 108T.*Bank 18T.*Bank 90T.*90 short Galeggticas.*90 short Defihents/s,
+      /Bank 90T.*Bank 90T.*30 extended Defihents/s,
     );
     assert.match(
       paths[0].textContent,
-      /80 → 85 TE.*Bank 175T.*Bank 175T.*Bank 140T.*7 extended Henerprises/s,
+      /80 → 100 TE.*Bank 175T.*Bank 175T.*Bank 140T.*7 extended Henerprises/s,
     );
     assert.doesNotMatch(
       doc.querySelector("#milestones").textContent,
@@ -345,6 +345,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     const fuel = doc.querySelector("#henerprise-fuel").textContent;
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
+    assert.match(fuel, /2× Capacity/);
     assert.match(fuel, /CKRH.*Four shifts per refill/);
     assert.match(paths[0].textContent, /4 Chicken Universes/);
     assert.match(
@@ -373,7 +374,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[2].textContent,
-      /0 → 50 TE.*24 short Chicken Heavies.*Equip T3 Totem, T2 Necklace, T1 Ankh, T2 Cube.*30 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
+      /0 → 50 TE.*24 short Chicken Heavies.*Equip T3 Totem, T2 Necklace, T1 Ankh, T2 Cube.*45 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
     );
 
     // Search for 400 TE roadmap finds PoV Quick Routes
@@ -459,7 +460,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       gear.textContent,
       /Brooch \/ Chalice.*Stone holder.*three-slot legendary/is,
     );
-    assert.match(gear.textContent, /delivery artifacts on short Defihents/);
+    assert.match(gear.textContent, /delivery artifacts on extended Defihents/);
     assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
 
     doc.querySelector('a[data-guide-slug="contract-delivery"]').click();
@@ -475,7 +476,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 91.*General 137.*Fast 176/,
+      /Low-shift 91.*General 137.*Fast 175/,
     );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);

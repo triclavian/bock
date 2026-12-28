@@ -57,12 +57,15 @@ function missions(row) {
   return row.steps.flatMap((step) => step.flights ?? []);
 }
 
+export function missionDuration(id) {
+  return id >= 7 ? "epic" : "short";
+}
+
 function flightDays(row) {
   return missions(row).reduce(
     (days, [id, n]) =>
       days +
-      (Math.ceil(n / 3) * voyageSeconds(id, id === 9 ? "epic" : "short", 60)) /
-        86400,
+      (Math.ceil(n / 3) * voyageSeconds(id, missionDuration(id), 60)) / 86400,
     0,
   );
 }
@@ -222,7 +225,7 @@ export function tune(state, gear) {
 export function fastStudyRows() {
   const [general, fast] = povPaths.map((p) => p.rows);
   const tank = fast.find((r) => r.from === 80).steps.find((s) => s.flights);
-  const developed = general.find((r) => r.to === 85).next;
+  const developed = general.find((r) => r.to === 100).next;
   const late = general.find((r) => r.to === 170).next;
   // Hold the original epic endgame fixed for comparisons with legendary gear.
   const final = {
@@ -250,7 +253,7 @@ export function fastStudyRows() {
       days: 42,
       shifts: 13,
     },
-    group(1, general.find((r) => r.to === 85).gear, developed),
+    group(1, general.find((r) => r.to === 100).gear, developed),
     group(2, deliverySet("T3E", "T4C", "T2E", "T4E", 3, 5), developed),
     group(3, deliverySet("T3E", "T4R", "T2E", "T4E", 3, 5), late),
     group(2, deliverySet("T3E", "T4R", "T4E", "T4L", 4, 8), final.next),
