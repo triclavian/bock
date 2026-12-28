@@ -1278,6 +1278,27 @@ console.log(
 storage.clear();
 setProfile(demoProfile());
 
+const { prestigeSummary } = await import("../src/ui/preload.js");
+function multiCards(gains) {
+  const rows = gains.map((gain, i) => ({
+    legs: Array(i + 1),
+    gain,
+    percent: gain / 100,
+  }));
+  return prestigeSummary(rows, true);
+}
+const peakCards = multiCards([10, 20, 30, 40, 55, 50, 45]);
+assert.deepEqual(peakCards.match(/\d+ prestiges/g), [
+  "4 prestiges",
+  "5 prestiges",
+  "6 prestiges",
+]);
+assert.match(peakCards, /prestige-best"><span>5 prestiges/);
+assert.match(peakCards, /55 SE<\/b><small>\+0\.55%<\/small>/);
+assert.doesNotMatch(multiCards([4, 3, 2, 1]), /4 prestiges/);
+assert.doesNotMatch(multiCards([1, 2, 3, 4]), /1 prestige/);
+assert.equal(multiCards([1, 2]).match(/<small>/g).length, 2);
+
 clickGoal("prestige");
 assert.ok(!el("prestige-estimate").classList.contains("hidden"));
 assert.match(el("prestige-estimate").innerHTML, /Preload estimate|Same boosts/);
