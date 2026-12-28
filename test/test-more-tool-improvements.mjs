@@ -289,3 +289,60 @@ test("Ship stars use launch batches, saved FTL and independent farm filters", (t
   $('[data-history-scope="virtue"]').click();
   assert.match(goal(), /56d 19h72 launches/);
 });
+test("Collection shows every tier, farm-specific copies and shared lifetime crafts", (t) => {
+  const $ = mount(t);
+  const backup = baseBackup();
+  const db = backup.artifactsDb;
+  const stack = (name, level, rarity, quantity) => ({
+    artifact: { spec: { name, level, rarity }, stones: [] },
+    quantity,
+  });
+  db.inventoryItems = [
+    stack(8, 3, 0, 49),
+    stack(8, 3, 3, 4),
+    { ...stack(8, 3, 3, 1), itemId: "equipped" },
+    stack(8, 2, 0, 1064),
+    stack(17, 2, 0, 399),
+  ];
+  db.activeArtifactSets = [{ slots: [{ occupied: true, itemId: "equipped" }] }];
+  db.artifactStatus = [{ spec: { name: 8, level: 3 }, count: 400 }];
+  db.virtueAfxDb = { inventoryItems: [stack(8, 3, 2, 2)], artifactStatus: [] };
+  const data = inventoryTool(backup);
+  inventoryView(data);
+  assert.equal(
+    document.querySelectorAll("[data-tier]").length,
+    data.tiers.length,
+  );
+  const tile = () => $('[data-tier="8:3:0"]');
+  assert.match(tile().textContent, /5 Legendary/);
+  assert.match(tile().textContent, /Crafted 400 Can craft 133/);
+  assert.doesNotMatch($('[data-tier="8:0:0"]').textContent, /Legendary/);
+  tile().click();
+  const card = () => $("dialog[open] .tier-summary");
+  assert.match(
+    card().textContent,
+    /T4 Gusset × 54\s+5 Legendary\s+Crafted 400 Can craft 133/,
+  );
+  assert.ok(card().querySelector(".craftable"));
+  $("dialog[open] button").click();
+  $("#farm-filter").value = "Virtue";
+  $("#farm-filter").onchange();
+  tile().click();
+  assert.match(
+    card().textContent,
+    /T4 Gusset × 2\s+0 Legendary · 2 Epic\s+Crafted 400 Can craft 0/,
+  );
+  assert.equal(card().querySelector(".craftable"), null);
+});
+
+test("Items and stones displays all matching stacks on first render", (t) => {
+  mount(t);
+  const items = Array.from({ length: 73 }, () => ({
+    farm: "Home",
+    key: "8:3:0",
+    quantity: 1,
+    stones: [],
+  }));
+  inventoryView({ items });
+  assert.equal(document.querySelectorAll("[data-stack]").length, items.length);
+});

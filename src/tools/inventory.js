@@ -103,22 +103,41 @@ function itemDetails(item) {
   }
 }
 
-function tile(t) {
-  const rarity = RARITIES[t.rarity] || "";
-  const info = t.quantity
-    ? rarity + " · " + number(t.quantity) + " owned"
-    : t.found
-      ? "Discovered"
-      : "Missing";
-  return `<button aria-haspopup="dialog" data-tier="${esc(t.key)}" aria-label="${esc(t.family)} T${t.tier} · ${info}" class="tier ${rarity}" title="${esc(t.family)} T${t.tier} · ${info}">
-    ${icon(t, 30)}
-    ${t.quantity ? number(t.quantity) : t.found ? "✓" : "—"}
-  </button>`;
+function tierSummary(t, variants, counts, compact = false) {
+  const shiny = variants
+    .filter((a) => a.rarity && (counts.has(a.key) || a.rarity === 3))
+    .sort((a, b) => b.rarity - a.rarity)
+    .map((a, _, rarities) => {
+      const n = counts.get(a.key) ?? 0;
+      const label = RARITIES[a.rarity];
+      return `<span class="${n ? label : "tier-zero"}">${number(n)} ${compact && rarities.length > 1 ? label[0] : label}</span>`;
+    });
+  const crafts = [];
+  if (t.crafts != null || t.directCraftable != null)
+    crafts.push(`<span>Crafted ${number(t.crafts)}</span>`);
+  if (t.directCraftable != null)
+    crafts.push(
+      `<span class="${t.directCraftable > 0 ? "earned" : ""}">Can craft ${number(t.directCraftable)}</span>`,
+    );
+  return `<span class="tier-icon${t.directCraftable > 0 ? " craftable" : ""}">${icon(compact ? t : variants.find((a) => !a.rarity), compact ? 36 : 56)}</span>
+    <span class="tier-info">
+      <strong>T${t.tier}${compact ? "" : " " + esc(t.family)} × ${number(t.quantity)}${!t.quantity && t.found ? " ✓" : ""}</strong>
+      <span>${shiny.join(" · ") || (t.quantity ? "Common" : t.found ? "Discovered" : "Missing")}</span>
+      ${crafts.length ? `<span class="tier-crafts">${crafts.join(" ")}</span>` : ""}
+    </span>`;
 }
 
 function mountCollection(data) {
   const selector = $("farm-filter");
-  let tiers;
+  let tiers, copies, counts;
+  const variantsFor = (t) => CATALOG.filter((a) => a.image === t.image);
+  function tile(t) {
+    const rarity = RARITIES[t.rarity] || "";
+    return `<button aria-haspopup="dialog" data-tier="${esc(t.key)}" class="tier ${rarity}">
+      <span class="sr-only">${esc(t.family)}</span>
+      ${tierSummary(t, variantsFor(t), counts, true)}
+    </button>`;
+  }
   function renderCollection() {
     tiers = selector.value === "Virtue" ? data.virtueTiers : data.tiers;
     if (!tiers?.length) {
@@ -127,6 +146,10 @@ function mountCollection(data) {
       document.querySelector(".collection").replaceChildren();
       return;
     }
+    copies = data.items.filter((x) => x.farm === selector.value);
+    counts = new Map();
+    for (const x of copies)
+      counts.set(x.key, (counts.get(x.key) ?? 0) + x.quantity);
     const families = new Map();
     for (const t of tiers) {
       if (!families.has(t.family)) families.set(t.family, []);
@@ -145,9 +168,12 @@ function mountCollection(data) {
       .join(" · ");
     $("collection-totals").innerHTML =
       `<b>${selector.value} · ${owned}/${tiers.length} tiers</b> · ${found} found · ${number(tiers.reduce((n, t) => n + t.quantity, 0))} total${shinyTiers ? " · " + shinyTiers : ""}<progress aria-label="Tiers owned" value="${owned}" max="${tiers.length}"></progress>`;
-    document.querySelector(".collection").innerHTML = `
-    ${'<div class="family tier-labels"><span>Artifact</span><span>Tier 1</span><span>Tier 2</span><span>Tier 3</span><span>Tier 4</span></div>'.repeat(2)}
-    ${[...families].map(([family, items]) => `<div class="family"><b>${esc(family)}</b>${items.map(tile).join("")}</div>`).join("")}`;
+    document.querySelector(".collection").innerHTML = [...families]
+      .map(
+        ([family, items]) =>
+          `<div class="family" role="group" aria-label="${esc(family)}"><b>${esc(family)}</b>${items.map(tile).join("")}</div>`,
+      )
+      .join("");
   }
 
   document.querySelector(".collection").onclick = (e) => {
@@ -155,12 +181,11 @@ function mountCollection(data) {
     if (!button) return;
     const tier = tiers.find((t) => t.key === button.dataset.tier);
     if (!tier) return;
-    const variants = CATALOG.filter((a) => a.image === tier.image);
+    const variants = variantsFor(tier);
     const base = variants.find((a) => !a.rarity);
     if (!base) return;
-    const copies = (data.items || []).filter((x) => x.farm === selector.value);
     const recipeHtml = tier.ingredients?.length
-      ? `<div class="detail-group"><h3>Direct recipe${tier.directCraftable ? ` · ${number(tier.directCraftable)} craftable` : ""}</h3>` +
+      ? `<div class="detail-group"><h3>Direct recipe</h3>` +
         tier.ingredients
           .map(({ key, count, have }) => {
             const ing = catalog.get(key);
@@ -172,21 +197,18 @@ function mountCollection(data) {
       : "";
     showDetails(
       base.name,
-      selector.value + " · " + tier.family + " · T" + tier.tier,
-      group("Collection", {
-        Discovered: tier.found,
-        Owned: tier.quantity,
-        "Lifetime crafts": tier.crafts,
-        "Next craft GE": tier.nextCost != null ? number(tier.nextCost) : null,
-        "Direct craftable": tier.directCraftable ?? null,
-        "Recipe discovered": tier.recipeDiscovered,
-      }) +
+      selector.value,
+      `<div class="tier-summary">${tierSummary(tier, variants, counts)}</div>` +
+        group("Collection", {
+          Discovered: tier.found,
+          "Next craft GE": tier.nextCost != null ? number(tier.nextCost) : null,
+          "Recipe discovered": tier.recipeDiscovered,
+        }) +
         `<div class="detail-group"><h3>Rarities</h3>` +
         variants
           .map((a) => {
-            const matching = copies.filter((x) => x.key === a.key);
             const odds = tier.odds?.find((o) => o.rarity === a.rarity);
-            const n = matching.reduce((total, x) => total + x.quantity, 0);
+            const n = counts.get(a.key) ?? 0;
             return `<div class="product">${icon(a, 40)}<div><b class="${RARITIES[a.rarity]}">${RARITIES[a.rarity]}</b> · ${esc(a.effect)}<small>${a.slots} stone slot${a.slots === 1 ? "" : "s"}${odds ? " · Next craft " + Number(odds.percent.toPrecision(4)) + "%" : ""}</small></div><b>${number(n)} owned</b></div>`;
           })
           .join("") +
@@ -209,7 +231,7 @@ export function inventoryView(data) {
     ? `  <section id="collection-view">
     <div class="bar"><h2>Artifact collection</h2><span>${data.craftingLevel ? "Level " + data.craftingLevel + " · " : ""}${number(data.craftingXp)} crafting XP</span></div>
     <div id="collection-totals" aria-live="polite"></div>
-    <p class="note">Copies owned · ✓ Previously found · — Missing · Best rarity &nbsp; <b class="Rare">Rare</b> / <b class="Epic">Epic</b> / <b class="Legendary">Legendary</b></p>
+    <p class="note">Owned now · ✓ Discovered · <b class="Legendary">L Legendary</b> / <b class="Epic">E Epic</b> / <b class="Rare">R Rare</b> · Lifetime crafts · Can craft with current ingredients</p>
     <div class="collection"></div>
   </section>`
     : "";
@@ -221,7 +243,7 @@ export function inventoryView(data) {
  <select id="kind" aria-label="Item type"><option value="">All types</option><option>Artifact</option><option>Stone</option><option>Fragment</option><option>Material</option></select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option><option value="shiny">Rare or better</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Inventory order"><option>By rarity</option><option>Catalog order</option><option>Most copies</option><option>Equipped only</option></select></div>
- <p class="note" id="inventory-note" role="status"></p><div id="inventory-grid"></div><button id="show-more" class="more">Show more items</button></section>`;
+ <p class="note" id="inventory-note" role="status"></p><div id="inventory-grid"></div></section>`;
   const renderCollection = collection ? mountCollection(data) : null;
   let visible;
   const hasArtifacts = (list) =>
@@ -311,40 +333,27 @@ export function inventoryView(data) {
       if (!groups.has(label)) groups.set(label, []);
       groups.get(label).push(i);
     });
-    let remaining = 72;
-    function display() {
-      let left = remaining;
-      $("inventory-grid").innerHTML =
-        [...groups]
-          .map(([label, indices]) => {
-            if (left <= 0) return "";
-            const batch = indices.slice(0, left);
-            left -= batch.length;
-            return (
-              (label
-                ? `<h3>${label} · ${number(indices.reduce((n, i) => n + visible[i].quantity, 0))}</h3>`
-                : "") +
-              batch
-                .map((i) => {
-                  const x = visible[i];
-                  const a = catalog.get(x.key);
-                  return `<button aria-haspopup="dialog" data-stack="${i}" aria-label="${esc(title(a))}, ${RARITIES[a.rarity]}, ${number(x.quantity)}${x.equipped ? ", equipped" : ""}"><span class="${RARITIES[a.rarity]}">${gearCode(a)}${x.equipped ? " ✓" : ""}</span>${icon(a, 50)}<b>×${number(x.quantity)}</b><span>${x.stones
-                    .map((k) => catalog.get(k))
-                    .filter(Boolean)
-                    .map((t) => icon(t, 18))
-                    .join("")}</span><small>${esc(a.name)}</small></button>`;
-                })
-                .join("")
-            );
-          })
-          .join("") || '<p class="empty">No matching items.</p>';
-      $("show-more").hidden = remaining >= visible.length;
-    }
-    $("show-more").onclick = () => {
-      remaining += 72;
-      display();
-    };
-    display();
+    $("inventory-grid").innerHTML =
+      [...groups]
+        .map(([label, indices]) => {
+          return (
+            (label
+              ? `<h3>${label} · ${number(indices.reduce((n, i) => n + visible[i].quantity, 0))}</h3>`
+              : "") +
+            indices
+              .map((i) => {
+                const x = visible[i];
+                const a = catalog.get(x.key);
+                return `<button aria-haspopup="dialog" data-stack="${i}" aria-label="${esc(title(a))}, ${RARITIES[a.rarity]}, ${number(x.quantity)}${x.equipped ? ", equipped" : ""}"><span class="${RARITIES[a.rarity]}">${gearCode(a)}${x.equipped ? " ✓" : ""}</span>${icon(a, 50)}<b>×${number(x.quantity)}</b><span>${x.stones
+                  .map((k) => catalog.get(k))
+                  .filter(Boolean)
+                  .map((t) => icon(t, 18))
+                  .join("")}</span><small>${esc(a.name)}</small></button>`;
+              })
+              .join("")
+          );
+        })
+        .join("") || '<p class="empty">No matching items.</p>';
   }
   $("totals").onclick = (e) => {
     const button = e.target.closest("[data-rarity-filter]");
