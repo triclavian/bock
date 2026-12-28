@@ -919,7 +919,7 @@ const geodeTip = el("craft-normal-18-2-0-stone");
 assert.match(geodeTip.parentElement.textContent, /Can craft 1/);
 assert.match(geodeTip.textContent, /T2 Tau Ceti geode/);
 assert.match(geodeTip.textContent, /With ingredients.*?GE/);
-assert.match(el("stone-inventory-grid").innerHTML, /afx_tau_ceti_geode_3.png/);
+assert.match(el("stone-inventory-grid").innerHTML, /afx_tau_ceti_geode_3.webp/);
 el("farm-select").value = "-1";
 el("farm-select").onchange();
 assert.match(

@@ -133,12 +133,12 @@ try {
     new Request("https://example.test/assets/afx_demeters_necklace_4.png"),
   );
   assert.equal(asset.status, 200);
-  assert.equal(asset.headers.get("content-type"), "image/png");
+  assert.equal(asset.headers.get("content-type"), "image/webp");
   assert.equal(
     Buffer.from(await asset.arrayBuffer())
-      .subarray(0, 8)
-      .toString("hex"),
-    "89504e470d0a1a0a",
+      .subarray(8, 12)
+      .toString("ascii"),
+    "WEBP",
   );
   console.log(
     "Successful backup protocol fixture, unknown field handling, research, sockets and inventory decode pass.",
