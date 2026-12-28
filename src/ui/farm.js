@@ -1,6 +1,6 @@
 import { reward, rewardIcon } from "./contract-rewards.js";
 import { createCoopMemberView } from "./coop-members.js";
-import { contractScore } from "../domain/contract-score.js";
+import { renderScore } from "./contract-score.js";
 import { estimateBacklog } from "../domain/contract-shipping.js";
 import { productionStatus } from "../domain/advice.js";
 import { contractRules } from "./contract-rules.js";
@@ -484,36 +484,6 @@ function contractPrizes(c, shipped) {
     ? `<div class="contract-prizes" style="height:${lanes.length * 31}px">${markers}</div>`
     : "";
 }
-function scoreHtml(forecast) {
-  const checkInDelay = Number($("contract-delay").value) * 60;
-  const estimate = contractScore({ ...forecast, checkInDelay });
-  if (!estimate) return "";
-  const {
-    score,
-    noRuns,
-    runCap,
-    runBonus,
-    flatBonus,
-    ratio,
-    speed,
-    artifacts,
-  } = estimate;
-  const timing = !checkInDelay
-    ? "No check-in delay"
-    : forecast.ready + checkInDelay >= forecast.c.secondsRemaining
-      ? "Check-in at deadline"
-      : `Check-in ${durationMinutes(checkInDelay / 60)} after ETA`;
-  const bonus = flatBonus ? `+${flatBonus}% AA/AAA` : "Token bonus excluded";
-  const assumption = runCap
-    ? ` with ${runCap} chicken ${runCap === 1 ? "run" : "runs"}`
-    : "";
-  return `<details class="contract-score">
-    <summary>Est. score <b>${fmt(score)} CXP</b>${assumption}</summary>
-    <div>${fmt(ratio)}× fair share · ${fmt(speed)}× speed · +${fmt(artifacts)}% artifacts · ${bonus}</div>
-    ${runCap ? `<div>Without runs <b>${fmt(noRuns)} CXP</b> · Max runs +${runBonus}%</div>` : ""}
-    ${timing} · <a href="/guide-data/contract-score.pdf" target="_blank" rel="noopener noreferrer">Score accuracy (PDF) ↗</a>
-  </details>`;
-}
 function contractProgressHtml(a, now = Date.now() / 1000) {
   const c = a.c,
     target = c.target;
@@ -616,7 +586,6 @@ function contractProgressHtml(a, now = Date.now() / 1000) {
     '">' +
     esc(finish) +
     "</span></div>" +
-    scoreHtml(a) +
     "</div>"
   );
 }
@@ -627,8 +596,12 @@ function renderContractProgress(farm) {
   const open = progress.querySelector(".contract-score[open]");
   const html = a ? contractProgressHtml(a) : "";
   progress.innerHTML = html;
-  if (open && progress.dataset.contract === farm?.contractId)
-    progress.querySelector(".contract-score")?.setAttribute("open", "");
+  if (a)
+    renderScore(
+      progress.querySelector(".contract-progress"),
+      a,
+      progress.dataset.contract === farm.contractId ? open : null,
+    );
   progress.dataset.contract = farm?.contractId || "";
 }
 function renderTeamControls(farm) {

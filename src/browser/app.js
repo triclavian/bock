@@ -640,6 +640,11 @@ const handleFarmUpgrade = (e) => {
 };
 $("upgrade-options").onclick = handleFarmUpgrade;
 $("bottleneck").onclick = handleFarmUpgrade;
+$("contract-progress").addEventListener("click", (event) => {
+  if (!event.target.closest(".score-settings")) return;
+  siteNav.openSettings();
+  $("contract-delay").focus();
+});
 $("contract-delay").onchange = () => {
   renderContractProgress(chosenFarm());
   rememberView();
