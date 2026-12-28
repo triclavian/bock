@@ -84,5 +84,8 @@ export async function uploadAssets(scriptPath, api, dir = "dist/static") {
     completion = result?.jwt;
   }
   if (!completion) throw Error("Incomplete asset upload");
-  return { jwt: completion, config: { headers, html_handling: "none" } };
+  return {
+    jwt: completion,
+    config: { _headers: headers, html_handling: "none" },
+  };
 }

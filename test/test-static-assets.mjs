@@ -56,6 +56,8 @@ test("unchanged releases attach the session token without uploading files", asyn
     dir,
   );
   assert.equal(metadata.jwt, "complete");
+  assert.match(metadata.config._headers, /X-Content-Type-Options: nosniff/);
+  assert.match(metadata.config._headers, /max-age=86400/);
 });
 
 test("send only requested files using the session token and attach the final completion token", async () => {
