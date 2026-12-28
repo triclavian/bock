@@ -2105,7 +2105,7 @@ button.yield-line .item small {
   flex-shrink: 0;
 }
 /* The Piggy Bank artwork is a white silhouette. */
-.yield-amount img[src^="/assets/icon_piggy.png"] {
+.yield-amount img[src^="/assets/icon_piggy.webp"] {
   background: var(--ink);
   padding: 2px;
   border-radius: 25%;

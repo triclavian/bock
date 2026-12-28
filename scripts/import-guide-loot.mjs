@@ -263,7 +263,7 @@ export function fitLootModel(
       kind === "stone" ? configByEnum.get(enumName + "_FRAGMENT") : null;
     if (kind === "stone") assert(fragOm, `Missing fragment config for ${id}`);
     const tiers = family.tiers.map((t, ti) => {
-      assert(Object.hasOwn(assets, t.icon_filename));
+      assert(Object.hasOwn(assets, t.icon_filename.replace(/\.png$/, ".webp")));
       const omRow =
         kind === "stone"
           ? ti === 0

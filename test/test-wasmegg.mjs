@@ -66,7 +66,7 @@ test("custom eggs import once with normalized icon names and refresh bonuses", a
     assert.equal(digest, "a".repeat(64));
     return "image";
   });
-  assert.equal(result.icons["egg_testegg.png"], "image");
+  assert.equal(result.icons["egg_testegg.webp"], "image");
   assert.equal(result.eggs[0].name, "Test Egg");
   const previous = structuredClone(result.eggs);
   previous[0].buffs[3].value = 1;

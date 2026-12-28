@@ -30,12 +30,12 @@ test("contract eggs resolve to local, versioned artwork", () => {
     [104, "pumpkin"],
   ]) {
     const url = eggIcon(id);
-    assert.match(url, new RegExp(`/egg_${name}\\.png\\?v=`));
-    assert.ok(assets["egg_" + name + ".png"]);
+    assert.match(url, new RegExp(`/egg_${name}\\.webp\\?v=`));
+    assert.ok(assets["egg_" + name + ".webp"]);
   }
   for (const egg of FARM_FACTS.customEggs) {
     const url = eggIcon(200, egg.id);
-    assert.match(url, /\.png\?v=[a-f0-9]{20}$/);
+    assert.match(url, /\.webp\?v=[a-f0-9]{20}$/);
     assert.ok(assets[new URL(url, "https://example.test").pathname.slice(8)]);
   }
   assert.equal(eggIcon(200, "future-egg"), null);
@@ -90,7 +90,7 @@ test("image versions follow bytes; artifact, stone, egg and favicon URLs include
     image({ id: 31, image: "/assets/afx_dilithium_stone_3.png" }, true),
     /\.webp\?v=[a-f0-9]{20}/,
   );
-  assert.match(eggIcon(1), /\.png\?v=[a-f0-9]{20}/);
+  assert.match(eggIcon(1), /\.webp\?v=[a-f0-9]{20}/);
   assert.ok(PAGE.includes(`/favicon.svg?v=${FAVICON_VERSION}`));
 });
 
@@ -105,17 +105,18 @@ test("personal API responses stay uncached even with conditional request headers
   assert.equal(response.headers.get("etag"), null);
 });
 
-test("artifact artwork uses high-density WebP for every tier", () => {
-  const names = Object.keys(assets).filter((name) =>
-    /^afx_(?!ship_)/.test(name),
+test("all game icons use high-density WebP and resolve legacy PNG names", () => {
+  const names = Object.keys(assets).filter(
+    (name) => !name.startsWith("trophy_"),
   );
-  assert.ok(names.length >= 129);
+  assert.ok(names.length >= 251);
   for (const name of names) {
     const bytes = Buffer.from(assets[name], "base64");
     assert.equal(bytes.toString("ascii", 8, 16), "WEBPVP8X", name);
     // VP8X stores the canvas width and height minus one.
     assert.ok(bytes.readUIntLE(24, 3) + 1 >= 256, name);
-    assert.ok(bytes.readUIntLE(27, 3) + 1 >= 256, name);
+    const height = name === "ei_vehicle_icon_hyperloop_engine.webp" ? 64 : 256;
+    assert.ok(bytes.readUIntLE(27, 3) + 1 >= height, name);
     const legacy = name.replace(/\.webp$/, ".png");
     assert.equal(
       assetUrl("/assets/" + legacy),

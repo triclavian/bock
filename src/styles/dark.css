@@ -858,7 +858,7 @@
   border-color: var(--line);
 }
 
-:root[data-theme="dark"] .yield-amount img[src^="/assets/icon_piggy.png"] {
+:root[data-theme="dark"] .yield-amount img[src^="/assets/icon_piggy.webp"] {
   background: #000000;
 }
 
