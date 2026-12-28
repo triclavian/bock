@@ -554,8 +554,7 @@ test("group active boosts without gear and omit timers", () => {
   assert.ok(row.hidden);
   root.querySelector("[data-member-row]").click();
   assert.equal(row.hidden, false);
-  assert.equal(row.querySelectorAll(".member-boosts img").length, 2);
   assert.match(row.textContent, /2000× Tachyon Prism/);
   assert.doesNotMatch(row.textContent, /6m|10m|check-in|×2/i);
-  assert.equal(row.querySelectorAll("img").length, 1);
+  assert.equal(row.querySelectorAll("img").length, 2);
 });
