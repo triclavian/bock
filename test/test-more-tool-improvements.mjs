@@ -298,7 +298,8 @@ test("Collection shows every tier, farm-specific copies and shared lifetime craf
     quantity,
   });
   db.inventoryItems = [
-    stack(8, 3, 0, 49),
+    stack(8, 3, 0, 42),
+    stack(8, 3, 2, 7),
     stack(8, 3, 3, 4),
     { ...stack(8, 3, 3, 1), itemId: "equipped" },
     stack(8, 2, 0, 1064),
@@ -314,25 +315,31 @@ test("Collection shows every tier, farm-specific copies and shared lifetime craf
     data.tiers.length,
   );
   const tile = () => $('[data-tier="8:3:0"]');
-  assert.match(tile().textContent, /5 Legendary/);
+  assert.deepEqual(
+    [
+      ...tile().querySelectorAll(".tier-info > .Legendary, .tier-info > .Epic"),
+    ].map((x) => x.textContent),
+    ["5 Legendary", "7 Epic"],
+  );
   assert.match(tile().textContent, /Crafted 400 Can craft 133/);
   assert.doesNotMatch($('[data-tier="8:0:0"]').textContent, /Legendary/);
   tile().click();
   const card = () => $("dialog[open] .tier-summary");
   assert.match(
     card().textContent,
-    /T4 Gusset × 54\s+5 Legendary\s+Crafted 400 Can craft 133/,
+    /T4 Gusset × 54\s+5 Legendary 7 Epic\s+Crafted 400 Can craft 133/,
   );
-  assert.ok(card().querySelector(".craftable"));
+  assert.equal(card().querySelector(".earned").textContent, "Can craft 133");
   $("dialog[open] button").click();
   $("#farm-filter").value = "Virtue";
   $("#farm-filter").onchange();
   tile().click();
   assert.match(
     card().textContent,
-    /T4 Gusset × 2\s+0 Legendary · 2 Epic\s+Crafted 400 Can craft 0/,
+    /T4 Gusset × 2\s+2 Epic\s+Crafted 400 Can craft 0/,
   );
-  assert.equal(card().querySelector(".craftable"), null);
+  assert.doesNotMatch(tile().textContent, /Legendary/);
+  assert.equal(card().querySelector(".earned"), null);
 });
 
 test("Items and stones displays all matching stacks on first render", (t) => {
