@@ -9,6 +9,7 @@ import {
   rocketReport,
   starForecast,
 } from "../src/domain/rocket-report.js";
+import { savedArtifactCrafting } from "../src/domain/crafting.js";
 import { inventoryTool } from "../src/domain/inventory-report.js";
 import { fedTarget, nahTarget } from "../src/domain/wasmegg.js";
 import { decodeBackup, field } from "../src/server/protocol.js";
@@ -197,26 +198,45 @@ test("Collection tier modal exposes next craft GE cost and recipe availability; 
       discovered: true,
     },
   ];
+  b.artifactsDb.artifactStatus.push({
+    spec: { name: 23, level: 2, rarity: 0 },
+    recipeDiscovered: true,
+  });
   b.artifactsDb.inventoryItems = [
-    {
-      itemId: "1",
-      quantity: 12,
-      artifact: { spec: { name: 23, level: 2, rarity: 0 }, stones: [] },
-    },
-    {
-      itemId: "2",
-      quantity: 8,
-      artifact: { spec: { name: 43, level: 2, rarity: 0 }, stones: [] },
-    },
-  ];
+    [23, 2, 9],
+    [23, 1, 7],
+    [8, 0, 2],
+    [17, 2, 2],
+  ].map(([name, level, quantity], index) => ({
+    itemId: String(index),
+    quantity,
+    artifact: { spec: { name, level, rarity: 0 }, stones: [] },
+  }));
   const data = inventoryTool(b);
   const t4 = data.tiers.find((x) => x.key === "23:3:0");
   assert.ok(t4.nextCost > 0);
   assert.ok(t4.ingredients.length > 0);
 
   inventoryView(data);
-  $('[data-tier="23:3:0"]').click();
-  assert.match($("dialog[open]").textContent, /Next craft GE/);
+  const dash = savedArtifactCrafting(b).find((x) => x.key === t4.key);
+  assert.equal(t4.nextCost, dash.cost.item);
+  assert.equal(t4.withIngredients, dash.cost.total);
+  assert.deepEqual(t4.odds, dash.odds.outcomes);
+  assert.ok(data.tiers.find((x) => x.key === "23:1:0").odds.length > 1);
+  assert.equal(
+    $('[data-tier="23:0:0"]').hasAttribute("aria-describedby"),
+    false,
+  );
+  const tile = $('[data-tier="23:3:0"]');
+  const tip = document.getElementById(tile.getAttribute("aria-describedby"));
+  const rows = (el) =>
+    [...el.querySelectorAll(".craft-tip-row")].map((x) => x.textContent);
+  assert.match(
+    tip.textContent,
+    /Item craft.* GE.*With ingredients.* GE.*Common.*%.*Rare.*%.*Epic.*%.*Legendary.*%/,
+  );
+  tile.click();
+  assert.deepEqual(rows($("dialog[open] .tier-next")), rows(tip));
   assert.match($("dialog[open]").textContent, /Direct recipe/);
   $("dialog[open] button").click();
 

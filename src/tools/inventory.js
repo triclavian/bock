@@ -7,7 +7,7 @@ import { CATALOG, RARITIES, gearCode } from "../domain/catalog.js";
 import facts from "../data/consumption-facts.json" with { type: "json" };
 import { assetUrl } from "../ui/asset-url.js";
 import { glowIcon } from "../ui/artifact-glow.js";
-import { $, esc } from "../ui/display.js";
+import { $, esc, fmt } from "../ui/display.js";
 import { nextJoke } from "../ui/tooltip-jokes.js";
 import { group, showDetails } from "./details.js";
 import { metric, number } from "./grid.js";
@@ -126,16 +126,39 @@ function tierSummary(t, variants, counts, compact = false) {
     </span>`;
 }
 
+function nextCraft(t) {
+  if (t.nextCost == null) return "";
+  const row = (label, value, color = "") =>
+    `<span class="craft-tip-row"><span class="${color}">${label}</span><b>${value}</b></span>`;
+  return (
+    row("Item craft", number(t.nextCost) + " GE") +
+    (t.withIngredients
+      ? row("With ingredients", number(t.withIngredients) + " GE")
+      : "") +
+    (t.odds?.length > 1
+      ? t.odds
+          .map(({ rarity, percent }) =>
+            row(RARITIES[rarity], fmt(percent) + "%", RARITIES[rarity]),
+          )
+          .join("")
+      : "")
+  );
+}
+
 function mountCollection(data) {
   const selector = $("farm-filter");
   let tiers, copies, counts;
   const variantsFor = (t) => CATALOG.filter((a) => a.image === t.image);
   function tile(t) {
     const rarity = RARITIES[t.rarity] || "";
-    return `<button aria-haspopup="dialog" data-tier="${esc(t.key)}" class="tier ${rarity}">
+    const details = nextCraft(t);
+    const id = "craft-" + t.key.replaceAll(":", "-");
+    const button = `<button aria-haspopup="dialog" data-tier="${esc(t.key)}" class="tier ${rarity}"${details ? ` aria-describedby="${esc(id)}"` : ""}>
       <span class="sr-only">${esc(t.family)}</span>
       ${tierSummary(t, variantsFor(t), counts, true)}
     </button>`;
+    if (!details) return button;
+    return `<span class="artifact-craft tier-trigger">${button}<span class="artifact-craft-tip" role="tooltip" id="${esc(id)}"><span class="craft-tip-title">T${t.tier} ${esc(t.family)}</span><span class="craft-tip-heading">Next craft · No sale</span>${details}</span></span>`;
   }
   function renderCollection(stored) {
     tiers = selector.value === "Virtue" ? data.virtueTiers : data.tiers;
@@ -183,6 +206,7 @@ function mountCollection(data) {
     const variants = variantsFor(tier);
     const base = variants.find((a) => !a.rarity);
     if (!base) return;
+    const details = nextCraft(tier);
     const recipeHtml = tier.ingredients?.length
       ? `<div class="detail-group"><h3>Direct recipe</h3>` +
         tier.ingredients
@@ -198,17 +222,18 @@ function mountCollection(data) {
       base.name,
       selector.value,
       `<div class="tier-summary">${tierSummary(tier, variants, counts)}</div>` +
+        (details
+          ? `<div class="detail-group tier-next"><h3>Next craft · No sale</h3>${details}</div>`
+          : "") +
         group("Collection", {
           Discovered: tier.found,
-          "Next craft GE": tier.nextCost != null ? number(tier.nextCost) : null,
           "Recipe discovered": tier.recipeDiscovered,
         }) +
         `<div class="detail-group"><h3>Rarities</h3>` +
         variants
           .map((a) => {
-            const odds = tier.odds?.find((o) => o.rarity === a.rarity);
             const n = counts.get(a.key) ?? 0;
-            return `<div class="product">${icon(a, 40)}<div><b class="${RARITIES[a.rarity]}">${RARITIES[a.rarity]}</b> · ${esc(a.effect)}<small>${a.slots} stone slot${a.slots === 1 ? "" : "s"}${odds ? " · Next craft " + Number(odds.percent.toPrecision(4)) + "%" : ""}</small></div><b>${number(n)} owned</b></div>`;
+            return `<div class="product">${icon(a, 40)}<div><b class="${RARITIES[a.rarity]}">${RARITIES[a.rarity]}</b> · ${esc(a.effect)}<small>${a.slots} stone slot${a.slots === 1 ? "" : "s"}</small></div><b>${number(n)} owned</b></div>`;
           })
           .join("") +
         "</div>" +

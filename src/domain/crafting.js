@@ -182,6 +182,22 @@ function savedStoneCraftCounts(b) {
     ),
   );
 }
+export function unlockedCraftRecipes(status) {
+  const unlocked = new Set(
+    status
+      .filter(
+        (s) =>
+          read(s, "recipeDiscovered", "recipe_discovered", false) ||
+          s.craftable,
+      )
+      .map((s) => specKey({ ...s.spec, rarity: 0 })),
+  );
+  return new Map(
+    [...CRAFTING_FACTS.tiers, ...STONE_AND_MATERIAL_RECIPES.values()]
+      .filter((t) => unlocked.has(t.key))
+      .map((t) => [t.key, t]),
+  );
+}
 function savedArtifactCrafting(b) {
   const shipContext = henlinerContext(b);
   const db = b.artifactsDb || b.artifacts_db || {},
@@ -207,20 +223,7 @@ function savedArtifactCrafting(b) {
           ? globalStatus
           : read(inventory, "artifactStatus", "artifact_status", []),
       pool = new Map(),
-      unlocked = new Set(
-        status
-          .filter(
-            (s) =>
-              read(s, "recipeDiscovered", "recipe_discovered", false) ||
-              s.craftable,
-          )
-          .map((s) => specKey({ ...s.spec, rarity: 0 })),
-      ),
-      recipes = new Map(
-        [...CRAFTING_FACTS.tiers, ...STONE_AND_MATERIAL_RECIPES.values()]
-          .filter((t) => unlocked.has(t.key))
-          .map((t) => [t.key, t]),
-      );
+      recipes = unlockedCraftRecipes(status);
     const active =
       domain === "normal"
         ? equipped

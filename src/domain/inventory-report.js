@@ -4,6 +4,9 @@ import {
   craftingExperienceLevel,
   craftingRarityOdds,
   nextCraftCost,
+  craftingPlanCost,
+  savedCraftCounts,
+  unlockedCraftRecipes,
 } from "./crafting.js";
 import { CATALOG } from "./catalog.js";
 
@@ -66,16 +69,7 @@ function collection(db, xp, lifetime) {
   }
   // Unlocks are farm-specific. Both farms use the same lifetime craft
   // counter and XP when calculating the next craft's rarity odds.
-  const craftMap = new Map();
-  for (const { spec, count } of lifetime) {
-    const tier = lookup(spec);
-    if (!tier) continue;
-    tier.crafts = count;
-    craftMap.set(tier.key, count);
-    const recipe = CRAFTING_FACTS.tiers.find((r) => r.key === tier.key);
-    if (recipe && count != null)
-      tier.odds = craftingRarityOdds(recipe, xp, count)?.outcomes;
-  }
+  const recipes = unlockedCraftRecipes(db.artifactStatus);
   const equipped = new Set(
     (db.activeArtifactSets || [db.activeArtifacts]).flatMap(
       (s) => s?.slots.filter((x) => x.occupied).map((x) => x.itemId) || [],
@@ -104,12 +98,13 @@ function collection(db, xp, lifetime) {
     const [name, level] = recipe.key.split(":");
     const tier = tiers.get(name + ":" + level);
     if (!tier) continue;
-    const cost = nextCraftCost(
-      recipe.key,
-      craftMap.get(recipe.key) ?? 0,
-      false,
-    );
+    tier.crafts = lifetime.get(tier.key);
+    const previous = tier.crafts ?? 0;
+    tier.odds = craftingRarityOdds(recipe, xp, previous)?.outcomes;
+    const cost = nextCraftCost(recipe.key, previous, false);
     if (cost) tier.nextCost = cost.item;
+    const plan = craftingPlanCost(recipe, commonPool, recipes, lifetime);
+    if (plan?.ingredients > 0) tier.withIngredients = plan.total;
     if (recipe.ingredients?.length) {
       tier.ingredients = recipe.ingredients.map((i) => ({
         key: i.key,
@@ -127,7 +122,8 @@ function collection(db, xp, lifetime) {
 export function inventoryTool(backup) {
   const { artifactsDb: db, artifacts } = backup;
   const xp = artifacts?.craftingXp;
-  const tiers = (source) => collection(source, xp, db.artifactStatus);
+  const lifetime = savedCraftCounts(backup);
+  const tiers = (source) => collection(source, xp, lifetime);
   return {
     items: inventoryReport(db),
     craftingLevel: craftingExperienceLevel(xp)?.level ?? null,
