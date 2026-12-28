@@ -890,7 +890,7 @@ test("Virtue collection and tier dialog use only Virtue copies and animate their
   const select = doc.getElementById("farm-filter");
   select.value = "Virtue";
   select.dispatchEvent(new win.Event("change"));
-  const tile = doc.querySelector(".collection .Epic");
+  const tile = doc.querySelector(".collection .tier.Epic");
   assert.match(tile.textContent, /2/);
   assert.ok(tile.querySelector('artifact-glow[data-rarity="2"]'));
   tile.click();

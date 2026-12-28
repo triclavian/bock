@@ -235,6 +235,16 @@ b {
   border-top: 1px solid var(--line);
   font-size: 14px;
 }
+.artifact-craft.tier-trigger {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  font: inherit;
+  white-space: normal;
+}
+.tier-trigger .tier {
+  width: 100%;
+}
 .tier,
 .tier-summary {
   display: flex;
