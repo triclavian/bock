@@ -26,17 +26,22 @@ function memberBoosts(boosts) {
       BOOST_MAP.get(boostId)?.name.split(" · ")[0] ||
       words(boostId) ||
       "Unknown boost";
-    if (!groups.has(name)) groups.set(name, []);
-    const icon = rewardIcon({ rewardType: 9, rewardSubType: boostId });
-    groups.get(name).push(icon);
+    const multiplier = /^(\d+)× (.+)$/.exec(name);
+    const key = multiplier ? multiplier[2] : name;
+    if (!groups.has(key))
+      groups.set(key, {
+        name: key,
+        icons: [],
+        multiplier: multiplier ? 0 : null,
+      });
+    const group = groups.get(key);
+    group.icons.push(rewardIcon({ rewardType: 9, rewardSubType: boostId }));
+    if (multiplier) group.multiplier += Number(multiplier[1]);
   }
-  const list = Array.from(groups, ([name, icons]) => {
-    const count = icons.length;
-    const multiplier = /^(\d+)× /.exec(name);
-    const label = multiplier
-      ? name.replace(/^\d+/, String(Number(multiplier[1]) * count))
-      : name;
-    return `<span>${icons.join("")}${esc(label)}${!multiplier && count > 1 ? ` <b>×${count}</b>` : ""}</span>`;
+  const list = Array.from(groups.values(), (g) => {
+    const count = g.icons.length;
+    const label = g.multiplier != null ? `${g.multiplier}× ${g.name}` : g.name;
+    return `<span>${g.icons.join("")}${esc(label)}${g.multiplier == null && count > 1 ? ` <b>×${count}</b>` : ""}</span>`;
   }).join("");
   return list ? `<div class="member-boosts">${list}</div>` : "";
 }
@@ -93,7 +98,27 @@ const columns = [
   { key: "ship", label: "Shipping/hr", value: (m) => memberRates(m).shipping },
   { key: "eb", label: "EB", value: (m) => m.eb },
 ];
-export function gearCards(items, slots = items.length) {
+function memberGearDetails(a) {
+  return (
+    '<div class="member-gear-tip">' +
+    artifactHeader(a) +
+    '<div class="art-effect">' +
+    esc(a.effect) +
+    "</div>" +
+    (a.slots > 0
+      ? '<div class="stone-slots">' +
+        stoneDetails(a.stones) +
+        Array.from(
+          { length: Math.max(0, a.slots - a.stones.length) },
+          () =>
+            '<div class="stone-box empty"><div class="stone-name">Empty slot</div></div>',
+        ).join("") +
+        "</div>"
+      : "") +
+    "</div>"
+  );
+}
+export function gearCards(items, slots = items.length, tipOptions = null) {
   return (
     '<div class="member-loadout">' +
     Array.from({ length: Math.max(items.length, slots) }, (_, i) => {
@@ -102,10 +127,15 @@ export function gearCards(items, slots = items.length) {
       const a = items[i];
       if (!a)
         return '<article class="artifact"><div class="empty-state">Unknown artifact</div></article>';
+      const tipAttrs = tipOptions
+        ? ` data-gear-tip="${esc(tipOptions.prefix + "-" + i)}" tabindex="0" aria-describedby="${esc(tipOptions.tooltipId)}"`
+        : "";
       return (
         '<article class="artifact rarity-' +
         a.rarity +
-        '">' +
+        '"' +
+        tipAttrs +
+        ">" +
         artifactHeader(a) +
         '<div class="art-effect">' +
         esc(a.effect) +
@@ -134,6 +164,17 @@ export function createCoopMemberView(container) {
   const tooltipId = container.id + "-rate-tip";
   let activeRate = null,
     hideTimer;
+  const isCompactGear = () =>
+    !!container.ownerDocument.defaultView.matchMedia?.("(max-width: 700px)")
+      ?.matches;
+  const tipTrigger = (target) => {
+    const rate = target.closest?.("[data-rate-tip]");
+    if (rate) return rate;
+    const gear = target.closest?.("[data-gear-tip]");
+    return gear && isCompactGear() ? gear : null;
+  };
+  const tipKey = (trigger) =>
+    trigger?.dataset.rateTip || trigger?.dataset.gearTip || "";
   const hideTip = () => {
     container.ownerDocument.defaultView.clearTimeout(hideTimer);
     const tip = container.querySelector(".member-rate-tip");
@@ -143,7 +184,8 @@ export function createCoopMemberView(container) {
   function showTip(trigger) {
     container.ownerDocument.defaultView.clearTimeout(hideTimer);
     const tip = container.querySelector(".member-rate-tip");
-    const content = tips.get(trigger.dataset.rateTip);
+    const key = tipKey(trigger);
+    const content = tips.get(key);
     if (!tip || !content) return;
     const oldJoke =
       activeRate === trigger && !tip.hidden
@@ -151,7 +193,7 @@ export function createCoopMemberView(container) {
         : null;
     activeRate = trigger;
     tip.innerHTML = content();
-    const jokeKey = tipJokes.get(trigger.dataset.rateTip) || null;
+    const jokeKey = tipJokes.get(key) || null;
     if (jokeKey) {
       if (oldJoke) tip.append(oldJoke);
       else refreshJoke(tip, jokeKey);
@@ -180,7 +222,7 @@ export function createCoopMemberView(container) {
   container.addEventListener("mouseover", (event) => {
     if (event.target.closest(".member-rate-tip"))
       container.ownerDocument.defaultView.clearTimeout(hideTimer);
-    const trigger = event.target.closest("[data-rate-tip]");
+    const trigger = tipTrigger(event.target);
     if (trigger && trigger !== activeRate) showTip(trigger);
   });
   container.addEventListener("mouseout", (event) => {
@@ -194,16 +236,18 @@ export function createCoopMemberView(container) {
       hideTimer = container.ownerDocument.defaultView.setTimeout(hideTip, 120);
   });
   container.addEventListener("focusin", (event) => {
-    const trigger = event.target.closest("[data-rate-tip]");
+    const trigger = tipTrigger(event.target);
     if (trigger) showTip(trigger);
   });
   container.addEventListener("focusout", (event) => {
-    if (event.target.closest("[data-rate-tip]")) hideTip();
+    if (tipTrigger(event.target)) hideTip();
   });
   container.ownerDocument.addEventListener("click", (event) => {
     if (
       activeRate &&
-      !event.target.closest("[data-rate-tip], .member-rate-tip")
+      !event.target.closest(
+        "[data-rate-tip], [data-gear-tip], .member-rate-tip",
+      )
     )
       hideTip();
   });
@@ -328,15 +372,34 @@ export function createCoopMemberView(container) {
       sortRows();
       return;
     }
-    const trigger = event.target.closest("[data-rate-tip]");
+    const trigger = tipTrigger(event.target);
     if (trigger) {
-      showTip(trigger);
+      const tip = container.querySelector(".member-rate-tip");
+      if (
+        trigger.hasAttribute("data-gear-tip") &&
+        activeRate === trigger &&
+        tip &&
+        !tip.hidden
+      )
+        hideTip();
+      else showTip(trigger);
       return;
     }
     const row = event.target.closest(".member-row[data-member-row]");
     if (row && container.contains(row)) toggle(row);
   });
   container.addEventListener("keydown", (event) => {
+    if (
+      event.target.matches("[data-gear-tip]") &&
+      isCompactGear() &&
+      ["Enter", " "].includes(event.key)
+    ) {
+      event.preventDefault();
+      const tip = container.querySelector(".member-rate-tip");
+      if (activeRate === event.target && tip && !tip.hidden) hideTip();
+      else showTip(event.target);
+      return;
+    }
     if (
       event.target.matches(".member-row[data-member-row]") &&
       ["Enter", " "].includes(event.key)
@@ -364,10 +427,17 @@ export function createCoopMemberView(container) {
     }
     const finished = contractComplete(next);
     rows = members.map((m, index) => ({ ...m, index }));
+    const maxSize =
+      Number.isFinite(next.maxCoopSize) && next.maxCoopSize > 0
+        ? next.maxCoopSize
+        : null;
+    const memberCount = maxSize
+      ? `${rows.length}/${maxSize} members`
+      : `${rows.length} ${rows.length === 1 ? "member" : "members"}`;
     container.innerHTML =
       '<div class="member-heading">Coop <span>' +
-      rows.length +
-      ' members</span><span class="member-shipping-summary" hidden></span>' +
+      memberCount +
+      '</span><span class="member-shipping-summary" hidden></span>' +
       (validTime(next.observedAt)
         ? '<span class="member-updated">Updated <time data-team-updated datetime="' +
           new Date(next.observedAt * 1000).toISOString() +
@@ -430,6 +500,11 @@ export function createCoopMemberView(container) {
               ? { icon: "✓", label: "Final check-in complete" }
               : { icon: "×", label: "Awaiting final check-in" }
             : null;
+          if (items?.length)
+            items.forEach((a, i) => {
+              if (a)
+                tips.set(m.index + "-gear-" + i, () => memberGearDetails(a));
+            });
           return (
             '<tr class="member-row' +
             (m.isOwn ? " member-own" : "") +
@@ -503,7 +578,10 @@ export function createCoopMemberView(container) {
                 rowId +
                 '" class="member-gear-row" hidden><td colspan="8">' +
                 (items?.length
-                  ? gearCards(items, m.artifactSlots || items.length)
+                  ? gearCards(items, m.artifactSlots || items.length, {
+                      prefix: m.index + "-gear",
+                      tooltipId,
+                    })
                   : "") +
                 memberBoosts(boosts) +
                 "</td></tr>"

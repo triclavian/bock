@@ -4,6 +4,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #11121a;
+    background: var(--bg);
     --panel: #191b26;
     --surface: #191b26;
     --ink: #eceef8;
@@ -58,6 +59,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #11121a;
+  background: var(--bg);
   --panel: #191b26;
   --surface: #191b26;
   --ink: #eceef8;

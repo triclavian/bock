@@ -191,7 +191,8 @@ test("the footer opens stats on demand without a profile and recovers after an e
     assert.equal(path, "/api/community-stats");
     return worker.fetch(new Request(url), ++calls === 1 ? {} : { DB: db });
   };
-  window.eval(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+  for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))
+    window.eval(code);
   const button = window.document.querySelector(
     "#tools-menu [data-community-stats]",
   );

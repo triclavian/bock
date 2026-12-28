@@ -42,16 +42,22 @@ for (const path of ["/", "/guides", "/tools"]) {
       const scripts = [
         ...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi),
       ];
-      assert.equal(scripts.length, 1);
-      const hash = createHash("sha256").update(scripts[0][1]).digest("base64");
+      assert.equal(scripts.length, 2);
+      const hashes = scripts
+        .map(
+          ([, code]) =>
+            `'sha256-${createHash("sha256").update(code).digest("base64")}'`,
+        )
+        .join(" ");
       const directives = response.headers
         .get("content-security-policy")
         .split(";")
         .map((s) => s.trim());
       assert.deepEqual(
         directives.filter((d) => d.startsWith("script-src")),
-        [`script-src 'sha256-${hash}'`],
+        [`script-src ${hashes}`],
       );
+      assert.match(html, /<meta name="color-scheme" content="light dark"/);
       assert.ok(directives.includes("frame-ancestors 'none'"));
       assert.ok(
         directives.includes(
