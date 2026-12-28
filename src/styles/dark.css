@@ -817,8 +817,7 @@
   color: var(--muted);
 }
 
-:root[data-theme="dark"] .columns,
-:root[data-theme="dark"] .tier-labels {
+:root[data-theme="dark"] .columns {
   background: #202334;
   color: var(--muted);
 }
