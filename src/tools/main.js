@@ -12,8 +12,10 @@ import { contractsView } from "./contracts.js";
 import { rocketsView } from "./rockets.js";
 import { inventoryView, consumptionView } from "./inventory.js";
 import { eggsView } from "./eggs.js";
+import { linksView } from "./links.js";
 const tool = location.pathname.split("/")[2] || "contracts";
 const rockets = tool === "rockets";
+const isStaticTool = tool === "consumption" || tool === "links";
 $(tool)?.setAttribute("aria-current", "page");
 document
   .querySelector(`[data-drawer-tool="${tool}"]`)
@@ -25,13 +27,15 @@ $("title").textContent = {
   inventory: "Inventory",
   "eggs-laid": "Eggs laid",
   consumption: "Consumption sheet",
+  links: "Links",
 }[tool];
 document.title = $("title").textContent + " · The Bock Stops Here";
 mountTooltipHumor(document);
 mountTooltipBounds(document);
 const siteNav = mountSiteNav();
 mountCommunityStats();
-if (tool !== "eggs-laid") mountArtifactGlow(document.defaultView);
+if (tool !== "eggs-laid" && tool !== "links")
+  mountArtifactGlow(document.defaultView);
 if (rockets)
   setInterval(() => {
     if ($("ship-flights")) updateShipCountdowns();
@@ -50,19 +54,18 @@ let researchPlan;
 let loading = false;
 
 function syncAccountUi(farmName) {
-  const isConsumption = tool === "consumption";
-  const connected = !isConsumption && !!farmName;
+  const connected = !isStaticTool && !!farmName;
   $("profile-pill")?.classList.toggle("is-connected", connected);
   $("name").textContent = farmName || "Connect ID";
   if ($("settings-farm-name"))
-    $("settings-farm-name").textContent = isConsumption
-      ? "Not needed for this sheet"
+    $("settings-farm-name").textContent = isStaticTool
+      ? "Not needed for this page"
       : farmName || "Not connected";
-  if ($("change")) $("change").hidden = isConsumption;
+  if ($("change")) $("change").hidden = isStaticTool;
 }
 
 async function load(eid) {
-  if (tool === "consumption") return;
+  if (isStaticTool) return;
   if (loading) return;
   if (!validPlayerId(eid)) {
     $("message").textContent = "Enter EI followed by 16 digits.";
@@ -174,7 +177,7 @@ async function load(eid) {
 }
 
 function switchFarm() {
-  if (tool === "consumption") return;
+  if (isStaticTool) return;
   current = null;
   researchPlan = undefined;
   $("message").textContent = "";
@@ -196,7 +199,7 @@ $("refresh").onclick = () => {
 $("change").onclick = switchFarm;
 if ($("connect-toggle")) {
   $("connect-toggle").onclick = () => {
-    if (tool === "consumption") {
+    if (isStaticTool) {
       siteNav.openSettings();
       return;
     }
@@ -218,6 +221,9 @@ const saved =
 if (tool === "consumption") {
   $("load").hidden = true;
   consumptionView();
+} else if (tool === "links") {
+  $("load").hidden = true;
+  linksView();
 } else {
   if (saved) load(saved);
   // Back/Forward may restore a document from before a farm switch.
