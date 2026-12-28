@@ -290,7 +290,7 @@ function table(data, state, selected) {
    .join("")}</tbody>`;
 }
 
-function mountTimeline(panel, row) {
+function mountTimeline(panel, row, isBest) {
   // All ships return together. Round up to the first fleet return reaching each threshold.
   const logMiss = MISSION_SLOTS * row.capacity * Math.log1p(-row.rate);
   const returnsFor = (p) =>
@@ -337,7 +337,7 @@ function mountTimeline(panel, row) {
     <input type="range" min="0" max="${max}" step="1" aria-label="Time flying ${esc(row.shipName)}">
     <div class="target-ticks">${[0, 1, 2, 3, 4].map((i) => `<span>${i ? time((max * i) / 4) : 0}</span>`).join("")}</div>
   </div>
-  <div class="target-caption"><span>Chance of at least one drop</span><span>Speed vs. #1 · ${Number(row.share.toFixed(2))}×</span></div>`;
+  <div class="target-caption"><span>Chance of at least one drop</span>${isBest ? "" : `<span>Speed vs. #1 · ${Number(row.share.toFixed(2))}×</span>`}</div>`;
   const slider = panel.querySelector("input");
   const buttons = panel.querySelectorAll("button");
   function update(n, preset) {
@@ -750,8 +750,10 @@ export function renderLoot(root, data, farm, targetRoot = null) {
       if (summary && !event.target.closest("select")) {
         const toggle = summary.querySelector(".target-toggle");
         const panel = summary.nextElementSibling;
-        if (!panel.firstChild)
-          mountTimeline(panel, targetRows[summary.parentElement.dataset.index]);
+        if (!panel.firstChild) {
+          const index = Number(summary.parentElement.dataset.index);
+          mountTimeline(panel, targetRows[index], index === 0);
+        }
         panel.hidden = !panel.hidden;
         toggle.setAttribute("aria-expanded", String(!panel.hidden));
         return;

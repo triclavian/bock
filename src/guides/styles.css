@@ -2582,11 +2582,11 @@ img[src^="/assets/icon_piggy.png"] {
 .target-presets { display: flex; gap: 4px; }
 #loot-target-panel .target-presets button { border: 1px solid var(--line-strong); border-radius: 20px; padding: 5px 9px; font-weight: 650; color: var(--ink-soft); }
 #loot-target-panel .target-presets button[aria-pressed=true] { color: var(--tone); border-color: currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
-.target-time { margin: 20px 8px 10px 38px; }
+.target-time { margin: 20px 8px 10px 42px; }
 .target-plot { position: relative; height: 140px; color: var(--tone); }
 .target-plot svg { position: absolute; width: 100%; height: 100%; overflow: visible; }
 .target-grid { position: absolute; width: 100%; border-top: 1px dashed var(--line-strong); }
-.target-grid span { position: absolute; right: calc(100% + 6px); transform: translateY(-50%); color: var(--muted); }
+.target-grid span { position: absolute; white-space: nowrap; right: calc(100% + 6px); transform: translateY(-50%); color: var(--muted); }
 .target-marker { position: absolute; bottom: 0; border-left: 1px dashed var(--muted); color: var(--muted); font-size: 11px; }
 .target-marker::before { content: ""; position: absolute; transform: translate(-55%,-50%); width: 7px; height: 7px; border: 2px solid; border-radius: 50%; background: var(--panel); }
 .target-marker span { position: absolute; right: 6px; bottom: calc(100% + 7px); white-space: nowrap; }
