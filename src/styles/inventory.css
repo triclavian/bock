@@ -198,6 +198,10 @@
   font-size: 20px;
   color: var(--ink);
 }
+.preload-stats .prestige-best b {
+  color: var(--accent);
+}
+
 .prestige-estimate details {
   margin: 0;
   padding: 0;

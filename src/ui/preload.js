@@ -64,20 +64,26 @@ function comparison(rows) {
     <tbody>${splits.join("")}</tbody></table>`;
 }
 
-function summary(rows, multi) {
+export function prestigeSummary(rows, multi) {
+  if (multi) {
+    const gains = rows.map((row) => row.gain);
+    const best = gains.indexOf(Math.max(...gains));
+    const start = Math.max(0, Math.min(best - 1, rows.length - 3));
+    const cards = rows.slice(start, start + 3).map((row, i) => {
+      const { legs, gain, percent } = row;
+      const label =
+        legs.length === 1 ? "1 prestige" : legs.length + " prestiges";
+      const peak = start + i === best ? ' class="prestige-best"' : "";
+      return `<div${peak}><span>${label}</span><b>${displayNumber(gain)} SE</b><small>+${displayNumber(percent)}%</small></div>`;
+    });
+    return `<div class="preload-stats">${cards.join("")}</div>`;
+  }
   const first = rows[0];
-  const stats = multi
-    ? rows
-        .slice(0, 3)
-        .map(({ legs, gain }) => [
-          legs.length === 1 ? "1 prestige" : legs.length + " prestiges",
-          displayNumber(gain) + " SE",
-        ])
-    : [
-        ["Collect", displayNumber(first.gain) + " SE"],
-        ["SE & EB gain", "+" + displayNumber(first.percent) + "%"],
-        ["After prestige", displayNumber(first.total) + " SE"],
-      ];
+  const stats = [
+    ["Collect", displayNumber(first.gain) + " SE"],
+    ["SE & EB gain", "+" + displayNumber(first.percent) + "%"],
+    ["After prestige", displayNumber(first.total) + " SE"],
+  ];
   return `<div class="preload-stats">${stats.map(([label, amount]) => `<div><span>${label}</span><b>${amount}</b></div>`).join("")}</div>`;
 }
 
@@ -143,7 +149,7 @@ export function renderPrestigeEstimate() {
     <label>Event <select aria-label="Prestige event" data-prestige-event>
       ${[1, 2, 3, 4].map((n) => `<option value="${n}"${n === state.prestigeEvent ? " selected" : ""}>${n}×</option>`).join("")}
     </select></label></div>
-    ${summary(rows, multi)}
+    ${prestigeSummary(rows, multi)}
     <details${open ? " open" : ""}><summary>${title} · ${clock(timer)}</summary>
       <div class="prestige-controls">${duration}
       ${multi ? rebuildControl(p) : ""}
