@@ -348,7 +348,7 @@ export default {
         etag: GUIDE_LOOT_ETAG,
       });
     if (
-      /^\/tools(?:\/(?:profile|contracts|rockets|inventory|eggs-laid|consumption))?\/?$/.test(
+      /^\/tools(?:\/(?:profile|contracts|rockets|inventory|eggs-laid|consumption|links))?\/?$/.test(
         url.pathname,
       )
     )

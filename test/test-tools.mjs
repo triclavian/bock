@@ -129,6 +129,7 @@ test("tool pages use CSP and are reachable from the uniform site navigation", as
     "/tools/inventory",
     "/tools/consumption",
     "/tools/eggs-laid",
+    "/tools/links",
   ]) {
     const response = await get(path);
     assert.equal(response.status, 200);
