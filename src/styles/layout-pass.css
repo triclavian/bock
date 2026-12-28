@@ -668,14 +668,6 @@ abbr.art-grade {
   background: transparent;
   min-height: 40px;
 }
-.loadout .slot-caption {
-  margin-top: 0;
-  background: #fafafd;
-  border-radius: 8px;
-  padding: 8px 10px;
-  text-align: center;
-  font-size: 12px;
-}
 
 /* ---------- 5. Unified Inventory & Stones Hub + 2-Column Family Matrix ---------- */
 .inventory-hub {

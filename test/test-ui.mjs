@@ -22,8 +22,13 @@ const { chosenFarm, farmItems } = await import("../src/browser/selectors.js");
 const { normalize } = await import("../src/domain/profile.js");
 const { isPov } = await import("../src/domain/pov.js");
 const { demoProfile } = await import("../src/domain/engine.js");
-const { renderInventory, compareLoadout } =
+const { renderInventory, compareLoadout, slotsHtml } =
   await import("../src/ui/inventory.js");
+assert.equal(slotsHtml({ rarity: 0, slots: 0, stones: [] }), "");
+assert.match(
+  slotsHtml({ key: "8:3:1", rarity: 1, slots: 1, stones: [] }),
+  /aria-label="Empty slot"/,
+);
 const { renderPoVProgress } = await import("../src/ui/pov.js");
 await import("../src/browser/app.js");
 const el = (id) => window.document.getElementById(id);

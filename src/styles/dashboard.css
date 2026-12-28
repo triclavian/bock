@@ -172,9 +172,6 @@ option {
 .inventory-card .art-effect {
   margin-bottom: 12px;
 }
-.inventory-card .slot-caption {
-  padding-top: 10px;
-}
 .upgrade-options {
   display: grid;
   border-top: 1px solid var(--line);
@@ -233,9 +230,6 @@ option {
   }
   .upgrade-option button {
     margin-top: 6px;
-  }
-  .inventory-card .slot-caption {
-    padding-right: 20px;
   }
 }
 
