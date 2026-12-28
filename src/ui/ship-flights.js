@@ -62,8 +62,8 @@ export function shipImage(name, size = 36) {
     : `<span class="section-glyph" aria-hidden="true">${statIcon("rocket")}</span>`;
 }
 
-function shipStars({ name, launchStars }) {
-  if (launchStars == null) return "";
+export function shipStars({ name, launchStars }) {
+  if (!Number.isInteger(launchStars) || launchStars < 0) return "";
   const max = COMPLETION_FACTS.ships.find((ship) => ship.name === name)
     ?.requirements.length;
   if (!max || launchStars > max) return "";

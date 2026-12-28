@@ -1,4 +1,4 @@
-import { shipImage } from "../ui/ship-flights.js";
+import { shipImage, shipStars } from "../ui/ship-flights.js";
 import { eggIcon } from "../ui/eggs.js";
 import { catalog } from "../ui/inventory-export.js";
 import { CATALOG, gearCode, RARITIES } from "../domain/catalog.js";
@@ -93,12 +93,25 @@ export function missionDetails(m, savedAt) {
 }
 
 const completed = (m) => m.status === 20 || m.status === 25;
+function lootItem({ a, key, quantity }) {
+  const rarity = RARITIES[a?.rarity];
+  const label = a
+    ? [gearCode(a), a.name, a.rarity && rarity].filter(Boolean).join(" · ")
+    : "Item " + key;
+  return `<span class="loot-item ${rarity || ""}" role="img" tabindex="0" aria-label="${esc(label)} ×${number(quantity)}">
+    ${a ? icon(a, 40) : "?"}${quantity > 1 ? `<b>${number(quantity)}</b>` : ""}
+  </span>`;
+}
+
+const kinds = ["Artifact", "Stone", "Material", "Fragment", "Unknown item"];
 export function lootGrid(stacks) {
   const items = stacks
     .map((x) => ({ ...x, a: catalog.get(x.key) }))
     .sort(
       (x, y) =>
         (y.a?.rarity ?? 0) - (x.a?.rarity ?? 0) ||
+        kinds.indexOf(x.a?.kind || "Unknown item") -
+          kinds.indexOf(y.a?.kind || "Unknown item") ||
         (y.a?.tier ?? 0) - (x.a?.tier ?? 0) ||
         y.quantity - x.quantity,
     );
@@ -128,7 +141,7 @@ export function lootGrid(stacks) {
     })
     .join(
       "",
-    )}</div></div><small>${esc(tally)}</small><div class="loot-grid">${items.map(({ a, quantity, key }) => `<div>${a ? icon(a, 36) : "<span></span>"}<span>${esc(a?.name || "Item " + key)}<small class="${RARITIES[a?.rarity] || ""}">${a ? gearCode(a) + (a.rarity ? " · " + RARITIES[a.rarity] : "") : ""}</small></span><b>×${number(quantity)}</b></div>`).join("")}</div>`;
+    )}</div></div><div class="loot-grid"><small>${esc(tally)}</small>${items.map(lootItem).join("")}</div>`;
 }
 
 export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
@@ -141,15 +154,26 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
   function open(m) {
     const dialog = showDetails(
       name(m),
-      [voyage(m), farm(m), timestamp(launchDate(m))]
-        .filter(Boolean)
-        .join(" · "),
-      (completed(m)
-        ? '<div data-loot role="status"></div>'
-        : `<div class="mission-hero">${shipImage(name(m), 72)}${esc(status(m))}${m.status === 15 || m.status === 16 ? " · Loot available after collection" : ""}</div>`) +
-        missionDetails(m, savedAt),
+      completed(m)
+        ? [voyage(m), farm(m), targetLabel(m)].join(" · ")
+        : [voyage(m), farm(m), timestamp(launchDate(m))]
+            .filter(Boolean)
+            .join(" · "),
+      completed(m)
+        ? `<div data-loot role="status"></div><details class="detail-group"><summary>Flight details</summary>${missionDetails(m, savedAt)}</details>`
+        : `<div class="mission-hero">${shipImage(name(m), 72)}${esc(status(m))}${m.status === 15 || m.status === 16 ? " · Loot available after collection" : ""}</div>` +
+            missionDetails(m, savedAt),
     );
     if (!completed(m)) return;
+    const title = dialog.querySelector("#detail-title");
+    title.parentElement.insertAdjacentHTML(
+      "beforebegin",
+      shipImage(name(m), 52),
+    );
+    title.insertAdjacentHTML(
+      "afterend",
+      shipStars({ name: name(m), launchStars: m.level }),
+    );
     const outlet = dialog.querySelector("[data-loot]");
     async function load() {
       outlet.textContent = "Loading returned items…";

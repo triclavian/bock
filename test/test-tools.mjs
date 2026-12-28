@@ -1173,6 +1173,43 @@ test("A scored roster survives a cancelled replay only with matching evaluation 
   );
 });
 
+test("Completed flights show launch stars and compact, labeled loot above folded details", async (t) => {
+  const { mountMissions } = await import("../src/tools/missions.js");
+  const doc = reportWindow(t).document;
+  doc.querySelector("#report").innerHTML =
+    '<section id="mission-log"></section>';
+  const mission = {
+    missionIndex: 0,
+    ship: 1,
+    level: 2,
+    status: 20,
+    type: 0,
+    durationType: 2,
+    fuel: [],
+  };
+  mountMissions(
+    { missions: [mission], ships: [{ id: 1, name: "Atreggies Henliner" }] },
+    async () => [
+      { key: "17:1:0", quantity: 4 },
+      { key: "23:3:3", quantity: 1 },
+    ],
+  );
+  doc.querySelector("[data-mission]").click();
+  await Promise.resolve();
+  const dialog = doc.querySelector("dialog");
+  assert.ok(dialog.querySelector('.bar img[src*="afx_ship_atreggies"]'));
+  assert.equal(dialog.querySelector(".ship-stars").textContent, "★★☆☆☆☆☆☆");
+  assert.equal(dialog.querySelector("details").open, false);
+  const tiles = dialog.querySelectorAll(".loot-item");
+  assert.equal(tiles.length, 2);
+  assert.match(
+    tiles[0].getAttribute("aria-label"),
+    /T4L · Unsolvable puzzle cube · Legendary ×1/,
+  );
+  assert.equal(tiles[0].textContent.trim(), "");
+  assert.equal(tiles[1].textContent.trim(), "4");
+});
+
 test("Mission loot requests are bound to completed flights, aggregate copies and never expose identifiers", async (t) => {
   const eid = "EI" + "6".repeat(16);
   const record = (status, index) =>
