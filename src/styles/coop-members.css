@@ -565,7 +565,7 @@ button.member-rate:focus-visible {
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: 72px auto auto;
   column-gap: 5px;
-  margin-top: 18px;
+  margin-top: 28px;
 }
 .score-chart .score-row,
 .score-chart input {
@@ -581,7 +581,21 @@ button.member-rate:focus-visible {
 .score-plot {
   position: relative;
   margin: 0 7px;
-  border-block: 1px dashed var(--line);
+  border-block: 2px dashed color-mix(in srgb, var(--muted) 75%, transparent);
+}
+.score-eta {
+  position: absolute;
+  top: -24px;
+  bottom: -2px;
+  transform: translateX(-50%);
+  color: var(--ink);
+  font-weight: 600;
+}
+.score-eta::after {
+  content: "";
+  position: absolute;
+  inset: 22px auto 0 calc(50% - 1px);
+  border-left: 2px dashed var(--muted);
 }
 .score-plot svg {
   position: absolute;
@@ -598,11 +612,29 @@ button.member-rate:focus-visible {
   border: 2px solid var(--panel);
   background: var(--accent);
 }
-.score-preview input {
+/* A centered timeline, with the same track on both sides of the thumb. */
+.score-preview .score-chart input[type="range"] {
+  appearance: none;
+  cursor: pointer;
+  border: 0;
+  background: linear-gradient(var(--muted), var(--muted)) center / calc(100% - 14px) 2px no-repeat;
   display: block;
   width: 100%;
   min-height: 32px;
   margin: 12px 0 4px;
   padding: 0;
-  accent-color: var(--accent);
+}
+.score-preview input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.score-preview input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
 }

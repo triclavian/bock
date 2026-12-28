@@ -1095,12 +1095,14 @@ assert.equal(contractFinish({}), null);
   const slider = () => score().querySelector("input");
   assert.equal(slider().min, "-480");
   assert.equal(slider().max, "480");
+  const etaGuide = () => score().querySelector(".score-eta").style.left;
   slider().value = "240";
   slider().dispatchEvent(new window.Event("input"));
   assert.match(score().textContent, /CXP vs. ETA/);
   assert.match(score().textContent, /24,917 CXP/);
   assert.match(score().textContent, /23,730 CXP/);
   assert.equal(score().querySelector("i").style.left, "75%");
+  assert.equal(etaGuide(), "50%");
   assert.equal(delay.value, "0");
   renderContractProgress(live);
   assert.equal(slider().value, "240");
@@ -1131,6 +1133,7 @@ assert.equal(contractFinish({}), null);
   });
   assert.match(score().textContent, /24,807 CXP/);
   assert.equal(slider().max, "0");
+  assert.equal(etaGuide(), "100%");
   assert.doesNotMatch(score().textContent, /chicken run|Without runs|Max runs/);
   for (const changes of [
     { player: null },

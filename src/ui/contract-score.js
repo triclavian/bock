@@ -88,8 +88,8 @@ export function renderScore(container, forecast, previous) {
       <div class="score-chart">
         <div class="score-scale" aria-hidden="true"><span>${fmt(high)}</span><span>${high === low ? "" : fmt(low)}</span></div>
         <div class="score-plot" aria-hidden="true">
+          <span class="score-eta" style="left:${x(0)}%">ETA</span>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <line x1="${x(0)}" x2="${x(0)}" y2="100" stroke="var(--line)" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/>
             <polyline points="${points}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
           </svg><i></i>
         </div>
