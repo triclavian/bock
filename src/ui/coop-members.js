@@ -26,16 +26,17 @@ function memberBoosts(boosts) {
       BOOST_MAP.get(boostId)?.name.split(" · ")[0] ||
       words(boostId) ||
       "Unknown boost";
-    const group = groups.get(name);
-    if (group) group.count++;
-    else groups.set(name, { boostId, count: 1 });
+    if (!groups.has(name)) groups.set(name, []);
+    const icon = rewardIcon({ rewardType: 9, rewardSubType: boostId });
+    groups.get(name).push(icon);
   }
-  const list = Array.from(groups, ([name, { boostId, count }]) => {
+  const list = Array.from(groups, ([name, icons]) => {
+    const count = icons.length;
     const multiplier = /^(\d+)× /.exec(name);
     const label = multiplier
       ? name.replace(/^\d+/, String(Number(multiplier[1]) * count))
       : name;
-    return `<span>${rewardIcon({ rewardType: 9, rewardSubType: boostId })}${esc(label)}${!multiplier && count > 1 ? ` <b>×${count}</b>` : ""}</span>`;
+    return `<span>${icons.join("")}${esc(label)}${!multiplier && count > 1 ? ` <b>×${count}</b>` : ""}</span>`;
   }).join("");
   return list ? `<div class="member-boosts">${list}</div>` : "";
 }
