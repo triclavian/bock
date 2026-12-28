@@ -556,5 +556,5 @@ test("group active boosts without gear and omit timers", () => {
   assert.equal(row.hidden, false);
   assert.match(row.textContent, /2000× Tachyon Prism/);
   assert.doesNotMatch(row.textContent, /6m|10m|check-in|×2/i);
-  assert.equal(row.querySelectorAll("img").length, 1);
+  assert.equal(row.querySelectorAll("img").length, 2);
 });

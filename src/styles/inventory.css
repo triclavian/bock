@@ -176,7 +176,8 @@
   text-decoration: underline;
 }
 .prestige-boosts {
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   color: var(--ink);
 }
 .prestige-boosts span {

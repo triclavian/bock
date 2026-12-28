@@ -25,26 +25,28 @@ function clock(seconds) {
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
 }
 
-function recipe({ feed, prism, soul, beacon }) {
+export function prestigeRecipe({ feed, prism, soul, beacon }) {
   return [
-    [feed, "Bird Feed", "jimbos_orange"],
+    [feed, "Bird Feed", "jimbos_orange", feed / 50],
     [
       prism,
       "Tachyon Prism",
-      prism === 100 ? "tachyon_prism_purple" : "tachyon_prism_orange_big",
+      prism === 100 ? "tachyon_prism_purple" : "tachyon_prism_orange",
     ],
     [soul, "Soul Beacon", "soul_beacon_orange"],
     [
       beacon,
       "Boost Beacon",
       beacon === 20 ? "boost_beacon_purple" : "boost_beacon_orange",
+      beacon === 20 ? 2 : beacon / 50,
     ],
   ]
     .filter(([n]) => n)
-    .map(
-      ([n, name, icon]) =>
-        `<span title="${n}× ${name}"><img alt="${name}" src="${assetUrl("/assets/b_icon_" + icon + ".png")}" width="22" height="22">${n}×</span>`,
-    )
+    .map(([n, name, icon, count = 1]) => {
+      const src = assetUrl("/assets/b_icon_" + icon + ".png");
+      const image = `<img alt="${name}" src="${src}" width="22" height="22">`;
+      return `<span title="${n}× ${name}">${image.repeat(count)}${n}×</span>`;
+    })
     .join("");
 }
 
@@ -145,7 +147,7 @@ export function renderPrestigeEstimate() {
     .join("");
   box.innerHTML = `<div class="prestige-controls">
     <select aria-label="Boost preset" data-prestige-preset>${options}</select>
-    <div class="prestige-boosts">${recipe(p.prestigeBoosts)}</div>
+    <div class="prestige-boosts">${prestigeRecipe(p.prestigeBoosts)}</div>
     <label>Event <select aria-label="Prestige event" data-prestige-event>
       ${[1, 2, 3, 4].map((n) => `<option value="${n}"${n === state.prestigeEvent ? " selected" : ""}>${n}×</option>`).join("")}
     </select></label></div>
