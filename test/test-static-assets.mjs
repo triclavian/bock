@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmdirSync } from "node:fs";
 import { staticAssets, uploadAssets } from "../ops/assets.mjs";
 import versions from "../build/asset-versions.js";
 import { assetUrl } from "../src/ui/asset-url.js";
@@ -99,4 +99,13 @@ test("never publish an incomplete asset set", async () => {
       hash === "missing" ? /Unexpected asset hash/ : /Incomplete asset upload/,
     );
   }
+});
+
+test("empty static directories fail before starting an upload", async (t) => {
+  const empty = mkdtempSync("build/empty-assets-");
+  t.after(() => rmdirSync(empty));
+  await assert.rejects(
+    uploadAssets(script, () => assert.fail("Unexpected upload"), empty),
+    /Empty static asset directory/,
+  );
 });

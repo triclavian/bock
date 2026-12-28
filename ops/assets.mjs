@@ -45,6 +45,7 @@ export function staticAssets(dir) {
     manifest[url] = { hash, size: bytes.length };
     files.set(hash, { bytes, type });
   }
+  if (!files.size) throw Error("Empty static asset directory");
   // Existing PNG links to WebP artwork share the uploaded bytes and MIME type.
   for (const [url, entry] of Object.entries(manifest)) {
     if (url.endsWith(".webp")) manifest[url.slice(0, -5) + ".png"] ??= entry;

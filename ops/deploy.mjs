@@ -65,18 +65,23 @@ for (let i = 0; i < 12; i++) {
     const res = await fetch(origin, { redirect: "error" });
     if (!res.ok || !(await res.text()).includes("github.com/triclavian/bock"))
       throw Error("Home HTTP " + res.status);
-    for (const file of [
-      "/assets/afx_ornate_gusset_4.webp",
-      "/guide-data/contract-score.pdf",
+    const icon = "/assets/afx_ornate_gusset_4.webp";
+    const reportPath = "/guide-data/contract-score.pdf";
+    for (const [url, file, type] of [
+      [icon, icon, "image/webp"],
+      [icon.replace(".webp", ".png"), icon, "image/webp"],
+      [reportPath, reportPath, "application/pdf"],
     ]) {
-      const asset = await fetch(origin + file, { redirect: "error" });
+      const asset = await fetch(origin + url, { redirect: "error" });
       if (
         !asset.ok ||
+        asset.headers.get("content-type")?.split(";")[0] !== type ||
+        asset.headers.get("x-content-type-options") !== "nosniff" ||
         !readFileSync("dist/static" + file).equals(
           Buffer.from(await asset.arrayBuffer()),
         )
       )
-        throw Error("Static asset mismatch " + file);
+        throw Error("Static asset mismatch " + url);
     }
     const resp = await fetch(origin + "/api/tracking?eid=EI0000000000000000");
     if (!resp.ok || typeof (await resp.json()).enabled !== "boolean")
