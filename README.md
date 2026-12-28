@@ -14,7 +14,7 @@ npm run verify
 ```
 
 - `npm test` — build, lint, and run all offline tests
-- `npm run build` — build `dist/server/index.js`
+- `npm run build` — build `dist/server/index.js` and `dist/static/`
 - `npm run verify` — format check, tests, build, and artifact validation
 - `npm run format` / `npm run lint` — format or lint the codebase
 

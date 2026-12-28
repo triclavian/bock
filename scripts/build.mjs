@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { readFile, writeFile, mkdir, copyFile, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdir, cp, copyFile, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -95,7 +95,25 @@ export async function buildSite() {
     path.join(root, "build/asset-versions.js"),
     `export default ${JSON.stringify(assetVersions(assets))};\n`,
   );
+  const staticDir = path.join(root, "build/static");
+  await rm(staticDir, { recursive: true, force: true });
+  await mkdir(path.join(staticDir, "assets"), { recursive: true });
+  await mkdir(path.join(staticDir, "guide-data"));
+  for (const [name, data] of Object.entries(assets)) {
+    if (!/^[\w-]+\.(png|webp)$/.test(name))
+      throw Error("Invalid image name: " + name);
+    await writeFile(
+      path.join(staticDir, "assets", name),
+      Buffer.from(data, "base64"),
+    );
+  }
+  for (const file of ["legendary-luck.pdf", "contract-score.pdf"])
+    await copyFile(
+      path.join(root, "src/data", file),
+      path.join(staticDir, "guide-data", file),
+    );
   const favicon = await readSource("favicon.svg");
+  await writeFile(path.join(staticDir, "favicon.svg"), favicon);
   const faviconVersion = contentVersion(favicon);
   const styles = new Map(
     await Promise.all(
@@ -119,7 +137,6 @@ export async function buildSite() {
   );
   await writeModule("page.js", {
     ...page,
-    FAVICON: favicon,
     FAVICON_VERSION: faviconVersion,
   });
 
@@ -159,16 +176,7 @@ export async function buildSite() {
     faviconVersion,
   );
   const loot = await readSource("data/guide-loot.json");
-  const reports = {};
-  for (const name of ["legendary-luck", "contract-score"]) {
-    const pdf = await readFile(path.join(root, `src/data/${name}.pdf`));
-    reports[`/guide-data/${name}.pdf`] = {
-      data: pdf.toString("base64"),
-      etag: `"${contentVersion(pdf)}"`,
-    };
-  }
   await writeModule("guides.js", {
-    GUIDE_REPORTS: reports,
     GUIDE_LOOT: loot,
     GUIDE_LOOT_ETAG: `"${contentVersion(loot)}"`,
     GUIDES_PAGE: guides.PAGE,
@@ -193,6 +201,9 @@ export async function packageSite() {
     path.join(root, "build/worker.js"),
     path.join(dist, "server/index.js"),
   );
+  await cp(path.join(root, "build/static"), path.join(dist, "static"), {
+    recursive: true,
+  });
   console.log("Built " + dist);
 }
 

@@ -1,3 +1,4 @@
+import { staticAssets } from "../ops/assets.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -18,3 +19,10 @@ assert.equal(
 assert.equal(typeof workerModule.collector?.fetch, "function");
 assert.equal(typeof workerModule.default.scheduled, "function");
 console.log("Artifact is valid ESM and exports default.fetch");
+
+const packaged = staticAssets(resolve(projectRoot, "dist/static"));
+assert.deepEqual(
+  packaged.manifest,
+  staticAssets(resolve(projectRoot, "build/static")).manifest,
+);
+console.log("Validated", packaged.files.size, "static files");

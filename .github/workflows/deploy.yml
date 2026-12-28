@@ -33,7 +33,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: worker
-          path: dist/server/index.js
+          path: dist/
           if-no-files-found: error
           retention-days: 1
   deploy:
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: worker
-          path: dist/server
+          path: dist/
       - name: Apply pending migrations and publish the tested bundle
         run: node ops/schema.mjs && node ops/deploy.mjs
         env:

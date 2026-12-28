@@ -2,27 +2,16 @@ import { loadTool } from "./tools.js";
 import { TOOLS_PAGE, TOOLS_CSP, TOOLS_ETAG } from "../../build/tools.js";
 import { handleCommunityStats } from "./community-stats.js";
 import { limitProfileRequest } from "./profile-access.js";
-import {
-  PAGE,
-  CSP,
-  FAVICON,
-  PAGE_ETAG,
-  FAVICON_VERSION,
-} from "../../build/page.js";
+import { PAGE, CSP, PAGE_ETAG } from "../../build/page.js";
 import {
   GUIDE_LOOT,
   GUIDE_LOOT_ETAG,
-  GUIDE_REPORTS,
   GUIDES_PAGE,
   GUIDES_CSP,
   GUIDES_ETAG,
   GUIDES_SLUGS,
 } from "../../build/guides.js";
-import { assetName } from "../asset-name.js";
-import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
-import CORE_ASSETS from "../data/assets.json" with { type: "json" };
-import TOOL_ASSETS from "../data/tool-assets.json" with { type: "json" };
 import {
   loadProgress,
   saveProgress,
@@ -313,16 +302,6 @@ async function handleProfile(req, env) {
   }
 }
 
-function versionHeaders(url, version) {
-  return {
-    "cache-control":
-      url.searchParams.get("v") === version
-        ? "public, max-age=31536000, immutable"
-        : "public, max-age=86400",
-    etag: `"${version}"`,
-  };
-}
-
 function servePage(req, html, etag, csp, extraHeaders) {
   return cachedResponse(req, html, {
     "content-type": "text/html; charset=utf-8",
@@ -332,26 +311,6 @@ function servePage(req, html, etag, csp, extraHeaders) {
     "referrer-policy": "no-referrer",
     "content-security-policy": csp,
     ...extraHeaders,
-  });
-}
-
-const ASSET_FILES = { ...CORE_ASSETS, ...TOOL_ASSETS };
-const decodedAssets = new Map();
-function serveAsset(req, url) {
-  const name = assetName(url.pathname.slice(8));
-  if (!Object.hasOwn(ASSET_FILES, name))
-    return new Response("Not found", { status: 404 });
-  const data = ASSET_FILES[name];
-  if (!data) return new Response("Not found", { status: 404 });
-  if (!decodedAssets.has(name))
-    decodedAssets.set(
-      name,
-      Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
-    );
-  return cachedResponse(req, decodedAssets.get(name), {
-    "content-type": name.endsWith(".webp") ? "image/webp" : "image/png",
-    ...versionHeaders(url, ASSET_VERSIONS[name]),
-    "x-content-type-options": "nosniff",
   });
 }
 
@@ -381,25 +340,6 @@ export default {
     if (handler) {
       if (!isSameOrigin(req)) return json({ error: "Invalid origin." }, 403);
       return handler(req, env, url, ctx);
-    }
-    if (url.pathname.startsWith("/assets/")) return serveAsset(req, url);
-    if (url.pathname === "/favicon.svg")
-      return cachedResponse(req, FAVICON, {
-        "content-type": "image/svg+xml",
-        ...versionHeaders(url, FAVICON_VERSION),
-      });
-    if (Object.hasOwn(GUIDE_REPORTS, url.pathname)) {
-      const report = GUIDE_REPORTS[url.pathname];
-      return cachedResponse(
-        req,
-        Uint8Array.from(atob(report.data), (c) => c.charCodeAt(0)),
-        {
-          "content-type": "application/pdf",
-          "cache-control": "public, max-age=3600",
-          "x-content-type-options": "nosniff",
-          etag: report.etag,
-        },
-      );
     }
     if (url.pathname === "/guide-data/ship-loot.json")
       return cachedResponse(req, GUIDE_LOOT, {

@@ -1,15 +1,21 @@
 # Deployment
 
-Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). The Cloudflare Worker serves the page, assets, and API from one bundle (`dist/server/index.js`) bound to the `bock-progress` D1 database (`DB`).
+Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). The public Worker serves pages and APIs with the `bock-progress` D1 database (`DB`). Its static assets ship in the same release.
 
 ## CI and release flow
 
 - **Pull requests (`.github/workflows/checks.yml`):** Run `npm ci` and `npm run verify` on Node 22 and 24 without Cloudflare credentials.
 - **Production (`.github/workflows/deploy.yml`):** Runs on pushes to `main` (or manual dispatch) in `triclavian/bock`:
-  1. Builds and verifies the Worker artifact (`dist/server/index.js`) with no secrets.
+  1. Builds and verifies the Worker and static files (`dist/server/index.js` and `dist/static/`) with no secrets.
   2. Uses `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the `production` environment to run:
      - `node ops/schema.mjs` — validates applied migration checksums, applies pending SQL from `drizzle/`, and runs `PRAGMA foreign_key_check`.
-     - `node ops/deploy.mjs` — uploads the Worker with D1 binding `DB`, enables `workers.dev`, registers the cron schedule (`* 2,3,4 * * *`), and smoke-tests `/`, `/api/tracking` and `/api/community-stats`. The last check can populate that day’s shared report.
+     - `node ops/deploy.mjs` — uploads the Worker with D1 binding `DB`, enables `workers.dev`, registers the cron schedule (`* 2,3,4 * * *`), and smoke-tests a WebP, a PDF, `/`, `/api/tracking` and `/api/community-stats`. The last check can populate that day’s shared report.
+
+## Static assets
+
+The build decodes the two image catalogs into `dist/static/assets/` and copies the favicon and guide PDFs into the static directory. Keep the catalogs as build inputs for the automated egg sync. Only the static directory is public.
+
+`ops/assets.mjs` submits all paths, sizes and hashes to the [Cloudflare upload API](https://developers.cloudflare.com/workers/static-assets/direct-upload/). Legacy PNG paths for WebP artwork reference the same hash. Each requested batch uses the upload session token. With no missing files, the session token is already the completion token. Only the public Worker receives the completed asset set. To roll back, restore the matching code and assets together.
 
 ## Cron schedule
 

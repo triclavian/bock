@@ -123,23 +123,6 @@ try {
   assert.deepEqual(p.farms[0].habs, [0, 19, 19, 19]);
   assert.equal(p.farms[0].equippedIds[0], "123");
   assert.equal(p.farms[0].commonResearch[0].level, 2);
-  const favicon = await worker.fetch(
-    new Request("https://example.test/favicon.svg"),
-  );
-  assert.equal(favicon.status, 200);
-  assert.match(favicon.headers.get("content-type"), /image\/svg/);
-  assert.match(await favicon.text(), /<svg/);
-  const asset = await worker.fetch(
-    new Request("https://example.test/assets/afx_demeters_necklace_4.png"),
-  );
-  assert.equal(asset.status, 200);
-  assert.equal(asset.headers.get("content-type"), "image/webp");
-  assert.equal(
-    Buffer.from(await asset.arrayBuffer())
-      .subarray(8, 12)
-      .toString("ascii"),
-    "WEBP",
-  );
   console.log(
     "Successful backup protocol fixture, unknown field handling, research, sockets and inventory decode pass.",
   );
