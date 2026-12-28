@@ -163,7 +163,7 @@ test("every route reaches all five lifetime targets", () => {
   }
   assert.deepEqual(
     paths[1].rows.slice(0, 2).map((r) => r.days),
-    [1, 8],
+    [2, 8],
   );
   assert.equal(paths[2].rows[0].route, "CRIKHCIKCIRH");
 });
@@ -299,7 +299,8 @@ function priceRoute(row, previous, index) {
         state,
         row.gear ?? gear,
         uptime,
-        egg === "H" ? flightDays(row) : 0,
+        // Mid-run flights were already charged when their artifacts were equipped.
+        egg === "H" ? flightDays(row.gear ? row : { steps: [s] }) : 0,
         previous?.gear ?? gear,
       );
       if (!row.gear) {

@@ -131,7 +131,7 @@ const general = [
 // Spread launches across four runs to overlap more H deliveries.
 // Buy trains during research and skip the return to K when possible.
 const fastStages = [
-  stage(20, 1, first),
+  stage(20, 2, first),
   stage(50, 8, earnings("T4R", "T2R", "T2R", "T2E", 2)),
   stage(80, 28, late, dark(33.5, 6, 16), commonSet(7)),
   stage(
@@ -206,7 +206,7 @@ const shipNames = {
 
 // Home unlocks let us pick ingredient runs by fuel and gem budget.
 function firstTank(from, batches) {
-  if (from === 0) return { bank: {}, flights: [[2, 12]] };
+  if (from === 0) return { bank: {}, flights: [[2, 24]] };
   if (from === 20) return { bank: { I: "150B" }, flights: [[5, 30]] };
   if (from === 50)
     return {
@@ -232,7 +232,10 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
   };
   const tank = firstTank(from, batches);
   const { bank } = tank;
-  function launch({ flights }, note = "", equip) {
+  function launch({ flights }, equip) {
+    const note = equip
+      ? " · Equip " + equip.map((a) => "T" + a.tier + " " + a.short).join(", ")
+      : "";
     const goal =
       "Send " +
       flights.map(([id, count]) => count + " " + shipNames[id]).join(" → ") +
@@ -253,7 +256,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
       "4 Bunkers",
       "7 Double Semis",
     );
-    launch(tank, " · equip T3 Totem", first);
+    launch(tank, first);
     stop("C", checkpoint(22, 5, "Time Compression", 6));
     stop("I", "4 Eggtopias");
     stop("K", "11 Hover Semis");
@@ -393,7 +396,7 @@ export const povPaths = [
   ),
   path(
     "Fast path",
-    "Assumes all ship stars maxed, level 30 crafting, high craft counts, average luck, an autoclicker and immediate relaunches. Aim for full T4L earnings by 145 TE and delivery by 180 TE (77 extended Henerprises).",
+    "Assumes all ship stars maxed, level 30 crafting, high craft counts, an autoclicker and immediate relaunches. Aim for full T4L earnings by 145 TE and delivery by 180 TE (77 extended Henerprises).",
     fastStages,
     ascension,
   ),
