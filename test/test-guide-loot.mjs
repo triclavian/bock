@@ -478,6 +478,10 @@ test("Loot Target UI shares ship stars, Zero-G, and FTL with Mission settings an
     assert.equal(toggle.getAttribute("aria-expanded"), "false");
     first.querySelector(".target-rate").click();
     assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    assert.doesNotMatch(first.textContent, /Speed vs/);
+    const second = target.querySelectorAll(".target-row")[1];
+    second.querySelector(".target-toggle").click();
+    assert.match(second.textContent, /Speed vs. #1/);
     const slider = first.querySelector("input");
     const [best] = targetCandidates(data, {
       artifactIndex: gussetIdx,
