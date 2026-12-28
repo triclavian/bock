@@ -2283,7 +2283,7 @@ setProfile(normalize(dessertBackup));
 applyFarm();
 assert.equal(chosenFarm().eggName, "Chocolate");
 assert.equal(chosenFarm().customEggId, "chocolate");
-assert.match(el("farm-egg").getAttribute("src"), /egg_chocolate\.png\?v=/);
+assert.match(el("farm-egg").getAttribute("src"), /egg_chocolate\.webp\?v=/);
 assert.equal(el("farm-egg").classList.contains("hidden"), false);
 assert.equal(el("farm-egg").parentElement.classList.contains("has-egg"), true);
 console.log(
@@ -2512,7 +2512,7 @@ const cleanupProfile = normalize({
 });
 setProfile(cleanupProfile);
 const povPill = el("farm-pills").querySelector('[data-farm-index="-1"]');
-assert.ok(povPill.querySelector('img[src^="/assets/egg_truth.png"]'));
+assert.ok(povPill.querySelector('img[src^="/assets/egg_truth.webp"]'));
 const namedCoopPill = el("farm-pills").querySelector('[data-farm-index="1"]');
 assert.ok(namedCoopPill.classList.contains("farm-pill-contract"));
 assert.equal(

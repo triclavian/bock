@@ -205,8 +205,8 @@ test("tank markup stays compact, focusable and explicit about stored precision",
       "https://example.test",
     ).pathname.slice(8);
     assert.equal(
-      Buffer.from(ASSETS[key], "base64").subarray(0, 8).toString("hex"),
-      "89504e470d0a1a0a",
+      Buffer.from(ASSETS[key], "base64").toString("ascii", 8, 12),
+      "WEBP",
       "real local icon for " + egg.name,
     );
   }

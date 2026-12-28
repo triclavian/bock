@@ -850,7 +850,7 @@ test("Every published goal and milestone uses versioned artwork and all tools us
     if (g.rewardType)
       assert.match(
         rewardIcon(g),
-        /src="\/assets\/[^"]+\.png\?v=/,
+        /src="\/assets\/[^"]+\.webp\?v=/,
         JSON.stringify(g),
       );
   }

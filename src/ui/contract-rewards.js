@@ -104,7 +104,7 @@ export function rewardIcon(g) {
     14: "icon_shell_script_colored",
     15: "egg_truth",
   }[g.rewardType];
-  const file = icon + ".png";
+  const file = icon + ".webp";
   return Object.hasOwn(versions, file)
     ? `<img width="32" height="32" alt="" src="${assetUrl("/assets/" + file)}">`
     : '<span class="unknown-reward" aria-hidden="true">?</span>';

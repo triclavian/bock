@@ -799,7 +799,7 @@ button.g-cat-card img {
 }
 
 /* The bundled Piggy Bank is a white silhouette on transparency. */
-img[src^="/assets/icon_piggy.png"] {
+img[src^="/assets/icon_piggy.webp"] {
   background: var(--ink-soft);
   border-radius: 25%;
 }

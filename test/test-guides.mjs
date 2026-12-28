@@ -134,7 +134,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
     assert.equal(doc.querySelectorAll(".g-nav-link").length, GUIDES.length);
     assert.ok(
-      doc.querySelector('img[src^="/assets/egg_truth.png?v="]'),
+      doc.querySelector('img[src^="/assets/egg_truth.webp?v="]'),
       "images should use versioned /assets/ URLs",
     );
 

@@ -33,7 +33,7 @@ export function resizeIcon(data, digest) {
     throw Error("Invalid PNG or checksum");
   return execFileSync(
     "convert",
-    ["png:-", "-resize", "64x64", "-strip", "PNG32:-"],
+    ["png:-", "-resize", "256x256>", "-strip", "-quality", "85", "webp:-"],
     { input: data, timeout: 15000 },
   ).toString("base64");
 }
@@ -75,7 +75,7 @@ export async function mergeEggs(
     )
       throw Error("Invalid or duplicate custom egg");
     seen.add(id);
-    const key = "egg_" + id.replaceAll(/[-_]/g, "") + ".png";
+    const key = "egg_" + id.replaceAll(/[-_]/g, "") + ".webp";
     if (!eggs.has(id) && icons[key]) throw Error("Duplicate icon name");
     if (!icons[key]) icons[key] = await download(iconSource(bytes));
     const label =
