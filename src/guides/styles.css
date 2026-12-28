@@ -2563,14 +2563,49 @@ img[src^="/assets/icon_piggy.png"] {
 #target-tiers:empty, #target-rarities:empty { display: none; }
 .target-list { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .target-list.rarity-0 { --tone: var(--accent); }
-.target-row {
+.target-summary {
  position: relative;
  display: grid;
  grid-template-columns: 18px 34px minmax(0, 1fr) auto;
  align-items: center;
  gap: 2px 10px;
- padding: 10px 8px 13px;
- border-bottom: 1px solid var(--line);
+ padding: 10px 28px 13px 8px;
+ cursor: pointer;
+}
+.target-row { border-bottom: 1px solid var(--line); }
+#loot-target-panel .target-toggle { position: absolute; right: 0; width: 24px; height: 34px; color: var(--muted); }
+.target-toggle[aria-expanded=true] { transform: rotate(90deg); }
+.target-summary:hover .target-toggle, .target-chance-head strong { color: var(--tone); }
+.target-timeline { margin: 8px 0 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 12px; }
+.target-chance-head, .target-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.target-chance-head strong { font-size: 14px; margin-right: 4px; }
+.target-presets { display: flex; gap: 4px; }
+#loot-target-panel .target-presets button { border: 1px solid var(--line-strong); border-radius: 20px; padding: 5px 9px; font-weight: 650; color: var(--ink-soft); }
+#loot-target-panel .target-presets button[aria-pressed=true] { color: var(--tone); border-color: currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
+.target-time { margin: 20px 8px 10px 38px; }
+.target-plot { position: relative; height: 140px; color: var(--tone); }
+.target-plot svg { position: absolute; width: 100%; height: 100%; overflow: visible; }
+.target-grid { position: absolute; width: 100%; border-top: 1px dashed var(--line-strong); }
+.target-grid span { position: absolute; right: calc(100% + 6px); transform: translateY(-50%); color: var(--muted); }
+.target-marker { position: absolute; bottom: 0; border-left: 1px dashed var(--muted); color: var(--muted); font-size: 11px; }
+.target-marker::before { content: ""; position: absolute; transform: translate(-55%,-50%); width: 7px; height: 7px; border: 2px solid; border-radius: 50%; background: var(--panel); }
+.target-marker span { position: absolute; right: 6px; bottom: calc(100% + 7px); white-space: nowrap; }
+.target-marker + .target-marker span { left: 7px; top: 8px; bottom: auto; }
+@container (max-width: 600px) {
+ .target-marker span { display: none; }
+}
+.target-plot i { position: absolute; bottom: 0; left: 0; width: var(--elapsed); height: var(--chance); border-top: 1px dashed; border-right: 1px dashed; }
+.target-plot i::after { content: ""; position: absolute; top: 0; right: 0; transform: translate(50%,-50%); background: currentColor; border: 2px solid var(--panel); width: 10px; height: 10px; border-radius: 50%; }
+.target-time input { display: block; width: calc(100% + 16px); margin: 8px -8px 0; height: 28px; accent-color: var(--tone); cursor: pointer; }
+.target-ticks { display: grid; grid-template-columns: repeat(4,1fr) 0; font-size: 11px; white-space: nowrap; }
+.target-ticks span { width: max-content; transform: translateX(-50%); }
+.target-ticks span:first-child { transform: none; }
+.target-ticks span:last-child { transform: translateX(-100%); }
+.target-caption { border-top: 1px solid var(--line); padding-top: 8px; }
+@container (max-width: 520px) {
+ .target-ticks span:nth-child(even) { display: none; }
+ .target-ticks { grid-template-columns: repeat(2,1fr) 0; }
+ .target-timeline { padding: 9px; }
 }
 .target-row.is-best { background: var(--bg); }
 .target-rank { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
@@ -2616,7 +2651,7 @@ img[src^="/assets/icon_piggy.png"] {
  .target-picker { gap: 8px; }
  #target-tiers, #target-rarities { flex: 1 1 auto; }
  #loot-target-panel .loot-switch button { min-width: 0; font-size: 12px; padding: 0 6px; }
- .target-row { grid-template-columns: 16px 26px minmax(0, 1fr) auto; gap: 2px 7px; padding: 9px 4px 12px; }
+ .target-summary { grid-template-columns: 16px 26px minmax(0, 1fr) auto; gap: 2px 7px; padding: 9px 22px 12px 4px; }
  .target-ship-icon { width: 26px; height: 26px; }
  .target-ship-head strong { font-size: 13px; }
  .target-rate { font-size: 13.5px; }
@@ -2625,7 +2660,7 @@ img[src^="/assets/icon_piggy.png"] {
  .target-fleet-ships { grid-template-columns: 1fr; }
 }
 @container (max-width: 380px) {
- .target-row { grid-template-columns: 26px minmax(0, 1fr); }
+ .target-summary { grid-template-columns: 26px minmax(0, 1fr); }
  .target-rank { display: none; }
  .target-stat { grid-column: 2; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 2px; }
  .target-fleet-research { grid-template-columns: 1fr; }
@@ -2935,4 +2970,3 @@ img[src^="/assets/icon_piggy.png"] {
  white-space:normal;
  overflow-wrap:anywhere;
 }
-

@@ -472,6 +472,46 @@ test("Loot Target UI shares ship stars, Zero-G, and FTL with Mission settings an
       "Henerprise",
     );
 
+    const first = target.querySelector(".target-row");
+    const toggle = first.querySelector(".target-toggle");
+    first.querySelector("select").click();
+    assert.equal(toggle.getAttribute("aria-expanded"), "false");
+    first.querySelector(".target-rate").click();
+    assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    const slider = first.querySelector("input");
+    const [best] = targetCandidates(data, {
+      artifactIndex: gussetIdx,
+      tier: 4,
+      rarity: 3,
+      starsByShip: farm.stars,
+      research: farm.research,
+      ftl: farm.ftl,
+    }).rows;
+    for (const p of [90, 50, 75, 95]) {
+      first.querySelector(`button[value="${p}"]`).click();
+      const launches = Number(slider.value) * 3;
+      assert.ok(1 - (1 - best.single) ** launches >= p / 100);
+      assert.ok(1 - (1 - best.single) ** (launches - 3) < p / 100);
+      if (p === 50)
+        assert.ok(
+          first
+            .querySelector(".target-chance-head strong")
+            .textContent.endsWith(
+              first
+                .querySelector(".target-sub")
+                .textContent.split("50% in ")[1],
+            ),
+        );
+    }
+    slider.value = "0";
+    slider.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.match(
+      slider.getAttribute("aria-valuetext"),
+      /^0% chance in 0m, 0 launches$/,
+    );
+    toggle.click();
+    assert.ok(first.querySelector(".target-timeline").hidden);
+
     // Changing Henliner stars inline in Loot Target updates the top explorer too!
     const henlinerStar = target.querySelector('[data-ship-stars="10"]');
     henlinerStar.value = "8";
