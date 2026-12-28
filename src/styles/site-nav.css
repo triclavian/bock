@@ -1046,6 +1046,29 @@ body.drawer-open {
   border-color: transparent;
 }
 
+.saved-account-add {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-top: 1px solid var(--line-soft, var(--line));
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.saved-account-add:hover {
+  background: var(--soft);
+  border-top-color: var(--line-soft, var(--line));
+}
+
 
 /* Shared Donate dialog styles (also works on /guides and /tools) */
 .site-donate-dialog {

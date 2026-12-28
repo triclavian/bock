@@ -614,3 +614,90 @@ test("profile dropdown caps height to viewport and scrolls on long account lists
     );
   }
 });
+
+test("Settings clearly exposes '+ Add another Egg ID' and 'Add farm' across Dashboard, Tools, and Guides", async (t) => {
+  // Dashboard Settings with 1 saved account
+  const dash = await bootPage("/", {
+    storage: { [ACTIVE_EID_KEY]: EID_1 },
+    fetchImpl: async () => Response.json(dashboardBackup("Main Farm")),
+  });
+  t.after(() => dash.close());
+  const d$ = (id) => dash.document.getElementById(id);
+  await tick();
+
+  assert.equal(d$("settings-account-heading").textContent, "Accounts");
+  d$("settings-btn").click();
+  assert.equal(d$("load-btn").textContent, "Load farm");
+  const dashAdd = d$("saved-accounts").querySelector("[data-account-add]");
+  assert.ok(dashAdd);
+  assert.equal(dashAdd.textContent, "+ Add another Egg ID");
+
+  dashAdd.click();
+  assert.equal(d$("settings-dialog").open, true);
+  assert.equal(d$("eid").value, "");
+  assert.equal(dash.document.activeElement, d$("eid"));
+  assert.equal(d$("load-btn").textContent, "Add farm");
+
+  // Typing an unsaved ID keeps "Add farm"; clicking active saved row switches back to "Load farm"
+  d$("eid").value = EID_2;
+  d$("eid").oninput();
+  assert.equal(d$("load-btn").textContent, "Add farm");
+  d$("saved-accounts").querySelector(`[data-saved-eid="${EID_1}"]`).click();
+  assert.equal(d$("eid").value, EID_1);
+  assert.equal(d$("load-btn").textContent, "Load farm");
+
+  // Tools Settings with 1 saved account
+  const tools = await bootPage("/tools/eggs-laid", {
+    storage: { [ACTIVE_EID_KEY]: EID_1 },
+    fetchImpl: async () =>
+      Response.json({ name: "Main Farm", eggs: [{ egg: 1, total: 10 }] }),
+  });
+  t.after(() => tools.close());
+  const t$ = (id) => tools.document.getElementById(id);
+  await tick();
+
+  assert.equal(t$("tools-account-heading").textContent, "Accounts");
+  assert.equal(t$("change").textContent, "+ Add Egg ID");
+  t$("change").click();
+  assert.equal(t$("change").textContent, "Connect ID");
+  assert.equal(
+    t$("load").querySelector("button.primary").textContent,
+    "Add farm",
+  );
+
+  // Guides Settings & farm dialog with 1 saved account
+  const guides = await bootPage("/guides/enlightenment-diamond", {
+    storage: { [ACTIVE_EID_KEY]: EID_1 },
+    fetchImpl: async (url) =>
+      url === "/api/tracking"
+        ? Response.json({ available: true, known: false, enabled: false })
+        : Response.json(guidePayload("Main Farm")),
+  });
+  t.after(() => guides.close());
+  const g$ = (id) => guides.document.getElementById(id);
+  await tick();
+
+  assert.equal(g$("guide-account-heading").textContent, "Accounts");
+  assert.equal(g$("guide-settings-connect").textContent, "+ Add Egg ID");
+  g$("guide-connect").click();
+  assert.equal(g$("farm-dialog").open, true);
+  assert.equal(g$("guide-eid").value, EID_1);
+  assert.equal(g$("guide-load").textContent, "Load farm");
+
+  const guideAdd = g$("guide-saved-accounts").querySelector(
+    "[data-account-add]",
+  );
+  assert.ok(guideAdd);
+  assert.equal(guideAdd.textContent, "+ Add another Egg ID");
+  guideAdd.click();
+  assert.equal(g$("farm-dialog").open, true);
+  assert.equal(g$("guide-eid").value, "");
+  assert.equal(g$("guide-load").textContent, "Add farm");
+
+  g$("guide-cancel").click();
+  g$("settings-btn").click();
+  g$("guide-settings-connect").click();
+  assert.equal(g$("farm-dialog").open, true);
+  assert.equal(g$("guide-eid").value, "");
+  assert.equal(g$("guide-load").textContent, "Add farm");
+});

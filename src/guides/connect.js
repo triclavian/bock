@@ -3,6 +3,7 @@ import { refreshJoke } from "../ui/tooltip-humor.js";
 import {
   ACTIVE_EID_KEY,
   activateSavedAccount,
+  loadFarmButtonLabel,
   mountAccountSwitcher,
   normalizePlayerId,
   updateSavedAccountName,
@@ -42,6 +43,9 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
     newFarmChoice = true,
     pendingPreference;
   const current = () => normalizePlayerId(input.value);
+  function syncSaveButton() {
+    if (!save.disabled) save.textContent = loadFarmButtonLabel(input.value);
+  }
   function setLabel(text) {
     if (nameEl) nameEl.textContent = text;
     else button.textContent = text;
@@ -54,7 +58,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
     if (settingsFarm)
       settingsFarm.textContent = connected ? label : "Not connected";
     if (settingsConnect)
-      settingsConnect.textContent = connected ? "Switch ID" : "Connect ID";
+      settingsConnect.textContent = connected ? "+ Add Egg ID" : "Connect ID";
   }
   function confirm() {
     const wasHidden = warning.hidden;
@@ -110,7 +114,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
     save.disabled = value;
     if (refreshBtn) refreshBtn.disabled = value;
     track.disabled = value || checkedId !== current();
-    save.textContent = value ? "Loading…" : "Load farm";
+    save.textContent = value ? "Loading…" : loadFarmButtonLabel(input.value);
   }
   async function load(
     eid,
@@ -210,8 +214,10 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
     input.value = !blank && validPlayerId(id) ? id : "";
     refreshJoke(get("find-id"), "eggId");
     accountSwitcher.render();
-    dialog.showModal();
-    input.select();
+    syncSaveButton();
+    if (!dialog.open) dialog.showModal();
+    if (blank) input.focus();
+    else input.select();
     pendingPreference = preference();
   }
   const accountSwitcher = mountAccountSwitcher({
@@ -224,6 +230,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
       if (eid === connectedId) {
         if (dialog.open) {
           input.value = eid;
+          syncSaveButton();
           pendingPreference = preference();
         } else if (get("settings-dialog")?.open) {
           get("settings-dialog").close();
@@ -234,6 +241,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
       void load(eid, { switchAccount: true });
     },
     onAdd: () => openDialog({ blank: true }),
+    onRemove: syncSaveButton,
   });
 
   if (validPlayerId(id)) setLabel("Load farm");
@@ -248,10 +256,11 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
   if (settingsConnect)
     settingsConnect.onclick = () => {
       get("settings-dialog")?.close();
-      openDialog();
+      openDialog({ blank: Boolean(connectedId) });
     };
   input.oninput = () => {
     input.value = current();
+    syncSaveButton();
     pendingPreference = preference();
   };
   track.onchange = () => {

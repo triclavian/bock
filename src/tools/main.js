@@ -7,6 +7,7 @@ import { mountSiteNav } from "../ui/site-nav.js";
 import {
   TOOLS_EID_KEY,
   activateSavedAccount,
+  loadFarmButtonLabel,
   mountAccountSwitcher,
   normalizePlayerId,
   resolveToolsStartupEid,
@@ -60,6 +61,12 @@ let current;
 let researchPlan;
 let loading = false;
 
+const loadSubmit = $("load")?.querySelector("button.primary");
+
+function syncLoadButton() {
+  if (loadSubmit) loadSubmit.textContent = loadFarmButtonLabel($("eid")?.value);
+}
+
 function syncAccountUi(farmName) {
   const connected = !isStaticTool && !!farmName;
   $("profile-pill")?.classList.toggle("is-connected", connected);
@@ -68,7 +75,11 @@ function syncAccountUi(farmName) {
     $("settings-farm-name").textContent = isStaticTool
       ? "Not needed for this page"
       : farmName || "Not connected";
-  if ($("change")) $("change").hidden = isStaticTool;
+  if ($("change")) {
+    $("change").hidden = isStaticTool;
+    $("change").textContent = connected ? "+ Add Egg ID" : "Connect ID";
+  }
+  syncLoadButton();
 }
 
 async function load(eid, { manual = false } = {}) {
@@ -227,7 +238,10 @@ accountSwitcher = mountAccountSwitcher({
     void load(eid, { manual: true });
   },
   onAdd: switchFarm,
+  onRemove: syncLoadButton,
 });
+
+$("eid")?.addEventListener("input", syncLoadButton);
 
 $("refresh").onclick = () => {
   if (current) load(current);
