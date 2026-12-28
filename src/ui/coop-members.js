@@ -114,7 +114,7 @@ export function gearCards(items, slots = items.length) {
         Array.from(
           { length: Math.max(0, a.slots - a.stones.length) },
           () =>
-            '<div class="stone-box empty"><div class="stone-name">Empty socket</div></div>',
+            '<div class="stone-box empty"><div class="stone-name">Empty slot</div></div>',
         ).join("") +
         "</div></article>"
       );
@@ -390,7 +390,7 @@ export function createCoopMemberView(container) {
             "</button></th>",
         )
         .join("") +
-      '<th scope="col">Gear</th></tr></thead><tbody>' +
+      '<th scope="col">Artifacts</th></tr></thead><tbody>' +
       rows
         .map((m) => {
           const name = memberName(m);

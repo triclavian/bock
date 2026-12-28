@@ -245,7 +245,7 @@ function renderBoostCombos(group, permit, farm) {
         <button type="button" data-permit-choice="standard" aria-pressed="${activePermit === "standard"}">Standard (2 boosts)</button>
       </div>
     </div>
-    ${group === "contract" ? '<p><a href="/guides/prestige-preload#preload-steps" data-guide-slug="prestige-preload" data-section-id="preload-steps">Start boosts in Dilithium gear</a>, then switch to your hatchery set.</p>' : ""}
+    ${group === "contract" ? '<p><a href="/guides/prestige-preload#preload-steps" data-guide-slug="prestige-preload" data-section-id="preload-steps">Start boosts in your Dilithium set</a>, then switch to your hatchery set.</p>' : ""}
     ${renderLoadouts(data[activePermit])}
   </div>`;
 }
@@ -327,7 +327,7 @@ function renderWeeklyStrip(days) {
 
 function renderPrestigeCurve(caption) {
   return `<div class="g-curve-card">
-    <svg class="g-curve-svg" viewBox="0 0 420 155" role="img" aria-label="Diminishing returns curve of Soul Eggs versus Farm Cash">
+    <svg class="g-curve-svg" viewBox="0 0 420 155" role="img" aria-label="Diminishing returns curve of Soul Eggs versus Bocks">
       <rect x="44" y="16" width="118" height="106" rx="6" fill="var(--green-tint)" />
       <rect x="162" y="16" width="234" height="106" rx="6" fill="var(--soft)" />
       <line x1="44" y1="122" x2="396" y2="122" stroke="var(--line)" stroke-width="1.5" />
@@ -337,7 +337,7 @@ function renderPrestigeCurve(caption) {
       <g font-size="17" text-anchor="middle">
         <text x="102" y="36" font-weight="700" fill="var(--green)">Prestige</text>
         <text x="280" y="72" font-weight="700" fill="var(--ink-soft)">Slower gains</text>
-        <text x="220" y="146" fill="var(--muted)">Cash earned →</text>
+        <text x="220" y="146" fill="var(--muted)">Bocks earned →</text>
         <text x="18" y="72" fill="var(--muted)" transform="rotate(-90 18 72)">Soul Eggs</text>
       </g>
     </svg>
@@ -443,7 +443,7 @@ function renderDeliveryBalance() {
     <div class="g-balance-card ok">
       <div class="g-balance-head"><strong>Shipping &gt; Laying</strong><span class="g-balance-pill ok">Green Truck Bar</span></div>
       ${deliveryTruck(5, 8)}
-      <p>Trucks have spare room. Equip <strong>Metronome</strong> + socket <strong>Tachyon Stones</strong>.</p>
+      <p>Trucks have spare room. Equip <strong>Metronome</strong> + slot <strong>Tachyon Stones</strong>.</p>
       <div class="g-items-strip">
         <span class="g-item-card">${iconImg("afx_quantum_metronome_4.png")}<span>Metronome</span></span>
         <span class="g-item-card">${iconImg("afx_tachyon_stone_4.png")}<span>Tachyon Stones</span></span>
@@ -532,7 +532,7 @@ function socketPlan(state) {
     moves && `${moves} to move`,
     loose && `${loose} loose`,
   ].filter(Boolean);
-  return `<details class="end-notes socket-plan" data-joke-details="stoneFees" ${state.socketsOpen ? "open" : ""}><summary>Planned sockets${changes.length ? " · " + changes.join(" · ") : ""}</summary>${rows.join("")}</details>`;
+  return `<details class="end-notes socket-plan" data-joke-details="stoneFees" ${state.socketsOpen ? "open" : ""}><summary>Planned slots${changes.length ? " · " + changes.join(" · ") : ""}</summary>${rows.join("")}</details>`;
 }
 
 function advancedInputs(s, stones, awayOptions) {
@@ -635,7 +635,7 @@ export function endResults(state) {
  ${row("Platinum", "plat", "1B", run.platinum)}
  ${row("Diamond", "diamond", "10B", run.diamond)}
  </div><small class="end-assumptions">${mine != null ? "" : "Using the target EB. "}Assumes four open habs, full silos, 2× video and 70% off research. ${mine != null && ratio < 1 && !run.diamond.already ? "Allow extra time to afford Diamond housing." : ""}</small>
- <details class="end-notes estimate-notes" data-joke-details="enlightenment" ${state.estimateOpen ? "open" : ""}><summary>How this is estimated</summary>Gear percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
+ <details class="end-notes estimate-notes" data-joke-details="enlightenment" ${state.estimateOpen ? "open" : ""}><summary>How this is estimated</summary>Artifact percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
   );
 }
 
@@ -756,7 +756,7 @@ function timeline(multi) {
       ]
     : [[0, 336, "Run chickens → Prestige"]];
   return `<div class="g-timing">
- <div>${multi ? '<a data-guide-slug="prestige-preload" data-section-id="preload-steps" href="/guides/prestige-preload#preload-steps">Equip Dilithium</a>' : "Equip Dilithium"} → Start boosts → Swap to ${multi ? "hatchery or prestige" : "prestige"} gear</div>
+ <div>${multi ? '<a data-guide-slug="prestige-preload" data-section-id="preload-steps" href="/guides/prestige-preload#preload-steps">Equip Dilithium</a>' : "Equip Dilithium"} → Start boosts → Swap to ${multi ? "hatchery or prestige" : "prestige"} set</div>
  <svg viewBox="0 0 336 68" role="img" aria-label="${multi ? "Three prestige legs and two climbs back to Universe" : "One prestige"} inside one extended boost timer">
    <text x="168" y="13" text-anchor="middle" font-size="13" fill="var(--accent-hover)">One extended boost timer</text>
    <rect y="21" width="336" height="5" rx="2.5" fill="var(--line)"/>
@@ -788,17 +788,17 @@ function renderClarityExample(block, sockets) {
     "Without Clarity, the Ankh and all three Life Stones are inactive.",
     "One T3 Clarity Stone activates the Ankh at half strength. Each T4 Life Stone adds +2% to internal hatchery rate (IHR) instead of +4%.",
     "Two T3 Clarity Stones restore full strength, giving the remaining T4 Life Stone its full +4% IHR.",
-    "Three T3 Clarity Stones boost the Ankh past full strength, leaving no socket for Life Stones.",
+    "Three T3 Clarity Stones boost the Ankh past full strength, leaving no slot for Life Stones.",
   ];
   return `<div class="g-clarity-tiers">${block.items.map((it) => `<div>${iconImg(it.icon)}<span>${esc(it.name)}</span><strong>${esc(it.value)}</strong></div>`).join("")}</div>
    <div class="g-widget g-ankh ${state}">
-    <div class="g-widget-head"><div><h3>${esc(block.title)}</h3><p>Select a socket to switch between T3 Clarity and T4 Life.</p></div></div>
+    <div class="g-widget-head"><div><h3>${esc(block.title)}</h3><p>Select a slot to switch between T3 Clarity and T4 Life.</p></div></div>
     <div class="g-ankh-mix">
       <div class="g-ankh-host">${gearIcon(iconImg("afx_tungsten_ankh_3.png"), "T3L")}<div><strong>T3L Ankh</strong><small>+100% base</small></div></div>
       <div class="g-sockets">${sockets
         .map((clarity, i) => {
           const name = clarity ? "T3 Clarity" : "T4 Life";
-          return `<button type="button" class="${clarity ? "is-clarity" : "is-life"}" data-socket="${i}" aria-pressed="${clarity}" aria-label="Socket ${i + 1}, ${name}. Switch to ${clarity ? "T4 Life" : "T3 Clarity"}">
+          return `<button type="button" class="${clarity ? "is-clarity" : "is-life"}" data-socket="${i}" aria-pressed="${clarity}" aria-label="Slot ${i + 1}, ${name}. Switch to ${clarity ? "T4 Life" : "T3 Clarity"}">
           ${iconImg(clarity ? "afx_clarity_stone_3.png" : "afx_life_stone_4.png")}
           <strong>${name}</strong><small>${clarity ? "50% power" : "+" + count * 2 + "% IHR"}</small>
         </button>`;

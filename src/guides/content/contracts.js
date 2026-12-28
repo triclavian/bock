@@ -30,7 +30,7 @@ export const contractGuides = [
       ],
       [
         "Fill",
-        "Boost habs offline, then equip Delivery gear + a Tachyon Deflector.",
+        "Boost habs offline, then equip your Delivery set + a Tachyon Deflector.",
       ],
       ["Sync", "Open the contract farm before silos empty and at the finish."],
     ],
@@ -56,12 +56,12 @@ export const contractGuides = [
               {
                 icon: "b_icon_soul_mirror_blue.png",
                 title: "3. Pop a Soul Mirror to finish research",
-                text: "Grow for at least 30 minutes first. More chickens mean more cash during the 10 minutes you copy your co-op’s highest EB. Equip Necklace, Ankh, and Cube, then buy research, habs, and trains.",
+                text: "Grow for at least 30 minutes first. More chickens mean more bocks during the 10 minutes you copy your co-op’s highest EB. Equip Necklace, Ankh, and Cube, then buy research, habs, and trains.",
               },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
                 title: "4. Fill your habs & close the app",
-                text: "Start a 1000× Prism + 10× Beacon in Dilithium gear → swap to Chalice, Monocle, Gusset, and Life Stones → CLOSE the app so Internal Hatchery Calm runs 3×!",
+                text: "Start a 1000× Prism + 10× Beacon in your Dilithium set → swap to Chalice, Monocle, Gusset, and Life Stones → CLOSE the app so Internal Hatchery Calm runs 3×!",
               },
               {
                 icon: "afx_tachyon_deflector_4.png",
@@ -334,7 +334,10 @@ export const contractGuides = [
       "compass",
     ],
     tldr: [
-      ["Team gear", "Always equip a Tachyon Deflector to boost teammates."],
+      [
+        "Team artifacts",
+        "Always equip a Tachyon Deflector to boost teammates.",
+      ],
       [
         "Green truck bar?",
         "Shipping > Laying → add Metronome + Tachyon Stones.",

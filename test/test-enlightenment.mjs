@@ -736,7 +736,7 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     assert.equal(gifts.tagName, "SELECT");
     gifts.value = "1";
     gifts.onchange();
-    assert.match($("enlightenment-overview").textContent, /Cash gifts \+/);
+    assert.match($("enlightenment-overview").textContent, /Bock gifts \+/);
     const prices = $("enlightenment-planner").querySelectorAll(
       "[data-enlightenment-sale]",
     );
@@ -778,7 +778,12 @@ test("Enlightenment strip separates claimed trophies from projections and uses o
     [1, 2, 3, 5, 10],
   );
   const html = progressHtml(model, plan, 0);
-  assert.match(html, /more hab space/);
+  assert.doesNotMatch(html, /more hab space/);
+  const comparison = (ratio) =>
+    progressHtml(model, { ...plan, eb: 1, actualEB: ratio * 1e21 }, 0);
+  assert.match(comparison(20), /EB 20× above Guide/);
+  assert.match(comparison(1), /EB at Guide target/);
+  assert.match(comparison(0.5), /EB 50% of Guide/);
   assert.equal(html.match(/✓ Earned/g).length, 3);
   assert.equal(html.match(/<time /g).length, 2);
   assert.equal(html.match(/\d+:\d{2} (AM|PM)<\/span>/g).length, 2);

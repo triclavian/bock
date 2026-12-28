@@ -406,7 +406,7 @@ export const TOOLTIP_JOKES = {
     "A rolling stone gathers no golden eggs.",
     "Sparkle has a surcharge.",
     "Expensive jewelry for your favorite space junk.",
-    "Every socket deserves a stone. Every stone sends a bill.",
+    "Every slot deserves a stone. Every stone sends a bill.",
     "Gilding the egg.",
     "Swap stones twice, cry once.",
   ],

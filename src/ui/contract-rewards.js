@@ -7,7 +7,7 @@ import boosts from "../data/growth-boost-facts.json" with { type: "json" };
 import { assetUrl } from "../ui/asset-url.js";
 const rewards = [
   "",
-  "Cash",
+  "Bocks",
   "Golden Eggs",
   "Soul Eggs",
   "Prophecy Eggs",

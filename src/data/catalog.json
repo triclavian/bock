@@ -1227,7 +1227,7 @@
     "type": 0,
     "tier": 1,
     "delta": 0.2,
-    "effect": "+20% chance of cash in gifts and drones",
+    "effect": "+20% chance of bocks in gifts and drones",
     "slots": 0,
     "image": "/assets/afx_carved_rainstick_1.png"
   },
@@ -1241,7 +1241,7 @@
     "type": 0,
     "tier": 2,
     "delta": 0.5,
-    "effect": "+50% chance of cash in gifts and drones",
+    "effect": "+50% chance of bocks in gifts and drones",
     "slots": 0,
     "image": "/assets/afx_carved_rainstick_2.png"
   },
@@ -1255,7 +1255,7 @@
     "type": 0,
     "tier": 3,
     "delta": 1,
-    "effect": "+100% chance of cash in gifts and drones",
+    "effect": "+100% chance of bocks in gifts and drones",
     "slots": 0,
     "image": "/assets/afx_carved_rainstick_3.png"
   },
@@ -1269,7 +1269,7 @@
     "type": 0,
     "tier": 4,
     "delta": 4,
-    "effect": "5x chance of cash in gifts and drones",
+    "effect": "5x chance of bocks in gifts and drones",
     "slots": 0,
     "image": "/assets/afx_carved_rainstick_4.png"
   },
@@ -1283,7 +1283,7 @@
     "type": 0,
     "tier": 4,
     "delta": 9,
-    "effect": "10x chance of cash in gifts and drones",
+    "effect": "10x chance of bocks in gifts and drones",
     "slots": 1,
     "image": "/assets/afx_carved_rainstick_4.png"
   },
@@ -1297,7 +1297,7 @@
     "type": 0,
     "tier": 4,
     "delta": 0,
-    "effect": "Cash gifts and drone rewards guaranteed!",
+    "effect": "Gifts and drones always give bocks!",
     "slots": 2,
     "image": "/assets/afx_carved_rainstick_4.png"
   },

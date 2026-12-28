@@ -82,7 +82,7 @@ export const endgameRefGuides = [
               },
               {
                 lead: "Sweeping multiple trophies cheaply:",
-                text: "Once you can afford 10B habs, equip Dilithium gear, pop 1× 1000× Prism + 1× 10× Beacon, fill offline, and jump up to the next egg while the boost keeps running.",
+                text: "Once you can afford 10B habs, equip your Dilithium set, pop 1× 1000× Prism + 1× 10× Beacon, fill offline, and jump up to the next egg while the boost keeps running.",
               },
             ],
           },
@@ -163,7 +163,7 @@ export const endgameRefGuides = [
           },
           {
             type: "p",
-            text: "The Light of Eggendil works at full strength without Clarity, leaving every socket free for Life Stones.",
+            text: "The Light of Eggendil works at full strength without Clarity, leaving every slot free for Life Stones.",
           },
         ],
       },
@@ -198,7 +198,7 @@ export const endgameRefGuides = [
     shortTitle: "Diamond EnD Prep",
     lead: "Raising 10 billion chickens on Enlightenment earns the Diamond trophy and 10 Prophecy Eggs.",
     summary:
-      "Estimate your starting EB from your gear and Colleggtibles, then plan the 50–70 day run.",
+      "Estimate your starting EB from your artifacts and Colleggtibles, then plan the 50–70 day run.",
     icon: "icon_trophy_diamond.png",
     keywords: [
       "diamond enlightenment",
@@ -297,7 +297,7 @@ export const endgameRefGuides = [
               [
                 "ACRE",
                 "All Common Research on Enlightenment",
-                "Buying every common research tier on Enlightenment (huge EB + Lunar/Earnings gear).",
+                "Buying every common research tier on Enlightenment (huge EB + Lunar/Earnings set).",
               ],
               [
                 "ASC",
@@ -335,7 +335,10 @@ export const endgameRefGuides = [
       "tips",
     ],
     tldr: [
-      ["Golden Eggs", "Wait for sales and let ExLiners drop free gear first."],
+      [
+        "Golden Eggs",
+        "Wait for sales and let ExLiners drop free artifacts first.",
+      ],
       [
         "Boosts",
         "Equip Dilithium before activating, and close app during Prisms.",
@@ -513,12 +516,32 @@ export const endgameRefGuides = [
               [
                 "RCB",
                 "Running Chicken Bonus",
-                "Cash multiplier while pulsing the red hatch button.",
+                "Earnings multiplier while pulsing the red hatch button.",
               ],
               [
-                "ExLiner / ExHen",
-                "Extended Henliner / Henerprise",
-                "Endgame spaceship missions for T4 & Legendary loot.",
+                "ExLiner",
+                "Extended Atreggies Henliner",
+                "Top main-farm mission for artifact loot.",
+              ],
+              [
+                "ExHen",
+                "Extended Henerprise",
+                "Fuel-efficient choice on the Path of Virtue.",
+              ],
+              [
+                "Bocks",
+                "Farm currency",
+                "Spend egg sale earnings on research, habs and vehicles.",
+              ],
+              [
+                "Leggy / Shiny",
+                "Artifact rarity",
+                "A leggy is legendary. Shinies include rare, epic and legendary artifacts.",
+              ],
+              [
+                "Stone holder",
+                "Spare shiny",
+                "An artifact used mainly for its stone slots.",
               ],
               [
                 "DubCap",

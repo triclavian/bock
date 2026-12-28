@@ -120,7 +120,7 @@ export const reading = {
   ],
   "enlightenment-diamond": [
     wasmegg("enl-planner", "Enlightenment Planner"),
-    thread("1rhaofm", "EB and gear chart"),
+    thread("1rhaofm", "EB and artifact chart"),
     enlightenment,
   ],
   "common-mistakes": [

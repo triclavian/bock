@@ -4,7 +4,7 @@ export const artifactsGuides = [
     category: "artifacts",
     title: "Sets & Legendaries",
     shortTitle: "Sets & Legendaries",
-    lead: "Artifacts give your farm bonuses while equipped, and rare, epic and legendary versions have sockets for stones.",
+    lead: "Artifacts give your farm bonuses while equipped, and rare, epic and legendary versions have slots for stones.",
     summary:
       "Tiers, rarities, and the five core artifact loadouts every player uses.",
     icon: "afx_quantum_metronome_4.png",
@@ -41,9 +41,9 @@ export const artifactsGuides = [
       "deflector",
     ],
     tldr: [
-      ["Read the code", "T4L means Tier 4 Legendary. Check its sockets."],
+      ["Read the code", "T4L means Tier 4 Legendary. Check its slots."],
       [
-        "Sockets",
+        "Slots",
         "Common = 0 slots; Rare / Epic / Legendary add 1–3 stone slots.",
       ],
       ["Loadouts", "Swap sets by goal—never leave one static set equipped."],
@@ -57,7 +57,7 @@ export const artifactsGuides = [
           { type: "diagram", name: "anatomy" },
           {
             type: "p",
-            text: "Earn cash for research, grow while the Prism runs, then focus on delivery. With two slots, swap gear as priorities change. Drop the Chalice when habs fill.",
+            text: "Earn bocks for research, grow while the Prism runs, then focus on delivery. With two slots, swap sets as priorities change. Drop the Chalice when habs fill.",
           },
           {
             type: "loadout-list",
@@ -193,7 +193,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "bock",
             tag: "Bock Tip",
-            text: "Choose your farm and goal. Compare the gain with the cost of moving stones. A lower-tier shiny with good sockets can beat a higher-tier common.",
+            text: "Choose your farm and goal. Compare the gain with the cost of moving stones. A lower-tier shiny with good slots can beat a higher-tier common.",
           },
         ],
       },
@@ -231,7 +231,7 @@ export const artifactsGuides = [
                 title: "T4L Lunar Totem (200x, 3 slots)",
                 badge: "A-Tier",
                 tone: "green",
-                text: "Drops fairly often from ExLiners—unlocks effortless Lunarstige and easy EnD cash.",
+                text: "Drops fairly often from ExLiners—unlocks effortless Lunarstige and easy EnD bocks.",
               },
               {
                 icon: "afx_demeters_necklace_4.png",
@@ -283,14 +283,15 @@ export const artifactsGuides = [
   {
     slug: "stones",
     category: "artifacts",
-    title: "Stones & Socketing Guide",
+    title: "Stones & Slotting Guide",
     shortTitle: "Stones Guide",
-    lead: "Stones add bonuses to socketed artifacts, letting you tune a set for a specific job.",
+    lead: "Stones add bonuses to artifacts with slots, letting you tune a set for a specific job.",
     summary:
       "Every stone explained in one line, how stacking works, and saving GE on stone swaps.",
     icon: "afx_tachyon_stone_4.png",
     keywords: [
       "stones",
+      "slotting",
       "socketing",
       "tachyon stone",
       "quantum stone",
@@ -308,7 +309,7 @@ export const artifactsGuides = [
       ["Contracts", "Balance Tachyon (laying) with Quantum (shipping)."],
       [
         "Save GE",
-        "Keep separate stone sets on spare shiny gear instead of re-socketing.",
+        "Keep separate stone sets on spare shinies instead of re-slotting.",
       ],
     ],
     sections: [
@@ -320,7 +321,7 @@ export const artifactsGuides = [
           { type: "diagram", name: "stones" },
           {
             type: "p",
-            text: "Start the Prism in Dilithium gear, then switch to Life Stones before going offline. Like Life Stones, Tachyon, Quantum and Terra Stones only work while equipped.",
+            text: "Start the Prism in your Dilithium set, then switch to Life Stones before going offline. Like Life Stones, Tachyon, Quantum and Terra Stones only work while equipped.",
           },
           {
             type: "icon-grid",
@@ -385,8 +386,8 @@ export const artifactsGuides = [
           {
             type: "callout",
             tone: "tip",
-            tag: "Save Socketing GE",
-            text: "Keep spare shiny gear for Dilithium, Life, Lunar, and contract sets so you aren't paying GE to swap stones every week.",
+            tag: "Save Slotting GE",
+            text: "Keep spare shinies for Dilithium, Life, Lunar, and contract sets so you aren't paying GE to swap stones every week.",
           },
         ],
       },
@@ -397,7 +398,7 @@ export const artifactsGuides = [
     category: "artifacts",
     title: "Crafting & Cleanup",
     shortTitle: "Crafting & Cleanup",
-    lead: "Crafting combines lower-tier artifacts and ingredients into stronger gear for Golden Eggs.",
+    lead: "Crafting combines lower-tier artifacts and ingredients into stronger artifacts for Golden Eggs.",
     summary:
       "Wait for 2–3★ Henliners, craft on 30% Sales, and focus on crafts that don't drop easily.",
     icon: "afx_gold_meteorite_3.png",
@@ -456,7 +457,7 @@ export const artifactsGuides = [
             items: [
               {
                 lead: "Crafting Level & Shiny Odds:",
-                text: "Crafting XP raises your odds of shiny gear. Cheap T3 and T4 stones help you level up early.",
+                text: "Crafting XP raises your odds of shiny artifacts. Cheap T3 and T4 stones help you level up early.",
               },
               {
                 lead: "Never craft off-sale:",
@@ -498,7 +499,7 @@ export const artifactsGuides = [
                 title: "T4 Book & T4 Deflector",
                 badge: "Late Game",
                 tone: "gold",
-                text: "Expensive Book-hungry crafts—save these for after your core contract/EnD gear is solid.",
+                text: "Expensive Book-hungry crafts—save these for after your core contract and EnD sets are solid.",
               },
             ],
           },

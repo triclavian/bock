@@ -53,7 +53,7 @@ export function customArtifactChoices(slots, available, slot) {
             "tier " + a.tier,
             "T" + a.tier + RARITIES[a.rarity][0],
             a.slots + " slots sockets",
-            empty + " empty sockets",
+            empty + " empty slots sockets",
             a.quantity + " owned",
             a.stones.length ? "" : "no stones",
             ...a.stones.flatMap((s) => [
@@ -89,7 +89,7 @@ function optionHtml(choice, slot, index, selectedUid) {
         .map((s) => "T" + s.tier + " " + s.family + " · " + s.effect)
         .join("; ")
     : a
-      ? "No stones · " + a.slots + " sockets"
+      ? "No stones · " + a.slots + (a.slots === 1 ? " slot" : " slots")
       : "Leave this slot empty";
   return (
     '<div class="custom-picker-option" role="option" id="custom-option-' +

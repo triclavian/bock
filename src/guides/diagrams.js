@@ -54,7 +54,7 @@ export const diagrams = {
   ],
   anatomy: [
     strip(
-      "T4L means tier four and legendary rarity. Tier sets base power. Rarity improves stats and adds sockets.",
+      "T4L means tier four and legendary rarity. Tier sets base power. Rarity improves stats and adds slots.",
       `<rect x="122" y="6" width="92" height="56" rx="10" fill="var(--soft)"/>
       <path d="M94 31H130M206 31H244" stroke="var(--muted)" stroke-width="1.5"/>
       <text x="168" y="43" font-size="26" font-weight="700" fill="var(--ink)">T4<tspan fill="var(--legendary, var(--gold))">L</tspan></text>
@@ -62,16 +62,16 @@ export const diagrams = {
       <text x="288" y="22" font-weight="650">Rarity</text><text x="288" y="50">Stats + slots</text>`,
     ),
     strip(
-      "Typical sockets by rarity. Common zero, rare one, epic two, legendary up to three. Check the actual artifact.",
+      "Typical slots by rarity. Common zero, rare one, epic two, legendary up to three. Check the actual artifact.",
       `<text x="42" y="19">Common</text><text x="125" y="19">Rare</text><text x="209" y="19">Epic</text><text x="292" y="19">Legendary</text>
       <text x="42" y="44">0</text><circle cx="125" cy="39" r="6" fill="var(--rare, #2f6fd0)"/>
       <path d="M200 39h.1m18 0h.1" stroke="var(--epic, #8a4fe0)" stroke-width="12" stroke-linecap="round"/>
       <path d="M274 39h.1m18 0h.1m18 0h.1" stroke="var(--legendary, #a66c08)" stroke-width="12" stroke-linecap="round"/>
-      <text x="168" y="64" fill="var(--muted)">Typical sockets · Check each artifact</text>`,
+      <text x="168" y="64" fill="var(--muted)">Typical slots · Check each artifact</text>`,
     ),
   ],
   stones: [
-    card("Dilithium · Timer", "Equip → Start", "Then swap gear"),
+    card("Dilithium · Timer", "Equip → Start", "Then swap sets"),
     card("Life · Hatch rate", "Keep equipped", "Swap out → bonus ends"),
   ],
   sync: [

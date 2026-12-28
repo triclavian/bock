@@ -163,12 +163,12 @@ export function customComparisonHtml(
   return (
     '<div class="custom-comparison-heading"><h3>Set comparison</h3></div>' +
     (!equipmentKnown
-      ? '<p class="custom-notice">Equipped gear unavailable.</p>'
+      ? '<p class="custom-notice">Equipped artifacts unavailable.</p>'
       : "") +
     (exceedsCapacity
       ? '<p class="custom-notice">Doesn’t fit current population—rates require more hab space.</p>'
       : "") +
-    '<div class="custom-table-scroll" role="region" aria-label="Custom artifact stat comparison" tabindex="0"><table class="custom-stat-table"><caption class="sr-only">Custom set compared with currently equipped gear and no artifacts</caption><thead><tr><th scope="col">Stat</th><th scope="col">Custom</th><th scope="col">Equipped</th><th scope="col">No artifacts</th><th scope="col">Δ vs. equipped</th><th scope="col">Δ vs. none</th></tr></thead><tbody>' +
+    '<div class="custom-table-scroll" role="region" aria-label="Custom artifact stat comparison" tabindex="0"><table class="custom-stat-table"><caption class="sr-only">Custom set compared with currently equipped set and no artifacts</caption><thead><tr><th scope="col">Stat</th><th scope="col">Custom</th><th scope="col">Equipped</th><th scope="col">No artifacts</th><th scope="col">Δ vs. equipped</th><th scope="col">Δ vs. none</th></tr></thead><tbody>' +
     body +
     "</tbody></table></div>" +
     (hasSettings

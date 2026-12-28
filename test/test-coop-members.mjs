@@ -159,7 +159,7 @@ test("member table keeps rows stable, updates ages and expands read-only artifac
         "Laying/hr",
         "Shipping/hr",
         "EB",
-        "Gear",
+        "Artifacts",
       ],
     );
     assert.equal(
