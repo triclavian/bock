@@ -135,12 +135,6 @@ const RESOURCES = [
     desc: "Total Golden Egg costs for Epic Research, Hyperloop, and Fuel Tank upgrades (by RoyalPhysique).",
   },
   {
-    name: "Drone Farming Calculator",
-    badge: "Calculator",
-    url: "https://hashtru.netlify.app/dronefarm/",
-    desc: "Estimates GE/hr for artifact-boosted drone farming setups (by Hashtru).",
-  },
-  {
     name: "Boost Combos Tool",
     badge: "Calculator",
     url: "https://davidarthurcole.github.io/egg-inc-tools/",

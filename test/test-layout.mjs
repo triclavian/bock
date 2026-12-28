@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { progressHtml } from "../src/ui/enlightenment-progress.js";
 import { shipRow } from "../src/ui/ship-flights.js";
+import { gearCards } from "../src/ui/coop-members.js";
+import { catalogMap } from "../src/domain/catalog.js";
 import { PAGE } from "../build/page.js";
 
 test("dashboard aligns labels and values at responsive widths", (t) => {
@@ -43,6 +45,36 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       },
       0,
     );
+    const sampleStone = (key) => catalogMap.get(key);
+    const sampleGear = gearCards(
+      [
+        {
+          ...catalogMap.get("24:3:3"),
+          stones: [
+            sampleStone("37:2:0"),
+            sampleStone("37:2:0"),
+            sampleStone("38:2:0"),
+          ],
+        },
+        {
+          ...catalogMap.get("27:3:3"),
+          stones: [sampleStone("37:2:0"), sampleStone("37:2:0")],
+        },
+        {
+          ...catalogMap.get("26:3:1"),
+          stones: [sampleStone("38:2:0")],
+        },
+        {
+          ...catalogMap.get("8:3:3"),
+          stones: [
+            sampleStone("37:2:0"),
+            sampleStone("37:2:0"),
+            sampleStone("37:2:0"),
+          ],
+        },
+      ],
+      4,
+    );
     const script = `<script>
       const report = [];
       const box = el => el.getBoundingClientRect();
@@ -65,6 +97,9 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       if (style.borderTopWidth !== "0px" || style.paddingLeft !== "0px" ||
           frame.contentWindow.getComputedStyle(score.querySelector("summary")).fontSize !== style.fontSize)
         report.push("contract score styling");
+      const coopMembers = get("#coop-members");
+      coopMembers.hidden = false;
+      coopMembers.innerHTML = '<div class="member-heading">Coop <span>4/6 members</span></div><div class="member-table-scroll"><table class="member-table"><tbody><tr class="member-row"><th scope="row">h3lmdallr</th><td>17m ago</td><td>6.69 q</td><td>12.0 q</td><td>12.0 q</td><td>14.0 q</td><td>10 o%</td><td>Gear</td></tr><tr class="member-gear-row"><td colspan="8">' + ${JSON.stringify(sampleGear)} + '<div class="member-boosts"><span>1020× Tachyon Prism</span></div></td></tr></tbody></table></div>';
       const strip = get("#enlightenment-progress");
       strip.hidden = false;
       strip.innerHTML = ${JSON.stringify(trophies)};
@@ -80,10 +115,24 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
       get('[data-stat="earnings"] .stat-number').innerHTML = '31.7 <span class="suffix">s%</span>';
       get('[data-stat="gold"] .stat-number').innerHTML = '1.45 <span class="suffix">M</span>';
       get('[data-stat="soul"] .stat-number').innerHTML = '345.6 <span class="suffix">q</span>';
-      for (const width of [320, 360, 381, 393, 412, 480, 700, 701, 768, 800, 960, 961, 1070, 1100, 1101, 1280, 1440]) {
+      for (const width of [320, 360, 375, 381, 393, 412, 480, 700, 701, 768, 800, 960, 961, 1070, 1100, 1101, 1280, 1440]) {
         frame.width = width;
         const rows = new Map();
         const errors = [];
+        if (width <= 700) {
+          const scroll = coopMembers.querySelector(".member-table-scroll");
+          const cards = [...coopMembers.querySelectorAll(".member-loadout .artifact")];
+          for (const pos of [0, scroll.scrollWidth]) {
+            scroll.scrollLeft = pos;
+            const sBox = box(scroll);
+            const widths = cards.map(c => box(c).width);
+            if (cards.length !== 4 || Math.max(...widths) - Math.min(...widths) > 1)
+              errors.push("member gear widths@" + pos + ":" + widths.map(w => w.toFixed(1)).join(","));
+            if (cards.some(c => box(c).left < sBox.left - 1 || box(c).right > sBox.right + 1))
+              errors.push("member gear clipped@" + pos);
+          }
+          scroll.scrollLeft = 0;
+        }
         if (score.scrollWidth > score.clientWidth + 1) errors.push("contract score overflow");
         const lineHeight = parseFloat(frame.contentWindow.getComputedStyle(comparison).lineHeight);
         if (!comparison.clientWidth || box(comparison).height > lineHeight + 1)
