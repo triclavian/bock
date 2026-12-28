@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { assetName } from "../src/asset-name.js";
 import { bootPage } from "./helpers/page.mjs";
 import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
 import {
@@ -77,7 +78,7 @@ test("all icons referenced by guides exist in bundled assets.json", () => {
   assert.ok(icons.size >= 30, "guides should use rich bundled game icons");
   for (const file of icons) {
     assert.ok(
-      Object.hasOwn(ASSETS, file),
+      Object.hasOwn(ASSETS, assetName(file)),
       `Missing bundled asset in src/data/assets.json: ${file}`,
     );
   }

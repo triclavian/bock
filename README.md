@@ -32,4 +32,4 @@ npm run verify
 
 [Farm calculation test log](docs/calculations.md) · [Architecture](docs/architecture.md) · [Privacy](docs/tracking.md) · [Database](docs/database.md) · [Game API](docs/game-api.md) · [Deployment](docs/deployment.md)
 
-Game facts come from [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg); artwork is © Auxbrain via [Egg, Inc. assets](https://eggincassets.pages.dev/).
+Game facts come from [wasmegg-carpet/egg](https://github.com/wasmegg-carpet/egg); artwork is © Auxbrain via [Egg, Inc. assets](https://eggincassets.pages.dev/). Artifact, stone, and ingredient icons use the 256 px WebP files from [EggIncAssets](https://github.com/fanaticscripter/EggIncAssets/tree/075805d987ae55d74579abff3f75f9b28e84d5fc/256/egginc).

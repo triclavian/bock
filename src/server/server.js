@@ -18,6 +18,7 @@ import {
   GUIDES_ETAG,
   GUIDES_SLUGS,
 } from "../../build/guides.js";
+import { assetName } from "../asset-name.js";
 import ASSET_VERSIONS from "../../build/asset-versions.js";
 import { cachedResponse } from "./http-cache.js";
 import CORE_ASSETS from "../data/assets.json" with { type: "json" };
@@ -337,7 +338,7 @@ function servePage(req, html, etag, csp, extraHeaders) {
 const ASSET_FILES = { ...CORE_ASSETS, ...TOOL_ASSETS };
 const decodedAssets = new Map();
 function serveAsset(req, url) {
-  const name = url.pathname.slice(8);
+  const name = assetName(url.pathname.slice(8));
   if (!Object.hasOwn(ASSET_FILES, name))
     return new Response("Not found", { status: 404 });
   const data = ASSET_FILES[name];

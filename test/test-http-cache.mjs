@@ -129,10 +129,10 @@ test("image versions follow bytes; artifact, stone, egg and favicon URLs include
   const catalog = JSON.parse(
     readFileSync(new URL("../src/data/catalog.json", import.meta.url)),
   );
-  assert.match(image(catalog[0]), /\.png\?v=[a-f0-9]{20}/);
+  assert.match(image(catalog[0]), /\.webp\?v=[a-f0-9]{20}/);
   assert.match(
     image({ id: 31, image: "/assets/afx_dilithium_stone_3.png" }, true),
-    /\.png\?v=[a-f0-9]{20}/,
+    /\.webp\?v=[a-f0-9]{20}/,
   );
   assert.match(eggIcon(1), /\.png\?v=[a-f0-9]{20}/);
   assert.ok(PAGE.includes(`/favicon.svg?v=${FAVICON_VERSION}`));
@@ -157,4 +157,23 @@ test("personal API responses stay uncached even with conditional request headers
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.notEqual(response.status, 304);
   assert.equal(response.headers.get("etag"), null);
+});
+
+test("artifact artwork uses high-density WebP for every tier", () => {
+  const names = Object.keys(assets).filter((name) =>
+    /^afx_(?!ship_)/.test(name),
+  );
+  assert.ok(names.length >= 129);
+  for (const name of names) {
+    const bytes = Buffer.from(assets[name], "base64");
+    assert.equal(bytes.toString("ascii", 8, 16), "WEBPVP8X", name);
+    // VP8X stores the canvas width and height minus one.
+    assert.ok(bytes.readUIntLE(24, 3) + 1 >= 256, name);
+    assert.ok(bytes.readUIntLE(27, 3) + 1 >= 256, name);
+    const legacy = name.replace(/\.webp$/, ".png");
+    assert.equal(
+      assetUrl("/assets/" + legacy),
+      "/assets/" + name + "?v=" + ASSET_VERSIONS[name],
+    );
+  }
 });
