@@ -105,12 +105,12 @@ function itemDetails(item) {
 
 function tierSummary(t, variants, counts, compact = false) {
   const shiny = variants
-    .filter((a) => a.rarity && (counts.has(a.key) || a.rarity === 3))
+    .filter((a) => a.rarity && counts.get(a.key) > 0)
     .sort((a, b) => b.rarity - a.rarity)
-    .map((a, _, rarities) => {
-      const n = counts.get(a.key) ?? 0;
+    .map((a) => {
+      const n = counts.get(a.key);
       const label = RARITIES[a.rarity];
-      return `<span class="${n ? label : "tier-zero"}">${number(n)} ${compact && rarities.length > 1 ? label[0] : label}</span>`;
+      return `<span class="${label}">${number(n)} ${label}</span>`;
     });
   const crafts = [];
   if (t.crafts != null || t.directCraftable != null)
@@ -119,10 +119,10 @@ function tierSummary(t, variants, counts, compact = false) {
     crafts.push(
       `<span class="${t.directCraftable > 0 ? "earned" : ""}">Can craft ${number(t.directCraftable)}</span>`,
     );
-  return `<span class="tier-icon${t.directCraftable > 0 ? " craftable" : ""}">${icon(compact ? t : variants.find((a) => !a.rarity), compact ? 36 : 56)}</span>
+  return `<span class="tier-icon">${icon(compact ? t : variants.find((a) => !a.rarity), compact ? 36 : 56)}</span>
     <span class="tier-info">
       <strong>T${t.tier}${compact ? "" : " " + esc(t.family)} × ${number(t.quantity)}${!t.quantity && t.found ? " ✓" : ""}</strong>
-      <span>${shiny.join(" · ") || (t.quantity ? "Common" : t.found ? "Discovered" : "Missing")}</span>
+      ${shiny.join(" ") || `<span>${t.quantity ? "Common" : t.found ? "Discovered" : "Missing"}</span>`}
       ${crafts.length ? `<span class="tier-crafts">${crafts.join(" ")}</span>` : ""}
     </span>`;
 }
@@ -231,7 +231,7 @@ export function inventoryView(data) {
     ? `  <section id="collection-view">
     <div class="bar"><h2>Artifact collection</h2><span>${data.craftingLevel ? "Level " + data.craftingLevel + " · " : ""}${number(data.craftingXp)} crafting XP</span></div>
     <div id="collection-totals" aria-live="polite"></div>
-    <p class="note">Owned now · ✓ Discovered · <b class="Legendary">L Legendary</b> / <b class="Epic">E Epic</b> / <b class="Rare">R Rare</b> · Lifetime crafts · Can craft with current ingredients</p>
+    <p class="note">Owned now · ✓ Discovered · Lifetime crafts · Can craft with current ingredients</p>
     <div class="collection"></div>
   </section>`
     : "";

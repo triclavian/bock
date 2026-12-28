@@ -231,9 +231,9 @@ b {
   align-items: center;
   grid-template-columns: minmax(110px, 0.7fr) repeat(4, minmax(0, 1fr));
   gap: 4px;
-  padding: 6px 12px;
+  padding: 10px 12px;
   border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 14px;
 }
 .tier,
 .tier-summary {
@@ -244,7 +244,8 @@ b {
   color: var(--ink);
 }
 .tier {
-  gap: 7px;
+  gap: 10px;
+  align-items: flex-start;
   font-weight: 500;
   padding: 6px;
   font-size: inherit;
@@ -253,37 +254,23 @@ b {
   height: 100%;
 }
 .tier-icon {
-  position: relative;
   display: flex;
   flex: none;
 }
-.tier-icon.craftable::after {
-  content: "";
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 0.65em;
-  height: 0.65em;
-  border-radius: 50%;
-  background: var(--truth-deep);
-  box-shadow: 0 0 0 2px var(--panel);
-}
 .tier-info {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   line-height: 1.35;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.tier-info > span > span {
-  white-space: nowrap;
-}
-.tier-zero,
 .tier-crafts {
   color: var(--muted);
 }
 .tier .tier-crafts {
-  font-size: 11px;
+  font-size: 12px;
+  display: grid;
+  gap: 2px;
 }
 .tier-crafts {
   display: flex;
@@ -301,13 +288,14 @@ b {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 740px) {
   .family {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 8px;
   }
   .tier {
-    padding: 4px 0;
+    padding: 7px 0;
+    gap: 6px;
     font-size: 12px;
   }
   .tier-summary {
