@@ -6,12 +6,18 @@ import {
   ACTIVE_EID_KEY,
   SAVED_ACCOUNTS_KEY,
   TOOLS_EID_KEY,
+  activateSavedAccount,
   maskPlayerId,
   readSavedAccounts,
+  reconcileToolsSession,
   rememberSavedAccount,
   removeSavedAccount,
+  resolveToolsStartupEid,
   updateSavedAccountName,
 } from "../src/ui/saved-accounts.js";
+import { PAGE } from "../build/page.js";
+import { TOOLS_PAGE } from "../build/tools.js";
+import { GUIDES_PAGE } from "../build/guides.js";
 
 const EID_1 = "EI0000000000000001";
 const EID_2 = "EI0000000000000002";
@@ -424,4 +430,187 @@ test("Guides supports multiple saved EIDs in header dropdown, farm dialog, and S
   assert.equal($("guide-settings-saved-accounts").hidden, false);
   $("guide-settings-connect").click();
   assert.equal($("farm-dialog").open, true);
+});
+
+test("activating a second EID from a legacy egg-forge-eid preserves the previously remembered ID", async (t) => {
+  // Helper-level check: directly from legacy A to B without updateSavedAccountName(A)
+  withFakeLocalStorage((store) => {
+    const sessionStore = new Map();
+    const prevSession = globalThis.sessionStorage;
+    globalThis.sessionStorage = {
+      getItem: (k) => (sessionStore.has(k) ? sessionStore.get(k) : null),
+      setItem: (k, v) => sessionStore.set(k, String(v)),
+      removeItem: (k) => sessionStore.delete(k),
+    };
+    try {
+      store.set(ACTIVE_EID_KEY, EID_1);
+      activateSavedAccount(EID_2, "Bookmarked Alt");
+      assert.deepEqual(readSavedAccounts(), [
+        { eid: EID_1, name: "" },
+        { eid: EID_2, name: "Bookmarked Alt" },
+      ]);
+      assert.equal(store.get(ACTIVE_EID_KEY), EID_2);
+      assert.equal(sessionStore.get(TOOLS_EID_KEY), EID_2);
+    } finally {
+      globalThis.sessionStorage = prevSession;
+    }
+  });
+
+  // End-to-end Dashboard bookmark check: legacy A in localStorage, open /?eid=B
+  const win = await bootPage("/?eid=" + EID_2, {
+    storage: { [ACTIVE_EID_KEY]: EID_1 },
+    fetchImpl: async () => Response.json(dashboardBackup("Bookmarked Alt")),
+  });
+  t.after(() => win.close());
+  await tick();
+
+  assert.equal(win.localStorage.getItem(ACTIVE_EID_KEY), EID_2);
+  assert.deepEqual(JSON.parse(win.localStorage.getItem(SAVED_ACCOUNTS_KEY)), [
+    { eid: EID_1, name: "" },
+    { eid: EID_2, name: "Bookmarked Alt" },
+  ]);
+  assert.equal(
+    win.document
+      .getElementById("connect-toggle")
+      .classList.contains("has-switcher"),
+    true,
+  );
+});
+
+test("Tools reconciles a removed account in a second tab on storage event and reload while preserving Switch farm empty state", async (t) => {
+  // Helper-level reconciliation check
+  withFakeLocalStorage((store) => {
+    const sessionStore = new Map();
+    const prevSession = globalThis.sessionStorage;
+    globalThis.sessionStorage = {
+      getItem: (k) => (sessionStore.has(k) ? sessionStore.get(k) : null),
+      setItem: (k, v) => sessionStore.set(k, String(v)),
+      removeItem: (k) => sessionStore.delete(k),
+    };
+    try {
+      store.set(
+        SAVED_ACCOUNTS_KEY,
+        JSON.stringify([{ eid: EID_2, name: "Beta Farm" }]),
+      );
+      store.set(ACTIVE_EID_KEY, EID_2);
+      sessionStore.set(TOOLS_EID_KEY, EID_1);
+      assert.equal(reconcileToolsSession(), null);
+      assert.equal(sessionStore.has(TOOLS_EID_KEY), false);
+      assert.equal(resolveToolsStartupEid(), EID_2);
+
+      // Intentional Switch farm empty string is preserved
+      sessionStore.set(TOOLS_EID_KEY, "");
+      assert.equal(reconcileToolsSession(), "");
+      assert.equal(resolveToolsStartupEid(), "");
+    } finally {
+      globalThis.sessionStorage = prevSession;
+    }
+  });
+
+  // Live storage event in Tab 2 clears stale session ID when Tab 1 removes A
+  const liveTab2 = await bootPage("/tools/eggs-laid", {
+    storage: {
+      [ACTIVE_EID_KEY]: EID_1,
+      [SAVED_ACCOUNTS_KEY]: JSON.stringify([
+        { eid: EID_1, name: "Alpha Farm" },
+        { eid: EID_2, name: "Beta Farm" },
+      ]),
+    },
+    fetchImpl: async () =>
+      Response.json({ name: "Alpha Farm", eggs: [{ egg: 1, total: 100 }] }),
+  });
+  t.after(() => liveTab2.close());
+  await tick();
+  assert.equal(liveTab2.sessionStorage.getItem(TOOLS_EID_KEY), EID_1);
+
+  // Simulate Tab 1 removing A from shared localStorage
+  liveTab2.localStorage.setItem(
+    SAVED_ACCOUNTS_KEY,
+    JSON.stringify([{ eid: EID_2, name: "Beta Farm" }]),
+  );
+  liveTab2.localStorage.setItem(ACTIVE_EID_KEY, EID_2);
+  liveTab2.dispatchEvent(
+    new liveTab2.StorageEvent("storage", { key: SAVED_ACCOUNTS_KEY }),
+  );
+  assert.equal(liveTab2.sessionStorage.getItem(TOOLS_EID_KEY), null);
+
+  // Reload in Tab 2 with stale sessionStorage[A] (even without prior storage event)
+  const requested = [];
+  const reloadedTab2 = await bootPage("/tools/eggs-laid", {
+    storage: {
+      [ACTIVE_EID_KEY]: EID_2,
+      [SAVED_ACCOUNTS_KEY]: JSON.stringify([{ eid: EID_2, name: "Beta Farm" }]),
+    },
+    session: { [TOOLS_EID_KEY]: EID_1 },
+    fetchImpl: async (_url, init) => {
+      const { eid } = JSON.parse(init.body);
+      requested.push(eid);
+      return Response.json({
+        name: "Beta Farm",
+        eggs: [{ egg: 1, total: 200 }],
+      });
+    },
+  });
+  t.after(() => reloadedTab2.close());
+  await tick();
+  assert.deepEqual(requested, [EID_2]);
+  assert.equal(
+    reloadedTab2.document.getElementById("name").textContent,
+    "Beta Farm",
+  );
+  assert.equal(reloadedTab2.sessionStorage.getItem(TOOLS_EID_KEY), EID_2);
+
+  // Reload in Tab 2 when Tab 1 removed the last remaining account
+  const requestedEmpty = [];
+  const emptyReload = await bootPage("/tools/eggs-laid", {
+    storage: { [SAVED_ACCOUNTS_KEY]: "[]" },
+    session: { [TOOLS_EID_KEY]: EID_1 },
+    fetchImpl: async (_url, init) => {
+      requestedEmpty.push(JSON.parse(init.body).eid);
+      return Response.json({ name: "Should not load", eggs: [] });
+    },
+  });
+  t.after(() => emptyReload.close());
+  await tick();
+  assert.deepEqual(requestedEmpty, []);
+  assert.equal(emptyReload.sessionStorage.getItem(TOOLS_EID_KEY), null);
+  assert.equal(emptyReload.document.getElementById("load").hidden, false);
+
+  // Reload in Tab 2 after intentional Switch farm preserves empty string and does not auto-load
+  const requestedSwitched = [];
+  const switchedReload = await bootPage("/tools/eggs-laid", {
+    storage: {
+      [ACTIVE_EID_KEY]: EID_2,
+      [SAVED_ACCOUNTS_KEY]: JSON.stringify([{ eid: EID_2, name: "Beta Farm" }]),
+    },
+    session: { [TOOLS_EID_KEY]: "" },
+    fetchImpl: async (_url, init) => {
+      requestedSwitched.push(JSON.parse(init.body).eid);
+      return Response.json({ name: "Should not load", eggs: [] });
+    },
+  });
+  t.after(() => switchedReload.close());
+  await tick();
+  assert.deepEqual(requestedSwitched, []);
+  assert.equal(switchedReload.sessionStorage.getItem(TOOLS_EID_KEY), "");
+  assert.equal(switchedReload.document.getElementById("load").hidden, false);
+});
+
+test("profile dropdown caps height to viewport and scrolls on long account lists across all pages", () => {
+  for (const [label, html] of [
+    ["PAGE", PAGE],
+    ["TOOLS_PAGE", TOOLS_PAGE],
+    ["GUIDES_PAGE", GUIDES_PAGE],
+  ]) {
+    assert.match(
+      html,
+      /\.profile-dropdown\s*\{[^}]*max-height:\s*calc\(100dvh\s*-\s*80px\)[^}]*overflow-y:\s*auto/s,
+      `${label}: .profile-dropdown caps height and scrolls`,
+    );
+    assert.match(
+      html,
+      /\.profile-menu-item,\s*\.profile-menu-action\s*\{[^}]*flex-shrink:\s*0/s,
+      `${label}: profile menu items do not shrink inside scrollable menu`,
+    );
+  }
 });

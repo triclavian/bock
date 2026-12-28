@@ -6,9 +6,8 @@ import { ProgressView } from "../ui/progress.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
 import {
   ACTIVE_EID_KEY,
+  activateSavedAccount,
   normalizePlayerId,
-  rememberActiveEid,
-  rememberSavedAccount,
   updateSavedAccountName,
 } from "../ui/saved-accounts.js";
 // Own network cancellation, per-ID preferences and account event handlers.
@@ -232,8 +231,7 @@ export function createSession({
       // Restoring or refreshing a prior farm must not override a switch
       // made elsewhere while its request was in flight.
       if (manual || switchAccount || (auto && bookmarkedPlayerId() === id)) {
-        rememberActiveEid(id);
-        rememberSavedAccount(id, p.name);
+        activateSavedAccount(id, p.name);
       } else {
         updateSavedAccountName(id, p.name);
       }

@@ -5,12 +5,11 @@ import { mountTooltipBounds } from "../browser/tooltip-bounds.js";
 import { mountTooltipHumor } from "../ui/tooltip-humor.js";
 import { mountSiteNav } from "../ui/site-nav.js";
 import {
-  ACTIVE_EID_KEY,
   TOOLS_EID_KEY,
+  activateSavedAccount,
   mountAccountSwitcher,
   normalizePlayerId,
-  rememberActiveEid,
-  rememberSavedAccount,
+  resolveToolsStartupEid,
   updateSavedAccountName,
 } from "../ui/saved-accounts.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
@@ -56,14 +55,6 @@ if (rockets)
   setInterval(() => {
     if ($("ship-flights")) updateShipCountdowns();
   }, 1000);
-
-function stored(storage, key) {
-  try {
-    return globalThis[storage].getItem(key);
-  } catch {
-    return null;
-  }
-}
 
 let current;
 let researchPlan;
@@ -175,8 +166,7 @@ async function load(eid, { manual = false } = {}) {
       $(location.hash.slice(1))?.scrollIntoView();
     current = eid;
     if (manual) {
-      rememberActiveEid(eid);
-      rememberSavedAccount(eid, realName);
+      activateSavedAccount(eid, realName);
     } else {
       try {
         sessionStorage.setItem(TOOLS_EID_KEY, eid);
@@ -262,9 +252,7 @@ $("load").onsubmit = (e) => {
   load($("eid").value, { manual: true });
 };
 syncAccountUi(null);
-const saved =
-  stored("sessionStorage", TOOLS_EID_KEY) ??
-  stored("localStorage", ACTIVE_EID_KEY);
+const saved = resolveToolsStartupEid();
 if (tool === "consumption") {
   $("load").hidden = true;
   consumptionView();
@@ -276,7 +264,7 @@ if (tool === "consumption") {
   // Back/Forward may restore a document from before a farm switch.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
-    const selected = stored("sessionStorage", TOOLS_EID_KEY);
-    if (selected != null && selected !== (current ?? "")) location.reload();
+    const selected = resolveToolsStartupEid() ?? "";
+    if (selected !== (current ?? "")) location.reload();
   });
 }

@@ -2,10 +2,9 @@ import { validPlayerId } from "../domain/shared.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
 import {
   ACTIVE_EID_KEY,
+  activateSavedAccount,
   mountAccountSwitcher,
   normalizePlayerId,
-  rememberActiveEid,
-  rememberSavedAccount,
   updateSavedAccountName,
 } from "../ui/saved-accounts.js";
 
@@ -161,8 +160,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
       connectedId = eid;
       const farmName = data.name || data.guide.name || "";
       if (!auto && !refresh) {
-        rememberActiveEid(id);
-        rememberSavedAccount(id, farmName);
+        activateSavedAccount(id, farmName);
       } else {
         updateSavedAccountName(id, farmName);
       }

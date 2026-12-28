@@ -268,6 +268,10 @@
   z-index: 60;
   min-width: 220px;
   max-width: min(290px, calc(100vw - 24px));
+  max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -290,6 +294,7 @@
   gap: 10px;
   width: 100%;
   min-height: 36px;
+  flex-shrink: 0;
   padding: 7px 11px;
   margin: 0;
   border: 0;
@@ -346,6 +351,7 @@
 
 .profile-menu-divider {
   height: 1px;
+  flex-shrink: 0;
   margin: 4px 6px;
   background: var(--line);
 }
@@ -937,7 +943,9 @@ body.drawer-open {
 .saved-accounts-inline {
   border: 1px solid var(--line);
   border-radius: 10px;
-  overflow: hidden;
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin-bottom: 14px;
 }
 
@@ -949,6 +957,7 @@ body.drawer-open {
 .saved-account-row {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   min-width: 0;
   background: var(--panel);
 }

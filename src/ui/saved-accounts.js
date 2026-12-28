@@ -150,6 +150,35 @@ export function rememberActiveEid(eid) {
   writeSession(TOOLS_EID_KEY, id);
 }
 
+// Persist the account list before updating ACTIVE_EID_KEY so an unmigrated
+// legacy egg-forge-eid is preserved instead of overwritten.
+export function activateSavedAccount(eid, name = "") {
+  const id = normalizePlayerId(eid);
+  if (!validPlayerId(id)) return readSavedAccounts();
+  const list = rememberSavedAccount(id, name);
+  rememberActiveEid(id);
+  return list;
+}
+
+export function reconcileToolsSession({ storageCleared = false } = {}) {
+  const sessionVal = readSession(TOOLS_EID_KEY);
+  // Preserve intentional Switch farm empty-string state and unset sessions.
+  if (sessionVal == null || sessionVal === "") return sessionVal;
+  const id = normalizePlayerId(sessionVal);
+  if (!validPlayerId(id)) return sessionVal;
+  const hasSavedList = readLocal(SAVED_ACCOUNTS_KEY) !== null;
+  if (!hasSavedList && !storageCleared) return id;
+  if (readSavedAccounts().some((a) => a.eid === id)) return id;
+  writeSession(TOOLS_EID_KEY, null);
+  return null;
+}
+
+export function resolveToolsStartupEid() {
+  const sessionVal = reconcileToolsSession();
+  if (sessionVal != null) return sessionVal;
+  return readLocal(ACTIVE_EID_KEY);
+}
+
 export function accountDisplayName(account) {
   return account.name || maskPlayerId(account.eid);
 }
@@ -395,8 +424,10 @@ export function mountAccountSwitcher({
   }
 
   globalThis.addEventListener?.("storage", ({ key }) => {
-    if (key === SAVED_ACCOUNTS_KEY || key === ACTIVE_EID_KEY || key === null)
+    if (key === SAVED_ACCOUNTS_KEY || key === ACTIVE_EID_KEY || key === null) {
+      reconcileToolsSession({ storageCleared: key === null });
       render();
+    }
   });
 
   render();
