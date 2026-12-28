@@ -290,6 +290,77 @@ function table(data, state, selected) {
    .join("")}</tbody>`;
 }
 
+function mountTimeline(panel, row) {
+  // All ships return together. Round up to the first fleet return reaching each threshold.
+  const logMiss = MISSION_SLOTS * row.capacity * Math.log1p(-row.rate);
+  const returnsFor = (p) =>
+    Math.max(1, Math.ceil(Math.log1p(-p / 100) / logMiss));
+  const chance = (n) => (n ? -Math.expm1(n * logMiss) : 0);
+  const time = (n) => {
+    const seconds = n * row.seconds;
+    return seconds < 86400
+      ? formatFlight(seconds)
+      : formatSpan(seconds / 86400);
+  };
+  const max = 4 * Math.ceil(returnsFor(99) / 4);
+  // Bound SVG size even for extremely rare drops.
+  const samples = Math.min(max, 240);
+  let path = "M0 100";
+  for (let i = 1; i <= samples; i++) {
+    const x = ((100 * i) / samples).toFixed(3);
+    const y = (100 * (1 - chance((max * i) / samples))).toFixed(3);
+    path += max <= samples ? `H${x}V${y}` : `L${x} ${y}`;
+  }
+  function marker(n, label) {
+    return `<span class="target-marker" style="left:${(100 * n) / max}%;height:${100 * chance(n)}%"><span>${label} · ${time(n)}</span></span>`;
+  }
+  // Mark the first return with one expected drop, distinct from the median.
+  const average = Math.ceil(1 / (MISSION_SLOTS * row.perLaunch));
+  const markers =
+    max >= 100
+      ? marker(returnsFor(50), "50%") +
+        marker(average, `Avg ${Math.round(100 * chance(average))}%`)
+      : "";
+  panel.innerHTML = `<div class="target-chance-head">
+    <div><strong></strong> <span></span></div>
+    <div class="target-presets">${[50, 75, 90, 95].map((p) => `<button type="button" value="${p}" aria-label="At least ${p}% chance">${p}%</button>`).join("")}</div>
+  </div>
+  <div class="target-time">
+    <div class="target-plot" aria-hidden="true">
+      ${[100, 50, 0].map((p) => `<div class="target-grid" style="bottom:${p}%"><span>${p}%</span></div>`).join("")}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="${path} V100 Z" fill="currentColor" opacity=".1"/>
+        <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${markers}<i></i>
+    </div>
+    <input type="range" min="0" max="${max}" step="1" aria-label="Time flying ${esc(row.shipName)}">
+    <div class="target-ticks">${[0, 1, 2, 3, 4].map((i) => `<span>${i ? time((max * i) / 4) : 0}</span>`).join("")}</div>
+  </div>
+  <div class="target-caption"><span>Chance of at least one drop</span><span>Speed vs. #1 · ${Number(row.share.toFixed(2))}×</span></div>`;
+  const slider = panel.querySelector("input");
+  const buttons = panel.querySelectorAll("button");
+  function update(n, preset) {
+    const p = chance(n);
+    const label = `${n ? percent(p) : "0%"} chance in ${n ? time(n) : "0m"}`;
+    const count = `${num(n * MISSION_SLOTS)} launches`;
+    slider.value = String(n);
+    slider.setAttribute("aria-valuetext", `${label}, ${count}`);
+    panel.querySelector("strong").textContent = label;
+    panel.querySelector(".target-chance-head span").textContent = count;
+    panel.style.setProperty("--elapsed", `${(100 * n) / max}%`);
+    panel.style.setProperty("--chance", `${100 * p}%`);
+    for (const button of buttons)
+      button.setAttribute("aria-pressed", String(button.value === preset));
+  }
+  slider.addEventListener("input", () => update(Number(slider.value)));
+  for (const button of buttons)
+    button.addEventListener("click", () =>
+      update(returnsFor(Number(button.value)), button.value),
+    );
+  update(returnsFor(90), "90");
+}
+
 function targetResultsHtml(data, state, result) {
   if (result.status === "craft-only") {
     return '<div class="target-empty">Craft only — does not drop from ships.</div>';
@@ -331,7 +402,8 @@ function targetResultsHtml(data, state, result) {
       const modeTag = ship.canTarget
         ? `<span class="loot-mode ${row.target ? "is-targeted" : "is-untargeted"}">${row.target ? "Targeted" : "Untargeted"}</span>`
         : "";
-      return `<li class="target-row${idx === 0 ? " is-best" : ""}">
+      return `<li data-index="${idx}" class="target-row${idx === 0 ? " is-best" : ""}">
+ <div class="target-summary">
  <span class="target-rank" aria-hidden="true">${idx + 1}</span>
  ${iconHtml}
  <div class="target-ship">
@@ -342,7 +414,10 @@ function targetResultsHtml(data, state, result) {
   <strong class="target-rate">${esc(primary)}</strong>
   <span class="target-sub">${esc(secondary)}</span>
  </div>
+ <button type="button" class="target-toggle" aria-label="Drop chance over time for ${esc(row.shipName)}, ${durationNames[row.duration]}, ${row.target ? "targeted" : "untargeted"}" aria-expanded="false" aria-controls="target-time-${idx}">▸</button>
  ${probabilityBar(row.share, "target-bar")}
+ </div>
+ <div class="target-timeline" id="target-time-${idx}" hidden></div>
 </li>`;
     })
     .join("")}</ol>`;
@@ -426,6 +501,7 @@ export function renderLoot(root, data, farm, targetRoot = null) {
     state.stars = state.starsByShip[state.ship];
   }
 
+  let targetRows;
   function drawTarget() {
     if (!targetRoot) return;
     syncGoalBounds();
@@ -478,6 +554,7 @@ export function renderLoot(root, data, farm, targetRoot = null) {
       research: state.research,
       ftl: state.ftl,
     });
+    targetRows = result.rows;
     tFind("#target-results").innerHTML = targetResultsHtml(data, state, result);
     for (const sel of targetRoot.querySelectorAll("[data-ship-stars]")) {
       const s = Number(sel.dataset.shipStars);
@@ -669,6 +746,16 @@ export function renderLoot(root, data, farm, targetRoot = null) {
       }
     });
     targetRoot.addEventListener("click", (event) => {
+      const summary = event.target.closest(".target-summary");
+      if (summary && !event.target.closest("select")) {
+        const toggle = summary.querySelector(".target-toggle");
+        const panel = summary.nextElementSibling;
+        if (!panel.firstChild)
+          mountTimeline(panel, targetRows[summary.parentElement.dataset.index]);
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute("aria-expanded", String(!panel.hidden));
+        return;
+      }
       const b = event.target.closest("button");
       if (!b || b.hasAttribute("data-farm-connect")) return;
       if (b.dataset.targetTier) {
