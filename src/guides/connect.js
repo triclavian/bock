@@ -1,5 +1,12 @@
 import { validPlayerId } from "../domain/shared.js";
 import { refreshJoke } from "../ui/tooltip-humor.js";
+import {
+  ACTIVE_EID_KEY,
+  activateSavedAccount,
+  mountAccountSwitcher,
+  normalizePlayerId,
+  updateSavedAccountName,
+} from "../ui/saved-accounts.js";
 
 function stored(key) {
   try {
@@ -8,9 +15,8 @@ function stored(key) {
     return null;
   }
 }
-const accountKey = "egg-forge-eid";
 
-export function guideConnection(onFarm, toast) {
+export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
   const get = (id) => document.getElementById(id);
   const button = get("guide-connect"),
     pill = get("profile-pill"),
@@ -26,7 +32,8 @@ export function guideConnection(onFarm, toast) {
     error = get("guide-error"),
     warning = get("guide-confirm"),
     remove = get("guide-delete");
-  let id = stored(accountKey),
+  let id = stored(ACTIVE_EID_KEY),
+    connectedId = null,
     checkedId = null,
     enabled = null,
     request = 0,
@@ -34,7 +41,7 @@ export function guideConnection(onFarm, toast) {
     attempted = false,
     newFarmChoice = true,
     pendingPreference;
-  const current = () => input.value.trim().toUpperCase();
+  const current = () => normalizePlayerId(input.value);
   function setLabel(text) {
     if (nameEl) nameEl.textContent = text;
     else button.textContent = text;
@@ -85,7 +92,7 @@ export function guideConnection(onFarm, toast) {
       const fresh =
         !pref.known &&
         stored("egg-forge-tracking:" + eid) === null &&
-        stored(accountKey) !== eid;
+        stored(ACTIVE_EID_KEY) !== eid;
       track.checked = enabled || (fresh && newFarmChoice);
       confirm();
     } catch {
@@ -105,10 +112,18 @@ export function guideConnection(onFarm, toast) {
     track.disabled = value || checkedId !== current();
     save.textContent = value ? "Loading…" : "Load farm";
   }
-  async function load(eid, { auto = false, refresh = false } = {}) {
+  async function load(
+    eid,
+    { auto = false, refresh = false, switchAccount = false } = {},
+  ) {
+    eid = normalizePlayerId(eid);
     const seq = ++request;
     const change =
-      !auto && !refresh && checkedId === eid && track.checked !== enabled;
+      !auto &&
+      !refresh &&
+      !switchAccount &&
+      checkedId === eid &&
+      track.checked !== enabled;
     if (change && !track.checked && !remove.checked) return;
     if (refresh) {
       if (refreshBtn) refreshBtn.disabled = true;
@@ -135,30 +150,35 @@ export function guideConnection(onFarm, toast) {
       if (seq !== request) return;
       if (!res.ok || !data?.guide)
         throw Error(data?.error || "Could not load your farm.");
-      if (auto && stored(accountKey) !== eid) {
+      if (auto && stored(ACTIVE_EID_KEY) !== eid) {
+        connectedId = null;
         showStatus(false);
+        accountSwitcher.render();
         return;
       }
       id = eid;
+      connectedId = eid;
+      const farmName = data.name || data.guide.name || "";
       if (!auto && !refresh) {
-        try {
-          sessionStorage.setItem("bock-tools-eid", id);
-        } catch {}
+        activateSavedAccount(id, farmName);
+      } else {
+        updateSavedAccountName(id, farmName);
       }
       try {
-        if (!auto && !refresh) localStorage.setItem(accountKey, id);
         if (data.tracking?.available && (!auto || data.tracking.enabled))
           localStorage.setItem(
             "egg-forge-tracking:" + id,
             String(data.tracking.enabled),
           );
       } catch {}
-      showStatus(true, data.name || data.guide.name);
+      showStatus(true, farmName);
+      accountSwitcher.render();
       onFarm(data.guide);
       if (refresh) {
         toast("Farm refreshed");
       } else if (!auto) {
         if (dialog.open) dialog.close();
+        if (get("settings-dialog")?.open) get("settings-dialog").close();
         toast(
           data.tracking?.available === false
             ? "Farm loaded. Check tracking on the dashboard."
@@ -168,10 +188,12 @@ export function guideConnection(onFarm, toast) {
     } catch (err) {
       if (seq !== request) return;
       if (auto) {
+        connectedId = null;
         showStatus(false);
+        accountSwitcher.render();
         toast("Could not load your saved farm.");
-      } else if (refresh) {
-        toast(err.message || "Could not refresh your farm.");
+      } else if (refresh || (switchAccount && !dialog.open)) {
+        toast(err.message || "Could not load your farm.");
       } else error.textContent = err.message;
     } finally {
       if (seq === request) {
@@ -182,14 +204,42 @@ export function guideConnection(onFarm, toast) {
       }
     }
   }
-  if (validPlayerId(id)) setLabel("Load farm");
-  button.onclick = () => {
+  function openDialog({ blank = false } = {}) {
+    accountSwitcher.close();
     newFarmChoice = true;
-    input.value = validPlayerId(id) ? id : "";
+    input.value = !blank && validPlayerId(id) ? id : "";
     refreshJoke(get("find-id"), "eggId");
+    accountSwitcher.render();
     dialog.showModal();
     input.select();
     pendingPreference = preference();
+  }
+  const accountSwitcher = mountAccountSwitcher({
+    trigger: button,
+    menu: get("profile-menu"),
+    lists: [get("guide-saved-accounts"), get("guide-settings-saved-accounts")],
+    getCurrentEid: () => connectedId,
+    onOpenMenu,
+    onSelect: (eid) => {
+      if (eid === connectedId) {
+        if (dialog.open) {
+          input.value = eid;
+          pendingPreference = preference();
+        } else if (get("settings-dialog")?.open) {
+          get("settings-dialog").close();
+        }
+        return;
+      }
+      attempted = true;
+      void load(eid, { switchAccount: true });
+    },
+    onAdd: () => openDialog({ blank: true }),
+  });
+
+  if (validPlayerId(id)) setLabel("Load farm");
+  button.onclick = () => {
+    if (accountSwitcher.toggle()) return;
+    openDialog();
   };
   if (refreshBtn)
     refreshBtn.onclick = () => {
@@ -198,7 +248,7 @@ export function guideConnection(onFarm, toast) {
   if (settingsConnect)
     settingsConnect.onclick = () => {
       get("settings-dialog")?.close();
-      button.click();
+      openDialog();
     };
   input.oninput = () => {
     input.value = current();
@@ -232,11 +282,15 @@ export function guideConnection(onFarm, toast) {
     attempted = true;
     await load(eid);
   };
-  return function restore() {
+  function restore() {
     if (attempted) return;
-    id = stored(accountKey);
+    id = stored(ACTIVE_EID_KEY);
     if (!validPlayerId(id)) return;
     attempted = true;
     void load(id, { auto: true });
-  };
+  }
+  restore.openDialog = openDialog;
+  restore.closeMenu = () => accountSwitcher.close();
+  restore.renderAccounts = () => accountSwitcher.render();
+  return restore;
 }

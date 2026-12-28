@@ -5,6 +5,7 @@ import { mountEnlightenmentPlanner } from "../ui/enlightenment-planner.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { mountUnitsHelp } from "../ui/units-help.js";
 import { mountSiteNav } from "../ui/site-nav.js";
+import { mountAccountSwitcher } from "../ui/saved-accounts.js";
 import { refreshJoke, setJokeTip, stableJoke } from "../ui/tooltip-humor.js";
 import { stoneSettingPlan } from "../domain/stone-setting.js";
 import { POV_DRONE_RULES, povDroneEstimate } from "../domain/drones.js";
@@ -581,9 +582,13 @@ $("custom-comparison").onchange = (e) => {
   details.open = true;
   details.querySelector("[" + attribute + "]")?.focus({ preventScroll: true });
 };
+let accountSwitcher;
 const siteNav = mountSiteNav({
   onSelectTab: (tab) => ProgressView.selectTab?.(tab),
+  onOpenDrawer: () => accountSwitcher?.close(),
   onOpenSettings: () => {
+    accountSwitcher?.close();
+    accountSwitcher?.render();
     const el = $("settings-message");
     if (el) {
       el.textContent = "";
@@ -593,6 +598,7 @@ const siteNav = mountSiteNav({
 });
 if ($("connect-toggle"))
   $("connect-toggle").onclick = () => {
+    if (accountSwitcher?.toggle()) return;
     siteNav.openSettings();
     $("eid")?.focus();
     $("eid")?.select?.();
@@ -822,13 +828,42 @@ for (const id of [
     renderInventory();
     rememberView();
   };
-const session = createSession({ setProfile, showMessage, toast });
+const session = createSession({
+  setProfile,
+  showMessage,
+  toast,
+  onAccountsChange: () => accountSwitcher?.render(),
+});
+accountSwitcher = mountAccountSwitcher({
+  trigger: $("connect-toggle"),
+  menu: $("profile-menu"),
+  lists: [$("saved-accounts")],
+  getCurrentEid: () => state.profile.sourceEid,
+  onOpenMenu: () => siteNav.closeTools(),
+  onSelect: (eid) => {
+    if (eid === state.profile.sourceEid) {
+      $("eid").value = eid;
+      void session.syncTrackingInput();
+      return;
+    }
+    void session.switchAccount(eid);
+  },
+  onAdd: () => {
+    siteNav.openSettings();
+    if ($("eid")) {
+      $("eid").value = "";
+      void session.syncTrackingInput();
+      $("eid").focus();
+    }
+  },
+});
 $("find-id").onclick = () => {
   refreshJoke($("help").querySelector("p"), "eggId");
   $("help").showModal();
 };
 $("close-help").onclick = () => $("help").close();
 setProfile(state.profile);
+accountSwitcher.render();
 setInterval(() => {
   updateSaveAge();
   renderContractProgress(chosenFarm());

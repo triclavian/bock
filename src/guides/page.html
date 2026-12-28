@@ -116,31 +116,38 @@
           </nav>
         </div>
         <div class="header-actions">
-          <div class="profile-pill" id="profile-pill">
-            <button
-              id="guide-connect"
-              class="profile-trigger"
-              type="button"
-              aria-haspopup="dialog"
-              title="Connect or switch Egg ID"
-            >
-              <span class="profile-dot" aria-hidden="true"></span>
-              <span id="guide-profile-name" class="profile-name-full">Connect ID</span>
-              <span class="profile-name-short" aria-hidden="true">ID</span>
-            </button>
-            <span class="profile-divider" aria-hidden="true"></span>
-            <button
-              id="guide-refresh"
-              class="profile-refresh"
-              type="button"
-              aria-label="Refresh farm"
-              title="Refresh farm"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
-                <path d="M21 3v5h-5" />
-              </svg>
-            </button>
+          <div class="profile-menu-wrap">
+            <div class="profile-pill" id="profile-pill">
+              <button
+                id="guide-connect"
+                class="profile-trigger"
+                type="button"
+                aria-haspopup="dialog"
+                data-dialog-target="farm-dialog"
+                title="Connect or switch Egg ID"
+              >
+                <span class="profile-dot" aria-hidden="true"></span>
+                <span id="guide-profile-name" class="profile-name-full">Connect ID</span>
+                <span class="profile-name-short" aria-hidden="true">ID</span>
+                <svg class="site-nav-chevron profile-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 8 4 4 4-4" />
+                </svg>
+              </button>
+              <span class="profile-divider" aria-hidden="true"></span>
+              <button
+                id="guide-refresh"
+                class="profile-refresh"
+                type="button"
+                aria-label="Refresh farm"
+                title="Refresh farm"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                  <path d="M21 3v5h-5" />
+                </svg>
+              </button>
+            </div>
+            <div id="profile-menu" class="profile-dropdown" role="menu" hidden></div>
           </div>
           <button
             type="button"
@@ -228,6 +235,7 @@
       <form id="guide-farm-form">
         <h2 id="guide-connect-title">Use your farm</h2>
         <p>Fill in guide calculators and the dashboard from your Egg, Inc. backup.</p>
+        <div id="guide-saved-accounts" class="saved-accounts saved-accounts-inline" hidden></div>
         <label for="guide-eid">Egg ID</label>
         <input id="guide-eid" autocomplete="off" spellcheck="false" placeholder="EI followed by 16 digits" required aria-describedby="find-id">
         <small id="find-id">Egg, Inc. → Settings → Privacy &amp; Data</small>
@@ -272,6 +280,7 @@
               </div>
               <button type="button" id="guide-settings-connect">Connect ID</button>
             </div>
+            <div id="guide-settings-saved-accounts" class="saved-accounts" hidden></div>
           </div>
         </section>
         <section class="settings-section" aria-labelledby="settings-preferences-heading">

@@ -286,17 +286,22 @@ const diagrams = window.IntersectionObserver
     )
   : null;
 
-const restore = guideConnection((profile) => {
-  const farmPlan = guideSetup(profile);
-  Object.assign(uiState, farmPlan, {
-    farmPlan,
-    farm: profile,
-    permit: profile.permit,
-    epicDone: new Set(profile.epicDone),
-    fuelCap: profile.tank != null ? profile.tank / 1e12 : 100,
-  });
-  render();
-}, showToast);
+let siteNav;
+const restore = guideConnection(
+  (profile) => {
+    const farmPlan = guideSetup(profile);
+    Object.assign(uiState, farmPlan, {
+      farmPlan,
+      farm: profile,
+      permit: profile.permit,
+      epicDone: new Set(profile.epicDone),
+      fuelCap: profile.tank != null ? profile.tank / 1e12 : 100,
+    });
+    render();
+  },
+  showToast,
+  { onOpenMenu: () => siteNav?.closeTools() },
+);
 
 function render(scrollTo = null) {
   const { farm } = uiState;
@@ -392,7 +397,7 @@ function updateShiftDisplay(value) {
 
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-farm-connect]")) {
-    document.getElementById("guide-connect").click();
+    restore.openDialog();
     return;
   }
   const scope = event.target.closest("[data-farm-reset]")?.dataset.farmReset;
@@ -678,8 +683,10 @@ window.addEventListener("popstate", () => {
   render(location.hash ? location.hash.slice(1) : "top");
 });
 
-const siteNav = mountSiteNav({
+siteNav = mountSiteNav({
   onOpenSettings() {
+    restore.closeMenu();
+    restore.renderAccounts();
     const permitSelect = document.getElementById("guide-settings-permit");
     if (permitSelect) {
       permitSelect.value = uiState.permit === "standard" ? "standard" : "pro";
@@ -687,6 +694,7 @@ const siteNav = mountSiteNav({
     }
   },
   onOpenDrawer() {
+    restore.closeMenu();
     setDrawer(false);
   },
 });

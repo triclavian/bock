@@ -3,7 +3,10 @@ import { Window } from "happy-dom";
 import worker from "../../build/worker.js";
 
 // Execute the script shipped on this route, with fixtures installed before startup.
-export async function bootPage(path, { fetchImpl, storage = {} } = {}) {
+export async function bootPage(
+  path,
+  { fetchImpl, storage = {}, session = {} } = {},
+) {
   const url = "https://example.test" + path;
   const res = await worker.fetch(new Request(url));
   assert.equal(res.status, 200, path);
@@ -27,6 +30,8 @@ export async function bootPage(path, { fetchImpl, storage = {} } = {}) {
     win.fetch = fetchImpl ?? (async () => Response.json({}));
     for (const [key, value] of Object.entries(storage))
       win.localStorage.setItem(key, value);
+    for (const [key, value] of Object.entries(session))
+      win.sessionStorage.setItem(key, value);
     for (const [, code] of scripts) win.eval(code);
     return win;
   } catch (error) {
