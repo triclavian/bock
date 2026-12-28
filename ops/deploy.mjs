@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { database, api } from "./cloudflare.mjs";
+import { uploadAssets } from "./assets.mjs";
 const { id } = await database();
 const path = "workers/scripts/bock";
 const service = "bock-collector";
@@ -17,6 +18,7 @@ async function upload(scriptPath, privateService) {
     ],
     observability: { enabled: false },
   };
+  if (!privateService) settings.assets = await uploadAssets(scriptPath, api);
   form.set(
     "metadata",
     new Blob([JSON.stringify(settings)], { type: "application/json" }),
@@ -63,6 +65,24 @@ for (let i = 0; i < 12; i++) {
     const res = await fetch(origin, { redirect: "error" });
     if (!res.ok || !(await res.text()).includes("github.com/triclavian/bock"))
       throw Error("Home HTTP " + res.status);
+    const icon = "/assets/afx_ornate_gusset_4.webp";
+    const reportPath = "/guide-data/contract-score.pdf";
+    for (const [url, file, type] of [
+      [icon, icon, "image/webp"],
+      [icon.replace(".webp", ".png"), icon, "image/webp"],
+      [reportPath, reportPath, "application/pdf"],
+    ]) {
+      const asset = await fetch(origin + url, { redirect: "error" });
+      if (
+        !asset.ok ||
+        asset.headers.get("content-type")?.split(";")[0] !== type ||
+        asset.headers.get("x-content-type-options") !== "nosniff" ||
+        !readFileSync("dist/static" + file).equals(
+          Buffer.from(await asset.arrayBuffer()),
+        )
+      )
+        throw Error("Static asset mismatch " + url);
+    }
     const resp = await fetch(origin + "/api/tracking?eid=EI0000000000000000");
     if (!resp.ok || typeof (await resp.json()).enabled !== "boolean")
       throw Error("Tracking HTTP " + resp.status);

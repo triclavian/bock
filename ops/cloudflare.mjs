@@ -2,14 +2,14 @@ const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account } =
   process.env;
 if (!token || !/^[a-f0-9]{32}$/.test(account))
   throw Error("Check deployment credentials");
-export async function api(path, method = "GET", payload) {
+export async function api(path, method = "GET", payload, bearer = token) {
   const form = payload instanceof FormData;
   const response = await fetch(
     "https://api.cloudflare.com/client/v4/accounts/" + account + "/" + path,
     {
       method,
       headers: {
-        Authorization: "Bearer " + token,
+        Authorization: "Bearer " + bearer,
         ...(form ? {} : { "Content-Type": "application/json" }),
       },
       body: form ? payload : JSON.stringify(payload),
@@ -29,7 +29,7 @@ export async function api(path, method = "GET", payload) {
         response.status +
         " code " +
         code +
-        (path.startsWith("workers/")
+        (bearer === token && path.startsWith("workers/")
           ? " " + String(data?.errors?.[0]?.message).slice(0, 350)
           : ""),
     );
