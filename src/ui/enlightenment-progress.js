@@ -2,11 +2,7 @@ import { gearIcon } from "./artifact-glow.js";
 import { enlightenmentTrophies } from "../domain/enlightenment-planner.js";
 import { nahPlan } from "../domain/enlightenment-capacity.js";
 import { guideProfile } from "../domain/guide-profile.js";
-import {
-  diamondEstimate,
-  formatDiamondEB,
-  guideSetup,
-} from "../guides/diamond.js";
+import { diamondEstimate, guideSetup } from "../guides/diamond.js";
 import { displayNumber, esc } from "./display.js";
 import { assetUrl } from "./asset-url.js";
 
@@ -66,6 +62,13 @@ function milestone(row, now) {
  <span>${row.pe} PE</span><div class="milestone-status">${row.claimed ? "<strong>✓ Earned</strong>" : eta(row.minutes, now)}</div></li>`;
 }
 
+function guideComparison(plan) {
+  const ratio = plan.actualEB / (plan.eb * 1e21);
+  if (ratio === 1) return "at Guide target";
+  if (ratio < 1) return displayNumber(ratio * 100) + "% of Guide";
+  return displayNumber(ratio).replace(" ", "") + "× above Guide";
+}
+
 export function progressHtml(model, plan, now) {
   const rows = enlightenmentTrophies(model);
   const nah = rows.at(-1).claimed;
@@ -96,10 +99,10 @@ export function progressHtml(model, plan, now) {
     detail = `<ol>${rows.map((row) => milestone(row, now)).join("")}</ol>
  <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary"><b>${status}</b>
  <span>${esc(plan.gear)} · <abbr title="Wormhole Dampening">WD</abbr> ${plan.wd}</span>
- <span>EB ${displayNumber(plan.actualEB).replace(" ", "")}% · <a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">Guide target ${formatDiamondEB(plan.eb)} ↗</a></span></div></div>`;
+ <span><a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${guideComparison(plan)} ↗</a></span></div></div>`;
   }
   const gap = target - model.growthCapacity;
-  if (gap > 0 && pop < target)
+  if (nah && gap > 0 && pop < target)
     detail += `<div class="enlightenment-gap">${goal} needs ${displayNumber(gap)} more hab space</div>`;
   return `<div class="enlightenment-goal"><b>${goal} · ${displayNumber(pop)} / ${nah ? (target / 1e9).toFixed(2) + "B" : "10B"}</b>
  <progress aria-label="${goal} population" max="100" value="${percent}"></progress>

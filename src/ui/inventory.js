@@ -102,9 +102,9 @@ function slotsHtml(a, context = "loadout") {
             const id =
               "socket-fee-" + context + "-" + (a.uid || a.key) + "-" + i;
             return (
-              '<div class="stone-box empty socket-fee" data-joke="stoneFees" tabindex="0" aria-label="Empty socket" aria-describedby="' +
+              '<div class="stone-box empty socket-fee" data-joke="stoneFees" tabindex="0" aria-label="Empty slot" aria-describedby="' +
               esc(id) +
-              '"><span class="stone-code" aria-hidden="true"></span><div><div class="stone-name">Empty socket</div></div>' +
+              '"><span class="stone-code" aria-hidden="true"></span><div><div class="stone-name">Empty slot</div></div>' +
               socketFeeTooltip(a, id) +
               "</div>"
             );
@@ -542,7 +542,7 @@ function inventoryFamily(items, sel, crafts = []) {
   const totalSockets = slotted + empty,
     sockets = totalSockets
       ? displayNumber(totalSockets) +
-        (totalSockets === 1 ? " socket" : " sockets") +
+        (totalSockets === 1 ? " slot" : " slots") +
         " · " +
         displayNumber(empty) +
         " empty"

@@ -57,7 +57,7 @@ assert.equal(
 );
 assert.equal(el("farm-more").open, false, "home farm details start collapsed");
 assert.match(el("loadout").innerHTML, />T[1-4][CREL]<\/abbr>/);
-assert.equal(el("goals").querySelector(".goal-short").textContent, "Cash");
+assert.equal(el("goals").querySelector(".goal-short").textContent, "Bocks");
 const initialFarmIndex = state.selectedFarmIndex;
 const contractIndex = state.profile.farms.find((f) => f.type === 3).index;
 const contractPill = () =>

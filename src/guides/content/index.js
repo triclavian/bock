@@ -110,7 +110,7 @@ export function epicChecklist(permit = "pro") {
       anchor: "hyperloop-and-tank",
       milestone: "Hyperloop Station · 50,000 GE",
       advice:
-        "Buy it once a full fleet of Quantum Transporters can’t keep up. The station is permanent. You buy trains and cars with farm cash.",
+        "Buy it once a full fleet of Quantum Transporters can’t keep up. The station is permanent. You buy trains and cars with bocks.",
     },
     {
       tier: "Tier 2 · Habs and shipping",

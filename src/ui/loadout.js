@@ -26,7 +26,7 @@ export function loadoutHtml(
                   ? "Artifact unavailable"
                   : selected?.equipmentKnown
                     ? "Empty slot"
-                    : "Equipment unavailable",
+                    : "Artifacts unavailable",
               ),
         )
         .join("")
@@ -57,7 +57,7 @@ export function goalAvailable(key, farm) {
 }
 
 const mobileGoals = {
-  wealth: "Cash",
+  wealth: "Bocks",
   growth: "Growth",
   duration: "Duration",
 };
@@ -104,7 +104,7 @@ export function durationSummary(items, { stonePool, resocket }) {
     if (!stonePool.some((s) => s.id === 31 && s.quantity >= 1))
       return "No usable dilithium stones in this backup.";
     return resocket
-      ? "No available sockets."
+      ? "No available slots."
       : "Enable Optimize stones to place your dilithium.";
   }
   return [...groups.values()]

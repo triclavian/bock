@@ -103,14 +103,14 @@ function overviewHtml(model) {
     totemSetting ? totemSettingText(totemSetting) : "",
     checkIn,
     researchNote,
-    farm.equipmentKnown ? "" : "Saved equipment unavailable",
+    farm.equipmentKnown ? "" : "Saved artifacts unavailable",
   ].filter(Boolean);
   const rewards = [
     ...(droneBocksPerHour
       ? ["Drones +" + budget(droneBocksPerHour) + "/hr"]
       : []),
     ...(giftBocksPerHour
-      ? ["Cash gifts +" + budget(giftBocksPerHour) + "/hr"]
+      ? ["Bock gifts +" + budget(giftBocksPerHour) + "/hr"]
       : []),
   ];
   return `<div class="enlightenment-income"><strong>${esc(budget(bocksPerHour))}<small>/hr</small></strong>${assumption}</div>
@@ -409,7 +409,7 @@ export function mountEnlightenmentPlanner(panel, dialog) {
         : ""
       : model.awayMultiplier === model.lunarMultiplier
         ? displayNumber(model.awayMultiplier) + "× away earnings"
-        : `${displayNumber(model.awayMultiplier)}× away earnings (${displayNumber(model.lunarMultiplier)}× lunar gear · ${displayNumber(model.awayCollectible)}× collectibles${profile.slots === 2 ? " · 0.5× Standard Permit" : ""})`;
+        : `${displayNumber(model.awayMultiplier)}× away earnings (${displayNumber(model.lunarMultiplier)}× lunar set · ${displayNumber(model.awayCollectible)}× collectibles${profile.slots === 2 ? " · 0.5× Standard Permit" : ""})`;
     const limits = [
       [model.shippingCapMinutes, "Shipping capped", "Shipping caps in "],
       [model.fullHabMinutes, "Habs full", "Habs fill in "],

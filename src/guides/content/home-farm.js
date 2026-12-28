@@ -4,7 +4,7 @@ export const homeFarmGuides = [
     category: "home",
     title: "Home Farm & Progression",
     shortTitle: "Home Farm & Progression",
-    lead: "Chickens lay eggs, trucks sell them, and the cash pays for upgrades that unlock the next egg.",
+    lead: "Chickens lay eggs, trucks sell them, and the bocks pay for upgrades that unlock the next egg.",
     summary:
       "Eggs, farm value, common research, and the four limits that slow any farm down.",
     icon: "egg_edible.png",
@@ -60,9 +60,9 @@ export const homeFarmGuides = [
               {
                 num: "4",
                 icon: "egg_universe.png",
-                title: "Cash",
+                title: "Bocks",
                 sign: "Can't afford upgrades",
-                fix: "Run chickens for a cash bonus.",
+                fix: "Run chickens for an earnings bonus.",
               },
             ],
           },
@@ -85,7 +85,7 @@ export const homeFarmGuides = [
         blocks: [
           {
             type: "p",
-            text: "Moving to a higher egg resets chickens, cash, buildings, vehicles and Common Research. You keep Epic Research, artifacts and the Soul Eggs waiting on your prestige screen. Higher egg prices make rebuilding faster, from $0.25 on Edible to $100T on Universe.",
+            text: "Moving to a higher egg resets chickens, bocks, buildings, vehicles and Common Research. You keep Epic Research, artifacts and the Soul Eggs waiting on your prestige screen. Higher egg prices make rebuilding faster, from $0.25 on Edible to $100T on Universe.",
           },
           {
             type: "flow",
@@ -123,7 +123,7 @@ export const homeFarmGuides = [
               },
               {
                 lead: "What unlocks the next egg:",
-                text: "Farm Value (not wallet cash). Bigger habs, egg-value research, and more chickens push Farm Value up fastest.",
+                text: "Farm Value (not bocks on hand). Bigger habs, egg-value research, and more chickens push Farm Value up fastest.",
               },
             ],
           },
@@ -139,7 +139,7 @@ export const homeFarmGuides = [
             items: [
               {
                 lead: "Egg Value (2x / 3x / 10x):",
-                text: "Always #1 for cash. Doublers and 10x jumps are your biggest leaps.",
+                text: "Always #1 for bocks. Doublers and 10x jumps are your biggest leaps.",
               },
               {
                 lead: "Internal Hatchery Rate (IHR):",
@@ -147,18 +147,18 @@ export const homeFarmGuides = [
               },
               {
                 lead: "Running Chicken Bonus (RCB):",
-                text: "Pulse the red hatch button so the hatchery bar never hits zero—this multiplies cash by hundreds of times. Leave room in your habs or you can't run chickens.",
+                text: "Pulse the red hatch button so the hatchery bar never hits zero—this multiplies bocks by hundreds of times. Leave room in your habs or you can't run chickens.",
               },
               {
                 lead: "Offline Silos & Lunar Totem:",
-                text: "Silos keep your farm running up to 6h (Standard) or 30h (Pro). Later, a Lunar Totem + Lunar Stones lets offline cash rival active play.",
+                text: "Silos keep your farm running up to 6h (Standard) or 30h (Pro). Later, a Lunar Totem + Lunar Stones let offline earnings rival active play.",
               },
             ],
           },
           {
             type: "callout",
             tag: "Before you log off",
-            text: "For a short visit, buy egg value first and run chickens while you spend the cash. Before leaving overnight, give your hatcheries room to grow. Check hab space, buy internal hatchery upgrades and refill your silos. A full hab wastes the rest of the night’s growth.",
+            text: "For a short visit, buy egg value first and run chickens while you spend the bocks. Before leaving overnight, give your hatcheries room to grow. Check hab space, buy internal hatchery upgrades and refill your silos. A full hab wastes the rest of the night’s growth.",
           },
         ],
       },
@@ -181,7 +181,7 @@ export const homeFarmGuides = [
     category: "home",
     title: "Stages of Egg, Inc.",
     shortTitle: "Stages of the Game",
-    lead: "Prestige to earn more, send ships for better gear and keep playing contracts throughout the game. These goals overlap.",
+    lead: "Prestige to earn more, send ships for better artifacts and keep playing contracts throughout the game. These goals overlap.",
     summary:
       "Find your next goal, from unlocking eggs to Enlightenment Diamond and beyond.",
     icon: "egg_universe.png",
@@ -254,7 +254,7 @@ export const homeFarmGuides = [
                 icon: "afx_ship_atreggies.png",
                 slug: "ship-loot",
                 title: "8. Keep building after Diamond",
-                text: "Send Extended Henliners for better gear, craft legendaries and return to Virtue for more Truth Eggs. On Enlightenment, max out habs (NAH) or finish all common research (ACRE).",
+                text: "Send Extended Henliners for better artifacts, craft legendaries and return to Virtue for more Truth Eggs. On Enlightenment, max out habs (NAH) or finish all common research (ACRE).",
               },
             ],
           },
@@ -356,7 +356,7 @@ export const homeFarmGuides = [
         blocks: [
           {
             type: "p",
-            text: "Normal and fast Elite drones drop cash or Golden Eggs. On 4× Drone events, equipping a Drone set is the best free GE farm in the game:",
+            text: "Normal and fast Elite drones drop bocks or Golden Eggs. On 4× Drone events, equipping a Drone set is the best free GE farm in the game:",
           },
           {
             type: "loadout-list",
@@ -408,7 +408,7 @@ export const homeFarmGuides = [
           {
             type: "callout",
             tag: "Standard Permit",
-            text: "With two artifact slots, start with Brooch and Medallion for bigger, more frequent drops. If too many rewards are cash, try a Beak in place of the Medallion. Compare the GE you collect over two equal sessions during the same event.",
+            text: "With two artifact slots, start with Brooch and Medallion for bigger, more frequent drops. If too many rewards are bocks, try a Beak in place of the Medallion. Compare the GE you collect over two equal sessions during the same event.",
           },
           {
             type: "bullets",
@@ -558,7 +558,7 @@ export const homeFarmGuides = [
           },
           {
             type: "p",
-            text: "Check the event banner and its countdown before spending. Friday’s discount applies to research bought with farm cash. Sunday’s Epic Research sale uses Golden Eggs. If both are on your list, save the GE and make your Friday purchases on every farm that needs them.",
+            text: "Check the event banner and its countdown before spending. Friday’s discount applies to research bought with bocks. Sunday’s Epic Research sale uses Golden Eggs. If both are on your list, save the GE and make your Friday purchases on every farm that needs them.",
           },
           {
             type: "callout",

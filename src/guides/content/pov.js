@@ -300,7 +300,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short missions on early ships, then extended Henerprises from 80 TE.",
+            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short missions on early ships, then extended Henerprises (ExHens) from 80 TE.",
           },
         ],
       },

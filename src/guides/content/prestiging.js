@@ -207,7 +207,7 @@ export const prestigingGuides = [
           {
             type: "prestige-curve",
             caption:
-              "Earning 10× as much cash adds only 62% more Soul Eggs. Prestige when gains slow down.",
+              "Earning 10× as many bocks adds only 62% more Soul Eggs. Prestige when gains slow down.",
           },
           {
             type: "p",
@@ -297,7 +297,7 @@ export const prestigingGuides = [
       ["Fill", "Pop a Prism + Beacon offline, then buy that final hab level."],
       [
         "Cash in",
-        "Start boosts in Dilithium gear, swap to Prestige gear, run chickens.",
+        "Start boosts in your Dilithium set, swap to your Prestige set, run chickens.",
       ],
     ],
     sections: [
@@ -313,7 +313,7 @@ export const prestigingGuides = [
               {
                 icon: "egg_universe.png",
                 title: "1. Build Universe & leave 1 hab upgrade unbought",
-                text: "Buy four Chicken Universes, Hyperloops and all research except the last level of Wormhole Dampening. Save enough cash to buy it later. The empty space you’ll open up is what lets you run chickens during the earnings boosts.",
+                text: "Buy four Chicken Universes, Hyperloops and all research except the last level of Wormhole Dampening. Save enough bocks to buy it later. The empty space you’ll open up is what lets you run chickens during the earnings boosts.",
               },
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
@@ -328,7 +328,7 @@ export const prestigingGuides = [
               {
                 icon: "b_icon_soul_beacon_orange.png",
                 title: "4. Run your Prestige boosts",
-                text: "Equip Dilithium gear → activate your Prestige boosts (duration locks in immediately!) → swap to Feather, Necklace, Ankh, and Book/Vial → run chickens until boosts expire, then prestige.",
+                text: "Equip your Dilithium set → activate your Prestige boosts (duration locks in immediately!) → swap to Feather, Necklace, Ankh, and Book/Vial → run chickens until boosts expire, then prestige.",
               },
             ],
           },
@@ -374,7 +374,10 @@ export const prestigingGuides = [
     sequential: true,
     tldr: [
       ["Ready?", "Can you return to Universe in under two minutes?"],
-      ["Boost", "Activate in Dilithium gear, then swap to Prestige gear."],
+      [
+        "Boost",
+        "Activate in your Dilithium set, then swap to your Prestige set.",
+      ],
       [
         "Repeat",
         "Prestige at 3B–5B chickens and rebuild while boosts keep running.",
@@ -441,7 +444,7 @@ export const prestigingGuides = [
                 icon: "afx_the_chalice_4.png",
                 title: "IHR-Stige",
                 badge: "Multistige Upgrade",
-                text: "Right after reaching Universe on each leg, wear Chalice + Monocle + Life Stones for 10–15 seconds to spike population, then swap to Prestige gear.",
+                text: "Right after reaching Universe on each leg, wear Chalice + Monocle + Life Stones for 10–15 seconds to spike population, then swap to your Prestige set.",
               },
               {
                 icon: "icon_piggy.png",
@@ -485,7 +488,7 @@ export const prestigingGuides = [
     sections: [
       {
         id: "lunar-set",
-        title: "What Gear You Need",
+        title: "What Artifacts You Need",
         icon: "afx_lunar_stone_4.png",
         blocks: [
           {
@@ -493,7 +496,7 @@ export const prestigingGuides = [
             rows: [
               {
                 name: "Lunarstige Artifact Set",
-                note: "Fill every single socket with your best T3/T4 Lunar Stones!",
+                note: "Fill every single slot with your best T3/T4 Lunar Stones!",
                 items: [
                   {
                     icon: "afx_lunar_totem_4.png",
@@ -539,7 +542,7 @@ export const prestigingGuides = [
             items: [
               {
                 lead: "1. Lazy Single Lunarstige (All-in-One):",
-                text: "Max Universe. Start your permit’s combo in Dilithium gear. Swap to Lunar gear, close the app, and prestige when boosts end.",
+                text: "Max Universe. Start your permit’s combo in your Dilithium set. Swap to your Lunar set, close the app, and prestige when boosts end.",
               },
               {
                 lead: "2. Lunar Multistige (Higher SE/boost):",

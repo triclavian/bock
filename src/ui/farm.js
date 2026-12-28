@@ -235,8 +235,8 @@ function renderFarm(farm, stats) {
   $("farm-cash-label").textContent = isPov(farm)
     ? "Gems"
     : enlightenment
-      ? "Saved cash"
-      : "Cash";
+      ? "Saved bocks"
+      : "Bocks";
   $("farm-cash").closest(".farm-context").hidden = !!farm?.snapshotOnly;
   $("farm-cash").textContent = stats
     ? (isPov(farm) ? "" : "$") + displayNumber(stats.cash)

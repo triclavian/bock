@@ -46,7 +46,7 @@ function boostHtml(row, type) {
 }
 export function growthResultsHtml(rows) {
   if (!rows)
-    return '<p class="growth-plan-note">Load a farm with saved habitats and equipment.</p>';
+    return '<p class="growth-plan-note">Load a farm with saved habitats and artifacts.</p>';
   const usesTokens = rows.some((row) => row.usesTokens);
   return (
     `<table class="growth-comparison${usesTokens ? " growth-with-tokens" : ""}" aria-label="Boost mixes, Golden Egg cost${usesTokens ? ", tokens" : ""} and total chickens"><colgroup><col class="growth-tachyon-col"><col class="growth-boost-col"><col class="growth-cost-col">${usesTokens ? '<col class="growth-token-col">' : ""}<col class="growth-total-col"></colgroup><thead><tr><th scope="col">Tachyon</th><th scope="col">Boost</th><th scope="col" class="growth-plan-cost" title="Regular shop cost for the Tachyons and Boost, before bulk discounts.">GE</th>${usesTokens ? '<th scope="col" class="growth-plan-tokens" title="Boost tokens needed to start this run.">Tokens</th>' : ""}<th scope="col">Population</th></tr></thead><tbody>` +

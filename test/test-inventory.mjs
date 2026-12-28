@@ -33,8 +33,8 @@ assert.equal(merged[1].quantity, 5);
 assert.equal(sample[0].quantity, 2, "source inventory unchanged");
 assert.match(
   inventoryFamily(merged, new Set()),
-  /22 sockets · 10 empty/,
-  "socket totals include every owned copy",
+  /22 slots · 10 empty/,
+  "slot totals include every owned copy",
 );
 assert.equal(
   combineInventory([...sample, { ...sample[0], domain: "virtue" }]).length,
@@ -231,7 +231,7 @@ for (const sort of [
 }
 el("inventory-view").value = "overview";
 el("inventory-view").onchange();
-assert.match(el("inventory-grid").innerHTML, /6 sockets · 4 empty/);
+assert.match(el("inventory-grid").innerHTML, /6 slots · 4 empty/);
 assert.ok(
   el("inventory-grid").innerHTML.indexOf("rarity-2") <
     el("inventory-grid").innerHTML.indexOf("rarity-1"),
@@ -239,7 +239,7 @@ assert.ok(
 );
 assert.doesNotMatch(el("stone-inventory-grid").innerHTML, /when set/);
 console.log(
-  "Inventory polish passes: rarity/tier ordering across every sort, quantity-weighted socket totals and concise stone descriptions.",
+  "Inventory polish passes: rarity/tier ordering across every sort, quantity-weighted slot totals and concise stone descriptions.",
 );
 
 state.profile.items = [];

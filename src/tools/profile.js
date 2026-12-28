@@ -520,9 +520,9 @@ export function profileView(data, plan) {
     "1-hour warps": a.warp1,
     "8-hour warps": a.warp8,
     "Packs purchased": a.packs,
-    "Lifetime cash": displayNumber(g.lifetime),
-    "Prestige cash": displayNumber(g.prestige),
-    "Soul boost cash": displayNumber(g.boostCash),
+    "Lifetime bocks": displayNumber(g.lifetime),
+    "Prestige bocks": displayNumber(g.prestige),
+    "Soul boost bocks": displayNumber(g.boostCash),
     "Unclaimed SE": displayNumber(p.pendingSE),
     "Unclaimed PE": p.pendingPE,
   })}

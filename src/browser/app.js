@@ -443,7 +443,7 @@ function render() {
   enlightenmentPlanner.render(selected, state.profile);
   const configurationNote =
     differences?.summary ||
-    (state.params.resocket ? "Stones reassigned" : "Current sockets");
+    (state.params.resocket ? "Stones reassigned" : "Current slots");
   const impact = [],
     changes = [];
   if (!current && !custom) {
@@ -465,7 +465,7 @@ function render() {
     !current &&
     !differences?.unchanged
   )
-    changes.push("Change gear on Humility");
+    changes.push("Swap artifacts on Humility");
   if (hasEquippedBaseline && Math.abs(equippedScore - 1) >= 0.0001) {
     impact.push(bonusPercent(state.result.score) + " vs no artifacts");
   }
