@@ -163,6 +163,7 @@ export function createCoopMemberView(container) {
   const tipJokes = new Map();
   const tooltipId = container.id + "-rate-tip";
   let activeRate = null,
+    pinnedTip = null,
     hideTimer;
   const isCompactGear = () =>
     !!container.ownerDocument.defaultView.matchMedia?.("(max-width: 700px)")
@@ -180,8 +181,9 @@ export function createCoopMemberView(container) {
     const tip = container.querySelector(".member-rate-tip");
     if (tip) tip.hidden = true;
     activeRate = null;
+    pinnedTip = null;
   };
-  function showTip(trigger) {
+  function showTip(trigger, { pin = false } = {}) {
     container.ownerDocument.defaultView.clearTimeout(hideTimer);
     const tip = container.querySelector(".member-rate-tip");
     const key = tipKey(trigger);
@@ -192,6 +194,8 @@ export function createCoopMemberView(container) {
         ? tip.querySelector(".tooltip-joke")
         : null;
     activeRate = trigger;
+    if (pin) pinnedTip = trigger;
+    else if (pinnedTip && pinnedTip !== trigger) pinnedTip = null;
     tip.innerHTML = content();
     const jokeKey = tipJokes.get(key) || null;
     if (jokeKey) {
@@ -226,7 +230,7 @@ export function createCoopMemberView(container) {
     if (trigger && trigger !== activeRate) showTip(trigger);
   });
   container.addEventListener("mouseout", (event) => {
-    if (!activeRate) return;
+    if (!activeRate || pinnedTip === activeRate) return;
     const next = event.relatedTarget;
     if (
       !next ||
@@ -240,7 +244,8 @@ export function createCoopMemberView(container) {
     if (trigger) showTip(trigger);
   });
   container.addEventListener("focusout", (event) => {
-    if (tipTrigger(event.target)) hideTip();
+    const trigger = tipTrigger(event.target);
+    if (trigger && pinnedTip !== trigger) hideTip();
   });
   container.ownerDocument.addEventListener("click", (event) => {
     if (
@@ -377,12 +382,12 @@ export function createCoopMemberView(container) {
       const tip = container.querySelector(".member-rate-tip");
       if (
         trigger.hasAttribute("data-gear-tip") &&
-        activeRate === trigger &&
+        pinnedTip === trigger &&
         tip &&
         !tip.hidden
       )
         hideTip();
-      else showTip(trigger);
+      else showTip(trigger, { pin: true });
       return;
     }
     const row = event.target.closest(".member-row[data-member-row]");
@@ -396,8 +401,8 @@ export function createCoopMemberView(container) {
     ) {
       event.preventDefault();
       const tip = container.querySelector(".member-rate-tip");
-      if (activeRate === event.target && tip && !tip.hidden) hideTip();
-      else showTip(event.target);
+      if (pinnedTip === event.target && tip && !tip.hidden) hideTip();
+      else showTip(event.target, { pin: true });
       return;
     }
     if (

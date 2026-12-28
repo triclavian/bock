@@ -641,13 +641,29 @@ test("mobile compact teammate artifacts show full details on click/hover and sta
   card.click();
   assert.equal(tip.hidden, true);
 
-  // On mobile, clicking opens the full artifact & stone detail popover and clicking again closes it.
+  // On mobile, first tap fires mouseover -> focusin -> click and must keep the tip open.
   mobile = true;
+  card.dispatchEvent(new window.Event("mouseover", { bubbles: true }));
+  card.dispatchEvent(new window.Event("focusin", { bubbles: true }));
   card.click();
   assert.equal(tip.hidden, false);
   assert.match(tip.textContent, /The chalice/);
   assert.match(tip.textContent, /internal hatchery rate/i);
   assert.match(tip.textContent, /T4 Prophecy stone/);
+
+  // A second tap closes the pinned tip.
   card.click();
+  assert.equal(tip.hidden, true);
+
+  // Keyboard focus followed by Enter pins the tip open; a second Enter closes it.
+  card.dispatchEvent(new window.Event("focusin", { bubbles: true }));
+  assert.equal(tip.hidden, false);
+  card.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+  );
+  assert.equal(tip.hidden, false);
+  card.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+  );
   assert.equal(tip.hidden, true);
 });
