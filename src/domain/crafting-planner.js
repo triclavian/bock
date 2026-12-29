@@ -113,6 +113,12 @@ function limit(key, state) {
   return { missing, ge: Math.max(0, cost - budget) };
 }
 
+const SCARCE = /^(17|18|43):|^10:/;
+const scarceUsed = (before, after) =>
+  [...before]
+    .filter(([k, n]) => SCARCE.test(k) && n > (after.get(k) ?? 0))
+    .map(([k]) => k);
+
 const gain = (batch) => batch.steps.reduce((n, s) => n + s.xp, 0);
 function rank(state, pinned) {
   const rows = [];
@@ -127,12 +133,7 @@ function rank(state, pinned) {
       ratio: xp / batch.total,
       count: batch.steps.at(-1).count,
       ge: batch.total,
-      scarce: [...state.pool]
-        .filter(
-          ([k, n]) =>
-            /^(17|18|43):|^10:2:/.test(k) && n > batch.remaining.get(k),
-        )
-        .map(([k]) => k),
+      scarce: scarceUsed(state.pool, batch.remaining),
     });
   }
   return rows.sort((a, b) => b.ratio - a.ratio || b.xp - a.xp);
@@ -140,10 +141,13 @@ function rank(state, pinned) {
 
 // A greedy XP pass uses only inventory and GE left after reserving targets.
 // For a level push, discard the whole pass if the threshold is out of reach.
-function extraCrafts(state, ranking, needed) {
+function extraCrafts(state, ranking, needed, role, protectScarce) {
   const work = { ...state },
     steps = [];
-  for (const { key } of ranking) {
+  const candidates = protectScarce
+    ? ranking.filter((r) => !r.scarce.length)
+    : ranking;
+  for (const { key } of candidates) {
     if (!work.budget || needed <= 0) break;
     let batch = affordable(key, work);
     if (!batch) continue;
@@ -172,11 +176,43 @@ function extraCrafts(state, ranking, needed) {
         work.sale,
       );
     }
+    const scarce = scarceUsed(work.pool, batch.remaining);
+    if (protectScarce && scarce.length) continue;
     commit(work, batch);
-    steps.push(...batch.steps);
+    steps.push(
+      ...batch.steps.map((s, idx) => ({
+        ...s,
+        role,
+        scarce: idx === batch.steps.length - 1 ? scarce : [],
+      })),
+    );
     needed -= gain(batch);
   }
   return needed > 0 && Number.isFinite(needed) ? [] : steps;
+}
+
+// Merge duplicate prerequisite steps across targets while preserving DAG order.
+function mergePrep(prep, recipes) {
+  const counts = new Map();
+  for (const step of prep)
+    counts.set(step.key, (counts.get(step.key) ?? 0) + step.count);
+  const seen = new Set(),
+    ordered = [];
+  function visit(key) {
+    if (seen.has(key) || !counts.has(key)) return;
+    seen.add(key);
+    for (const item of recipes.get(key)?.ingredients ?? []) visit(item.key);
+    const count = counts.get(key);
+    ordered.push({
+      key,
+      count,
+      xp: costs.prices[key].xp * count,
+      role: "prep",
+      scarce: [],
+    });
+  }
+  for (const key of counts.keys()) visit(key);
+  return ordered;
 }
 
 // A single roll determines rarity. The first available Epic-or-higher
@@ -200,7 +236,7 @@ function chance(odds, min, mult, previous, count) {
 function replay(order, counts, xp, sale) {
   const steps = [];
   for (const step of order) {
-    const { key, target } = step;
+    const { key, target, role = null, scarce = [] } = step;
     const unit = step.xp / step.count;
     let left = step.count;
     while (left) {
@@ -233,6 +269,8 @@ function replay(order, counts, xp, sale) {
         count,
         ge,
         xp: unit * count,
+        role,
+        scarce,
         level: after?.level !== before?.level ? after.level : null,
       });
       left -= count;
@@ -246,10 +284,12 @@ export function planSession(
   {
     domain = "normal",
     targets = [],
+    caps = {},
     budget,
     sale = true,
     maxXP = false,
     push = false,
+    protectScarce = true,
   },
 ) {
   const farm = data.farms[domain];
@@ -265,23 +305,28 @@ export function planSession(
     rolls = [],
     results = [];
   for (const key of new Set(targets)) {
-    const batch = affordable(key, state);
+    const rawCap = caps[key];
+    const cap = Number.isSafeInteger(rawCap) && rawCap >= 0 ? rawCap : Infinity;
+    const batch = cap > 0 ? affordable(key, state, cap) : null;
+    const count = batch?.steps.at(-1).count ?? 0;
     const target = {
       key,
-      count: batch?.steps.at(-1).count ?? 0,
+      count,
       ge: batch?.total ?? 0,
+      capped: cap < Infinity && count === cap,
     };
     if (batch) {
       commit(state, batch);
       prep.push(...batch.steps.slice(0, -1));
-      rolls.push({ ...batch.steps.at(-1), target });
+      rolls.push({ ...batch.steps.at(-1), target, role: "target", scarce: [] });
     }
     target.limit = limit(key, state);
     results.push(target);
   }
+  const mergedPrep = mergePrep(prep, state.recipes);
   const start = progress(data.xp);
   const needed = start?.required
-    ? start.required - start.earned - prep.reduce((n, s) => n + s.xp, 0)
+    ? start.required - start.earned - mergedPrep.reduce((n, s) => n + s.xp, 0)
     : 0;
   const attempt = push && rolls.length && needed > 0;
   const ranking = maxXP || attempt ? rank(state, targets) : [];
@@ -289,9 +334,11 @@ export function planSession(
     state,
     ranking,
     maxXP ? Infinity : attempt ? needed : 0,
+    maxXP ? "xp" : "push",
+    protectScarce,
   );
   const { steps, end } = replay(
-    [...prep, ...extra, ...rolls],
+    [...mergedPrep, ...extra, ...rolls],
     counts,
     data.xp,
     sale,

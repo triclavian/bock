@@ -158,8 +158,83 @@ test("only loose common inventory is available and farm unlocks stay separate", 
   );
 });
 
-test("planner page recalculates on budget, sale, priority, goal and farm changes", async (t) => {
-  const data = fixture({ "24:2:0": 9, [geode]: 4, "27:2:0": 10 });
+test("protectScarce blocks scarce fodder in level pushes and Max XP, and caps let supplies flow", () => {
+  // T2 Geode -> T3 Geode consumes scarce 18:1:0; T2 Stone consumes non-scarce 46:0:0.
+  const data = fixture({
+    "24:2:0": 18,
+    "27:2:0": 10,
+    [geode]: 4,
+    "18:1:0": 56,
+    "46:0:0": 60,
+  });
+  data.xp = 1e12;
+  // Cap metronomes to 1 so remaining geodes/GE flow to compass, and coalesce T3 Geode prep.
+  const capped = planSession(data, {
+    targets: [metro, compass],
+    caps: { [metro]: 1 },
+    budget: 4000000,
+  });
+  assert.equal(capped.results[0].count, 1);
+  assert.equal(capped.results[0].capped, true);
+  assert.equal(capped.results[1].count, 1);
+  assert.deepEqual(
+    capped.steps.map((s) => [s.key, s.role]),
+    [
+      [geode, "prep"],
+      [metro, "target"],
+      [compass, "target"],
+    ],
+  );
+  // Two targets both needing T3 Geode coalesce into one prep step (start at max level so replay doesn't split on level-up).
+  const shared = fixture({
+    "24:2:0": 9,
+    "27:2:0": 10,
+    "18:1:0": 112,
+  });
+  shared.xp = 1e12;
+  const coalesced = planSession(shared, {
+    targets: [metro, compass],
+    budget: 4000000,
+  });
+  const geodeSteps = coalesced.steps.filter((s) => s.key === geode);
+  assert.equal(geodeSteps.length, 1);
+  assert.equal(geodeSteps[0].count, 8);
+  assert.equal(geodeSteps[0].role, "prep");
+
+  // With only scarce fodder available (T3 Geode), protectScarce=true skips the level push.
+  const scarceOnly = fixture({ "24:2:0": 9, [geode]: 4, "18:1:0": 14 });
+  scarceOnly.xp = 400;
+  const protectedPlan = planSession(scarceOnly, {
+    ...session,
+    push: true,
+    protectScarce: true,
+  });
+  assert.deepEqual(
+    protectedPlan.steps.map((s) => s.key),
+    [metro],
+  );
+  const unprotectedPlan = planSession(scarceOnly, {
+    ...session,
+    push: true,
+    protectScarce: false,
+  });
+  assert.deepEqual(
+    unprotectedPlan.steps.map((s) => [s.key, s.role]),
+    [
+      [geode, "push"],
+      [metro, "target"],
+    ],
+  );
+  assert.deepEqual(unprotectedPlan.steps[0].scarce, ["18:1:0"]);
+});
+
+test("planner page recalculates on budget, sale, priority, goal, cap, scarce and farm changes", async (t) => {
+  const data = fixture({
+    "24:2:0": 18,
+    [geode]: 8,
+    "27:2:0": 10,
+    "18:1:0": 14,
+  });
   data.farms.virtue = { ...data.farms.normal, pool: {}, owned: ["24:3:3"] };
   const win = await bootPage("/tools/crafting", {
     session: { "bock-tools-eid": "EI0000000000000001" },
@@ -173,21 +248,41 @@ test("planner page recalculates on budget, sale, priority, goal and farm changes
     el(id).dispatchEvent(new win.Event("change"));
   };
   assert.equal(el("budget").value, "3600000");
+  assert.equal(
+    win.document
+      .querySelector('[data-share="90"]')
+      .getAttribute("aria-pressed"),
+    "true",
+  );
   assert.equal(el("sale").checked, true);
+  assert.equal(el("scarce").checked, true);
+  assert.ok(el("add").querySelector('optgroup[label="T4 Artifacts"]'));
   change("goal", "Custom");
   change("add", metro);
   change("add", compass);
-  assert.match(el("output").textContent, /metronome · 1 craft/i);
+  assert.match(el("output").textContent, /metronome · 2 crafts/i);
+  const cap = el("output").querySelector(`[data-cap="${metro}"]`);
+  cap.value = "1";
+  cap.dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.match(el("output").textContent, /metronome · 1 craft ·/i);
+  assert.match(el("output").textContent, /compass · 1 craft ·/i);
   el("output").querySelector('[data-index="1"][data-action="0"]').click();
-  assert.match(el("output").textContent, /compass · 1 craft/i);
+  assert.match(el("output").textContent, /1\. T4 Interstellar compass/i);
   el("sale").click();
   assert.match(el("output").textContent, /GE spent/);
   win.document.querySelector('[data-share="50"]').click();
   assert.equal(el("budget").value, "2000000");
+  assert.equal(
+    win.document
+      .querySelector('[data-share="50"]')
+      .getAttribute("aria-pressed"),
+    "true",
+  );
   change("farm", "virtue");
   assert.match(el("output").textContent, /No crafts planned/);
   change("goal", "Missing T4Ls");
   assert.doesNotMatch(el("output").textContent, /quantum metronome/i);
+  assert.match(el("output").textContent, /1\. T4 Gusset/i);
   change("goal", "Max crafting XP");
   assert.match(el("output").textContent, /XP per GE/);
 });
