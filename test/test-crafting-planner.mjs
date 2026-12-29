@@ -54,6 +54,7 @@ test("12 metronomes match single rolls through level changes and the 400-craft c
   const data = fixture({ "24:2:0": 108, [geode]: 48 });
   data.counts[metro] = 394;
   let ge = 0,
+    noRare = 1,
     noEpic = 1,
     noLegend = 1;
   for (let i = 0; i < 12; i++) {
@@ -63,6 +64,11 @@ test("12 metronomes match single rolls through level changes and the 400-craft c
       992590 * i,
       394 + i,
     );
+    noRare *=
+      1 -
+      outcomes
+        .filter((o) => o.rarity >= 1)
+        .reduce((n, o) => n + o.percent / 100, 0);
     noEpic *=
       1 -
       outcomes
@@ -75,8 +81,16 @@ test("12 metronomes match single rolls through level changes and the 400-craft c
   assert.equal(plan.xp, 12 * 992590);
   const [result] = plan.results;
   assert.equal(result.count, 12);
-  assert.ok(Math.abs(result.legendary - (1 - noLegend)) < 1e-12);
+  assert.ok(Math.abs(result.rare - (1 - noRare)) < 1e-12);
   assert.ok(Math.abs(result.epic - (1 - noEpic)) < 1e-12);
+  assert.ok(Math.abs(result.legendary - (1 - noLegend)) < 1e-12);
+  assert.equal(result.geBefore, ge);
+  assert.equal(result.geAfter, 0);
+  assert.equal(result.levelBefore.level, 1);
+  assert.ok(result.levelAfter.level > 1);
+  assert.equal(plan.workflow.length, 1);
+  assert.equal(plan.workflow[0].geBefore, ge);
+  assert.equal(plan.workflow[0].geAfter, 0);
   const short = planSession(data, { ...session, budget: ge - 1 }).results[0];
   assert.equal(short.count, 11);
   assert.equal(short.limit.ge, 1);
@@ -267,49 +281,101 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
   assert.ok(el("add").querySelector('optgroup[label="T4 Artifacts"]'));
   assert.ok(el("add-stone").querySelector('optgroup[label="Stones"]'));
   // Owned T4L Gusset is deprioritized below Metronome/Compass/Deflector in Contracts preset.
-  const orderNames = [...el("order").querySelectorAll(".plan-order-name")].map(
-    (n) => n.textContent,
-  );
-  assert.match(orderNames[0], /T4 Quantum metronome/i);
-  assert.match(orderNames[3], /T4 Gusset/i);
-  assert.match(orderNames[3], /1L owned/);
-  // 2-column Before (You have) / After (Odds) cards and ship-loot chips without repeated links.
-  const splits = el("output").querySelectorAll(".plan-split");
-  assert.equal(splits.length, 4);
-  assert.match(splits[0].querySelector(".plan-have").textContent, /2 Epic/);
+  const targetSteps = () => [
+    ...el("workflow").querySelectorAll('.plan-step[data-step-role="target"]'),
+  ];
+  const targetTitles = () =>
+    targetSteps().map((s) => s.querySelector(".plan-target-title").textContent);
+  assert.match(targetTitles()[0], /T4 Quantum metronome/i);
+  assert.match(targetTitles()[3], /T4 Gusset/i);
+  // Each workflow step shows Before/After GE and Crafting Level, You have, and Rare/Epic/Legendary odds.
+  assert.equal(targetSteps().length, 4);
   assert.match(
-    splits[3].querySelector(".plan-have").textContent,
+    targetSteps()[0].querySelector(".plan-state").textContent,
+    /Golden Eggs/,
+  );
+  assert.match(
+    targetSteps()[0].querySelector(".plan-state").textContent,
+    /Crafting level/,
+  );
+  assert.match(targetSteps()[0].querySelector(".plan-state").textContent, /→/);
+  assert.match(
+    targetSteps()[0].querySelector(".plan-have").textContent,
+    /2 Epic/,
+  );
+  assert.match(
+    targetSteps()[3].querySelector(".plan-have").textContent,
     /1 Legendary/,
   );
-  assert.ok(el("output").querySelector(".plan-odd strong.Legendary"));
-  assert.ok(el("output").querySelector(".plan-odd strong.Epic"));
-  const lootHref = el("output")
+  assert.ok(el("workflow").querySelector(".plan-odd strong.Rare"));
+  assert.ok(el("workflow").querySelector(".plan-odd strong.Epic"));
+  assert.ok(el("workflow").querySelector(".plan-odd strong.Legendary"));
+  const lootHref = el("workflow")
     .querySelector(".plan-need-chip")
     ?.getAttribute("href");
   assert.match(
     lootHref,
     /^\/guides\/ship-loot\?item=\d+&tier=\d+#loot-target$/,
   );
-  assert.equal(el("output").querySelectorAll(".plan-guide-link").length, 2);
+  assert.equal(win.document.querySelectorAll(".plan-guide-link").length, 2);
 
+  // Add steps at the end, adjust craft count with stepper (- / + / Max) and input, and move up/down.
   change("goal", "Custom");
   change("add", metro);
   change("add", compass);
   change("add-stone", stone);
-  assert.match(el("output").textContent, /2 crafts/i);
-  assert.ok(el("output").querySelector(".plan-after-stat"));
-  const cap = el("order").querySelector(`[data-cap="${metro}"]`);
+  assert.equal(
+    el("workflow").querySelector(`[data-cap="${metro}"]`).value,
+    "2",
+  );
+  assert.ok(el("workflow").querySelector(".plan-after-stat"));
+  // Decrease metronome crafts via inline stepper button, letting supplies flow to compass.
+  el("workflow")
+    .querySelector(`[data-step-key="${metro}"][data-delta="-1"]`)
+    .click();
+  assert.equal(
+    el("workflow").querySelector(`[data-cap="${metro}"]`).value,
+    "1",
+  );
+  assert.equal(
+    el("workflow").querySelector(`[data-cap="${compass}"]`).value,
+    "1",
+  );
+  assert.ok(
+    el("workflow").querySelector(
+      `[data-step-key="${metro}"][data-clear-cap="1"]`,
+    ),
+  );
+  // Increase back via + button, then clear cap via Max button.
+  el("workflow")
+    .querySelector(`[data-step-key="${metro}"][data-delta="1"]`)
+    .click();
+  assert.equal(
+    el("workflow").querySelector(`[data-cap="${metro}"]`).value,
+    "2",
+  );
+  el("workflow")
+    .querySelector(`[data-step-key="${metro}"][data-clear-cap="1"]`)
+    .click();
+  assert.equal(
+    el("workflow").querySelector(
+      `[data-step-key="${metro}"][data-clear-cap="1"]`,
+    ),
+    null,
+  );
+  // Direct numeric cap input still works.
+  const cap = el("workflow").querySelector(`[data-cap="${metro}"]`);
   cap.value = "1";
   cap.dispatchEvent(new win.Event("change", { bubbles: true }));
-  const counts = [...el("output").querySelectorAll(".plan-target-count")].map(
-    (n) => n.textContent,
+  assert.equal(
+    el("workflow").querySelector(`[data-cap="${compass}"]`).value,
+    "1",
   );
-  assert.match(counts[0], /1 craft/i);
-  assert.match(counts[1], /1 craft/i);
-  el("order").querySelector('[data-index="1"][data-action="0"]').click();
-  assert.match(el("output").textContent, /1\. T4 Interstellar compass/i);
+  // Move Compass up to first target right from its step card.
+  el("workflow").querySelector('[data-index="1"][data-action="0"]').click();
+  assert.match(targetTitles()[0], /T4 Interstellar compass/i);
   el("sale").click();
-  assert.match(el("output").textContent, /GE spent/);
+  assert.match(el("summary").textContent, /GE spent/);
   win.document.querySelector('[data-share="50"]').click();
   assert.equal(el("budget").value, "2000000");
   assert.equal(
@@ -319,10 +385,10 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     "true",
   );
   change("farm", "virtue");
-  assert.match(el("output").textContent, /No crafts planned/);
+  assert.match(el("workflow").textContent, /0 crafts planned/);
   change("goal", "Missing T4Ls");
-  assert.doesNotMatch(el("output").textContent, /quantum metronome/i);
-  assert.match(el("output").textContent, /1\. T4 Gusset/i);
+  assert.doesNotMatch(el("workflow").textContent, /quantum metronome/i);
+  assert.match(targetTitles()[0], /T4 Gusset/i);
   change("goal", "Max crafting XP");
-  assert.match(el("output").textContent, /XP per GE/);
+  assert.match(el("extra").textContent, /XP per GE/);
 });

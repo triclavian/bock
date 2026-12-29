@@ -98,7 +98,7 @@ function limit(key, state) {
   const recipe = recipes.get(key);
   if (!recipe) return { locked: true };
   const next = craftBatch(key, 1, pool, recipes, counts, sale);
-  if (next) return { ge: next.total - budget };
+  if (next) return { ge: Math.max(0, next.total - budget) };
   // Quote each direct ingredient against the same remainder. Keep partial
   // upcrafts so that only the residual shortfall is listed.
   const work = { ...state, budget: Infinity };
@@ -243,36 +243,67 @@ function chance(odds, min, mult, previous, count) {
   return miss;
 }
 
-function replay(order, counts, xp, sale) {
-  const steps = [];
+const RARITY_FIELDS = [
+  ["legendary", 3],
+  ["epic", 2],
+  ["rare", 1],
+];
+
+function replay(order, counts, xp, sale, startBudget) {
+  const steps = [],
+    workflow = [];
+  let geLeft = startBudget;
   for (const step of order) {
-    const { key, target, role = null, scarce = [] } = step;
+    const { key, target, targetIndex = null, role = null, scarce = [] } = step;
+    if (!step.count) {
+      const level = progress(xp);
+      if (target) {
+        Object.assign(target, {
+          geBefore: geLeft,
+          geAfter: geLeft,
+          levelBefore: level,
+          levelAfter: level,
+          xp: 0,
+          rollGe: 0,
+        });
+        workflow.push({
+          ...target,
+          ge: 0,
+          totalGe: target.ge,
+          role: "target",
+          targetIndex,
+          scarce: [],
+        });
+      }
+      continue;
+    }
     const unit = step.xp / step.count;
-    let left = step.count;
+    const stepGeBefore = geLeft;
+    const stepLevelBefore = progress(xp);
+    let stepGe = 0,
+      stepXp = 0,
+      left = step.count;
+    const logOdds = {};
+    const odds = plannerRecipes.get(key)?.odds;
     while (left) {
       const before = progress(xp);
+      const subGeBefore = geLeft;
       const count = before?.required
         ? Math.min(left, Math.ceil((before.required - before.earned) / unit))
         : left;
       const previous = counts.get(key) ?? 0;
       const ge = batchCost(costs.prices[key], previous, count, sale);
-      if (target) {
-        for (const [field, min] of [
-          ["legendary", 3],
-          ["epic", 2],
-        ]) {
-          const log = chance(
-            plannerRecipes.get(key).odds,
-            min,
-            before?.mult,
-            previous,
-            count,
-          );
-          if (log !== null) target[field] = (target[field] ?? 0) + log;
+      if (odds?.length) {
+        for (const [field, min] of RARITY_FIELDS) {
+          const log = chance(odds, min, before?.mult, previous, count);
+          if (log !== null) logOdds[field] = (logOdds[field] ?? 0) + log;
         }
       }
       counts.set(key, previous + count);
+      geLeft -= ge;
+      stepGe += ge;
       if (xp != null) xp += count * unit;
+      stepXp += unit * count;
       const after = progress(xp);
       steps.push({
         key,
@@ -281,12 +312,52 @@ function replay(order, counts, xp, sale) {
         xp: unit * count,
         role,
         scarce,
+        geBefore: subGeBefore,
+        geAfter: geLeft,
+        levelBefore: before,
+        levelAfter: after,
         level: after?.level !== before?.level ? after.level : null,
       });
       left -= count;
     }
+    const probs = {};
+    for (const [field, value] of Object.entries(logOdds))
+      probs[field] = -Math.expm1(value);
+    const stepLevelAfter = progress(xp);
+    if (target) {
+      Object.assign(target, probs, {
+        geBefore: stepGeBefore,
+        geAfter: geLeft,
+        levelBefore: stepLevelBefore,
+        levelAfter: stepLevelAfter,
+        xp: stepXp,
+        rollGe: stepGe,
+      });
+      workflow.push({
+        ...target,
+        ge: stepGe,
+        totalGe: target.ge,
+        role: "target",
+        targetIndex,
+        scarce: [],
+      });
+    } else {
+      workflow.push({
+        key,
+        count: step.count,
+        ge: stepGe,
+        xp: stepXp,
+        role,
+        scarce,
+        geBefore: stepGeBefore,
+        geAfter: geLeft,
+        levelBefore: stepLevelBefore,
+        levelAfter: stepLevelAfter,
+        ...probs,
+      });
+    }
   }
-  return { steps, end: progress(xp) };
+  return { steps, workflow, end: progress(xp) };
 }
 
 export function planSession(
@@ -304,16 +375,18 @@ export function planSession(
 ) {
   const farm = data.farms[domain];
   const counts = new Map(Object.entries(data.counts));
+  const startBudget = Number.isSafeInteger(budget) && budget >= 0 ? budget : 0;
   const state = {
     recipes: new Map(farm.unlocked.map((k) => [k, plannerRecipes.get(k)])),
     counts,
     pool: new Map(Object.entries(farm.pool)),
     sale,
-    budget: Number.isSafeInteger(budget) && budget >= 0 ? budget : 0,
+    budget: startBudget,
   };
   const prep = [],
     rolls = [],
     results = [];
+  let targetIndex = 0;
   for (const key of new Set(targets)) {
     const rawCap = caps[key];
     const cap = Number.isSafeInteger(rawCap) && rawCap >= 0 ? rawCap : Infinity;
@@ -328,17 +401,34 @@ export function planSession(
     if (batch) {
       commit(state, batch);
       prep.push(...batch.steps.slice(0, -1));
-      rolls.push({ ...batch.steps.at(-1), target, role: "target", scarce: [] });
+      rolls.push({
+        ...batch.steps.at(-1),
+        target,
+        targetIndex,
+        role: "target",
+        scarce: [],
+      });
+    } else {
+      rolls.push({
+        key,
+        count: 0,
+        xp: 0,
+        target,
+        targetIndex,
+        role: "target",
+        scarce: [],
+      });
     }
     target.limit = limit(key, state);
     results.push(target);
+    targetIndex++;
   }
   const mergedPrep = mergePrep(prep, state.recipes);
   const start = progress(data.xp);
   const needed = start?.required
     ? start.required - start.earned - mergedPrep.reduce((n, s) => n + s.xp, 0)
     : 0;
-  const attempt = push && rolls.length && needed > 0;
+  const attempt = push && rolls.some((r) => r.count > 0) && needed > 0;
   const ranking = maxXP || attempt ? rank(state, targets) : [];
   const extra = extraCrafts(
     state,
@@ -347,19 +437,17 @@ export function planSession(
     maxXP ? "xp" : "push",
     protectScarce,
   );
-  const { steps, end } = replay(
+  const { steps, workflow, end } = replay(
     [...mergedPrep, ...extra, ...rolls],
     counts,
     data.xp,
     sale,
+    startBudget,
   );
-  for (const target of results) {
-    for (const field of ["legendary", "epic"])
-      if (target[field] != null) target[field] = -Math.expm1(target[field]);
-  }
   return {
     results,
     steps,
+    workflow,
     start,
     end,
     ranking,
