@@ -18,7 +18,10 @@ async function upload(scriptPath, privateService) {
     ],
     observability: { enabled: false },
   };
-  if (!privateService) settings.assets = await uploadAssets(scriptPath, api);
+  if (!privateService) {
+    settings.keep_bindings = ["secret_text"];
+    settings.assets = await uploadAssets(scriptPath, api);
+  }
   form.set(
     "metadata",
     new Blob([JSON.stringify(settings)], { type: "application/json" }),
@@ -53,10 +56,10 @@ await api(path + "/subdomain", "POST", {
   enabled: true,
   previews_enabled: false,
 });
-const cron = "* 2,3,4 * * *";
+const cron = "* * * * *";
 await api(path + "/schedules", "PUT", [{ cron }]);
 const schedules = await api(path + "/schedules");
-if (!schedules.schedules?.some((x) => x.cron === cron))
+if (schedules.schedules?.length !== 1 || schedules.schedules[0].cron !== cron)
   throw Error("Check scheduled triggers");
 console.log("Scheduled", cron);
 const origin = "https://bock.triclavian.workers.dev";

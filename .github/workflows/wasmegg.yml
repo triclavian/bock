@@ -1,13 +1,14 @@
 name: Sync wasmegg data
 on:
   workflow_dispatch:
+    inputs:
+      expected_blobs:
+        description: "Optional Worker check for contracts, customeggs and contractseasons"
+        required: false
+        type: string
   schedule:
-    # Start ahead of Monday's 11 a.m. Central release (CDT or CST).
-    - cron: "55 15,16 * * 1"
-    # UTC. During the first eleven minutes, poll inside the job too.
-    - cron: "2,32 0-15,19-23 * * *"
-    - cron: "1,6 16-18 * * *"
-    - cron: "11-56/5 16-18 * * *"
+    # Independent fallback if the Worker or dispatch token is unavailable.
+    - cron: "23 18 * * *"
 
 permissions:
   contents: write
@@ -34,36 +35,29 @@ jobs:
         id: data
         env:
           GH_TOKEN: ${{ github.token }}
-          SCHEDULE: ${{ github.event.schedule }}
+          EXPECTED_BLOBS: ${{ inputs.expected_blobs }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$SCHEDULE" == '55 15,16 * * 1' ]]; then
-            # Wait for the first upstream publication. Late runners check immediately.
-            now=$(date +%s)
-            target=$(TZ=America/Chicago date -d 'today 11:02' +%s)
-            delay=$((target - now))
-            if ((delay > 420)); then exit 0; fi
-            if ((delay > 0)); then sleep "$delay"; fi
-          fi
           if ! command -v convert >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y imagemagick
           fi
-          polls=1
-          if [[ "$SCHEDULE" == '1,6 16-18 * * *' ]]; then polls=5; fi
           tmp=$(mktemp -d)
-          for ((i=0; i<polls; i++)); do
-            if ((i)); then sleep 60; fi
-            sha=$(gh api repos/wasmegg-carpet/egg/commits/main --jq .sha)
-            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-            for file in contracts customeggs contractseasons; do
-              curl -fsS --retry 3 --max-time 30 \
-                "https://raw.githubusercontent.com/wasmegg-carpet/egg/$sha/periodicals/data/$file.json" \
-                -o "$tmp/$file.json"
-            done
-            node scripts/sync-wasmegg.mjs "$tmp" "$sha"
+          sha=$(gh api repos/wasmegg-carpet/egg/commits/main --jq .sha)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          blobs=()
+          for file in contracts customeggs contractseasons; do
+            curl -fsS --retry 3 --max-time 30 \
+              "https://raw.githubusercontent.com/wasmegg-carpet/egg/$sha/periodicals/data/$file.json" \
+              -o "$tmp/$file.json"
+            blobs+=("$(git hash-object "$tmp/$file.json")")
           done
+          if [[ -n "$EXPECTED_BLOBS" && "$(IFS=,; echo "${blobs[*]}")" != "$EXPECTED_BLOBS" ]]; then
+            echo "Wasmegg archive changed since dispatch. The Worker will recheck." >&2
+            exit 1
+          fi
+          node scripts/sync-wasmegg.mjs "$tmp" "$sha"
           files=(src/data/{assets,farm-facts,contract-facts,season-facts,completion-facts}.json)
           if git diff --quiet -- "${files[@]}"; then exit 0; fi
           allowed='^ M src/data/(assets|farm-facts|contract-facts|contract-facts-source|season-facts|completion-facts)\.json$'
