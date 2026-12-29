@@ -207,7 +207,7 @@ function beforeAfterTable(step, farmData) {
   </div>`);
   }
   return `<div class="plan-ba">
-  <div class="plan-ba-head"><span>Before · Have</span><span>After · Odds</span></div>
+  <div class="plan-ba-head"><span>Before</span><span>After</span></div>
   ${rows.join("")}
  </div>`;
 }
