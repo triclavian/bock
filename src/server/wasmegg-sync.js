@@ -25,7 +25,9 @@ async function github(token, path, body, fallbackToken) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
-    redirect: "error",
+    // The deployed compatibility date predates redirect: "error".
+    // Return any redirect to the non-2xx check without following it.
+    redirect: "manual",
     signal: AbortSignal.timeout(10000),
   });
   if (response.status === 404 && path.startsWith(actions + "/runs/"))
