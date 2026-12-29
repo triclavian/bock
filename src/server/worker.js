@@ -39,8 +39,15 @@ export async function scheduled(event, env) {
   if (poll) tasks.push(pollWasmegg(env, time, hour));
   // A GitHub outage must never cut nightly collection short, or vice versa.
   const results = await Promise.allSettled(tasks);
-  for (const result of results)
-    if (result.status === "rejected") throw result.reason;
+  const errors = results
+    .filter((result) => result.status === "rejected")
+    .map((result) => result.reason);
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1)
+    throw new AggregateError(
+      errors,
+      "Nightly collection and wasmegg sync failed",
+    );
 }
 
 async function collectNightly(env) {

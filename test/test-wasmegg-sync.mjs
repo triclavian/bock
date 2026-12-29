@@ -149,3 +149,19 @@ test("GitHub failures cannot interrupt the nightly collector", async (t) => {
   assert.equal(calls, 60);
   assert.equal(api.runs, 0);
 });
+
+test("an overlapping tick reports both failures", async (t) => {
+  const api = fixture(t);
+  api.env.COLLECTOR = {
+    fetch: async () => new Response(null, { status: 503 }),
+  };
+  api.status = 403;
+  await assert.rejects(api.tick("2026-12-01T03:02"), (error) => {
+    assert.ok(error instanceof AggregateError);
+    assert.deepEqual(
+      error.errors.map((cause) => cause.message),
+      ["Daily collection deferred", "Wasmegg GitHub HTTP 403"],
+    );
+    return true;
+  });
+});
