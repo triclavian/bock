@@ -337,7 +337,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[0].textContent,
-      /80 → 100 TE.*Bank 175T.*Bank 175T.*Bank 140T.*7 extended Henerprises/s,
+      /80 → 100 TE.*Use 140T R from the previous run.*Bank 175T.*Bank 175T.*7 extended Henerprises/s,
     );
     assert.doesNotMatch(
       doc.querySelector("#milestones").textContent,
@@ -366,11 +366,11 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[0].textContent,
-      /Bank 140T R before prestige.*210 → 265 TE.*Use 140T R from the previous run/s,
+      /Bank 140T R before prestige.*220 → 260 TE.*Use 140T R from the previous run/s,
     );
     assert.match(
       paths[1].textContent,
-      /325 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
+      /335 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
     );
     assert.match(
       paths[2].textContent,
@@ -476,7 +476,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 91.*General 137.*Fast 175/,
+      /Low-shift 88.*General 133.*Fast 165/,
     );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);

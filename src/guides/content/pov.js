@@ -265,7 +265,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "First stop · Curiosity",
-            text: "At 0 TE, egg sales barely pay. Catch drones and open gift boxes for most of your starting gems. Start during a drone event if you can and save for Friday.",
+            text: "At 0 TE, egg sales barely pay. Catch drones and open gift boxes for starting gems. Start Thursday to spend on Friday’s 70% research sale (starting Saturday adds ~2–3 days).",
           },
           {
             type: "route",

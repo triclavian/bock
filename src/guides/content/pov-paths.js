@@ -77,9 +77,9 @@ const earlyFleet = new Map([
   [145, sevenCars],
   [180, eightCars],
   [220, eightCars],
-  [255, nineCars],
-  [295, nineCars],
-  [325, nineCars],
+  [265, nineCars],
+  [305, nineCars],
+  [335, nineCars],
 ]);
 
 const first = earnings("T3C", "T2C", "T1C", "T2C");
@@ -87,7 +87,7 @@ const starter = earnings("T4C", "T2C", "T2C", "T2E", 2);
 const fastStarter = earnings("T4C", "T2R", "T2R", "T2E", 2);
 const defihent = earnings("T4R", "T3E", "T3R", "T3R");
 const fastDefihent = earnings("T4E", "T4E", "T3R", "T3R");
-const initialSet = deliverySet("T2R", "T3R", "T2E", "T3E", 3, 6);
+const initialSet = deliverySet("T2R", "T3C", "T2E", "T3E", 3, 5);
 const commonSet = (q) => deliverySet("T3E", "T3R", "T2E", "T4E", 3, q);
 const midSet = (q) => deliverySet("T3E", "T4R", "T4E", "T4E", 4, q);
 const generalSet = (q) => deliverySet("T3E", "T4R", "T4E", "T4L", 4, q);
@@ -114,110 +114,108 @@ function carryFuel(run, target) {
 }
 const general = [
   stage(20, 4, first),
-  stage(50, 14, starter),
-  stage(80, 50, defihent, dark(33, 5, 16), initialSet),
-  stage(100, 75, developed, sixCars, commonSet(7), 3, "Geodes and Metronomes"),
-  stage(120, 83, late, neural(38.5, 3, 6), commonSet(6), 3, "Metronomes"),
-  stage(170, 234, late, neural(40.25, 5, 6), generalSet(5), 2, "Gussets"),
-  stage(
-    210,
-    190,
-    epicTotem,
-    neural(43.75, 11, 7),
-    epicMetro(4),
-    2,
-    "Compasses",
+  stage(50, 19, starter),
+  stage(80, 73, defihent, dark(33, 5, 16), initialSet),
+  carryFuel(
+    stage(100, 78, developed, sixCars, commonSet(7), 3),
+    "Geodes and Metronomes",
   ),
   carryFuel(
-    stage(265, 250, epicTotem, relativity(47, 2, 8), epicSet(6)),
+    stage(120, 78, late, neural(38.5, 3, 6), commonSet(6), 3),
     "Metronomes",
   ),
   carryFuel(
-    stage(340, 234, epicTotem, relativity(50.75, 6, 9), epicSet(3)),
+    stage(170, 230, late, neural(40.25, 5, 6), generalSet(5), 2),
+    "Gussets",
+  ),
+  carryFuel(
+    stage(220, 245, epicTotem, neural(43.75, 11, 7), epicMetro(4), 2),
     "Compasses",
   ),
   carryFuel(
-    stage(490, 442, null, fullFleet, epicSet(0)),
+    stage(260, 171, epicTotem, relativity(47, 2, 8), epicSet(6)),
+    "Metronomes",
+  ),
+  carryFuel(
+    stage(330, 219, epicTotem, relativity(50.75, 6, 9), epicSet(3)),
+    "Compasses",
+  ),
+  carryFuel(
+    stage(490, 463, null, fullFleet, epicSet(0)),
     "Compasses and Metronomes",
   ),
 ];
 // Spread launches across runs to overlap more H deliveries and carry free R
-// fuel into later runs. Buy trains during research and skip R when possible.
+// fuel into every ExHen run. Buy trains during research and skip silo-only R stops.
 const fastStages = [
   stage(20, 2, first),
   stage(50, 11, fastStarter),
-  stage(80, 35, fastDefihent, dark(33, 5, 16), initialSet),
-  stage(
-    100,
-    60,
-    fastEarlyEpic,
-    sixCars,
-    midSet(6),
-    4,
+  stage(80, 55, fastDefihent, dark(33, 5, 16), initialSet),
+  carryFuel(
+    stage(100, 64, fastEarlyEpic, sixCars, midSet(6), 4),
     "Geodes and delivery sets",
   ),
-  stage(
-    125,
-    71,
-    legendaryTotem,
-    neural(39.75, 5, 6),
-    epicSet(6),
-    3,
+  carryFuel(
+    stage(125, 75, epicTotem, neural(39.75, 5, 6), epicSet(6), 3),
     "Metronomes",
   ),
   carryFuel(
-    stage(145, 63, legendary, neural(41.25, 7, 7), fastMidSet(4), 2),
+    stage(145, 71, legendaryTotem, neural(41.25, 7, 7), fastMidSet(4), 2),
     "Compasses",
   ),
   carryFuel(
-    stage(180, 108, legendary, neural(43.75, 11, 7), mixedSet(4), 2),
+    stage(180, 122, legendaryTotem, neural(43.75, 11, 7), mixedSet(4), 2),
     "Gussets",
   ),
   carryFuel(
-    stage(220, 129, legendary, neural(45.75, 14, 8), maxSet(4)),
+    stage(220, 148, legendary, neural(45.75, 14, 8), mixedSet(3)),
     "Geodes",
   ),
   carryFuel(
-    stage(255, 101, legendary, relativity(49, 4, 8), maxSet(6)),
+    stage(265, 140, legendary, relativity(49, 4, 8), mixedSet(5)),
     "Metronomes",
   ),
   carryFuel(
-    stage(295, 97, legendary, relativity(50.75, 6, 9), maxSet(4)),
+    stage(305, 100, legendary, relativity(50.75, 6, 9), maxSet(4)),
     "Geodes",
   ),
-  stage(
-    325,
-    70,
-    legendary,
-    checkpoint(52.5, 10, "Relativity Optimization", 8, 17, 9),
-    maxSet(3),
+  carryFuel(
+    stage(
+      335,
+      71,
+      legendary,
+      checkpoint(52.5, 10, "Relativity Optimization", 8, 17, 9),
+      maxSet(3),
+    ),
+    "Metronomes",
   ),
-  stage(490, 401, null, fullFleet, maxSet(1)),
+  carryFuel(
+    stage(490, 382, null, fullFleet, maxSet(1)),
+    "Compasses and Metronomes",
+  ),
 ];
 const lowEarnings = earnings("T4E", "T4E", "T3L", "T4E", 4);
 const low = [
-  stage(50, 50, starter),
-  stage(80, 55, defihent, dark(33, 5, 16), initialSet),
-  stage(125, 180, developed, sixCars, commonSet(7), 2, "Geodes"),
-  stage(180, 310, late, neural(40.25, 5, 6), midSet(5), 1, "Gussets"),
-  stage(
-    250,
-    375,
-    lowEarnings,
-    neural(44.5, 12, 7),
-    epicMetro(4),
-    2,
+  stage(50, 86, starter),
+  stage(80, 80, defihent, dark(33, 5, 16), initialSet),
+  carryFuel(stage(125, 173, developed, sixCars, commonSet(7), 2), "Geodes"),
+  carryFuel(
+    stage(180, 300, late, neural(40.25, 5, 6), midSet(5), 1),
+    "Gussets",
+  ),
+  carryFuel(
+    stage(250, 375, lowEarnings, neural(44.5, 12, 7), epicMetro(4), 2),
     "Metronomes",
   ),
-  carryFuel(stage(330, 288, lowEarnings, nineCars, epicSet(3)), "Compasses"),
-  carryFuel(stage(490, 495, null, fullFleet, epicSet(0)), "Compasses"),
+  carryFuel(stage(330, 297, lowEarnings, nineCars, epicMetro(3)), "Compasses"),
+  carryFuel(stage(490, 496, null, fullFleet, epicSet(0)), "Compasses"),
 ];
 
 // One tank per Humility visit. The guide uses rounded bank targets, checked
 // against the exact Virtue fuel recipes in test-pov-paths. H is fueled live.
 const shipNames = {
   2: "short Chicken Heavies",
-  5: "short Corvettes",
+  5: "short Corvettes (target Cubes)",
   7: "extended Defihents",
   9: "extended Henerprises",
 };
@@ -238,7 +236,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
   const slow = stages === low;
   const fast = stages === fastStages;
   const direct = from >= (fast ? 250 : 170);
-  const skipSilos = fast && (from <= 50 || (batches && !carry));
+  const skipSilos = fast;
   const steps = [];
   const stop = (egg, goal, fuel) => {
     if (egg === "C" && goal)
@@ -343,7 +341,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
         fleet(build, bank.K);
     }
     if (from === 50 || batches) {
-      if (!carry && !(slow && from === 50))
+      if (!carry && !((slow || fast) && from === 50))
         stop("R", from === 50 ? "5 silos" : direct ? "" : "6 silos", bank.R);
       launch(tank);
       for (let batch = 1; batch < batches; batch++) {
@@ -408,18 +406,18 @@ function path(title, text, stages, planner) {
 export const povPaths = [
   path(
     "General path",
-    "Buy silos early. With level 20–25 crafting and 91 extended Henerprises (time late batches for 2× capacity events), aim for a legendary Necklace and Ankh by 210 TE and epic delivery artifacts by 265 TE.",
+    "Start Thursday for Friday’s research sale (otherwise 0→20 TE takes ~6 days). Buy silos early and carry 140T R into each Henerprise run. With level 20–25 crafting and 91 extended Henerprises (time late batches for 2× capacity events), aim for a legendary Necklace and Ankh by 220 TE and epic delivery artifacts by 260 TE.",
     general,
   ),
   path(
     "Fast path",
-    "Assumes all ship stars maxed, level 30 crafting, high craft counts, an autoclicker and immediate relaunches. Send 98 extended Henerprises (carrying fuel into late runs for zero extra shifts) for T4L earnings by 145 TE and delivery by 220 TE.",
+    "Assumes all ship stars maxed, level 30 crafting, high craft counts, an autoclicker and immediate relaunches (skipping silo-only R stops). Send 112 extended Henerprises (carrying 140T R into every Henerprise run) for T4L earnings by 220 TE and delivery by 305 TE.",
     fastStages,
     ascension,
   ),
   path(
     "Low-shift path",
-    "Push to 50 TE on the first ascent by equipping a T3 Totem mid-run. Budget an hour a day for drones early on. Send 49 extended Henerprises across five runs, launching six per tank during 2× capacity events.",
+    "Push to 50 TE on the first ascent by equipping a T3 Totem mid-run. Budget an hour a day for drones early on. Carry 140T R into every Henerprise run and send 49 extended Henerprises across five runs, launching six per tank during 2× capacity events.",
     low,
   ),
 ];
