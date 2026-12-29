@@ -25,7 +25,7 @@ function fixture(t) {
   };
   const actions = "https://api.github.com/repos/triclavian/bock/actions/";
   t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(options.redirect, "error");
+    assert.equal(options.redirect, "manual");
     if (
       url ===
       "https://api.github.com/repos/wasmegg-carpet/egg/contents/periodicals/data?ref=main"
@@ -196,4 +196,12 @@ test("off-peak recovery stops after success and records only safe error details"
   api.status = 401;
   await assert.rejects(api.tick("2026-12-01T12:32"), /HTTP 401/);
   assert.equal(api.state().last_error, "dispatch: Wasmegg GitHub HTTP 401");
+});
+
+test("a redirect cannot forward the dispatch token or mark a sync successful", async (t) => {
+  const api = fixture(t);
+  api.status = 307;
+  await assert.rejects(api.tick("2026-12-01T17:02"), /HTTP 307/);
+  assert.equal(api.state().run_id, null);
+  assert.equal(api.state().succeeded, 0);
 });
