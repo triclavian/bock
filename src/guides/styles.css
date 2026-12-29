@@ -1119,7 +1119,7 @@ img[src^="/assets/icon_piggy.webp"] {
 .g-deliver small { font-size: 11px; color: var(--muted); }
 .g-deliver div > span, .g-refill div > span { display: grid; justify-items: center; gap: 2px; min-width: 54px; font-size: 12px; }
 .g-run { border-top: 1px solid var(--line); }
-.g-run summary { grid-template-columns: 110px 1fr 104px 64px 16px; line-height: 1.45; }
+.g-run summary { grid-template-columns: 110px 1fr 72px 64px 16px; line-height: 1.45; }
 .g-run summary strong { color: var(--truth); font-size: 15px; }
 .g-run-focus { grid-area: 1 / 2; color: var(--ink-soft); }
 .g-run-time, .g-run-shifts { text-align: right; white-space: nowrap; }

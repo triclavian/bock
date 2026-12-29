@@ -208,10 +208,10 @@ test("guides site renders overview, filters categories, navigates, searches, and
     // Click result to navigate — verify no .g-toc jump pills and presence of .g-lead
     results[0].click();
     assert.equal(win.location.pathname, "/guides/pov-routes");
-    assert.match(doc.title, /PoV Quick Routes/);
+    assert.match(doc.title, /PoV Sample Routes/);
     assert.equal(doc.querySelectorAll(".g-toc").length, 0);
     assert.ok(doc.querySelector(".g-lead"));
-    assert.match(doc.querySelector(".g-lead").textContent, /Bock’s optimizer/i);
+    assert.match(doc.querySelector(".g-lead").textContent, /490 TE/i);
     assert.match(
       doc.querySelector(".g-section h2").textContent,
       /Your first loop/i,
@@ -222,7 +222,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(loop, /drones and open gift boxes/i);
     assert.match(
       loop,
-      /Curiosity for Friday.*hab sale.*Integrity.*vehicle sale.*Kindness/s,
+      /Curiosity for Friday.*Integrity for 80% off habs.*Kindness for 75% off vehicles/s,
     );
     const passes = [...doc.querySelectorAll(".g-pass-path")];
     assert.deepEqual(
@@ -233,7 +233,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     const paths = [...doc.querySelectorAll("#milestones .g-path")];
     assert.deepEqual(
       paths.map((p) => p.querySelector("strong").textContent),
-      ["General path", "Fast path", "Low-shift path"],
+      ["General route", "Fast route", "Low-shift route"],
     );
     for (const [index, path] of paths.entries()) {
       assert.equal(path.open, index === 0);
@@ -243,11 +243,9 @@ test("guides site renders overview, filters categories, navigates, searches, and
       assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
       assert.equal(rows.length, [10, 12, 7][index]);
-      const expectedDays = [1438, 1175, 1673][index];
+      const expectedTime = ["~3 yr 11 mo", "~3 yr 3 mo", "~4 yr 7 mo"][index];
       assert.ok(
-        path
-          .querySelector("summary")
-          .textContent.includes(expectedDays.toLocaleString("en-US") + " days"),
+        path.querySelector("summary").textContent.includes(expectedTime),
       );
       assert.match(
         path.querySelector(".g-path-intro").textContent,
@@ -258,6 +256,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
         assert.equal(row.open, false);
         row.querySelector("summary").click();
         assert.ok(row.open);
+        assert.match(
+          row.querySelector(".g-run-time").textContent,
+          /^\d+ days?$/,
+        );
+        assert.equal(
+          row.querySelector(".g-stop-heading strong").textContent,
+          "Shift",
+        );
         const [from, to] = row
           .querySelector("summary strong")
           .textContent.split(" → ")
@@ -365,7 +371,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(paths[0].textContent, /4 Chicken Universes/);
     assert.match(
       paths[1].textContent,
-      /crafting level 30.*4-star Corvette.*8-star Henerprise.*autoclicker/,
+      /crafting level 30.*4-star Corvette.*8-star Henerprise.*autoclicker/i,
     );
     assert.match(
       paths[1].querySelector(".g-path-intro a").href,

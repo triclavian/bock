@@ -587,19 +587,19 @@ function path(title, text, stages, planner) {
 }
 export const povPaths = [
   path(
-    "General path",
-    "Crafting level 23 with 75 prior crafts per item. Use a 4-star Corvette and an 8-star Henerprise. Check in three times a day, with up to three active hours for early drones and gifts.",
+    "General route",
+    "Crafting level 23, 75 prior crafts/item, 4-star Corvette, 8-star Henerprise. 3 check-ins/day, up to 3 active hours for early drones and gifts.",
     general,
   ),
   path(
-    "Fast path",
-    "Aim for 1,180 days with crafting level 30, 350 prior crafts per item, a 4-star Corvette and an 8-star Henerprise. Check in eight times a day, relaunch immediately and use an autoclicker for up to 20 active hours when it pays.",
+    "Fast route",
+    "Crafting level 30, 350 prior crafts/item, 4-star Corvette, 8-star Henerprise. 8 check-ins/day, immediate relaunches, autoclicker up to 20 active hours when it pays.",
     fastStages,
     ascension,
   ),
   path(
-    "Low-shift path",
-    "Crafting level 23 with 75 prior crafts per item. Use a 4-star Corvette and an 8-star Henerprise. Check in three times a day and budget one active hour for early drones and gifts.",
+    "Low-shift route",
+    "Crafting level 23, 75 prior crafts/item, 4-star Corvette, 8-star Henerprise. 3 check-ins/day, 1 active hour for early drones and gifts.",
     low,
   ),
 ];
