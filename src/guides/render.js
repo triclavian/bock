@@ -907,7 +907,7 @@ function runStops({ steps, shifts, batches, to, perEgg, gear, carry }) {
     ? `Deliver ${amount}+ lifetime per egg (+${overshoot} TE overshoot)`
     : `Deliver ${amount} lifetime per egg`;
   return `<div class="g-stops">
- <div class="g-stop-heading"><strong>Before shifting</strong><span>${gear ? "" : "Lifetime per egg"}</span></div>
+ <div class="g-stop-heading"><strong>Shift</strong><span>${gear ? "" : "Lifetime per egg"}</span></div>
  <ol start="0">${setup}</ol>
  ${refill}
  ${carry ? `<div class="g-fuel-note">Use ${esc(carry)} R from the previous run.</div>` : ""}
@@ -915,6 +915,13 @@ function runStops({ steps, shifts, batches, to, perEgg, gear, carry }) {
  ${gear ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
  ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
+}
+function formatYearsMonths(days) {
+  const totalMonths = Math.round(days / 30.4375);
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
+  if (!years) return `~${months} mo`;
+  return months ? `~${years} yr ${months} mo` : `~${years} yr`;
 }
 function renderPovPath({
   title,
@@ -928,19 +935,19 @@ function renderPovPath({
   const retained = shiftMetrics(totalShifts).remainPct.toFixed(1);
   const runs = rows
     .map((row) => {
-      const { from, to, time, day, shifts, name, gear, next } = row;
+      const { from, to, time, shifts, name, gear, next } = row;
       const launches = row.launches
         ?.map((batch, i) => {
-          const wait = batch.waitDays
-            ? ` · wait ${batch.waitDays}d before launch`
-            : "";
-          return `Tank ${i + 1} · ${esc(batch.target)}${wait} · ${batch.doubled}/7 at 2×`;
+          const parts = [`Tank ${i + 1}`, esc(batch.target)];
+          if (batch.waitDays) parts.push(`wait ${batch.waitDays}d`);
+          if (batch.doubled) parts.push(`${batch.doubled}/7 at 2×`);
+          return parts.join(" · ");
         })
         .join("<br>");
       return `<details class="g-run">
       <summary>
         <strong>${from} → ${to} TE</strong>
-        <span class="g-run-time">${esc(time)} · day ${day}</span>
+        <span class="g-run-time">${esc(time)}</span>
         <span class="g-run-shifts">${shifts} shifts</span>
         <span class="g-run-focus">${esc(name)}</span>
       </summary>
@@ -955,8 +962,8 @@ function renderPovPath({
     })
     .join("");
   return `<details class="g-path"${open ? " open" : ""}>
-    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ${finishDay.toLocaleString("en-US")} days</span></summary>
-    <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s Soul Eggs</strong> from zero prior shifts.${planner ? ` Behind pace? Follow General or replan with <a href="${esc(planner[1])}" target="_blank" rel="noopener noreferrer">${esc(planner[0].replace(" · ", "’s "))}</a>.` : ""}</div>
+    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ${formatYearsMonths(finishDay)}</span></summary>
+    <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s SE</strong> from 0 prior shifts.${planner ? ` Behind pace? Switch to General or replan with <a href="${esc(planner[1])}" target="_blank" rel="noopener noreferrer">${esc(planner[0].replace(" · ", "’s "))}</a>.` : ""}</div>
     ${runs}
   </details>`;
 }

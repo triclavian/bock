@@ -255,7 +255,7 @@ export const povGuides = [
               "Shifts to 490 TE · " +
               [...povPaths]
                 .sort((a, b) => a.shifts - b.shifts)
-                .map((p) => p.title.replace(" path", "") + " " + p.shifts)
+                .map((p) => p.title.replace(" route", "") + " " + p.shifts)
                 .join(" · ") +
               " →",
           },
@@ -273,11 +273,11 @@ export const povGuides = [
   {
     slug: "pov-routes",
     category: "pov",
-    title: "PoV Quick Routes & Artifacts",
+    title: "PoV Sample Routes & Artifacts",
     shortTitle: "PoV Routes & Artifacts",
-    lead: "Follow one simulated run to 490 TE for each play style. Bock’s optimizer tracks upgrades, ship returns and deliveries across every shift.",
+    lead: "Three simulated routes to 490 TE—General, Fast, and Low-shift—with upgrades, ships, and artifacts for every run.",
     summary:
-      "Compare General, Fast and Low-shift routes to 490 TE with goals and artifacts for every stop.",
+      "General, Fast, and Low-shift routes to 490 TE with shift goals, fuel targets, and artifacts.",
     icon: "egg_integrity.png",
     keywords: [
       "pov guide",
@@ -298,6 +298,7 @@ export const povGuides = [
       "wasmegg",
       "bock",
       "quick guide",
+      "sample routes",
       "pov gear",
       "pov artifacts",
       "pov ships",
@@ -316,12 +317,12 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Each egg lets you upgrade one part of the same farm. Build income on the first pass, then revisit each egg with more to spend. Only Humility lets you launch ships or change artifacts.",
+            text: "Build income on the first pass, then loop back with more to spend. Only Humility lets you launch ships or swap artifacts.",
           },
           {
             type: "callout",
             tag: "First stop · Curiosity",
-            text: "At 0 TE, egg sales barely pay. Catch drones and open gift boxes for starting gems. Start Thursday to spend on Friday’s 70% research sale (starting Saturday adds ~1–2 days).",
+            text: "At 0 TE, egg sales barely pay—catch drones and open gift boxes for starting gems. Start Thursday to spend on Friday’s 70% research sale (Saturday adds ~1–2 days).",
           },
           {
             type: "route",
@@ -329,12 +330,12 @@ export const povGuides = [
               {
                 title: "Pass 1 · Build",
                 nodes: [research, silos, habs, trucks],
-                text: "Buy egg value and hatchery research on Curiosity, then two more silos on Resilience for overnight earnings. Add habs on Integrity and trucks on Kindness.",
+                text: "Buy research on Curiosity, two extra silos on Resilience for overnight earnings, habs on Integrity, and trucks on Kindness.",
               },
               {
                 title: "Pass 2 · Expand",
                 nodes: [research, habs, trucks],
-                text: "Bring your higher income back to Curiosity. Buy another round of research, then expand habs and shipping to match your new laying rate.",
+                text: "Revisit Curiosity with higher income, then expand habs and shipping to match your new laying rate.",
               },
               {
                 title: "Finish · Harvest",
@@ -346,37 +347,33 @@ export const povGuides = [
                     sub: "Humility · Ships",
                   },
                 ],
-                text: "Return to Resilience with a bigger flock to deliver eggs there. Launch ships on Humility, collect the returns and equip your first artifacts.",
+                text: "Deliver eggs on Resilience, then launch ships on Humility and equip your first artifacts.",
               },
             ],
           },
           {
             type: "p",
-            text: "Aim to be on Curiosity for Friday’s 70% Common Research sale. Look for an 80% hab sale on Integrity and a 75% vehicle sale on Kindness.",
-          },
-          {
-            type: "p",
-            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short Chicken Heavies and Corvettes early, extended Defihents at 50 TE, then extended Henerprises (ExHens) from 80 TE.",
+            text: "Time Curiosity for Friday’s 70% research sale, Integrity for 80% off habs, and Kindness for 75% off vehicles. Bank listed fuel totals before shifting; Humility fuels directly from the farm.",
           },
         ],
       },
       {
         id: "milestones",
-        title: "Three paths to 490 TE",
+        title: "Sample routes to 490 TE",
         icon: "egg_truth.png",
         blocks: [
           {
             type: "p",
-            text: "From Tier 10 onward, buy the listed delivery upgrades and large egg-value multipliers first. For other research, spend up to 1% of the main price ceiling, plus the cheapest levels needed to open the next tier. Prestige after reaching the lifetime delivery target on each egg.",
+            text: "Each route is the median of 100 simulations starting Thursday with an empty Virtue inventory (home ship stars and crafting level carry over). Prestige once all five eggs hit their lifetime delivery target.",
           },
           {
             type: "p",
-            text: "Each path follows one run with the median finish time of 100 simulations. The days, Truth Eggs and equipped artifacts come from that same run. Start on Thursday with an empty Virtue inventory. Home ship stars and crafting experience carry over.",
+            text: "From Tier 10 onward, buy the listed delivery upgrades and big egg-value multipliers first; keep other research under 1% of that price ceiling plus the cheapest tier unlocks.",
           },
           ...workedPaths,
           {
             type: "p",
-            text: "Assumes a Pro Permit, max epic research and colleggtibles, Friday research sales (plus hab and vehicle sales on longer runs) and a 500T tank from 50 TE. If your drops or event dates differ, replan with",
+            text: "Assumes Pro Permit, max epic research and colleggtibles, Friday research sales (plus hab/vehicle sales on longer runs), and a 500T tank from 50 TE. If your drops or events differ, replan with",
             link: ascension,
           },
         ],
@@ -388,27 +385,27 @@ export const povGuides = [
         blocks: [
           {
             type: "callout",
-            tag: "At 50 TE",
-            text: "Use a 500T tank. Short Chicken Heavies and Corvettes supply early Totems and Cubes, extended Defihents supply T3 stones and starter delivery pieces, and extended Henerprises from 80 TE bring Metronomes, Compasses, Geodes and T4 stones.",
+            tag: "Ships · 500T tank at 50 TE",
+            text: "Short Chicken Heavies and Corvettes for early Totems and Cubes; extended Defihents at 50 TE for T3 stones and starter delivery pieces; extended Henerprises from 80 TE for Metronomes, Compasses, Geodes, and T4 stones.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Fill on the way to H.",
-                text: "Each fill covers seven extended Henerprises. Bank 175T Curiosity, 175T Kindness and 140T Resilience. Supply Humility eggs directly.",
+                text: "One 500T tank launches 7 extended Henerprises: bank 175T Curiosity, 175T Kindness, and 140T Resilience, and fuel Humility live.",
               },
               {
                 lead: "Carry 140T Resilience through prestige.",
-                text: "Bank it on the last R, then fill C and K next run. Send seven extended Henerprises while delivering on H with no extra shifts.",
+                text: "Bank it on your last R, then fill C and K next run to launch 7 extended Henerprises on H with zero extra shifts.",
               },
               {
                 lead: "Time long stays for 2× Capacity.",
-                text: "During a 48-hour Double Capacity event, six extended Henerprises in two waves yield 12 ships of loot for zero extra shifts.",
+                text: "Two waves (6 ships) during a 48-hour Double Capacity event yield 12 ships of loot for zero extra shifts.",
               },
               {
                 lead: "CKRH · Four shifts per refill.",
-                text: "For each listed refill, visit C, K and R, then return to H to launch again.",
+                text: "Visit C, K, and R to refill, then return to H.",
               },
             ],
           },
@@ -425,14 +422,14 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Only Humility lets you change PoV artifacts. Its ships build a separate inventory that carries over between runs. Use the best tiers you have.",
+            text: "Only Humility lets you swap PoV artifacts, which carry over between runs. Use the best tiers you have.",
           },
           {
             type: "loadout-list",
             rows: [
               {
                 name: "Earnings set · While you still need research",
-                note: "Equip the Cube before leaving Humility so research costs less on Curiosity. Add Lunar Stones to boost the Totem’s away earnings and close the app while saving up.",
+                note: "Equip the Cube before leaving Humility so research costs less on Curiosity. Slot Lunar Stones to boost away earnings and close the app while saving up.",
                 items: [
                   {
                     icon: "afx_lunar_totem_4.png",
@@ -458,7 +455,7 @@ export const povGuides = [
               },
               {
                 name: "Delivery set · When upgrades are affordable",
-                note: "Start collecting delivery artifacts on extended Defihents. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
+                note: "Start collecting delivery artifacts on extended Defihents. Match laying to shipping with Tachyon Stones (laying) and Quantum Stones (shipping).",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",
@@ -486,11 +483,11 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Equip the Gusset only when you’re ready to keep it on. You can’t remove it once the flock needs that extra space. Any three-slot legendary can replace the Brooch.",
+            text: "Only equip a Gusset once you plan to keep it on—it locks once your flock needs the space. Any three-slot legendary can replace the Brooch.",
           },
           {
             type: "p",
-            text: "To start the next run with your Totem, claim your TE, ascend straight to H, equip earnings artifacts and prestige again. This costs zero shifts.",
+            text: "To start the next run in your earnings set for zero shifts: prestige, ascend straight to H, equip it, and prestige again.",
           },
           {
             type: "guide-link",
