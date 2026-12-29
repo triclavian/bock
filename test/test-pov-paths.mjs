@@ -138,7 +138,7 @@ test("every route reaches all five lifetime targets", () => {
       previous = row.to;
       assert.equal(row.shifts, row.route.length - 1);
       assert.equal(row.route[0], "C");
-      assert.ok(row.to > row.from && POV_FACTS.thresholds[row.to / 5 - 1]);
+      assert.ok(row.to > row.from && POV_FACTS.thresholds[row.perEgg - 1]);
       assert.deepEqual(
         row.steps.filter((s) => s.finish).map((s) => s.egg),
         [
@@ -270,7 +270,7 @@ for (const [index, { rows, title }] of paths.entries()) {
         clock = res.clock;
         delivered = res.delivered;
         claimed = res.claimedTE;
-        assert.ok(claimed >= row.to);
+        assert.equal(claimed, row.to);
         assert.ok(
           res.days <= row.days,
           title +
@@ -382,14 +382,14 @@ test("flights only overlap H, at the delivery rate available before landing", ()
   assert.ok(deliveryDays(short, state, short.gear, 1) < flights);
   assert.equal(deliveryDays(short, state, short.gear, 1, flights), flights);
 
-  const long = fast.find((r) => r.from === 145);
+  const long = fast.find((r) => r.from === 146);
   const fleet = snapshot(long.build);
   const time = deliveryDays(long, fleet, long.gear, 1);
   const wave = flightDays(long);
   assert.ok(
     Math.abs(deliveryDays(long, fleet, long.gear, 1, wave) - time) < 1e-8,
   );
-  const oldGear = fast.find((r) => r.to === 145).gear;
+  const oldGear = fast.find((r) => r.to === 146).gear;
   const upgraded = deliveryDays(long, fleet, long.gear, 1, wave, oldGear);
   assert.ok(upgraded > time && upgraded < time + wave);
 });
@@ -404,7 +404,7 @@ test("stronger earnings are ready for the rebuild after prestige", () => {
   const fast = paths[1].rows;
   const first = fast.find((r) => r.from === 80);
   assert.equal(first.build.cars, 6);
-  assert.equal(first.to, 100);
+  assert.equal(first.to, 103);
   assert.deepEqual(
     fast.find((r) => r.to === 220).next.map((a) => a.code),
     ["T4L", "T4L", "T3L", "T4L"],

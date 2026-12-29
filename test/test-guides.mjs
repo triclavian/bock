@@ -300,7 +300,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
           const badges = [...row.querySelectorAll(".g-stop-target")];
           assert.deepEqual(
             badges.map((e) => e.textContent),
-            Array(5).fill(to === 20 ? "70B" : "150T"),
+            Array(5).fill(to <= 25 ? "70B" : "150T"),
           );
         }
         const sets = [...row.querySelectorAll(".g-run-gear")];
@@ -337,7 +337,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[0].textContent,
-      /80 → 100 TE.*Use 140T R from the previous run.*Bank 175T.*Bank 175T.*7 extended Henerprises/s,
+      /80 → 104 TE.*Use 140T R from the previous run.*Bank 175T.*Bank 175T.*7 extended Henerprises/s,
     );
     assert.doesNotMatch(
       doc.querySelector("#milestones").textContent,
@@ -374,7 +374,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[2].textContent,
-      /0 → 50 TE.*24 short Chicken Heavies.*Equip T3 Totem, T2 Necklace, T1 Ankh, T2 Cube.*45 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
+      /0 → 54 TE.*24 short Chicken Heavies.*Equip T3 Totem, T2 Necklace, T1 Ankh, T2 Cube.*45 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
     );
 
     // Search for 400 TE roadmap finds PoV Quick Routes

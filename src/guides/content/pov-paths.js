@@ -95,9 +95,9 @@ const nineCars = selective(
 );
 const earlyFleet = new Map([
   [80, sixCars],
-  [100, sixCars],
-  [125, sevenCars],
-  [145, sevenCars],
+  [103, sixCars],
+  [127, sevenCars],
+  [146, sevenCars],
   [180, eightCars],
   [220, eightCars],
   [265, nineCars],
@@ -127,7 +127,16 @@ const legendary = earnings("T4L", "T4L", "T3L", "T4L", 4);
 
 // A row ends at a prestige. The starting egg costs no shift.
 function stage(to, days, next, build, gear, batches = 0, target) {
-  return { to, days, next, build, gear, batches, target };
+  return {
+    to,
+    perEgg: Math.floor(to / 5),
+    days,
+    next,
+    build,
+    gear,
+    batches,
+    target,
+  };
 }
 const refill = { bank: { C: "175T", K: "175T", R: "140T" }, flights: [[9, 7]] };
 
@@ -136,16 +145,16 @@ function carryFuel(run, target) {
   return { ...run, batches: run.batches || 1, carry: refill.bank.R, target };
 }
 const general = [
-  stage(20, 6, first),
-  stage(50, 17, starter),
+  stage(21, 6, first),
+  stage(51, 17, starter),
   stage(80, 72, defihent, dark(33, 5, 16), initialSet),
   carryFuel(
-    stage(100, 80, developed, sixCars, commonSet(7), 3),
+    stage(104, 80, developed, sixCars, commonSet(7), 3),
     "Geodes and Metronomes",
   ),
   carryFuel(
     stage(
-      120,
+      121,
       74,
       late,
       selective(
@@ -230,15 +239,15 @@ const general = [
 // fuel into every ExHen run. Buy trains during research and skip silo-only R stops.
 const fastStages = [
   stage(20, 2, first),
-  stage(50, 11, fastStarter),
+  stage(51, 11, fastStarter),
   stage(80, 50, fastDefihent, dark(33, 5, 16), initialSet),
   carryFuel(
-    stage(100, 63, fastEarlyEpic, sixCars, midSet(6), 4),
+    stage(103, 63, fastEarlyEpic, sixCars, midSet(6), 4),
     "Geodes and delivery sets",
   ),
   carryFuel(
     stage(
-      125,
+      127,
       72,
       epicTotem,
       selective(
@@ -253,7 +262,7 @@ const fastStages = [
     "Metronomes",
   ),
   carryFuel(
-    stage(145, 67, legendaryTotem, sevenCars, fastMidSet(4), 2),
+    stage(146, 67, legendaryTotem, sevenCars, fastMidSet(4), 2),
     "Compasses",
   ),
   carryFuel(
@@ -325,7 +334,7 @@ const fastStages = [
 ];
 const lowEarnings = earnings("T4E", "T4E", "T3L", "T4E", 4);
 const low = [
-  stage(50, 93, starter),
+  stage(54, 93, starter),
   stage(80, 58, defihent, dark(33, 5, 16), initialSet),
   carryFuel(stage(125, 172, developed, sixCars, commonSet(7), 2), "Geodes"),
   carryFuel(
@@ -388,10 +397,10 @@ const shipNames = {
 };
 
 // Home unlocks let us pick ingredient runs by fuel and gem budget.
-function firstTank(from, batches) {
-  if (from === 0) return { bank: {}, flights: [[2, 24]] };
-  if (from === 20) return { bank: { I: "225B" }, flights: [[5, 45]] };
-  if (from === 50)
+function firstTank(prevPerEgg, batches) {
+  if (prevPerEgg === 0) return { bank: {}, flights: [[2, 24]] };
+  if (prevPerEgg === 4) return { bank: { I: "225B" }, flights: [[5, 45]] };
+  if (prevPerEgg === 10)
     return {
       bank: { C: "90T", K: "90T" },
       flights: [[7, 30]],
@@ -399,9 +408,10 @@ function firstTank(from, batches) {
   return batches ? refill : { bank: {}, flights: [] };
 }
 
-function stops({ from, to, build, batches, carry }, stages, nextRun) {
+function stops({ from, perEgg, build, batches, carry }, stages, nextRun) {
   const slow = stages === low;
   const fast = stages === fastStages;
+  const prevPerEgg = Math.floor(from / 5);
   const direct = from >= (fast ? 250 : 170);
   const skipSilos = fast;
   const steps = [];
@@ -410,7 +420,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
       steps.push({ egg, goal: goal.research, ceiling: goal.ceiling, fuel });
     else steps.push({ egg, goal, fuel });
   };
-  const tank = firstTank(from, batches);
+  const tank = firstTank(prevPerEgg, batches);
   const { bank } = tank;
   function launch({ flights }, equip) {
     const note = equip
@@ -430,7 +440,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
     stop("I", habs);
     stop("K", vehicles);
   };
-  if (from === 0 && to === 50) {
+  if (from === 0 && perEgg === 10) {
     firstPass(
       checkpoint(15, 4, "Shell Fortification", 4),
       "4 Bunkers",
@@ -443,8 +453,8 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
     stop("C", checkpoint(25, 6, "Crystalline Shelling", 1));
     stop("I", "", "225B");
     stop("R", "5 silos");
-    launch(firstTank(20, 0));
-  } else if (to === 20) {
+    launch(firstTank(4, 0));
+  } else if (perEgg === 4) {
     firstPass(
       checkpoint(15, 4, "Shell Fortification", 4),
       "4 Bunkers",
@@ -455,7 +465,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
     if (!slow) stop("K", "10 Double Semis");
     stop("R", skipSilos ? "3 silos" : "Deliver");
     launch(tank);
-  } else if (to === 50) {
+  } else if (perEgg === 10) {
     firstPass(
       checkpoint(18, 5, "Internal Hatchery Expansion", 9),
       "4 Towers",
@@ -471,7 +481,7 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
       stop("K", trains + " trains × " + cars + " cars", fuel);
     // Buy the same six-car fleet on the preceding K when income allows.
     const earlySix = !fast && from >= 120 && !direct;
-    if (from === 50) {
+    if (prevPerEgg === 10) {
       firstPass(towerResearch, "4 Towers", "10 Mega Semis");
       stop("C", checkpoint(27, 7, "Neural Linking", 5));
       stop("I", "4 Planet Portals");
@@ -507,9 +517,13 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
       if (!earlySix && !(detour && via.cars === build.cars))
         fleet(build, bank.K);
     }
-    if (from === 50 || batches) {
-      if (!carry && !((slow || fast) && from === 50))
-        stop("R", from === 50 ? "5 silos" : direct ? "" : "6 silos", bank.R);
+    if (prevPerEgg === 10 || batches) {
+      if (!carry && !((slow || fast) && prevPerEgg === 10))
+        stop(
+          "R",
+          prevPerEgg === 10 ? "5 silos" : direct ? "" : "6 silos",
+          bank.R,
+        );
       launch(tank);
       for (let batch = 1; batch < batches; batch++) {
         for (const egg of "CKR") stop(egg, "", refill.bank[egg]);
@@ -527,7 +541,8 @@ function stops({ from, to, build, batches, carry }, stages, nextRun) {
 function path(title, text, stages, planner) {
   const rows = stages.map((run, i) => {
     const from = stages[i - 1]?.to ?? 0;
-    const { days, to, batches, target, build } = run;
+    const prevPerEgg = Math.floor(from / 5);
+    const { days, perEgg, batches, target, build } = run;
     const steps = stops({ ...run, from }, stages, stages[i + 1]);
     const route = steps.map((s) => s.egg).join("");
     const exhens = steps.reduce(
@@ -537,11 +552,11 @@ function path(title, text, stages, planner) {
     );
     const name = batches
       ? "Send " + exhens + " extended Henerprises for " + target
-      : from === 0 && to === 50
+      : from === 0 && perEgg === 10
         ? "Craft T3 & T4 Lunar Totems"
-        : to <= 50
-          ? "Craft a T" + (to === 20 ? 3 : 4) + " Lunar Totem"
-          : from === 50
+        : perEgg <= 10
+          ? "Craft a T" + (perEgg === 4 ? 3 : 4) + " Lunar Totem"
+          : prevPerEgg === 10
             ? "Farm crafting ingredients"
             : "Deliver with " + build.cars + "-car trains";
     return {
@@ -573,7 +588,7 @@ function path(title, text, stages, planner) {
 export const povPaths = [
   path(
     "General path",
-    "Start Thursday for Friday’s research sale (otherwise 0→20 TE takes ~7 days). Buy silos early and carry 140T R into each Henerprise run. With level 20–25 crafting and 91 extended Henerprises (time late batches for 2× capacity events), aim for a legendary Necklace and Ankh by 220 TE and epic delivery artifacts by 260 TE.",
+    "Start Thursday for Friday’s research sale (otherwise 0→21 TE takes ~7 days). Buy silos early and carry 140T R into each Henerprise run. With level 20–25 crafting and 91 extended Henerprises (time late batches for 2× capacity events), aim for a legendary Necklace and Ankh by 220 TE and epic delivery artifacts by 260 TE.",
     general,
   ),
   path(
@@ -584,7 +599,7 @@ export const povPaths = [
   ),
   path(
     "Low-shift path",
-    "Push to 50 TE on the first ascent by equipping a T3 Totem mid-run. Budget an hour a day for drones early on. Carry 140T R into every Henerprise run and send 49 extended Henerprises across five runs, launching six per tank during 2× capacity events.",
+    "Push to 54 TE on the first ascent by equipping a T3 Totem mid-run. Budget an hour a day for drones early on. Carry 140T R into every Henerprise run and send 49 extended Henerprises across five runs, launching six per tank during 2× capacity events.",
     low,
   ),
 ];

@@ -861,9 +861,11 @@ function stopIcon(egg) {
   return `<span class="g-stop-egg" title="${name}" role="img" aria-label="${name}">${iconImg("egg_" + name.toLowerCase() + ".png")}<b>${egg}</b></span>`;
 }
 
-function runStops({ steps, shifts, batches, to, gear, carry }) {
+function runStops({ steps, shifts, batches, to, perEgg, gear, carry }) {
   const bank = steps.at(-1).fuel;
-  const target = POV_FACTS.thresholds[to / 5 - 1];
+  const eggTarget = perEgg ?? Math.floor(to / 5);
+  const overshoot = to - 5 * eggTarget;
+  const target = POV_FACTS.thresholds[eggTarget - 1];
   const amount =
     target >= 1e18
       ? Number((target / 1e18).toFixed(3)) + "Q"
@@ -875,10 +877,13 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
       : steps.findLastIndex((s) => s.egg === "H");
   const setup = steps
     .slice(0, end + 1)
-    .map(
-      ({ egg, goal, finish, fuel }, i) =>
-        `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(goal)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`,
-    )
+    .map(({ egg, goal, finish, fuel }, i) => {
+      const label =
+        egg === "C" && goal
+          ? goal.replace(/ (\d+|max)(?=,|$)/g, "\u00a0$1")
+          : goal;
+      return `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(label)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`;
+    })
     .join("");
   let refill = "";
   if (batches > 1) {
@@ -898,12 +903,16 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
         `<span><small>${shifts - 4 + i}</small>${stopIcon(egg)}</span>`,
     )
     .join(" → ");
+  const deliverLabel = overshoot
+    ? `Deliver ${amount}+ lifetime per egg (+${overshoot} TE overshoot)`
+    : `Deliver ${amount} lifetime per egg`;
   return `<div class="g-stops">
  <div class="g-stop-heading"><strong>Before shifting</strong><span>${gear ? "" : "Lifetime per egg"}</span></div>
  <ol start="0">${setup}</ol>
  ${refill}
  ${carry ? `<div class="g-fuel-note">Use ${esc(carry)} R from the previous run.</div>` : ""}
- ${gear ? `<div class="g-deliver"><strong>Deliver ${amount} lifetime per egg</strong><div>${order}</div></div>` : ""}
+ ${!gear && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot while funding or flying.</div>` : ""}
+ ${gear ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
  ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
 }

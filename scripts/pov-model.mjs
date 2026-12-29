@@ -152,7 +152,7 @@ export function deliveryDays(
   flying = 0,
   prior = gear,
 ) {
-  const lifetime = (te) => POV_FACTS.thresholds[te / 5 - 1] ?? 0;
+  const lifetime = (te) => POV_FACTS.thresholds[Math.floor(te / 5) - 1] ?? 0;
   const player = { ...profile, te: row.from };
   const minutes = 1440 * uptime;
   let eggs = lifetime(row.to) - lifetime(row.from);
@@ -310,7 +310,7 @@ export function tune(state, gear) {
 export function fastStudyRows() {
   const [general, fast] = povPaths.map((p) => p.rows);
   const tank = fast.find((r) => r.from === 80).steps.find((s) => s.flights);
-  const developed = general.find((r) => r.to === 100).next;
+  const developed = general.find((r) => r.from === 80).next;
   const late = general.find((r) => r.to === 170).next;
   // Hold the original epic endgame fixed for comparisons with legendary gear.
   const final = {
@@ -338,7 +338,7 @@ export function fastStudyRows() {
       days: 42,
       shifts: 13,
     },
-    group(1, general.find((r) => r.to === 100).gear, developed),
+    group(1, general.find((r) => r.from === 80).gear, developed),
     group(2, deliverySet("T3E", "T4C", "T2E", "T4E", 3, 5), developed),
     group(3, deliverySet("T3E", "T4R", "T2E", "T4E", 3, 5), late),
     group(2, deliverySet("T3E", "T4R", "T4E", "T4L", 4, 8), final.next),
@@ -562,8 +562,9 @@ export function replayRow(row, index, options = {}) {
   const catchFrac = index === 1 ? 1 : 0.5;
   const siloWindows = index === 1 ? 8 : 3;
 
-  const baseEggs = POV_FACTS.thresholds[row.from / 5 - 1] ?? 0;
-  const targetEggs = POV_FACTS.thresholds[row.to / 5 - 1];
+  const baseEggs = POV_FACTS.thresholds[Math.floor(row.from / 5) - 1] ?? 0;
+  const targetEggs =
+    POV_FACTS.thresholds[(row.perEgg ?? Math.floor(row.to / 5)) - 1];
   const delivered = initialDelivered
     ? { ...initialDelivered }
     : { C: baseEggs, I: baseEggs, K: baseEggs, R: baseEggs, H: baseEggs };
