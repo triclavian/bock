@@ -288,28 +288,36 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     targetSteps().map((s) => s.querySelector(".plan-target-title").textContent);
   assert.match(targetTitles()[0], /T4 Quantum metronome/i);
   assert.match(targetTitles()[3], /T4 Gusset/i);
-  // Each workflow step shows Before/After GE and Crafting Level, You have, and Rare/Epic/Legendary odds.
+  // Alternating checkpoint bars before step 1 and after every step (Start + After step N).
+  const allSteps = () => [...el("workflow").querySelectorAll(".plan-step")];
+  const checkpoints = () => [
+    ...el("workflow").querySelectorAll(".plan-checkpoint"),
+  ];
   assert.equal(targetSteps().length, 4);
-  assert.match(
-    targetSteps()[0].querySelector(".plan-state").textContent,
-    /Golden Eggs/,
-  );
-  assert.match(
-    targetSteps()[0].querySelector(".plan-state").textContent,
-    /Crafting level/,
-  );
-  assert.match(targetSteps()[0].querySelector(".plan-state").textContent, /→/);
+  assert.equal(checkpoints().length, allSteps().length + 1);
+  assert.match(checkpoints()[0].textContent, /Start/);
+  assert.match(checkpoints()[0].textContent, /Golden Eggs/);
+  assert.match(checkpoints()[0].textContent, /Level 1/);
+  assert.ok(checkpoints()[0].querySelector("progress"));
+  assert.match(checkpoints()[1].textContent, /After step 1/);
+  assert.equal(el("workflow").querySelector(".plan-state"), null);
+  // Before (left) shows all available rarity tiers (including 0-count tiers); After (right) shows all shiny tiers.
   assert.match(
     targetSteps()[0].querySelector(".plan-have").textContent,
-    /2 Epic/,
+    /Common0.*Rare0.*Epic2.*Legendary0/,
   );
   assert.match(
     targetSteps()[3].querySelector(".plan-have").textContent,
-    /1 Legendary/,
+    /Legendary1/,
   );
   assert.ok(el("workflow").querySelector(".plan-odd strong.Rare"));
   assert.ok(el("workflow").querySelector(".plan-odd strong.Epic"));
   assert.ok(el("workflow").querySelector(".plan-odd strong.Legendary"));
+  // Even 0-craft targets still display all available shiny tiers with 0.00% odds.
+  assert.match(
+    targetSteps()[3].querySelector(".plan-odds").textContent,
+    /0\.00%/,
+  );
   const lootHref = el("workflow")
     .querySelector(".plan-need-chip")
     ?.getAttribute("href");
