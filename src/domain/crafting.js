@@ -97,8 +97,37 @@ function craftingPlanCost(
   prices = CRAFTING_COSTS.prices,
   sale = false,
 ) {
-  const price = (params, count) =>
-    craftPrice(singleCraftCost(params, count), sale);
+  const plan = craftBatch(target.key, 1, pool, recipes, previous, sale, prices);
+  if (!plan) return null;
+  const item = plan.steps.at(-1).ge;
+  return { item, ingredients: plan.total - item, total: plan.total };
+}
+
+export function batchCost(params, before, count, sale) {
+  let total = 0;
+  const price = (index) => craftPrice(singleCraftCost(params, index), sale);
+  // Only the declining part needs iteration; the price stays at its floor.
+  const varying = Math.min(
+    count,
+    Math.max(0, Math.ceil(params.domain) - before),
+  );
+  for (let i = 0; i < varying; i++) total += price(before + i);
+  total += (count - varying) * price(before + varying);
+  return total;
+}
+
+// Quote a whole batch on private maps. Only commit a successful, affordable
+// quote. Postorder keeps every ingredient ahead of its consumer.
+export function craftBatch(
+  targetKey,
+  quantity,
+  pool,
+  recipes,
+  previous,
+  sale,
+  prices = CRAFTING_COSTS.prices,
+) {
+  const steps = [];
   const remaining = new Map(pool),
     crafted = new Map(previous);
   let total = 0;
@@ -106,15 +135,12 @@ function craftingPlanCost(
     const recipe = recipes.get(key),
       params = prices[key];
     if (!recipe || !params || path.has(key)) return false;
+
     const before = crafted.get(key) || 0;
-    // Only the declining part needs iteration; the price stays at its floor.
-    const varying = Math.min(
-      count,
-      Math.max(0, Math.ceil(params.domain) - before),
-    );
-    for (let i = 0; i < varying; i++) total += price(params, before + i);
-    total += (count - varying) * price(params, before + varying);
+    const ge = batchCost(params, before, count, sale);
+    total += ge;
     crafted.set(key, before + count);
+
     const next = new Set(path).add(key);
     for (const ingredient of recipe.ingredients) {
       const needed = ingredient.count * count;
@@ -126,12 +152,11 @@ function craftingPlanCost(
       if (needed > owned && !craft(ingredient.key, needed - owned, next))
         return false;
     }
+    steps.push({ key, count, ge, xp: params.xp * count });
     return true;
   }
-  const params = prices[target.key];
-  if (!params || !craft(target.key, 1, new Set())) return null;
-  const item = price(params, previous.get(target.key) || 0);
-  return { item, ingredients: total - item, total };
+  if (!craft(targetKey, quantity, new Set())) return null;
+  return { remaining, crafted, total, steps };
 }
 // Each target gets its own material budget; shared ingredients are consumed once
 // across the entire recipe tree. Existing copies of the target aren't new crafts.
@@ -198,14 +223,10 @@ export function unlockedCraftRecipes(status) {
       .map((t) => [t.key, t]),
   );
 }
-function savedArtifactCrafting(b) {
-  const shipContext = henlinerContext(b);
+export function* craftingInventories(b) {
   const db = b.artifactsDb || b.artifacts_db || {},
     v = db.virtueAfxDb || db.virtue_afx_db;
-  const globalStatus = read(db, "artifactStatus", "artifact_status", []),
-    xp = read(b.artifacts || {}, "craftingXp", "crafting_xp", null),
-    out = [];
-  const previous = savedCraftCounts(b);
+  const globalStatus = read(db, "artifactStatus", "artifact_status", []);
   const equipped = new Set(
     read(db, "activeArtifactSets", "active_artifact_sets", []).flatMap((s) =>
       (s.slots || [])
@@ -246,6 +267,15 @@ function savedArtifactCrafting(b) {
       );
       pool.set(key, (pool.get(key) || 0) + q);
     }
+    yield { domain, pool, recipes, inventory };
+  }
+}
+function savedArtifactCrafting(b) {
+  const shipContext = henlinerContext(b);
+  const xp = read(b.artifacts || {}, "craftingXp", "crafting_xp", null),
+    out = [];
+  const previous = savedCraftCounts(b);
+  for (const { domain, pool, recipes } of craftingInventories(b)) {
     for (const t of CRAFTING_FACTS.tiers) {
       if (!recipes.has(t.key)) continue;
       const directCount = Math.max(

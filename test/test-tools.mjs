@@ -127,6 +127,7 @@ test("tool pages use CSP and are reachable from the uniform site navigation", as
     "/tools/contracts/",
     "/tools/rockets",
     "/tools/inventory",
+    "/tools/crafting",
     "/tools/consumption",
     "/tools/eggs-laid",
     "/tools/links",

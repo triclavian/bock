@@ -19,6 +19,7 @@ import { rememberAcre } from "./wasmegg.js";
 import { profileView } from "./profile.js";
 import { contractsView } from "./contracts.js";
 import { rocketsView } from "./rockets.js";
+import { craftingView } from "./crafting.js";
 import { inventoryView, consumptionView } from "./inventory.js";
 import { eggsView } from "./eggs.js";
 import { linksView } from "./links.js";
@@ -34,6 +35,7 @@ $("title").textContent = {
   contracts: "Past contracts",
   rockets: "Rockets tracker",
   inventory: "Inventory",
+  crafting: "Crafting planner",
   "eggs-laid": "Eggs laid",
   consumption: "Consumption sheet",
   links: "Links",
@@ -147,6 +149,7 @@ async function load(eid, { manual = false } = {}) {
         researchPlan,
       );
     } else if (tool === "inventory") inventoryView(data);
+    else if (tool === "crafting") craftingView(data);
     else if (tool === "eggs-laid") eggsView(data);
     else {
       const rosters = new Map();
