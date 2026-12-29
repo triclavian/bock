@@ -1809,7 +1809,8 @@ const goldDropBadge = el("stone-inventory-grid").querySelector(
   '[aria-describedby="craft-normal-17-0-0-stone"]',
 );
 assert.ok(goldDropBadge, "T1 Gold Meteorite shows drop badge without a recipe");
-assert.match(goldDropBadge.textContent, /^Drops/);
+assert.equal(goldDropBadge.getAttribute("aria-label"), "Ship drop odds");
+assert.doesNotMatch(goldDropBadge.textContent, /^Drops/);
 const goldDropTip = el("craft-normal-17-0-0-stone");
 assert.match(goldDropTip.textContent, /8★ Ext\. Henliner/);
 assert.match(goldDropTip.textContent, /Targeted/);

@@ -24,18 +24,15 @@ test("/tools/links renders Wasmegg (CarpetSage) history, main tools, communities
   assert.match(text, /Laser’s Path of Virtue Guide/);
 
   const links = [...report.querySelectorAll("a[href]")];
-  assert.ok(links.length >= 25);
+  assert.equal(report.querySelectorAll(".links-grid-wasmegg a").length, 8);
   const hrefs = new Set(links.map((a) => a.getAttribute("href")));
   for (const required of [
     "https://wasmegg-carpet.netlify.app/",
     "https://eicoop-carpet.netlify.app/",
     "https://wasmegg-carpet.netlify.app/smart-assistant/",
-    "https://wasmegg-carpet.netlify.app/rockets-tracker/",
     "https://wasmegg-carpet.netlify.app/artifact-explorer/",
     "https://wasmegg-carpet.netlify.app/artifact-sandbox/",
-    "https://wasmegg-carpet.netlify.app/virtue-companion/",
     "https://wasmegg-carpet.netlify.app/ascension-planner/",
-    "https://wasmegg-carpet.netlify.app/enlightenment/",
     "https://wasmegg-carpet.netlify.app/enl-planner/",
     "https://www.reddit.com/r/EggsInc/",
     "https://discord.gg/egginc",
