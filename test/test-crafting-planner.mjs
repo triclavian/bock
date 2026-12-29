@@ -400,7 +400,29 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
   change("goal", "Missing T4Ls");
   assert.doesNotMatch(el("workflow").textContent, /quantum metronome/i);
   assert.match(targetTitles()[0], /T4 Gusset/i);
+  change("farm", "normal");
   change("goal", "Max crafting XP");
   assert.equal(win.document.getElementById("scarce-label").hidden, false);
   assert.match(el("extra").textContent, /XP per GE/);
+  // XP steps also have interactive craft count steppers (- / + / Max).
+  const xpStep = el("workflow").querySelector(
+    '.plan-step[data-step-role="xp"]',
+  );
+  assert.ok(xpStep);
+  const xpInput = xpStep.querySelector("[data-cap]");
+  const xpKey = xpInput.dataset.cap;
+  const beforeXpCount = Number(xpInput.value);
+  assert.ok(beforeXpCount >= 2);
+  xpStep.querySelector(`[data-step-key="${xpKey}"][data-delta="-1"]`).click();
+  assert.equal(
+    Number(el("workflow").querySelector(`[data-cap="${xpKey}"]`).value),
+    beforeXpCount - 1,
+  );
+  el("workflow")
+    .querySelector(`[data-step-key="${xpKey}"][data-delta="1"]`)
+    .click();
+  assert.equal(
+    Number(el("workflow").querySelector(`[data-cap="${xpKey}"]`).value),
+    beforeXpCount,
+  );
 });

@@ -152,7 +152,7 @@ function rank(state, pinned) {
 
 // A greedy XP pass uses only inventory and GE left after reserving targets.
 // For a level push, discard the whole pass if the threshold is out of reach.
-function extraCrafts(state, ranking, needed, role, protectScarce) {
+function extraCrafts(state, ranking, needed, role, protectScarce, caps = {}) {
   const work = { ...state },
     steps = [];
   const candidates = protectScarce
@@ -160,8 +160,23 @@ function extraCrafts(state, ranking, needed, role, protectScarce) {
     : ranking;
   for (const { key } of candidates) {
     if (!work.budget || needed <= 0) break;
+    const rawCap = caps[key];
+    const cap = Number.isSafeInteger(rawCap) && rawCap >= 0 ? rawCap : Infinity;
+    if (cap === 0) continue;
     let batch = affordable(key, work);
     if (!batch) continue;
+    const maxCount = batch.steps.at(-1).count;
+    if (cap < maxCount) {
+      batch = craftBatch(
+        key,
+        cap,
+        work.pool,
+        work.recipes,
+        work.counts,
+        work.sale,
+      );
+      if (!batch) continue;
+    }
     if (gain(batch) >= needed) {
       let low = 1,
         high = batch.steps.at(-1).count;
@@ -189,13 +204,21 @@ function extraCrafts(state, ranking, needed, role, protectScarce) {
     }
     const scarce = scarceUsed(work.pool, batch.remaining);
     if (protectScarce && scarce.length) continue;
+    const finalCount = batch.steps.at(-1).count;
+    const capped = cap < Infinity && finalCount === cap;
+    const canAddMore = capped && cap < maxCount;
     commit(work, batch);
     steps.push(
-      ...batch.steps.map((s, idx) => ({
-        ...s,
-        role,
-        scarce: idx === batch.steps.length - 1 ? scarce : [],
-      })),
+      ...batch.steps.map((s, idx) => {
+        const isLast = idx === batch.steps.length - 1;
+        return {
+          ...s,
+          role,
+          scarce: isLast ? scarce : [],
+          capped: isLast ? capped : false,
+          canAddMore: isLast ? canAddMore : false,
+        };
+      }),
     );
     needed -= gain(batch);
   }
@@ -350,6 +373,8 @@ function replay(order, counts, xp, sale, startBudget) {
         xp: stepXp,
         role,
         scarce,
+        capped: Boolean(step.capped),
+        canAddMore: Boolean(step.canAddMore),
         geBefore: stepGeBefore,
         geAfter: geLeft,
         levelBefore: stepLevelBefore,
@@ -437,6 +462,7 @@ export function planSession(
     maxXP ? Infinity : attempt ? needed : 0,
     maxXP ? "xp" : "push",
     protectScarce,
+    caps,
   );
   const { steps, workflow, end } = replay(
     [...mergedPrep, ...extra, ...rolls],
