@@ -235,7 +235,14 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     "27:2:0": 10,
     "18:1:0": 14,
   });
-  data.farms.virtue = { ...data.farms.normal, pool: {}, owned: ["24:3:3"] };
+  data.farms.normal.owned = ["8:3:3", "24:3:2"];
+  data.farms.normal.ownedCounts = { "8:3:3": 1, "24:3:2": 2 };
+  data.farms.virtue = {
+    ...data.farms.normal,
+    pool: {},
+    owned: ["24:3:3"],
+    ownedCounts: { "24:3:3": 1 },
+  };
   const win = await bootPage("/tools/crafting", {
     session: { "bock-tools-eid": "EI0000000000000001" },
     fetchImpl: async () => Response.json(data),
@@ -257,15 +264,38 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
   assert.equal(el("sale").checked, true);
   assert.equal(el("scarce").checked, true);
   assert.ok(el("add").querySelector('optgroup[label="T4 Artifacts"]'));
+  // Owned T4L Gusset is deprioritized below Metronome/Compass/Deflector in Contracts preset.
+  const presetNames = [
+    ...el("output").querySelectorAll(".plan-target-name"),
+  ].map((n) => n.textContent);
+  assert.match(presetNames[0], /1\. T4 Quantum metronome/i);
+  assert.match(presetNames[0], /2E/);
+  assert.match(presetNames[3], /4\. T4 Gusset/i);
+  assert.match(presetNames[3], /1L/);
+  // Prominent rarity-colored odds and ship-loot links for missing materials.
+  assert.ok(el("output").querySelector(".plan-odd strong.Legendary"));
+  assert.ok(el("output").querySelector(".plan-odd strong.Epic"));
+  const lootHref = el("output")
+    .querySelector(".plan-need-chip")
+    ?.getAttribute("href");
+  assert.match(
+    lootHref,
+    /^\/guides\/ship-loot\?item=\d+&tier=\d+#loot-target$/,
+  );
+  assert.match(el("output").textContent, /How to get materials/);
+
   change("goal", "Custom");
   change("add", metro);
   change("add", compass);
-  assert.match(el("output").textContent, /metronome · 2 crafts/i);
+  assert.match(el("output").textContent, /2 crafts ·/i);
   const cap = el("output").querySelector(`[data-cap="${metro}"]`);
   cap.value = "1";
   cap.dispatchEvent(new win.Event("change", { bubbles: true }));
-  assert.match(el("output").textContent, /metronome · 1 craft ·/i);
-  assert.match(el("output").textContent, /compass · 1 craft ·/i);
+  const metas = [...el("output").querySelectorAll(".plan-target-meta")].map(
+    (n) => n.textContent,
+  );
+  assert.match(metas[0], /^1 craft ·/i);
+  assert.match(metas[1], /^1 craft ·/i);
   el("output").querySelector('[data-index="1"][data-action="0"]').click();
   assert.match(el("output").textContent, /1\. T4 Interstellar compass/i);
   el("sale").click();

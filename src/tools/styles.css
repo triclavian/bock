@@ -3119,6 +3119,128 @@ progress.progress-done::-webkit-progress-value {
   font-size: 13px;
   padding: 6px 12px;
 }
+.plan-target {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+.plan-target-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.plan-target-title {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.plan-target-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 15px;
+}
+.plan-target-meta {
+  font-size: 14px;
+  font-weight: 550;
+}
+.plan-target-zero .plan-target-meta {
+  color: #646777;
+  font-weight: 400;
+}
+.plan-owned {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: #646777;
+  font-size: 12px;
+  font-weight: 500;
+}
+.plan-owned-legendary {
+  border: 1px solid var(--legendary-soft);
+}
+.plan-odds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-left: 56px;
+}
+.plan-odd {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.plan-odd-legendary {
+  border-color: var(--legendary-soft);
+}
+.plan-odd-epic {
+  border-color: var(--epic-soft);
+}
+.plan-odd-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #646777;
+}
+.plan-odd strong {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.plan-limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding-left: 56px;
+  font-size: 13px;
+}
+.plan-limit-label {
+  color: #646777;
+  font-weight: 600;
+}
+.plan-needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.plan-need-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 13px;
+}
+.plan-need-ge {
+  padding-left: 10px;
+}
+.plan-need-chip:hover,
+.plan-need-chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.plan-guide-link {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.plan-guide-link:hover,
+.plan-guide-link:focus-visible {
+  text-decoration: underline;
+}
 #plan-output .metrics > div {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -3128,15 +3250,25 @@ progress.progress-done::-webkit-progress-value {
     padding: 0 12px 12px;
   }
   .plan-row,
-  .plan-more {
+  .plan-more,
+  .plan-target {
     padding-inline: 12px;
+  }
+  .plan-odds,
+  .plan-limit {
+    padding-left: 0;
   }
 }
 @media (max-width: 560px) {
-  .plan-row .plan-actions {
+  .plan-row .plan-actions,
+  .plan-target-head .plan-actions {
     grid-column: 2;
   }
-  .plan-row {
+  .plan-row,
+  .plan-target-head {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+  .plan-odd strong {
+    font-size: 18px;
   }
 }
