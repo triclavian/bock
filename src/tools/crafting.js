@@ -207,7 +207,7 @@ function beforeAfterTable(step, farmData) {
   </div>`);
   }
   return `<div class="plan-ba">
-  <div class="plan-ba-head"><span>Before · You have</span><span>After · Odds of +1 or more</span></div>
+  <div class="plan-ba-head"><span>Before · Have</span><span>After · Odds</span></div>
   ${rows.join("")}
  </div>`;
 }
@@ -233,18 +233,43 @@ function limitBlock({ locked, missing, ge }, count) {
 function row(key, body, end = "") {
   return `<div class="plan-row">${icon(catalog.get(key), 38)}<div>${body}</div>${end}</div>`;
 }
-function stepCard(step, index, totalTargets, caps, farmData) {
+function stepCard(step, index, totalTargets, totalSteps, caps, farmData) {
   const { key, count, role, targetIndex } = step;
   const isTarget = role === "target";
+  const isXp = role === "xp";
+  const isEditable = isTarget || isXp || role === "push";
   const isZero = count === 0;
-  const hasCap = isTarget && caps[key] != null;
-  const canAddMore =
-    isTarget &&
-    step.capped &&
-    !step.limit?.locked &&
-    !step.limit?.missing?.length &&
-    !(step.limit?.ge > 0);
-  const controls = isTarget
+  const hasCap = isEditable && caps[key] != null;
+  const canAddMore = isTarget
+    ? step.capped &&
+      !step.limit?.locked &&
+      !step.limit?.missing?.length &&
+      !(step.limit?.ge > 0)
+    : Boolean(step.canAddMore);
+  const actionButtons = isTarget
+    ? [
+        ["↑", "Move up", targetIndex === 0],
+        ["↓", "Move down", targetIndex === totalTargets - 1],
+        ["×", "Remove", false],
+      ]
+        .map(
+          ([text, action, disabled], actionIdx) =>
+            `<button type="button" data-index="${targetIndex}" data-action="${actionIdx}" aria-label="${action} ${label(key)}" ${disabled ? "disabled" : ""}>${text}</button>`,
+        )
+        .join("")
+    : isXp
+      ? [
+          ["↑", "Move up", index === 0],
+          ["↓", "Move down", index === totalSteps - 1],
+          ["×", "Skip", false],
+        ]
+          .map(
+            ([text, action, disabled], actionIdx) =>
+              `<button type="button" data-xp-key="${key}" data-action="${actionIdx}" aria-label="${action} ${label(key)}" ${disabled ? "disabled" : ""}>${text}</button>`,
+          )
+          .join("")
+      : `<button type="button" data-xp-key="${key}" data-action="2" aria-label="Skip ${label(key)}">×</button>`;
+  const controls = isEditable
     ? `<div class="plan-step-controls">
    <div class="plan-stepper" role="group" aria-label="Crafts for ${label(key)}">
     <span class="plan-stepper-label">Craft</span>
@@ -253,16 +278,7 @@ function stepCard(step, index, totalTargets, caps, farmData) {
     <button type="button" data-step-key="${key}" data-delta="1" aria-label="Increase crafts for ${label(key)}" ${!canAddMore ? "disabled" : ""}>+</button>
     ${hasCap ? `<button type="button" class="plan-max-btn" data-step-key="${key}" data-clear-cap="1" aria-label="Use max crafts for ${label(key)}">Max</button>` : ""}
    </div>
-   <div class="plan-actions">${[
-     ["↑", "Move up", targetIndex === 0],
-     ["↓", "Move down", targetIndex === totalTargets - 1],
-     ["×", "Remove", false],
-   ]
-     .map(
-       ([text, action, disabled], actionIdx) =>
-         `<button type="button" data-index="${targetIndex}" data-action="${actionIdx}" aria-label="${action} ${label(key)}" ${disabled ? "disabled" : ""}>${text}</button>`,
-     )
-     .join("")}</div>
+   <div class="plan-actions">${actionButtons}</div>
   </div>`
     : `<div class="plan-target-count">
    <strong>${number(count)} ${count === 1 ? "craft" : "crafts"}</strong>
@@ -280,7 +296,7 @@ function stepCard(step, index, totalTargets, caps, farmData) {
   <div class="plan-target-title">
    <b>${label(key)}</b>
    ${isTarget ? "" : `<span class="plan-tag">${ROLE_LABELS[role]}</span>`}
-   ${isTarget && step.capped ? '<span class="plan-tag">Capped</span>' : ""}
+   ${step.capped ? '<span class="plan-tag">Capped</span>' : ""}
   </div>
   ${controls}
  </div>
@@ -419,7 +435,9 @@ export function craftingView(data) {
           step.levelAfter &&
           step.levelAfter.level > step.levelBefore.level,
         );
-        blocks.push(stepCard(step, i, targets.length, caps, farmData));
+        blocks.push(
+          stepCard(step, i, targets.length, workflow.length, caps, farmData),
+        );
         blocks.push(
           checkpointBar(step.geAfter, step.levelAfter, {
             geSpent: step.ge,
@@ -507,7 +525,7 @@ export function craftingView(data) {
       }
       const delta = Number(stepBtn.dataset.delta);
       const current =
-        lastWorkflow.find((s) => s.role === "target" && s.key === key)?.count ??
+        lastWorkflow.find((s) => s.role !== "prep" && s.key === key)?.count ??
         0;
       caps[key] = Math.max(0, current + delta);
       render();
@@ -517,6 +535,41 @@ export function craftingView(data) {
         workflowEl.querySelector(`${sel}:enabled`) ??
         workflowEl.querySelector(`${alt}:enabled`) ??
         workflowEl.querySelector(`[data-cap="${key}"]`)
+      )?.focus();
+      return;
+    }
+    const xpBtn = e.target.closest("[data-xp-key]");
+    if (xpBtn) {
+      const key = xpBtn.dataset.xpKey;
+      const action = Number(xpBtn.dataset.action);
+      if (action === 2) {
+        caps[key] = 0;
+        render();
+        return;
+      }
+      const order = [
+        ...new Set(
+          lastWorkflow
+            .filter((s) => s.role === "xp" || s.role === "target")
+            .map((s) => s.key),
+        ),
+      ];
+      const idx = order.indexOf(key);
+      if (idx === -1) return;
+      const next = action === 0 ? idx - 1 : idx + 1;
+      if (next < 0 || next >= order.length) return;
+      order.splice(idx, 1);
+      order.splice(next, 0, key);
+      targets = order;
+      goal.value = "Custom";
+      render();
+      (
+        workflowEl.querySelector(
+          `[data-index="${next}"][data-action="${action}"]:enabled`,
+        ) ??
+        workflowEl.querySelector(
+          `[data-index="${next}"][data-action="${action === 0 ? 1 : 0}"]:enabled`,
+        )
       )?.focus();
       return;
     }
