@@ -66,6 +66,7 @@ function progress(xp) {
   const next = thresholds[info.level - 1] ?? null;
   return {
     ...info,
+    xp,
     earned: xp - start,
     required: next === null ? null : next - start,
   };
