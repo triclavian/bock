@@ -588,10 +588,6 @@ button.member-rate:focus-visible {
   color: var(--ink);
   white-space: nowrap;
 }
-.contract-score summary b,
-.contract-score > b {
-  color: var(--accent);
-}
 .contract-progress-finish.is-late,
 .contract-progress-label b.is-late {
   color: #b07326;

@@ -12,11 +12,6 @@ const WASMEGG_TOOLS = [
     desc: "Personalized prestige loadout optimizer and earnings bonus planner.",
   },
   {
-    name: "Rockets Tracker",
-    url: "https://wasmegg-carpet.netlify.app/rockets-tracker/",
-    desc: "Active missions, ship history, and artifact collection progress.",
-  },
-  {
     name: "Artifact Explorer",
     url: "https://wasmegg-carpet.netlify.app/artifact-explorer/",
     desc: "Drop rates, crafting recipes, and mission loot tables.",
@@ -27,29 +22,9 @@ const WASMEGG_TOOLS = [
     desc: "Experiment with and share custom artifact and boost loadouts.",
   },
   {
-    name: "Past Contracts",
-    url: "https://wasmegg-carpet.netlify.app/past-contracts/",
-    desc: "Contract history and Prophecy Egg completion tracker.",
-  },
-  {
-    name: "Inventory Visualizer",
-    url: "https://wasmegg-carpet.netlify.app/inventory-visualizer/",
-    desc: "Shareable visual overview of your entire artifact inventory.",
-  },
-  {
-    name: "Enlightenment Companion",
-    url: "https://wasmegg-carpet.netlify.app/enlightenment/",
-    desc: "Live progress and completion dates for Enlightenment Diamond.",
-  },
-  {
     name: "Enlightenment Planner",
     url: "https://wasmegg-carpet.netlify.app/enl-planner/",
     desc: "Route planner for the fastest path to Enlightenment trophies.",
-  },
-  {
-    name: "Virtue Companion",
-    url: "https://wasmegg-carpet.netlify.app/virtue-companion/",
-    desc: "Track Path of Virtue progress and Truth Eggs.",
   },
   {
     name: "Ascension Planner",
@@ -57,34 +32,14 @@ const WASMEGG_TOOLS = [
     desc: "Plan Path of Virtue shifts and ascensions.",
   },
   {
-    name: "Events Calendar",
-    url: "https://wasmegg-carpet.netlify.app/events/",
-    desc: "Filterable history of special events, sales, and prestige days.",
-  },
-  {
     name: "Consumption Sheet",
     url: "https://wasmegg-carpet.netlify.app/consumption-sheet/",
     desc: "Artifact and stone consumption and demotion yields.",
   },
   {
-    name: "Legendary Study",
-    url: "https://wasmegg-carpet.netlify.app/legendary-study/",
-    desc: "Community legendary artifact counts and odds report.",
-  },
-  {
-    name: "Mission Planner",
-    url: "https://wasmegg-carpet.netlify.app/mission-planner/",
-    desc: "Spaceship fuel, capacity, duration, and launch point tables.",
-  },
-  {
     name: "Shell Company",
     url: "https://wasmegg-carpet.netlify.app/shell-company/",
     desc: "Catalog of cosmetic shells, sets, chickens, and hats.",
-  },
-  {
-    name: "Eggs Laid",
-    url: "https://wasmegg-carpet.netlify.app/eggs-laid/",
-    desc: "Lifetime eggs laid across every egg type.",
   },
 ];
 

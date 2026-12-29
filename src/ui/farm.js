@@ -355,7 +355,7 @@ function renderFarm(farm, stats) {
   } else {
     const labels = {
       shipping: "Shipping limited",
-      habitat: "Habitats full",
+      habitat: "",
       laying: "Laying limited",
     };
     const available = farmItems(farm),
@@ -406,7 +406,7 @@ function renderFarm(farm, stats) {
           ],
         ]
       : stats.full
-        ? [["Chicken growth", "Habitats full"]]
+        ? []
         : [
             [
               "Active growth",

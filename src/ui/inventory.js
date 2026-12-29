@@ -314,7 +314,9 @@ function craftBadge(c, context) {
       ? ">Can craft " + displayNumber(c.count)
       : hasRecipe
         ? ">Recipe"
-        : ">Drops") +
+        : context === "stone"
+          ? ' aria-label="Ship drop odds"><span aria-hidden="true">ⓘ</span>'
+          : ">Drops") +
     (tip
       ? '<span class="artifact-craft-tip" role="tooltip" id="' +
         id +
