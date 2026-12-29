@@ -70,18 +70,38 @@ function compactMetric(title, value, total) {
   ${total > 0 && Number.isFinite(value) ? `<progress aria-label="${esc(title)}" value="${value}" max="${total}"></progress>` : ""}
 </div>`;
 }
-function targetOptions() {
+function artifactOptions() {
   const groups = [
     ["T4 Artifacts", []],
     ["T3 Artifacts", []],
     ["T2 Artifacts", []],
-    ["Stones & Materials", []],
   ];
   for (const key of plannerRecipes.keys()) {
     const a = catalog.get(key);
-    const idx =
-      a.kind !== "Artifact" ? 3 : a.tier === 4 ? 0 : a.tier === 3 ? 1 : 2;
+    if (a.kind !== "Artifact") continue;
+    const idx = a.tier === 4 ? 0 : a.tier === 3 ? 1 : 2;
     groups[idx][1].push(key);
+  }
+  return groups
+    .filter(([, keys]) => keys.length)
+    .map(
+      ([name, keys]) =>
+        `<optgroup label="${esc(name)}">${keys
+          .sort((a, b) => label(a).localeCompare(label(b)))
+          .map((k) => `<option value="${k}">${label(k)}</option>`)
+          .join("")}</optgroup>`,
+    )
+    .join("");
+}
+function stoneOptions() {
+  const groups = [
+    ["Stones", []],
+    ["Materials", []],
+  ];
+  for (const key of plannerRecipes.keys()) {
+    const a = catalog.get(key);
+    if (a.kind === "Artifact") continue;
+    groups[a.kind === "Material" ? 1 : 0][1].push(key);
   }
   return groups
     .filter(([, keys]) => keys.length)
@@ -99,7 +119,7 @@ function ownedCount(farmData, key, rarity) {
   if (farmData.ownedCounts) return farmData.ownedCounts[full] ?? 0;
   return farmData.owned?.includes(full) ? 1 : 0;
 }
-function ownedBadges(farmData, key) {
+function ownedSummary(farmData, key) {
   const hasRarity = Boolean(plannerRecipes.get(key)?.odds?.length);
   const l = ownedCount(farmData, key, 3);
   const e = ownedCount(farmData, key, 2);
@@ -107,24 +127,43 @@ function ownedBadges(farmData, key) {
   const c = ownedCount(farmData, key, 0);
   if (!hasRarity)
     return c > 0
-      ? `<span class="plan-owned">Owned: <b>${number(c)}</b></span>`
-      : '<span class="plan-owned">None owned</span>';
-  const parts = [];
-  if (l > 0) parts.push(`<b class="Legendary">${number(l)}L</b>`);
-  if (e > 0) parts.push(`<b class="Epic">${number(e)}E</b>`);
-  if (r > 0) parts.push(`<b class="Rare">${number(r)}R</b>`);
-  if (parts.length)
-    return `<span class="plan-owned${l > 0 ? " plan-owned-legendary" : ""}">Owned: ${parts.join(" · ")}</span>`;
-  return c > 0
-    ? `<span class="plan-owned">Owned: ${number(c)} common · no shinies</span>`
-    : '<span class="plan-owned">None owned</span>';
+      ? `<span class="plan-have-item"><b>${number(c)}</b> owned</span>`
+      : '<span class="plan-have-empty">None owned</span>';
+  const items = [];
+  if (l > 0)
+    items.push(
+      `<span class="plan-have-item"><b class="Legendary">${number(l)}</b> Legendary</span>`,
+    );
+  if (e > 0)
+    items.push(
+      `<span class="plan-have-item"><b class="Epic">${number(e)}</b> Epic</span>`,
+    );
+  if (r > 0)
+    items.push(
+      `<span class="plan-have-item"><b class="Rare">${number(r)}</b> Rare</span>`,
+    );
+  if (c > 0)
+    items.push(
+      `<span class="plan-have-item"><b>${number(c)}</b> Common</span>`,
+    );
+  return items.length
+    ? items.join("")
+    : '<span class="plan-have-empty">None owned</span>';
 }
 function formatPct(p) {
   if (p > 0.99995) return "&gt;99.99%";
   if (p < 0.00005) return "&lt;0.01%";
   return (100 * p).toFixed(2) + "%";
 }
-function oddsBlock(target) {
+function afterBlock(target, farmData) {
+  const { key, count } = target;
+  if (count === 0)
+    return '<span class="plan-have-empty">0 crafts planned</span>';
+  const hasRarity = Boolean(plannerRecipes.get(key)?.odds?.length);
+  if (!hasRarity) {
+    const before = ownedCount(farmData, key, 0);
+    return `<div class="plan-after-stat"><strong>+${number(count)}</strong><span>→ <b>${number(before + count)}</b> total</span></div>`;
+  }
   const items = [];
   for (const [field, name, cls] of [
     ["legendary", "Legendary", "Legendary"],
@@ -136,63 +175,77 @@ function oddsBlock(target) {
       `<div class="plan-odd plan-odd-${cls.toLowerCase()}"><span class="plan-odd-label">≥1 ${name}</span><strong class="${cls}">${formatPct(p)}</strong></div>`,
     );
   }
-  return items.length ? `<div class="plan-odds">${items.join("")}</div>` : "";
+  if (!items.length)
+    return `<div class="plan-after-stat"><strong>+${number(count)}</strong><span>${count === 1 ? "craft" : "crafts"}</span></div>`;
+  return `<div class="plan-odds">${items.join("")}</div>`;
 }
 function lootLink(key) {
   const a = catalog.get(key);
   return `/guides/ship-loot?item=${encodeURIComponent(a.id)}&tier=${encodeURIComponent(a.tier)}#loot-target`;
 }
-function limitBlock({ locked, missing, ge }, count, capped) {
+function limitBlock({ locked, missing, ge }, count) {
   if (locked)
-    return `<div class="plan-limit"><span class="plan-limit-label">Recipe locked</span><a class="plan-guide-link" href="/guides/crafting">Crafting guide ›</a></div>`;
+    return '<div class="plan-limit"><span class="plan-limit-label">Recipe locked</span></div>';
   const chips = (missing ?? []).map(
     (x) =>
-      `<a class="plan-need-chip" href="${lootLink(x.key)}" title="Find ships that drop ${label(x.key)}">${icon(catalog.get(x.key), 22)}<span><b>${number(x.count)} ×</b> ${label(x.key)}</span></a>`,
+      `<a class="plan-need-chip" href="${lootLink(x.key)}" title="Find ships that drop ${label(x.key)}">${icon(catalog.get(x.key), 20)}<span><b>${number(x.count)} ×</b> ${label(x.key)}</span></a>`,
   );
   if (ge)
     chips.push(
       `<a class="plan-need-chip plan-need-ge" href="/guides/golden-eggs" title="Golden Eggs guide"><span><b>${number(ge)}</b> GE</span></a>`,
     );
   if (!chips.length) return "";
-  const heading = count === 0 ? "Missing to craft 1" : "Next craft needs";
-  const guideHref = missing?.length
-    ? lootLink(missing[0].key)
-    : "/guides/golden-eggs";
-  const guideLabel = missing?.length
-    ? "How to get materials ›"
-    : "Golden Eggs guide ›";
-  return `<div class="plan-limit">
- <span class="plan-limit-label">${capped ? `Capped at ${number(count)} · ` : ""}${heading}</span>
- <div class="plan-needs">${chips.join("")}</div>
- <a class="plan-guide-link" href="${guideHref}">${guideLabel}</a>
-</div>`;
+  const heading = count === 0 ? "Needs" : "+1 more needs";
+  return `<div class="plan-limit"><span class="plan-limit-label">${heading}</span><div class="plan-needs">${chips.join("")}</div></div>`;
 }
 function row(key, body, end = "") {
   return `<div class="plan-row">${icon(catalog.get(key), 38)}<div>${body}</div>${end}</div>`;
 }
-function targetRow(target, i, all, caps, farmData) {
-  const { key, count, ge, capped } = target;
+function orderRow(key, i, all, caps, farmData) {
   const cap = caps[key] ?? "";
+  const hasLeg = ownedCount(farmData, key, 3) > 0;
+  return `<div class="plan-order-row">
+ <span class="plan-order-num">${i + 1}</span>
+ ${icon(catalog.get(key), 32)}
+ <div class="plan-order-name"><b>${label(key)}</b>${hasLeg ? ` <span class="plan-tag plan-tag-legendary">${number(ownedCount(farmData, key, 3))}L owned</span>` : ""}</div>
+ <label class="plan-cap-label"><span>Limit</span><input class="plan-cap" type="number" min="0" step="1" inputmode="numeric" placeholder="None" aria-label="Max crafts for ${label(key)}" data-cap="${key}" value="${cap}"></label>
+ <div class="plan-actions">${[
+   ["↑", "Raise priority", i === 0],
+   ["↓", "Lower priority", i === all.length - 1],
+   ["×", "Remove", false],
+ ]
+   .map(
+     ([text, action, disabled], index) =>
+       `<button type="button" data-index="${i}" data-action="${index}" aria-label="${action} ${label(key)}" ${disabled ? "disabled" : ""}>${text}</button>`,
+   )
+   .join("")}</div>
+</div>`;
+}
+function resultCard(target, i, farmData) {
+  const { key, count, ge, capped } = target;
   return `<div class="plan-target${count === 0 ? " plan-target-zero" : ""}">
  <div class="plan-target-head">
   ${icon(catalog.get(key), 44)}
   <div class="plan-target-title">
-   <div class="plan-target-name"><b>${i + 1}. ${label(key)}</b> ${ownedBadges(farmData, key)}</div>
-   <div class="plan-target-meta">${number(count)} ${count === 1 ? "craft" : "crafts"} · ${number(ge)} GE</div>
+   <b>${i + 1}. ${label(key)}</b>
+   ${capped ? `<span class="plan-tag">Capped at ${number(count)}</span>` : ""}
   </div>
-  <div class="plan-actions"><input class="plan-cap" type="number" min="0" step="1" inputmode="numeric" placeholder="Max" aria-label="Max crafts for ${label(key)}" data-cap="${key}" value="${cap}">${[
-    ["↑", "Raise priority", i === 0],
-    ["↓", "Lower priority", i === all.length - 1],
-    ["×", "Remove", false],
-  ]
-    .map(
-      ([text, action, disabled], index) =>
-        `<button type="button" data-index="${i}" data-action="${index}" aria-label="${action} ${label(key)}" ${disabled ? "disabled" : ""}>${text}</button>`,
-    )
-    .join("")}</div>
+  <div class="plan-target-count">
+   <strong>${number(count)} ${count === 1 ? "craft" : "crafts"}</strong>
+   <small>${number(ge)} GE</small>
+  </div>
  </div>
- ${oddsBlock(target)}
- ${limitBlock(target.limit, count, capped)}
+ <div class="plan-split">
+  <div class="plan-col">
+   <span class="plan-col-label">You have</span>
+   <div class="plan-have">${ownedSummary(farmData, key)}</div>
+  </div>
+  <div class="plan-col">
+   <span class="plan-col-label">${plannerRecipes.get(key)?.odds?.length ? "Odds this session" : "After session"}</span>
+   ${afterBlock(target, farmData)}
+  </div>
+ </div>
+ ${limitBlock(target.limit, count)}
 </div>`;
 }
 
@@ -208,10 +261,19 @@ export function craftingView(data) {
  <select id="plan-goal" aria-label="Goal">${Object.keys(presets)
    .map((name) => `<option>${name}</option>`)
    .join("")}</select>
- <select id="plan-add" aria-label="Add priority target"><option value="">+ Add target</option>${targetOptions()}</select>
  <label id="push-label"><input type="checkbox" id="plan-push" checked> Reach next level first</label>
  <label id="scarce-label"><input type="checkbox" id="plan-scarce" checked> Protect scarce materials</label>
  </div></section>
+ <section id="plan-order-section">
+  <div class="bar">
+   <h2>Crafting order</h2>
+   <div class="plan-adders">
+    <select id="plan-add" aria-label="Add artifact"><option value="">+ Add artifact</option>${artifactOptions()}</select>
+    <select id="plan-add-stone" aria-label="Add stone or material"><option value="">+ Add stone / material</option>${stoneOptions()}</select>
+   </div>
+  </div>
+  <div id="plan-order"></div>
+ </section>
  <div id="plan-output" aria-live="polite"></div>`;
   const farm = $("plan-farm"),
     goal = $("plan-goal"),
@@ -219,7 +281,9 @@ export function craftingView(data) {
     sale = $("plan-sale"),
     push = $("plan-push"),
     scarce = $("plan-scarce"),
-    add = $("plan-add"),
+    addArtifact = $("plan-add"),
+    addStone = $("plan-add-stone"),
+    orderEl = $("plan-order"),
     output = $("plan-output"),
     shareButtons = [...$("report").querySelectorAll("[data-share]")];
   let targets = [],
@@ -236,15 +300,27 @@ export function craftingView(data) {
     }
   }
 
-  function render() {
+  function renderOrder() {
+    const farmData = data.farms[farm.value];
+    for (const select of [addArtifact, addStone]) {
+      for (const option of select.options)
+        option.disabled =
+          Boolean(option.value) && targets.includes(option.value);
+    }
+    orderEl.innerHTML =
+      targets
+        .map((k, i, all) => orderRow(k, i, all, caps, farmData))
+        .join("") ||
+      `<p class="note">${goal.value === "Missing T4Ls" ? "All T4 legendaries owned. " : goal.value === "Max crafting XP" ? "Optional: add artifacts or stones above to reserve them before XP crafts." : "Add artifacts or stones above to build your crafting order."}</p>`;
+  }
+
+  function renderResults() {
     clearTimeout(timer);
     syncShareButtons();
     const maxXP = goal.value === "Max crafting XP";
     const pushVisible = !maxXP && data.xp != null;
     $("push-label").hidden = !pushVisible;
     $("scarce-label").hidden = !maxXP && !(pushVisible && push.checked);
-    for (const option of add.options)
-      option.disabled = Boolean(option.value) && targets.includes(option.value);
     const amount = budget.valueAsNumber;
     if (!Number.isSafeInteger(amount) || amount < 0) {
       output.innerHTML =
@@ -283,7 +359,11 @@ export function craftingView(data) {
     output.innerHTML = `
  <div class="metrics">${compactMetric("GE spent", ge)}${compactMetric("GE left", amount - ge)}${compactMetric("XP gained", xp)}${compactMetric(levelLabel, end?.required ? end.earned : end ? "Max" : null, end?.required)}</div>
  ${notices.map((n) => `<p class="plan-notice" role="status">${n}</p>`).join("")}
- ${results.length || !maxXP ? `<section><div class="bar"><h2>Priority targets</h2><span>Owned legendaries deprioritized in presets · GE includes prerequisites</span></div>${results.map((t, i, all) => targetRow(t, i, all, caps, farmData)).join("") || `<p class="note">${goal.value === "Missing T4Ls" ? "All T4 legendaries owned. " : ""}Choose a target above.</p>`}</section>` : ""}
+ ${
+   results.length
+     ? `<section><div class="bar"><h2>What you can craft</h2><div class="plan-header-links"><a class="plan-guide-link" href="/guides/ship-loot#loot-target">Ship loot ›</a><a class="plan-guide-link" href="/guides/golden-eggs">GE guide ›</a></div></div>${results.map((t, i) => resultCard(t, i, farmData)).join("")}</section>`
+     : ""
+ }
  <section><div class="bar"><h2>Craft in order</h2><span>Uses unequipped common items · Assumes common ingredients</span></div>
  ${steps.map((s, i) => row(s.key, `<b>${i + 1}. ${number(s.count)} × ${label(s.key)}</b>${s.role ? ` <span class="plan-tag${s.role === "target" ? " plan-tag-target" : ""}">${ROLE_LABELS[s.role]}</span>` : ""}<small>${number(s.ge)} GE · +${number(s.xp)} XP</small>${s.scarce?.length ? `<small>Uses ${s.scarce.map(label).join(", ")}</small>` : ""}${s.level ? `<strong>Level ${s.level} reached</strong>` : ""}`)).join("") || '<p class="note">No crafts planned with this budget and inventory.</p>'}</section>
  ${
@@ -294,19 +374,14 @@ export function craftingView(data) {
      : ""
  }`;
   }
-  function scheduleRender(refocusCap = null) {
+
+  function renderAll() {
+    renderOrder();
+    renderResults();
+  }
+  function scheduleResults() {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      render();
-      if (refocusCap) {
-        const input = output.querySelector(`[data-cap="${refocusCap}"]`);
-        if (input) {
-          input.focus();
-          const len = input.value.length;
-          input.setSelectionRange?.(len, len);
-        }
-      }
-    }, 150);
+    timer = setTimeout(renderResults, 150);
   }
   function reset() {
     const farmData = data.farms[farm.value];
@@ -321,11 +396,11 @@ export function craftingView(data) {
     }
     caps = {};
     showAllRanking = false;
-    render();
+    renderAll();
   }
   function custom() {
     if (goal.value !== "Max crafting XP") goal.value = "Custom";
-    render();
+    renderAll();
   }
   function share(n) {
     budget.value =
@@ -334,25 +409,22 @@ export function craftingView(data) {
   for (const button of shareButtons)
     button.onclick = () => {
       share(Number(button.dataset.share));
-      render();
+      renderResults();
     };
   goal.onchange = reset;
   farm.onchange = () =>
     goal.value === "Custom" || goal.value === "Max crafting XP"
-      ? render()
+      ? renderAll()
       : reset();
-  add.onchange = () => {
-    if (!add.value) return;
-    targets.push(add.value);
-    add.value = "";
-    custom();
-  };
-  output.onclick = (e) => {
-    if (e.target.id === "plan-more") {
-      showAllRanking = true;
-      render();
-      return;
-    }
+  for (const select of [addArtifact, addStone]) {
+    select.onchange = () => {
+      if (!select.value) return;
+      targets.push(select.value);
+      select.value = "";
+      custom();
+    };
+  }
+  orderEl.onclick = (e) => {
     const button = e.target.closest("[data-index]");
     if (!button) return;
     const i = Number(button.dataset.index),
@@ -362,7 +434,7 @@ export function craftingView(data) {
     if (action !== 2) targets.splice(j, 0, key);
     else delete caps[key];
     custom();
-    output
+    orderEl
       .querySelector(
         `[data-index="${action === 2 ? Math.min(i, targets.length - 1) : j}"][data-action="${action}"]:enabled`,
       )
@@ -378,22 +450,32 @@ export function craftingView(data) {
     )
       caps[key] = input.valueAsNumber;
     else return;
-    if (immediate) render();
-    else scheduleRender(key);
+    if (immediate) renderResults();
+    else scheduleResults();
   }
-  output.oninput = (e) => {
+  orderEl.oninput = (e) => {
     const input = e.target.closest("[data-cap]");
     if (input) updateCap(input, false);
   };
-  output.onchange = (e) => {
+  orderEl.onchange = (e) => {
     const input = e.target.closest("[data-cap]");
     if (input) updateCap(input, true);
   };
+  output.onclick = (e) => {
+    if (e.target.id === "plan-more") {
+      showAllRanking = true;
+      renderResults();
+    }
+  };
   budget.oninput = () => {
     syncShareButtons();
-    scheduleRender();
+    scheduleResults();
   };
-  budget.onchange = sale.onchange = push.onchange = scarce.onchange = render;
+  budget.onchange =
+    sale.onchange =
+    push.onchange =
+    scarce.onchange =
+      renderResults;
   share(90);
   reset();
 }
