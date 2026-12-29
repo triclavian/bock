@@ -156,7 +156,7 @@ test("every route reaches all five lifetime targets", () => {
     assert.equal(previous, 490);
     assert.equal(
       rows.reduce((n, r) => n + r.shifts, 0),
-      [133, 165, 88][index],
+      [133, 166, 88][index],
     );
   }
   assert.deepEqual(
@@ -167,17 +167,20 @@ test("every route reaches all five lifetime targets", () => {
 });
 
 // Replay each stop against an explicit calendar clock with visit-scoped flock
-// retention (resetting flock & gems only on shifts) and validate all unlocks.
+// retention (resetting flock & gems only on shifts), carrying actual per-egg
+// lifetime totals across ascensions and asserting solvency before every debit.
 function replayAndCheckRow(
   row,
   previous,
   index,
   startClock,
+  delivered = null,
   calendar = DEFAULT_CALENDAR,
 ) {
   const res = replayRow(row, index, {
     startClock,
     calendar,
+    delivered,
     earningsGear: previous?.next ?? [],
     priorDeliveryGear: previous?.gear ?? [],
     rowDeliveryGear: row.gear ?? null,
@@ -250,12 +253,24 @@ for (const [index, { rows, title }] of paths.entries()) {
     title +
       " can pay for every stop on the sale calendar and finish all five eggs",
     () => {
-      // Carry one continuous calendar clock from Thursday opening through 490 TE.
+      // Carry one continuous calendar clock and persistent per-egg totals from
+      // Thursday opening through 490 TE. Every debit asserts wallet solvency.
       let clock = 6;
+      let delivered = { C: 0, I: 0, K: 0, R: 0, H: 0 };
+      let claimed = 0;
       for (const [i, row] of rows.entries()) {
         if (row.build) checkSplit(snapshot(row.build), row.gear);
-        const res = replayAndCheckRow(row, rows[i - 1], index, clock);
+        const res = replayAndCheckRow(
+          row,
+          rows[i - 1],
+          index,
+          clock,
+          delivered,
+        );
         clock = res.clock;
+        delivered = res.delivered;
+        claimed = res.claimedTE;
+        assert.ok(claimed >= row.to);
         assert.ok(
           res.days <= row.days,
           title +
@@ -268,16 +283,31 @@ for (const [index, { rows, title }] of paths.entries()) {
             ")",
         );
       }
+      assert.equal(claimed, 490);
     },
   );
 }
+
+test("selective research snapshots are strictly monotone across price ceilings", () => {
+  let prev = researchAt(0);
+  for (let c = 0.25; c <= 55; c += 0.25) {
+    const cur = researchAt(c);
+    for (let i = 0; i < cur.length; i++) {
+      assert.ok(
+        cur[i].level >= prev[i].level,
+        `${cur[i].id} dropped at ceiling ${c}: ${prev[i].level} -> ${cur[i].level}`,
+      );
+    }
+    prev = cur;
+  }
+});
 
 test("calendar clock enforces Thursday/Friday opening alignment on General 0→20", () => {
   const opening = paths[0].rows[0];
   const thu = replayRow(opening, 0, { startClock: 6 });
   const sat = replayRow(opening, 0, { startClock: 1 });
   assert.ok(thu.days <= opening.days);
-  assert.ok(sat.days > opening.days + 1.5);
+  assert.ok(sat.days > opening.days + 0.5);
 });
 
 test("multi-tank H visits reset flock per refill and take longer than one uninterrupted stay", () => {

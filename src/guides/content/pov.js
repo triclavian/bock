@@ -265,7 +265,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "First stop · Curiosity",
-            text: "At 0 TE, egg sales barely pay. Catch drones and open gift boxes for starting gems. Start Thursday to spend on Friday’s 70% research sale (starting Saturday adds ~2–3 days).",
+            text: "At 0 TE, egg sales barely pay. Catch drones and open gift boxes for starting gems. Start Thursday to spend on Friday’s 70% research sale (starting Saturday adds ~1–2 days).",
           },
           {
             type: "route",
@@ -311,7 +311,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Research shows completed tiers and the last upgrade reached. Deliver the lifetime total on each egg, then prestige.",
+            text: "Research shows completed tiers and target upgrades. From Tier 10 onward, focus Curiosity spending on laying, shipping, hab capacity, fleet unlocks and big egg-value multipliers—skip expensive non-delivery research once tiers unlock. Deliver the lifetime total on each egg, then prestige.",
           },
           {
             type: "p",

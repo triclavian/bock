@@ -42,7 +42,8 @@ export function deliverySet(metro, compass, gusset, brooch, tier, quantum) {
 const developed = earnings("T4R", "T4R", "T4R", "T4R");
 const late = earnings("T4E", "T4E", "T4R", "T4R");
 // A price ceiling fixes the rest of each research snapshot for the offline
-// checks. Players only need the completed tiers and the last upgrade reached.
+// checks. Above 10^33, Curiosity buys delivery research and big multipliers
+// up to the ceiling and caps non-delivery research at 1% (plus prerequisites).
 function checkpoint(ceiling, through, last, level, trains = 17, cars = 5) {
   return {
     ceiling,
@@ -51,25 +52,47 @@ function checkpoint(ceiling, through, last, level, trains = 17, cars = 5) {
     research: "Tiers 1–" + through + (last ? " + " + last + " " + level : ""),
   };
 }
+function selective(ceiling, through, targets, cars, trains = 17) {
+  return {
+    ceiling,
+    trains,
+    cars,
+    research: "Tiers 1–" + through + " + " + targets,
+  };
+}
 const dark = (price, level, trains) =>
   checkpoint(price, 8, "Dark Containment", level, trains);
-const neural = (price, level, cars) =>
-  checkpoint(price, 9, "Neural Net Refinement", level, 17, cars);
-const relativity = (price, level, cars) =>
-  checkpoint(
-    price,
-    level === 10 ? 11 : 9,
-    "Relativity Optimization",
-    level,
-    17,
-    cars,
-  );
-const fullFleet = checkpoint(55, 12, "Relativity Optimization", 10, 17, 10);
+const fullFleet = selective(
+  55,
+  12,
+  "Hyper Portalling 24, Relativity Optimization max",
+  10,
+);
 const towerResearch = checkpoint(19, 5, "Genetic Purification", 12);
-const sixCars = neural(37.25, 1, 6);
-const sevenCars = neural(41, 6, 7);
-const eightCars = neural(45.5, 13, 8);
-const nineCars = relativity(50, 5, 9);
+const sixCars = selective(
+  37.25,
+  9,
+  "Dark Containment 12, Timeline Diversion 6, Graviton Coupling 1",
+  6,
+);
+const sevenCars = selective(
+  41.25,
+  9,
+  "Dark Containment 18, Timeline Diversion 23, Wormhole Dampening 1, Graviton Coupling 2",
+  7,
+);
+const eightCars = selective(
+  45.5,
+  9,
+  "Dark Containment max, Timeline Diversion 41, Wormhole Dampening 11, Graviton Coupling 3",
+  8,
+);
+const nineCars = selective(
+  50,
+  9,
+  "Dark Containment max, Timeline Diversion max, Wormhole Dampening 21, Graviton Coupling 4, Hyper Portalling 8, Relativity Optimization 5",
+  9,
+);
 const earlyFleet = new Map([
   [80, sixCars],
   [100, sixCars],
@@ -113,35 +136,93 @@ function carryFuel(run, target) {
   return { ...run, batches: run.batches || 1, carry: refill.bank.R, target };
 }
 const general = [
-  stage(20, 4, first),
-  stage(50, 19, starter),
-  stage(80, 73, defihent, dark(33, 5, 16), initialSet),
+  stage(20, 6, first),
+  stage(50, 17, starter),
+  stage(80, 72, defihent, dark(33, 5, 16), initialSet),
   carryFuel(
-    stage(100, 78, developed, sixCars, commonSet(7), 3),
+    stage(100, 80, developed, sixCars, commonSet(7), 3),
     "Geodes and Metronomes",
   ),
   carryFuel(
-    stage(120, 78, late, neural(38.5, 3, 6), commonSet(6), 3),
+    stage(
+      120,
+      74,
+      late,
+      selective(
+        38.5,
+        9,
+        "Dark Containment 14, Timeline Diversion 11, Graviton Coupling 1",
+        6,
+      ),
+      commonSet(6),
+      3,
+    ),
     "Metronomes",
   ),
   carryFuel(
-    stage(170, 230, late, neural(40.25, 5, 6), generalSet(5), 2),
+    stage(
+      170,
+      222,
+      late,
+      selective(
+        40.25,
+        9,
+        "Dark Containment 17, Timeline Diversion 18, Graviton Coupling 1",
+        6,
+      ),
+      generalSet(5),
+      2,
+    ),
     "Gussets",
   ),
   carryFuel(
-    stage(220, 245, epicTotem, neural(43.75, 11, 7), epicMetro(4), 2),
+    stage(
+      220,
+      249,
+      epicTotem,
+      selective(
+        43.75,
+        9,
+        "Dark Containment 23, Timeline Diversion 33, Wormhole Dampening 7, Graviton Coupling 2",
+        7,
+      ),
+      epicMetro(4),
+      2,
+    ),
     "Compasses",
   ),
   carryFuel(
-    stage(260, 171, epicTotem, relativity(47, 2, 8), epicSet(6)),
+    stage(
+      260,
+      145,
+      epicTotem,
+      selective(
+        49,
+        9,
+        "Dark Containment max, Timeline Diversion max, Wormhole Dampening 19, Graviton Coupling 3, Hyper Portalling 5, Relativity Optimization 4",
+        8,
+      ),
+      epicSet(6),
+    ),
     "Metronomes",
   ),
   carryFuel(
-    stage(330, 219, epicTotem, relativity(50.75, 6, 9), epicSet(3)),
+    stage(
+      330,
+      205,
+      epicTotem,
+      selective(
+        51.75,
+        9,
+        "Dark Containment max, Timeline Diversion max, Wormhole Dampening max, Graviton Coupling 4, Hyper Portalling 14, Relativity Optimization 7",
+        9,
+      ),
+      epicSet(3),
+    ),
     "Compasses",
   ),
   carryFuel(
-    stage(490, 463, null, fullFleet, epicSet(0)),
+    stage(490, 449, null, fullFleet, epicSet(0)),
     "Compasses and Metronomes",
   ),
 ];
@@ -150,65 +231,151 @@ const general = [
 const fastStages = [
   stage(20, 2, first),
   stage(50, 11, fastStarter),
-  stage(80, 55, fastDefihent, dark(33, 5, 16), initialSet),
+  stage(80, 50, fastDefihent, dark(33, 5, 16), initialSet),
   carryFuel(
-    stage(100, 64, fastEarlyEpic, sixCars, midSet(6), 4),
+    stage(100, 63, fastEarlyEpic, sixCars, midSet(6), 4),
     "Geodes and delivery sets",
   ),
   carryFuel(
-    stage(125, 75, epicTotem, neural(39.75, 5, 6), epicSet(6), 3),
+    stage(
+      125,
+      72,
+      epicTotem,
+      selective(
+        39.75,
+        9,
+        "Dark Containment 16, Timeline Diversion 16, Graviton Coupling 1",
+        6,
+      ),
+      epicSet(6),
+      3,
+    ),
     "Metronomes",
   ),
   carryFuel(
-    stage(145, 71, legendaryTotem, neural(41.25, 7, 7), fastMidSet(4), 2),
+    stage(145, 67, legendaryTotem, sevenCars, fastMidSet(4), 2),
     "Compasses",
   ),
   carryFuel(
-    stage(180, 122, legendaryTotem, neural(43.75, 11, 7), mixedSet(4), 2),
+    stage(
+      180,
+      115,
+      legendaryTotem,
+      selective(
+        43.75,
+        9,
+        "Dark Containment 23, Timeline Diversion 33, Wormhole Dampening 7, Graviton Coupling 2",
+        7,
+      ),
+      mixedSet(4),
+      2,
+    ),
     "Gussets",
   ),
   carryFuel(
-    stage(220, 148, legendary, neural(45.75, 14, 8), mixedSet(3)),
+    stage(
+      220,
+      143,
+      legendary,
+      selective(
+        45.75,
+        9,
+        "Dark Containment max, Timeline Diversion 42, Wormhole Dampening 12, Graviton Coupling 3",
+        8,
+      ),
+      mixedSet(3),
+    ),
     "Geodes",
   ),
+  carryFuel(stage(265, 114, legendary, nineCars, mixedSet(4)), "Metronomes"),
   carryFuel(
-    stage(265, 140, legendary, relativity(49, 4, 8), mixedSet(5)),
-    "Metronomes",
-  ),
-  carryFuel(
-    stage(305, 100, legendary, relativity(50.75, 6, 9), maxSet(4)),
+    stage(
+      305,
+      92,
+      legendary,
+      selective(
+        51.75,
+        9,
+        "Dark Containment max, Timeline Diversion max, Wormhole Dampening max, Graviton Coupling 4, Hyper Portalling 14, Relativity Optimization 7",
+        9,
+      ),
+      maxSet(4),
+    ),
     "Geodes",
   ),
   carryFuel(
     stage(
       335,
-      71,
+      62,
       legendary,
-      checkpoint(52.5, 10, "Relativity Optimization", 8, 17, 9),
-      maxSet(3),
+      selective(
+        54.5,
+        11,
+        "Wormhole Dampening max, Graviton Coupling max, Hyper Portalling 22, Relativity Optimization max",
+        10,
+      ),
+      maxSet(2),
     ),
     "Metronomes",
   ),
   carryFuel(
-    stage(490, 382, null, fullFleet, maxSet(1)),
+    stage(490, 378, null, fullFleet, maxSet(1)),
     "Compasses and Metronomes",
   ),
 ];
 const lowEarnings = earnings("T4E", "T4E", "T3L", "T4E", 4);
 const low = [
-  stage(50, 86, starter),
-  stage(80, 80, defihent, dark(33, 5, 16), initialSet),
-  carryFuel(stage(125, 173, developed, sixCars, commonSet(7), 2), "Geodes"),
+  stage(50, 93, starter),
+  stage(80, 58, defihent, dark(33, 5, 16), initialSet),
+  carryFuel(stage(125, 172, developed, sixCars, commonSet(7), 2), "Geodes"),
   carryFuel(
-    stage(180, 300, late, neural(40.25, 5, 6), midSet(5), 1),
+    stage(
+      180,
+      299,
+      late,
+      selective(
+        40.25,
+        9,
+        "Dark Containment 17, Timeline Diversion 18, Graviton Coupling 1",
+        6,
+      ),
+      midSet(5),
+      1,
+    ),
     "Gussets",
   ),
   carryFuel(
-    stage(250, 375, lowEarnings, neural(44.5, 12, 7), epicMetro(4), 2),
+    stage(
+      250,
+      375,
+      lowEarnings,
+      selective(
+        44.5,
+        9,
+        "Dark Containment 24, Timeline Diversion 37, Wormhole Dampening 9, Graviton Coupling 2",
+        7,
+      ),
+      epicMetro(4),
+      2,
+    ),
     "Metronomes",
   ),
-  carryFuel(stage(330, 297, lowEarnings, nineCars, epicMetro(3)), "Compasses"),
-  carryFuel(stage(490, 496, null, fullFleet, epicSet(0)), "Compasses"),
+  carryFuel(
+    stage(
+      330,
+      276,
+      lowEarnings,
+      selective(
+        51,
+        9,
+        "Dark Containment max, Timeline Diversion max, Wormhole Dampening 24, Graviton Coupling 4, Hyper Portalling 11, Relativity Optimization 6",
+        9,
+      ),
+      epicMetro(4),
+    ),
+    "Compasses",
+  ),
+  carryFuel(stage(490, 475, null, fullFleet, epicSet(0)), "Compasses"),
 ];
 
 // One tank per Humility visit. The guide uses rounded bank targets, checked
@@ -406,7 +573,7 @@ function path(title, text, stages, planner) {
 export const povPaths = [
   path(
     "General path",
-    "Start Thursday for Friday’s research sale (otherwise 0→20 TE takes ~6 days). Buy silos early and carry 140T R into each Henerprise run. With level 20–25 crafting and 91 extended Henerprises (time late batches for 2× capacity events), aim for a legendary Necklace and Ankh by 220 TE and epic delivery artifacts by 260 TE.",
+    "Start Thursday for Friday’s research sale (otherwise 0→20 TE takes ~7 days). Buy silos early and carry 140T R into each Henerprise run. With level 20–25 crafting and 91 extended Henerprises (time late batches for 2× capacity events), aim for a legendary Necklace and Ankh by 220 TE and epic delivery artifacts by 260 TE.",
     general,
   ),
   path(

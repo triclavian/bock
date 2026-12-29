@@ -263,8 +263,18 @@ function consumeIng(
     }
     if (craftTierMap.has(key)) {
       const r = rollCraft(key, craftMult, prevMap, rng);
-      if (r === 3 && !getC(inv, `${id}:${level}:3`))
-        addC(inv, `${id}:${level}:3`, 1);
+      const legKey = `${id}:${level}:3`;
+      // Never both keep and consume the same crafted item: only keep a rolled
+      // legendary intermediate if we can craft a replacement ingredient.
+      if (
+        r === 3 &&
+        !getC(inv, legKey) &&
+        consumeIng(inv, key, 1, keepProtected, true, craftMult, new Map(), rng)
+      ) {
+        addC(inv, legKey, 1);
+        keepProtected.add(legKey);
+        i--;
+      }
     }
   }
   return true;
@@ -569,6 +579,7 @@ function runCoupledTrial(
 
   const startClock = 6;
   let clock = startClock;
+  let delivered = { C: 0, I: 0, K: 0, R: 0, H: 0 };
   let currentEarnings = [];
   let currentDelivery = [];
   const stageMet = [];
@@ -583,6 +594,7 @@ function runCoupledTrial(
     const res = replayRow(row, index, {
       startClock: clock,
       calendar,
+      delivered,
       earningsGear: currentEarnings,
       priorDeliveryGear: currentDelivery,
       rowDeliveryGear: currentDelivery,
@@ -592,7 +604,7 @@ function runCoupledTrial(
           const remEggs = Math.max(0, ctx.targetEggs - ctx.delivered.H);
           const estCurve = povCurve(
             ctx.state,
-            { ...profile, te: row.from },
+            { ...profile, te: ctx.activeTE },
             ctx.gear,
             { away: true },
           );
@@ -668,6 +680,7 @@ function runCoupledTrial(
     });
 
     clock = res.clock;
+    delivered = res.delivered;
     if (row.next) {
       currentEarnings = buildBestEarnings(inv);
       earningsMetThisRow = meetsEarnings(currentEarnings, row.next);

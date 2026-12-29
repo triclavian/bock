@@ -476,7 +476,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 88.*General 133.*Fast 165/,
+      /Low-shift 88.*General 133.*Fast 166/,
     );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);
