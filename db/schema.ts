@@ -107,3 +107,18 @@ export const communityStats = sqliteTable(
   },
   (table) => [check("community_stats_singleton", sql`${table.id} = 1`)],
 );
+
+// One outstanding GitHub run for the public wasmegg archive.
+export const wasmeggSync = sqliteTable(
+  "wasmegg_sync",
+  {
+    id: integer("id").primaryKey(),
+    lastTick: integer("last_tick").notNull(),
+    target: text("target"),
+    runId: integer("run_id"),
+    startedAt: integer("started_at"),
+    attempts: integer("attempts").notNull().default(0),
+    succeeded: integer("succeeded").notNull().default(0),
+  },
+  (table) => [check("wasmegg_sync_singleton", sql`${table.id} = 1`)],
+);

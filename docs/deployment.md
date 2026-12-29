@@ -9,7 +9,7 @@ Live site: [bock.triclavian.workers.dev](https://bock.triclavian.workers.dev). T
   1. Builds and verifies the Worker and static files (`dist/server/index.js` and `dist/static/`) with no secrets.
   2. Uses `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the `production` environment to run:
      - `node ops/schema.mjs` — validates applied migration checksums, applies pending SQL from `drizzle/`, and runs `PRAGMA foreign_key_check`.
-     - `node ops/deploy.mjs` — uploads the Worker with D1 binding `DB`, enables `workers.dev`, registers the cron schedule (`* 2,3,4 * * *`), and smoke-tests a WebP, a PDF, `/`, `/api/tracking` and `/api/community-stats`. The last check can populate that day’s shared report.
+     - `node ops/deploy.mjs` — uploads the Worker with D1 binding `DB`, enables `workers.dev`, registers the cron schedule (`* * * * *`), and smoke-tests a WebP, a PDF, `/`, `/api/tracking` and `/api/community-stats`. The last check can populate that day’s shared report.
 
 ## Static assets
 
@@ -19,7 +19,7 @@ The build decodes the two image catalogs into `dist/static/assets/` and copies t
 
 ## Cron schedule
 
-`* 2,3,4 * * *` (02:00–04:59 UTC) invokes `scheduled` in `src/server/worker.js`, which filters to 21:00–22:59 `America/Chicago` so collection runs at the same local time year-round (up to 3,600 single-account attempts per night).
+One `* * * * *` trigger invokes `scheduled` in `src/server/worker.js`. Idle minutes return without network or database calls. Collection still runs only at 21:00–22:59 `America/Chicago` year-round (up to 3,600 single-account attempts per night). When a wasmegg check overlaps, both tasks run independently and the Worker waits for both before reporting errors.
 
 ## Recovery
 
@@ -53,7 +53,17 @@ Actual storage depends on inventory size, changes and sampling frequency. Freed 
 
 ## Custom eggs, contracts, and seasons
 
-The **Sync wasmegg data** GitHub Actions workflow uses no Cloudflare trigger or player ID. It reads `contracts.json`, `customeggs.json`, and `contractseasons.json` at one pinned wasmegg revision per poll, updating `assets.json`, `farm-facts.json`, `contract-facts.json`, `season-facts.json`, and the prophecy target in `completion-facts.json`. Between 16:00 and 18:59 UTC it checks at minutes 01–11, then every five minutes through 56. The first two jobs each poll five times a minute apart. At other hours it checks at 02 and 32. On Mondays a job also starts at 10:55 a.m. Central and waits until 11:02 for the release. Two UTC slots cover daylight saving time. Early jobs outside the seven-minute window exit and late jobs check immediately. GitHub can delay scheduled jobs by hours.
+Set `GH_DISPATCH_TOKEN` as an encrypted secret on the public `bock` Worker. Use a fine-grained GitHub token limited to `triclavian/bock` with Actions read and write. The upload preserves secret bindings. The private collector needs no token. Check that the secret is present after rollout and rotate it before expiry.
+
+The Worker checks the public `periodicals/data` directory once per poll. It compares only the Git blob hashes of `contracts.json`, `customeggs.json` and `contractseasons.json`. No player data goes to GitHub.
+
+- At 16:00–16:10 and 17:00–17:10 UTC, check every minute.
+- Elsewhere in 16:00–18:59 UTC, check at minutes 01, 06, 11, …, 56.
+- All other hours, check at 02 and 32.
+
+A new set of hashes or the first poll at or after 11:02 a.m. Chicago time dispatches **Sync wasmegg data** on `main`. The daily check picks up records published before their start time. Each run reads all three files at one pinned revision and verifies their hashes against the dispatch before importing. The workflow updates `assets.json`, `farm-facts.json`, `contract-facts.json`, `season-facts.json` and the prophecy target in `completion-facts.json`.
+
+The first poll after migration initializes `wasmegg_sync` and triggers a check. Later polls check the pending GitHub run ID before dispatching again. Success means the sync workflow finished, including a no-op or a PR held for review. Production deployment runs separately. A failed dispatch, unsuccessful run or run still missing or incomplete after 30 minutes is retried up to three total attempts per release day and file set. After that, check Worker trigger events, token permissions and [sync runs](https://github.com/triclavian/bock/actions/workflows/wasmegg.yml). An independent daily GitHub schedule at 18:23 UTC and manual runs with the optional input blank bypass the Worker.
 
 The PR title and summary compare the final snapshot against the checked-out main branch, including every change still pending review. The public archive supplies history without putting a player ID in CI. Live farms can fetch missing details directly from Auxbrain before this snapshot ships.
 

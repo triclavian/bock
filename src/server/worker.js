@@ -1,3 +1,4 @@
+import { pollMinute, pollWasmegg } from "./wasmegg-sync.js";
 import server from "./server.js";
 import {
   clearExpiredEnrollments,
@@ -23,13 +24,33 @@ export const collector = {
 };
 
 export async function scheduled(event, env) {
+  const time = new Date(event.scheduledTime);
+  const poll = pollMinute(time);
+  // Only these UTC hours can include 9–11 pm Chicago.
+  if (!poll && (time.getUTCHours() < 2 || time.getUTCHours() > 4)) return;
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: TRACKING_TIMEZONE,
     hour: "2-digit",
     hourCycle: "h23",
   }).formatToParts(event.scheduledTime);
   const hour = Number(parts.find((p) => p.type === "hour").value);
-  if (hour !== 21 && hour !== 22) return;
+  const tasks = [];
+  if (hour === 21 || hour === 22) tasks.push(collectNightly(env));
+  if (poll) tasks.push(pollWasmegg(env, time, hour));
+  // A GitHub outage must never cut nightly collection short, or vice versa.
+  const results = await Promise.allSettled(tasks);
+  const errors = results
+    .filter((result) => result.status === "rejected")
+    .map((result) => result.reason);
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1)
+    throw new AggregateError(
+      errors,
+      "Nightly collection and wasmegg sync failed",
+    );
+}
+
+async function collectNightly(env) {
   const deadline = Date.now() + 55000;
   try {
     await clearExpiredEnrollments(env.DB);

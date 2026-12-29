@@ -92,6 +92,13 @@
       "when": 1798053982423,
       "tag": "0012_lifetime_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798519346773,
+      "tag": "0013_wasmegg_sync",
+      "breakpoints": true
     }
   ]
 }

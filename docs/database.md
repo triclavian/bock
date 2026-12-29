@@ -4,11 +4,12 @@ Cloudflare binds the private D1 (SQLite) database as `DB`. The schema lives in `
 
 ## Tables
 
-| Table                | Purpose                                                         |
-| -------------------- | --------------------------------------------------------------- |
-| `player_accounts`    | Opted-in Egg IDs, community lookup preference, collector leases |
-| `progress_snapshots` | Changed hourly saves and immediate milestones                   |
-| `community_stats`    | One rounded daily report shared by all visitors                 |
+| Table                | Purpose                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `player_accounts`    | Opted-in Egg IDs, community lookup preference, collector leases                    |
+| `progress_snapshots` | Changed hourly saves and immediate milestones                                      |
+| `community_stats`    | One rounded daily report shared by all visitors                                    |
+| `wasmegg_sync`       | One row for the poll time, archive hashes, release day, GitHub run and retry state |
 
 - `progress_snapshots` uses `(account_id, saved_at)` as its `WITHOUT ROWID` primary key. The account ID references `player_accounts.id` with `ON DELETE CASCADE`.
 - Routine inserts require `tracking_enabled = 1`. Opt-out deletes the `player_accounts` row, removing all associated history atomically.
