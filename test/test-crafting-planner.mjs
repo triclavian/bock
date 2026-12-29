@@ -278,6 +278,15 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
   );
   assert.equal(el("sale").checked, true);
   assert.equal(el("scarce").checked, true);
+  assert.equal(win.document.getElementById("scarce-label").hidden, true);
+  assert.match(
+    win.document.getElementById("push-label").textContent,
+    /Craft XP to level up first/,
+  );
+  assert.match(
+    win.document.getElementById("scarce-label").textContent,
+    /Skip rare crafting materials/,
+  );
   assert.ok(el("add").querySelector('optgroup[label="T4 Artifacts"]'));
   assert.ok(el("add-stone").querySelector('optgroup[label="Stones"]'));
   // Owned T4L Gusset is deprioritized below Metronome/Compass/Deflector in Contracts preset.
@@ -288,36 +297,30 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     targetSteps().map((s) => s.querySelector(".plan-target-title").textContent);
   assert.match(targetTitles()[0], /T4 Quantum metronome/i);
   assert.match(targetTitles()[3], /T4 Gusset/i);
-  // Alternating checkpoint bars before step 1 and after every step (Start + After step N).
+  // Minimal checkpoint bars before step 1 and after every step (GE + Level + XP progress bar).
   const allSteps = () => [...el("workflow").querySelectorAll(".plan-step")];
   const checkpoints = () => [
     ...el("workflow").querySelectorAll(".plan-checkpoint"),
   ];
   assert.equal(targetSteps().length, 4);
   assert.equal(checkpoints().length, allSteps().length + 1);
-  assert.match(checkpoints()[0].textContent, /Start/);
-  assert.match(checkpoints()[0].textContent, /Golden Eggs/);
+  assert.match(checkpoints()[0].textContent, /3\.6 M GE/);
   assert.match(checkpoints()[0].textContent, /Level 1/);
   assert.ok(checkpoints()[0].querySelector("progress"));
-  assert.match(checkpoints()[1].textContent, /After step 1/);
-  assert.equal(el("workflow").querySelector(".plan-state"), null);
-  // Before (left) shows all available rarity tiers (including 0-count tiers); After (right) shows all shiny tiers.
+  // Aligned 2-column Before (left) / After (right) rows for every available rarity tier.
+  const metroRows = [...targetSteps()[0].querySelectorAll(".plan-ba-row")];
+  assert.equal(metroRows.length, 4);
+  assert.match(metroRows[0].textContent, /Common0/);
+  assert.match(metroRows[1].textContent, /Rare0.*≥1 Rare\+/s);
+  assert.match(metroRows[2].textContent, /Epic2.*≥1 Epic\+/s);
+  assert.match(metroRows[3].textContent, /Legendary0.*≥1 Legendary/s);
   assert.match(
-    targetSteps()[0].querySelector(".plan-have").textContent,
-    /Common0.*Rare0.*Epic2.*Legendary0/,
-  );
-  assert.match(
-    targetSteps()[3].querySelector(".plan-have").textContent,
-    /Legendary1/,
+    targetSteps()[3].querySelector(".plan-ba").textContent,
+    /Legendary1.*≥1 Legendary0\.00%/s,
   );
   assert.ok(el("workflow").querySelector(".plan-odd strong.Rare"));
   assert.ok(el("workflow").querySelector(".plan-odd strong.Epic"));
   assert.ok(el("workflow").querySelector(".plan-odd strong.Legendary"));
-  // Even 0-craft targets still display all available shiny tiers with 0.00% odds.
-  assert.match(
-    targetSteps()[3].querySelector(".plan-odds").textContent,
-    /0\.00%/,
-  );
   const lootHref = el("workflow")
     .querySelector(".plan-need-chip")
     ?.getAttribute("href");
@@ -393,10 +396,11 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     "true",
   );
   change("farm", "virtue");
-  assert.match(el("workflow").textContent, /0 crafts planned/);
+  assert.match(el("workflow").textContent, /0 crafted/);
   change("goal", "Missing T4Ls");
   assert.doesNotMatch(el("workflow").textContent, /quantum metronome/i);
   assert.match(targetTitles()[0], /T4 Gusset/i);
   change("goal", "Max crafting XP");
+  assert.equal(win.document.getElementById("scarce-label").hidden, false);
   assert.match(el("extra").textContent, /XP per GE/);
 });
