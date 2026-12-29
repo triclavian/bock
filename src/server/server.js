@@ -155,9 +155,14 @@ async function handleProfile(req, env) {
     const limited = await limitProfileRequest(req, env, eid);
     if (limited) return limited;
     if (
-      ["profile", "contracts", "rockets", "inventory", "eggs-laid"].includes(
-        tool,
-      )
+      [
+        "profile",
+        "contracts",
+        "rockets",
+        "inventory",
+        "crafting",
+        "eggs-laid",
+      ].includes(tool)
     )
       return json(
         await loadTool(
@@ -348,7 +353,7 @@ export default {
         etag: GUIDE_LOOT_ETAG,
       });
     if (
-      /^\/tools(?:\/(?:profile|contracts|rockets|inventory|eggs-laid|consumption|links))?\/?$/.test(
+      /^\/tools(?:\/(?:profile|contracts|rockets|inventory|crafting|eggs-laid|consumption|links))?\/?$/.test(
         url.pathname,
       )
     )

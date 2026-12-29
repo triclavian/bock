@@ -961,7 +961,7 @@ function renderBlock(block, uiState) {
     case "soul-comparison":
       return '<div id="soul-comparison"></div>';
     case "p":
-      return `<p>${esc(block.text)}${block.link ? ` <a href="${esc(block.link[1])}" target="_blank" rel="noopener noreferrer">${esc(block.link[0].replace(" · ", "’s "))}</a>.` : ""}</p>`;
+      return `<p>${esc(block.text)}${block.link ? ` <a href="${esc(block.link[1])}"${block.link[1].startsWith("/") ? "" : ' target="_blank" rel="noopener noreferrer"'}>${esc(block.link[0].replace(" · ", "’s "))}</a>.` : ""}</p>`;
     case "bullets":
       return `<ul class="g-bullets">${block.items
         .map(

@@ -8,6 +8,7 @@ import {
   savedRuns,
 } from "../domain/contract-report.js";
 import { rocketReport } from "../domain/rocket-report.js";
+import { craftingTool } from "../domain/crafting-planner.js";
 import { inventoryTool, gearSummary } from "../domain/inventory-report.js";
 import {
   basicInfo,
@@ -231,6 +232,7 @@ export async function loadTool(
     name: clean(backup.userName),
     savedAt: backup.approxTime || null,
   };
+  if (tool === "crafting") return { ...farm, ...craftingTool(backup) };
   if (tool === "inventory") return { ...farm, ...inventoryTool(backup) };
   if (tool === "rockets") {
     if (mission) return { loot: await missionLoot(backup, mission, ttl) };

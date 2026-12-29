@@ -276,7 +276,14 @@ export const artifactsGuides = [
       {
         id: "luck",
         title: "Overall luck",
-        blocks: [{ type: "legendary-luck" }],
+        blocks: [
+          {
+            type: "p",
+            text: "Check your odds for the next session in the",
+            link: ["Crafting planner", "/tools/crafting"],
+          },
+          { type: "legendary-luck" },
+        ],
       },
     ],
   },
@@ -450,6 +457,7 @@ export const artifactsGuides = [
           },
           {
             type: "p",
+            link: ["Plan your next crafts", "/tools/crafting"],
             text: "Count what the recipe will leave you. If a craft takes your only good Gusset or the last ingredient for a more important upgrade, wait for a spare. Check whether the common result would improve your set even if you never roll a shiny.",
           },
           {

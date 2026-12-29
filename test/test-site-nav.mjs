@@ -17,8 +17,8 @@ test("uniform header and footer, Tools dropdown, mobile drawer, Settings, and Do
     assert.ok($("donate-dialog"), `${path}: donate dialog exists`);
     assert.equal(
       $("tools-menu").querySelectorAll('[role="menuitem"]').length,
-      8,
-      `${path}: tools dropdown lists all 7 tools plus Community stats`,
+      9,
+      `${path}: tools dropdown lists all 8 tools plus Community stats`,
     );
     assert.ok($("community-dialog"), `${path}: community dialog exists`);
 
