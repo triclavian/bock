@@ -234,6 +234,7 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     [geode]: 8,
     "27:2:0": 10,
     "18:1:0": 14,
+    "46:0:0": 40,
   });
   data.farms.normal.owned = ["8:3:3", "24:3:2"];
   data.farms.normal.ownedCounts = { "8:3:3": 1, "24:3:2": 2 };
@@ -264,15 +265,22 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
   assert.equal(el("sale").checked, true);
   assert.equal(el("scarce").checked, true);
   assert.ok(el("add").querySelector('optgroup[label="T4 Artifacts"]'));
+  assert.ok(el("add-stone").querySelector('optgroup[label="Stones"]'));
   // Owned T4L Gusset is deprioritized below Metronome/Compass/Deflector in Contracts preset.
-  const presetNames = [
-    ...el("output").querySelectorAll(".plan-target-name"),
-  ].map((n) => n.textContent);
-  assert.match(presetNames[0], /1\. T4 Quantum metronome/i);
-  assert.match(presetNames[0], /2E/);
-  assert.match(presetNames[3], /4\. T4 Gusset/i);
-  assert.match(presetNames[3], /1L/);
-  // Prominent rarity-colored odds and ship-loot links for missing materials.
+  const orderNames = [...el("order").querySelectorAll(".plan-order-name")].map(
+    (n) => n.textContent,
+  );
+  assert.match(orderNames[0], /T4 Quantum metronome/i);
+  assert.match(orderNames[3], /T4 Gusset/i);
+  assert.match(orderNames[3], /1L owned/);
+  // 2-column Before (You have) / After (Odds) cards and ship-loot chips without repeated links.
+  const splits = el("output").querySelectorAll(".plan-split");
+  assert.equal(splits.length, 4);
+  assert.match(splits[0].querySelector(".plan-have").textContent, /2 Epic/);
+  assert.match(
+    splits[3].querySelector(".plan-have").textContent,
+    /1 Legendary/,
+  );
   assert.ok(el("output").querySelector(".plan-odd strong.Legendary"));
   assert.ok(el("output").querySelector(".plan-odd strong.Epic"));
   const lootHref = el("output")
@@ -282,21 +290,23 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     lootHref,
     /^\/guides\/ship-loot\?item=\d+&tier=\d+#loot-target$/,
   );
-  assert.match(el("output").textContent, /How to get materials/);
+  assert.equal(el("output").querySelectorAll(".plan-guide-link").length, 2);
 
   change("goal", "Custom");
   change("add", metro);
   change("add", compass);
-  assert.match(el("output").textContent, /2 crafts ·/i);
-  const cap = el("output").querySelector(`[data-cap="${metro}"]`);
+  change("add-stone", stone);
+  assert.match(el("output").textContent, /2 crafts/i);
+  assert.ok(el("output").querySelector(".plan-after-stat"));
+  const cap = el("order").querySelector(`[data-cap="${metro}"]`);
   cap.value = "1";
   cap.dispatchEvent(new win.Event("change", { bubbles: true }));
-  const metas = [...el("output").querySelectorAll(".plan-target-meta")].map(
+  const counts = [...el("output").querySelectorAll(".plan-target-count")].map(
     (n) => n.textContent,
   );
-  assert.match(metas[0], /^1 craft ·/i);
-  assert.match(metas[1], /^1 craft ·/i);
-  el("output").querySelector('[data-index="1"][data-action="0"]').click();
+  assert.match(counts[0], /1 craft/i);
+  assert.match(counts[1], /1 craft/i);
+  el("order").querySelector('[data-index="1"][data-action="0"]').click();
   assert.match(el("output").textContent, /1\. T4 Interstellar compass/i);
   el("sale").click();
   assert.match(el("output").textContent, /GE spent/);
