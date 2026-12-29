@@ -5,16 +5,15 @@ import {
   profile,
   farm,
   researchAt,
+  missionDuration,
   flightDays,
   deliveryDays,
-  setupDays,
-  priceFactor,
-  researchCost,
-  launchCost,
-  atCapacity,
   researchLabel,
+  DEFAULT_CALENDAR,
+  awayClock,
+  doubleCapacityShips,
+  replayRow,
 } from "../scripts/pov-model.mjs";
-import { shopTargets } from "../src/domain/pov-shop.js";
 import { FLEET_RESEARCH } from "../src/domain/advice.js";
 import { factors } from "../src/domain/engine.js";
 import { povCurve, POV_FACTS } from "../src/domain/pov.js";
@@ -24,12 +23,41 @@ import {
   voyageSeconds,
 } from "../src/domain/fuel-planner.js";
 import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
-import { povGuides } from "../src/guides/content/pov.js";
+import { povPaths as paths } from "../src/guides/content/pov-paths.js";
+import examples from "../src/data/pov-worked-routes.json" with { type: "json" };
+import { runCoupledTrial } from "../scripts/sim-pov-paths.mjs";
 
-const paths = povGuides
-  .find((g) => g.slug === "pov-routes")
-  .sections.find((s) => s.id === "milestones")
-  .blocks.filter((b) => b.type === "pov-path");
+test("published checkpoints, times and sockets replay from one empty inventory per path", () => {
+  for (const [i, example] of examples.entries()) {
+    const result = runCoupledTrial(paths[i], i, {
+      seed: example.seed,
+      craftLevel: i === 1 ? 30 : 23,
+      priorCrafts: i === 1 ? 350 : 75,
+      time2x: true,
+      record: true,
+    });
+    assert.deepEqual(result.rows, example.rows);
+    assert.equal(result.rows.at(-1).te, 490);
+  }
+});
+
+test("offline production stops at silo expiry and resumes at check-in", () => {
+  const clock = awayClock(0, 3, 180, 1);
+  assert.equal(clock.minutes(7 / 24), 180);
+  assert.equal(clock.days(180), 3 / 24);
+  assert.equal(clock.days(240), 9 / 24);
+  const expired = awayClock(5 / 24, 3, 180, 1);
+  assert.equal(expired.minutes(2 / 24), 0);
+  assert.equal(expired.days(60), 4 / 24);
+});
+test("only waves launched inside the capacity event receive double cargo", () => {
+  const event = { offset: 0, window: 2, period: 35 };
+  assert.equal(doubleCapacityShips(0, 7, 1.6, event), 6);
+  assert.equal(doubleCapacityShips(1, 7, 1.6, event), 3);
+  assert.equal(doubleCapacityShips(2, 7, 1.6, event), 0);
+  assert.equal(doubleCapacityShips(32, 7, 1.6, event), 1);
+});
+
 test("all paths give legal next-run goals and finish with delivery only", () => {
   for (const { rows } of paths) {
     let previous = 0;
@@ -105,7 +133,7 @@ test("pre-unlocked ships fit each tank and every ExHen batch is full", () => {
         for (const [id, n] of flights) {
           if (row.from >= 80) assert.deepEqual([id, n], [9, 7]);
           else assert.ok(id < 8);
-          const mission = fuelMission(id, id === 9 ? "epic" : "short");
+          const mission = fuelMission(id, missionDuration(id));
           for (const { egg: key, amount } of mission.virtue) {
             if (key === 52) continue; // Direct from Humility
             bank[key] -= n * amount;
@@ -128,7 +156,7 @@ test("pre-unlocked ships fit each tank and every ExHen batch is full", () => {
         assert.ok(row.name.includes(exhens + " extended Henerprises"));
     }
     assert.deepEqual(bank, {});
-    assert.equal(launched, [84, 77, 42][index]);
+    assert.equal(launched, [91, 112, 49][index]);
   }
 });
 
@@ -140,7 +168,7 @@ test("every route reaches all five lifetime targets", () => {
       previous = row.to;
       assert.equal(row.shifts, row.route.length - 1);
       assert.equal(row.route[0], "C");
-      assert.ok(row.to > row.from && POV_FACTS.thresholds[row.to / 5 - 1]);
+      assert.ok(row.to > row.from && POV_FACTS.thresholds[row.perEgg - 1]);
       assert.deepEqual(
         row.steps.filter((s) => s.finish).map((s) => s.egg),
         [
@@ -158,176 +186,78 @@ test("every route reaches all five lifetime targets", () => {
     assert.equal(previous, 490);
     assert.equal(
       rows.reduce((n, r) => n + r.shifts, 0),
-      [137, 176, 91][index],
+      [133, 166, 88][index],
     );
   }
   assert.deepEqual(
     paths[1].rows.slice(0, 2).map((r) => r.days),
-    [2, 8],
+    [2, 11],
   );
   assert.equal(paths[2].rows[0].route, "CRIKHCIKCIRH");
 });
 
-// Walk the displayed stops in order. Price purchases before adding their
-// production. No credit for unclaimed TE, later artifacts or prior cash.
-function priceRoute(row, previous, index) {
-  let gear = previous?.next ?? [];
-  const uptime = [0.97, 1, 0.92][index];
-  const state = {
-    eggId: 50,
-    habs: [0],
-    vehicles: [0],
-    trainLength: [1],
-    silosOwned: 1,
-    commonResearch: researchAt(0),
-  };
-  const equipment = { ...profile, hyperloop: true, items: [] };
-  let funding = 0,
-    delivery = 0,
-    ceiling = 0,
-    credit = 0;
-  const active = [3, 20, 1][index];
-  function charge(price) {
-    const spend = Math.min(price, credit);
-    credit -= spend;
-    price -= spend;
-    if (!price) return;
-    const model = atCapacity(state, row.from, gear);
-    const away = model.income(
-      Math.min(1440, model.siloMinutes * (index === 1 ? 8 : 3)),
-      "closed",
-      0,
-      true,
-      true,
-    );
-    const drones =
-      model.income(
-        active * 60,
-        "running",
-        index === 1 ? 1 : 0.5,
-        true,
-        false,
-        1,
-      ) +
-      model.income(
-        Math.min(1440 - active * 60, model.siloMinutes * (index === 1 ? 8 : 3)),
-        "closed",
-        0,
-        true,
-        true,
-      );
-    funding += price / Math.max(away, drones);
-  }
-  function shopAt(eggId, count) {
-    return shopTargets(
-      { ...state, eggId, equippedIds: [] },
-      equipment,
-      atCapacity(state, row.from, gear),
-      true,
-      count,
-    );
-  }
-  for (const s of row.steps) {
-    const { egg, goal } = s;
-    if (s.ceiling) {
-      assert.ok(s.ceiling > ceiling);
-      while (ceiling < s.ceiling) {
-        const next = researchAt((ceiling += 0.25));
-        charge(
-          researchCost(next, gear) - researchCost(state.commonResearch, gear),
+// Replay each stop against an explicit calendar clock with visit-scoped flock
+// retention (resetting flock & gems only on shifts), carrying actual per-egg
+// lifetime totals across ascensions and asserting solvency before every debit.
+function replayAndCheckRow(
+  row,
+  previous,
+  index,
+  startClock,
+  delivered = null,
+  calendar = DEFAULT_CALENDAR,
+) {
+  const res = replayRow(row, index, {
+    startClock,
+    calendar,
+    delivered,
+    earningsGear: previous?.next ?? [],
+    priorDeliveryGear: previous?.gear ?? [],
+    rowDeliveryGear: row.gear ?? null,
+    onStep(s, ctx) {
+      const { egg, goal } = s;
+      if (s.ceiling) {
+        assert.ok(s.ceiling > ctx.ceiling);
+      } else if (egg === "I" && goal) {
+        const id = shop.habs.findIndex((h) => goal === "4 " + h.name + "s");
+        assert.ok(id >= 0, goal);
+      } else if (egg === "K" && goal) {
+        const count = parseInt(goal);
+        const cars = Number(goal.match(/× (\d+)/)?.[1] ?? 1);
+        const id =
+          cars > 1
+            ? 11
+            : shop.vehicles.findIndex(
+                (v) => goal === count + " " + v.name + "s",
+              );
+        assert.ok(id >= 0, goal);
+        const levels = new Map(
+          ctx.state.commonResearch.map((r) => [r.id, r.level]),
         );
-        state.commonResearch = next;
-      }
-      assert.equal(goal, researchLabel(state.commonResearch));
-    } else if (egg === "I" && goal) {
-      const id = shop.habs.findIndex((h) => goal === "4 " + h.name + "s");
-      assert.ok(id >= 0, goal);
-      for (let j = 0; j < 4; j++) {
-        charge(
-          shop.habs[id].prices[j] * priceFactor("cheaper_contractors", 8) * 0.2,
+        const slots = Object.keys(FLEET_RESEARCH).reduce(
+          (n, key) => n + levels.get(key),
+          4,
         );
-        state.habs[j] = id;
-      }
-    } else if (egg === "K" && goal) {
-      const count = parseInt(goal);
-      const cars = Number(goal.match(/× (\d+)/)?.[1] ?? 1);
-      const id =
-        cars > 1
-          ? 11
-          : shop.vehicles.findIndex((v) => goal === count + " " + v.name + "s");
-      assert.ok(id >= 0, goal);
-      const levels = new Map(state.commonResearch.map((r) => [r.id, r.level]));
-      const slots = Object.keys(FLEET_RESEARCH).reduce(
-        (n, key) => n + levels.get(key),
-        4,
-      );
-      assert.ok(
-        count <= slots && cars <= 5 + levels.get("micro_coupling"),
-        goal,
-      );
-      const owned = state.vehicles.filter((v) => v === id).length;
-      for (let j = owned; j < count; j++) {
-        charge(
-          shop.vehicles[id].prices[j] * priceFactor("bust_unions", 7) * 0.25,
+        assert.ok(
+          count <= slots && cars <= 5 + levels.get("micro_coupling"),
+          goal,
         );
-        state.vehicles[j] = id;
-        state.trainLength[j] = 1;
       }
-      const added = count * cars - state.trainLength.reduce((a, b) => a + b, 0);
-      if (added) {
-        const upgrade = shopAt(54, added).find(
-          (a) => a.name === "Hyperloop train cars",
-        );
-        assert.equal(upgrade?.count, added, goal);
-        charge(upgrade.price);
-        state.trainLength.fill(cars);
-      }
-    } else if (egg === "R" && goal?.endsWith("silos")) {
-      const n = parseInt(goal);
-      charge(shopAt(53, n).find((a) => a.name === "Silo " + n).price);
-      state.silosOwned = n;
-    } else if (s.flights) {
-      charge(launchCost({ steps: [s] }));
-      if (s.equip) {
-        funding += flightDays({ steps: [s] });
-        gear = s.equip;
-      }
-    }
-    if (s.finish) {
-      delivery += deliveryDays(
-        row,
-        state,
-        row.gear ?? gear,
-        uptime,
-        // Mid-run flights were already charged when their artifacts were equipped.
-        egg === "H" ? flightDays(row.gear ? row : { steps: [s] }) : 0,
-        previous?.gear ?? gear,
-      );
-      if (!row.gear) {
-        const model = atCapacity(state, row.from, gear);
-        const stats = model.stats;
-        const rate = Math.min(
-          stats.capacity * stats.layingPerChicken,
-          stats.shipping,
-        );
-        const amount =
-          POV_FACTS.thresholds[row.to / 5 - 1] -
-          (POV_FACTS.thresholds[row.from / 5 - 1] ?? 0);
-        // Bank the proceeds of the required deliveries on this egg.
-        credit += (amount * model.income(1, "closed", 0, true)) / rate;
-      }
-    }
-  }
+    },
+    onAfterResearch(s, state) {
+      assert.equal(s.goal, researchLabel(state.commonResearch));
+    },
+  });
   if (row.build) {
-    assert.equal(ceiling, row.build.ceiling);
-    assert.deepEqual(state.habs, farm.habs);
-    assert.deepEqual(state.vehicles, Array(row.build.trains).fill(11));
+    assert.equal(res.ceiling, row.build.ceiling);
+    assert.deepEqual(res.state.habs, farm.habs);
+    assert.deepEqual(res.state.vehicles, Array(row.build.trains).fill(11));
     assert.deepEqual(
-      state.trainLength,
+      res.state.trainLength,
       Array(row.build.trains).fill(row.build.cars),
     );
   }
-  return { funding, delivery };
+  return res;
 }
 
 function snapshot({ ceiling, trains, cars, research }) {
@@ -350,20 +280,120 @@ function snapshot({ ceiling, trains, cars, research }) {
 
 for (const [index, { rows, title }] of paths.entries()) {
   test(
-    title + " can pay for every stop in order and finish all five eggs",
+    title +
+      " can pay for every stop on the sale calendar and finish all five eggs",
     () => {
+      // Carry one continuous calendar clock and persistent per-egg totals from
+      // Thursday opening through 490 TE. Every debit asserts wallet solvency.
+      let clock = 6;
+      let delivered = { C: 0, I: 0, K: 0, R: 0, H: 0 };
+      let claimed = 0;
       for (const [i, row] of rows.entries()) {
         if (row.build) checkSplit(snapshot(row.build), row.gear);
-        const { funding, delivery } = priceRoute(row, rows[i - 1], index);
-        const days = setupDays(row.from, index, funding) + delivery;
-        assert.ok(
-          days <= row.days,
-          title + " at " + row.from + " TE needs " + days + " days",
+        const res = replayAndCheckRow(
+          row,
+          rows[i - 1],
+          index,
+          clock,
+          delivered,
         );
+        clock = res.clock;
+        delivered = res.delivered;
+        claimed = res.claimedTE;
+        for (const eggs of Object.values(delivered))
+          assert.ok(eggs >= POV_FACTS.thresholds[row.perEgg - 1]);
+        assert.ok(Number.isFinite(res.days) && res.days > 0);
       }
+      assert.equal(claimed, 490);
     },
   );
 }
+
+test("selective research snapshots are strictly monotone across price ceilings", () => {
+  let prev = researchAt(0);
+  for (let c = 0.25; c <= 55; c += 0.25) {
+    const cur = researchAt(c);
+    for (let i = 0; i < cur.length; i++) {
+      assert.ok(
+        cur[i].level >= prev[i].level,
+        `${cur[i].id} dropped at ceiling ${c}: ${prev[i].level} -> ${cur[i].level}`,
+      );
+    }
+    prev = cur;
+  }
+});
+
+test("calendar clock enforces Thursday/Friday opening alignment on General 0→20", () => {
+  const opening = paths[0].rows[0];
+  const thu = replayRow(opening, 0, { startClock: 6 });
+  const sat = replayRow(opening, 0, { startClock: 1 });
+  assert.equal(Math.round(thu.days), 6);
+  assert.ok(sat.days > opening.days + 0.5);
+});
+
+test("multi-tank H visits reset flock per refill and take longer than one uninterrupted stay", () => {
+  const fast = paths[1].rows;
+  const idx = fast.findIndex((r) => r.from === 80);
+  const row = fast[idx];
+  const prev = fast[idx - 1];
+  const separate = replayRow(row, 1, {
+    startClock: 0,
+    earningsGear: prev.next,
+    priorDeliveryGear: prev.gear,
+    rowDeliveryGear: row.gear,
+  });
+
+  // Hypothetical merged single 19.2-day Humility visit with all 28 ExHens at once.
+  const firstH = row.steps.findIndex((s) => s.flights);
+  const lastH = row.steps.findLastIndex((s) => s.flights);
+  const mergedSteps = [
+    ...row.steps.slice(0, firstH),
+    {
+      ...row.steps[lastH],
+      flights: [[9, 28]],
+    },
+    ...row.steps.slice(lastH + 1),
+  ];
+  const merged = replayRow({ ...row, steps: mergedSteps }, 1, {
+    startClock: 0,
+    earningsGear: prev.next,
+    priorDeliveryGear: prev.gear,
+    rowDeliveryGear: row.gear,
+  });
+
+  assert.equal(row.steps.filter((s) => s.flights).length, 4);
+  assert.ok(
+    separate.days > merged.days + 2,
+    `expected 4 separate H visits (${separate.days.toFixed(2)}d) to exceed 1 merged stay (${merged.days.toFixed(2)}d) by >2d`,
+  );
+});
+
+test("eggs shipped while funding upgrades permanently reduce remaining deliveries", () => {
+  // General 220->260 spends ~30+ days funding Relativity Optimization on C;
+  // those Curiosity deliveries must count toward C's lifetime threshold so the
+  // final C finish stop delivers strictly less than the full 220->260 delta.
+  const general = paths[0].rows;
+  const idx = general.findIndex((r) => r.from === 220);
+  const row = general[idx];
+  const prev = general[idx - 1];
+  const baseEggs = POV_FACTS.thresholds[row.from / 5 - 1];
+  let cDeliveredBeforeFinish = 0;
+  const res = replayRow(row, 0, {
+    startClock: 0,
+    earningsGear: prev.next,
+    priorDeliveryGear: prev.gear,
+    rowDeliveryGear: row.gear,
+    onBeforeFinish(s, ctx) {
+      if (s.egg === "C") cDeliveredBeforeFinish = ctx.delivered.C - baseEggs;
+    },
+  });
+  const fullDelta = POV_FACTS.thresholds[row.to / 5 - 1] - baseEggs;
+  assert.ok(
+    cDeliveredBeforeFinish > fullDelta * 0.1,
+    `expected >10% of C deliveries during research funding, got ${((100 * cDeliveredBeforeFinish) / fullDelta).toFixed(1)}%`,
+  );
+  assert.equal(res.delivered.C, POV_FACTS.thresholds[row.to / 5 - 1]);
+});
 
 test("flights only overlap H, at the delivery rate available before landing", () => {
   const fast = paths[1].rows;
@@ -373,20 +403,20 @@ test("flights only overlap H, at the delivery rate available before landing", ()
   assert.ok(deliveryDays(short, state, short.gear, 1) < flights);
   assert.equal(deliveryDays(short, state, short.gear, 1, flights), flights);
 
-  const long = fast.find((r) => r.from === 145);
+  const long = fast.find((r) => r.from === 146);
   const fleet = snapshot(long.build);
   const time = deliveryDays(long, fleet, long.gear, 1);
   const wave = flightDays(long);
   assert.ok(
     Math.abs(deliveryDays(long, fleet, long.gear, 1, wave) - time) < 1e-8,
   );
-  const oldGear = fast.find((r) => r.to === 145).gear;
+  const oldGear = fast.find((r) => r.to === 146).gear;
   const upgraded = deliveryDays(long, fleet, long.gear, 1, wave, oldGear);
   assert.ok(upgraded > time && upgraded < time + wave);
 });
 
 test("stronger earnings are ready for the rebuild after prestige", () => {
-  const general = paths[0].rows.find((r) => r.to === 210).next;
+  const general = paths[0].rows.find((r) => r.to === 220).next;
   assert.deepEqual(
     general.map((a) => a.code),
     ["T4E", "T4L", "T3L", "T4E"],
@@ -395,39 +425,46 @@ test("stronger earnings are ready for the rebuild after prestige", () => {
   const fast = paths[1].rows;
   const first = fast.find((r) => r.from === 80);
   assert.equal(first.build.cars, 6);
-  assert.equal(first.to, 100);
-  assert.ok(fast.find((r) => r.to === 145).next.every((a) => a.code === "T4L"));
-  assert.ok(fast.find((r) => r.to === 180).gear.every((a) => a.code === "T4L"));
-  assert.ok(fast.filter((r) => r.from >= 180).every((r) => !r.batches));
+  assert.equal(first.to, 103);
+  assert.deepEqual(
+    fast.find((r) => r.to === 220).next.map((a) => a.code),
+    ["T4L", "T4L", "T3L", "T4L"],
+  );
+  assert.ok(fast.find((r) => r.to === 305).gear.every((a) => a.code === "T4L"));
+  assert.ok(fast.filter((r) => r.from >= 80).every((r) => r.carry));
 });
 
-test("General upgrades the Metronome and Compass on their targeted flights", () => {
-  const runs = paths[0].rows.filter((row) => row.carry);
+test("all paths carry 140T R into every Henerprise run for zero extra shifts", () => {
+  for (const { rows } of paths) {
+    for (const row of rows) {
+      if (row.from >= 80 && row.batches) assert.equal(row.carry, "140T");
+    }
+  }
+  const lateGeneral = paths[0].rows.slice(-3);
   assert.deepEqual(
-    runs.map(({ target, gear }) => [target, gear[0].code, gear[1].code]),
+    lateGeneral.map(({ target, gear }) => [target, gear[0].code, gear[1].code]),
     [
-      ["Metronomes", "T4E", "T4R"],
+      ["Metronomes", "T4E", "T4E"],
       ["Compasses", "T4E", "T4E"],
+      ["Compasses and Metronomes", "T4E", "T4E"],
     ],
   );
 });
 
-test("late delivery rates and the 325 TE Fast shortcut match the guide", () => {
+test("late delivery rates and the 335 TE Fast finale match the guide", () => {
   for (const [i, { rows }] of paths.entries()) {
     const { build, gear } = rows.at(-1);
     const { stats } = povCurve(snapshot(build), profile, gear);
     const rate =
       (Math.min(stats.capacity * stats.layingPerChicken, stats.shipping) * 60) /
       1e15;
-    assert.equal(rate.toFixed(2), ["10.74", "12.00", "9.45"][i]);
+    assert.equal(rate.toFixed(2), ["10.74", "12.00", "10.74"][i]);
   }
   const fast = paths[1].rows;
   const last = fast.at(-1);
-  assert.equal(last.from, 325);
-  const { funding } = priceRoute(last, fast.at(-2), 1);
-  assert.ok(funding > 4 && funding <= 5);
-  assert.equal(setupDays(last.from, 1, funding), funding);
-  assert.equal(setupDays(last.from, 1, 1), 4);
+  assert.equal(last.from, 335);
+  const res = replayAndCheckRow(last, fast.at(-2), 1, 0);
+  assert.ok(res.days <= last.days);
 });
 
 test("500T PoV fuel and max-FTL flight budget with direct Humility fueling", () => {

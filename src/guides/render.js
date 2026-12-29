@@ -861,9 +861,11 @@ function stopIcon(egg) {
   return `<span class="g-stop-egg" title="${name}" role="img" aria-label="${name}">${iconImg("egg_" + name.toLowerCase() + ".png")}<b>${egg}</b></span>`;
 }
 
-function runStops({ steps, shifts, batches, to, gear, carry }) {
+function runStops({ steps, shifts, batches, to, perEgg, gear, carry }) {
   const bank = steps.at(-1).fuel;
-  const target = POV_FACTS.thresholds[to / 5 - 1];
+  const eggTarget = perEgg ?? Math.floor(to / 5);
+  const overshoot = to - 5 * eggTarget;
+  const target = POV_FACTS.thresholds[eggTarget - 1];
   const amount =
     target >= 1e18
       ? Number((target / 1e18).toFixed(3)) + "Q"
@@ -875,10 +877,13 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
       : steps.findLastIndex((s) => s.egg === "H");
   const setup = steps
     .slice(0, end + 1)
-    .map(
-      ({ egg, goal, finish, fuel }, i) =>
-        `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(goal)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`,
-    )
+    .map(({ egg, goal, finish, fuel }, i) => {
+      const label =
+        egg === "C" && goal
+          ? goal.replace(/ (\d+|max)(?=,|$)/g, "\u00a0$1")
+          : goal;
+      return `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(label)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`;
+    })
     .join("");
   let refill = "";
   if (batches > 1) {
@@ -898,12 +903,16 @@ function runStops({ steps, shifts, batches, to, gear, carry }) {
         `<span><small>${shifts - 4 + i}</small>${stopIcon(egg)}</span>`,
     )
     .join(" → ");
+  const deliverLabel = overshoot
+    ? `Deliver ${amount}+ lifetime per egg (+${overshoot} TE overshoot)`
+    : `Deliver ${amount} lifetime per egg`;
   return `<div class="g-stops">
  <div class="g-stop-heading"><strong>Before shifting</strong><span>${gear ? "" : "Lifetime per egg"}</span></div>
  <ol start="0">${setup}</ol>
  ${refill}
  ${carry ? `<div class="g-fuel-note">Use ${esc(carry)} R from the previous run.</div>` : ""}
- ${gear ? `<div class="g-deliver"><strong>Deliver ${amount} lifetime per egg</strong><div>${order}</div></div>` : ""}
+ ${!gear && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot while funding or flying.</div>` : ""}
+ ${gear ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
  ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
 }
@@ -915,22 +924,30 @@ function renderPovPath({
   planner,
   shifts: totalShifts,
 }) {
-  const years = (rows.reduce((sum, row) => sum + row.days, 0) / 365.25).toFixed(
-    1,
-  );
+  const finishDay = rows.at(-1).day;
   const retained = shiftMetrics(totalShifts).remainPct.toFixed(1);
   const runs = rows
     .map((row) => {
-      const { from, to, time, shifts, name, gear, next } = row;
+      const { from, to, time, day, shifts, name, gear, next } = row;
+      const launches = row.launches
+        ?.map((batch, i) => {
+          const wait = batch.waitDays
+            ? ` · wait ${batch.waitDays}d before launch`
+            : "";
+          return `Tank ${i + 1} · ${esc(batch.target)}${wait} · ${batch.doubled}/7 at 2×`;
+        })
+        .join("<br>");
       return `<details class="g-run">
       <summary>
         <strong>${from} → ${to} TE</strong>
-        <span class="g-run-time">${esc(time)}</span>
+        <span class="g-run-time">${esc(time)} · day ${day}</span>
         <span class="g-run-shifts">${shifts} shifts</span>
         <span class="g-run-focus">${esc(name)}</span>
       </summary>
       <div class="g-run-body">
         ${runStops(row)}
+        ${launches ? `<div class="g-fuel-note">${launches}</div>` : ""}
+        ${row.equip ? runGear("After the Chicken Heavies", row.equip) : ""}
         ${gear ? runGear("Equip on last H", gear) : ""}
         ${next ? runGear("Next run · " + to + " TE", next) : ""}
       </div>
@@ -938,7 +955,7 @@ function renderPovPath({
     })
     .join("");
   return `<details class="g-path"${open ? " open" : ""}>
-    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ~${years} years</span></summary>
+    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ${finishDay.toLocaleString("en-US")} days</span></summary>
     <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s Soul Eggs</strong> from zero prior shifts.${planner ? ` Behind pace? Follow General or replan with <a href="${esc(planner[1])}" target="_blank" rel="noopener noreferrer">${esc(planner[0].replace(" · ", "’s "))}</a>.` : ""}</div>
     ${runs}
   </details>`;

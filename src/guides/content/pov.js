@@ -1,6 +1,62 @@
 import { povPaths } from "./pov-paths.js";
 import { ascension } from "./reading.js";
 
+import examples from "../../data/pov-worked-routes.json" with { type: "json" };
+import { catalogMap, gearCode } from "../../domain/catalog.js";
+
+function unpackSet(set) {
+  return set?.map(([key, ...stones]) => {
+    const item = catalogMap.get(key);
+    const noun = item.family.split(" ").at(-1);
+    return {
+      ...item,
+      code: gearCode(item) + (item.rarity ? "" : "C"),
+      short: noun[0].toUpperCase() + noun.slice(1),
+      stones: stones.map((id) => catalogMap.get(id)),
+    };
+  });
+}
+
+const workedPaths = povPaths.map((path, index) => {
+  const example = examples[index];
+  return {
+    ...path,
+    rows: path.rows.map((plan, i) => {
+      const row = example.rows[i];
+      const previous = example.rows[i - 1];
+      const day = Math.round(row.day);
+      const days = day - Math.round(previous?.day ?? 0);
+      const equip = unpackSet(row.equip);
+      return {
+        ...plan,
+        from: previous?.te ?? 0,
+        to: row.te,
+        day,
+        days,
+        time: days === 1 ? "1 day" : days + " days",
+        equip,
+        gear: unpackSet(row.gear),
+        next: unpackSet(row.next),
+        launches: row.launches,
+        steps: equip
+          ? plan.steps.map((step) =>
+              step.equip
+                ? {
+                    ...step,
+                    equip,
+                    goal:
+                      step.goal.split(" · Equip ")[0] +
+                      " · Equip " +
+                      equip.map((a) => a.code + " " + a.short).join(", "),
+                  }
+                : step,
+            )
+          : plan.steps,
+      };
+    }),
+  };
+});
+
 const silos = {
   icon: "egg_resilience.png",
   label: "R",
@@ -106,7 +162,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Buy enough hab space before leaving Integrity. Your habs keep filling while you buy trucks on Kindness, but expanding again takes another shift back to Integrity.",
+            text: "Buy enough hab space before leaving Integrity. Shifting resets your flock and gems to zero, and expanding habs again takes another shift back to Integrity.",
           },
         ],
       },
@@ -219,7 +275,7 @@ export const povGuides = [
     category: "pov",
     title: "PoV Quick Routes & Artifacts",
     shortTitle: "PoV Routes & Artifacts",
-    lead: "We used Bock’s optimizer to plan every shift, ship launch and artifact set on three paths to 490 TE. Each path uses fixed artifact and play assumptions.",
+    lead: "Follow one simulated run to 490 TE for each play style. Bock’s optimizer tracks upgrades, ship returns and deliveries across every shift.",
     summary:
       "Compare General, Fast and Low-shift routes to 490 TE with goals and artifacts for every stop.",
     icon: "egg_integrity.png",
@@ -265,7 +321,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "First stop · Curiosity",
-            text: "At 0 TE, egg sales barely pay. Catch drones and open gift boxes for most of your starting gems. Start during a drone event if you can and save for Friday.",
+            text: "At 0 TE, egg sales barely pay. Catch drones and open gift boxes for starting gems. Start Thursday to spend on Friday’s 70% research sale (starting Saturday adds ~1–2 days).",
           },
           {
             type: "route",
@@ -300,7 +356,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short missions on early ships, then extended Henerprises (ExHens) from 80 TE.",
+            text: "Bank the listed totals before shifting. On Humility, fuel directly from the farm. Run short Chicken Heavies and Corvettes early, extended Defihents at 50 TE, then extended Henerprises (ExHens) from 80 TE.",
           },
         ],
       },
@@ -311,16 +367,16 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Research shows completed tiers and the last upgrade reached. Deliver the lifetime total on each egg, then prestige.",
+            text: "From Tier 10 onward, buy the listed delivery upgrades and large egg-value multipliers first. For other research, spend up to 1% of the main price ceiling, plus the cheapest levels needed to open the next tier. Prestige after reaching the lifetime delivery target on each egg.",
           },
           {
             type: "p",
-            text: "All paths assume high-star ships unlocked through Henerprise at home. Ship stars, crafting level and craft counts carry over. Early legendary sets saved eight months in our simulation.",
+            text: "Each path follows one run with the median finish time of 100 simulations. The days, Truth Eggs and equipped artifacts come from that same run. Start on Thursday with an empty Virtue inventory. Home ship stars and crafting experience carry over.",
           },
-          ...povPaths,
+          ...workedPaths,
           {
             type: "p",
-            text: "Assumes a Pro Permit, max epic research and colleggtibles, sale prices and a 500T tank from 50 TE. Artifact targets depend on drops and crafts—if anything gets off track, replan with",
+            text: "Assumes a Pro Permit, max epic research and colleggtibles, Friday research sales (plus hab and vehicle sales on longer runs) and a 500T tank from 50 TE. If your drops or event dates differ, replan with",
             link: ascension,
           },
         ],
@@ -333,7 +389,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "At 50 TE",
-            text: "Use a 500T tank. Short Chicken Heavies, Corvettes, Galeggticas and Defihents supply early artifacts and crafting materials; switch to extended Henerprises at 80 TE for Metronomes, Compasses, Geodes and T4 stones.",
+            text: "Use a 500T tank. Short Chicken Heavies and Corvettes supply early Totems and Cubes, extended Defihents supply T3 stones and starter delivery pieces, and extended Henerprises from 80 TE bring Metronomes, Compasses, Geodes and T4 stones.",
           },
           {
             type: "bullets",
@@ -345,6 +401,10 @@ export const povGuides = [
               {
                 lead: "Carry 140T Resilience through prestige.",
                 text: "Bank it on the last R, then fill C and K next run. Send seven extended Henerprises while delivering on H with no extra shifts.",
+              },
+              {
+                lead: "Time long stays for 2× Capacity.",
+                text: "During a 48-hour Double Capacity event, six extended Henerprises in two waves yield 12 ships of loot for zero extra shifts.",
               },
               {
                 lead: "CKRH · Four shifts per refill.",
@@ -398,7 +458,7 @@ export const povGuides = [
               },
               {
                 name: "Delivery set · When upgrades are affordable",
-                note: "Start collecting delivery artifacts on short Defihents. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
+                note: "Start collecting delivery artifacts on extended Defihents. Match laying to shipping so eggs don’t go to waste. Use Tachyon Stones for laying and Quantum Stones for shipping.",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",

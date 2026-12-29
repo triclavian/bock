@@ -243,6 +243,16 @@ test("guides site renders overview, filters categories, navigates, searches, and
       assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
       assert.equal(rows.length, [10, 12, 7][index]);
+      const expectedDays = [1438, 1175, 1673][index];
+      assert.ok(
+        path
+          .querySelector("summary")
+          .textContent.includes(expectedDays.toLocaleString("en-US") + " days"),
+      );
+      assert.match(
+        path.querySelector(".g-path-intro").textContent,
+        /crafting level (23|30).*4-star Corvette.*8-star Henerprise/i,
+      );
       let shifts = 0;
       for (const row of rows) {
         assert.equal(row.open, false);
@@ -300,11 +310,16 @@ test("guides site renders overview, filters categories, navigates, searches, and
           const badges = [...row.querySelectorAll(".g-stop-target")];
           assert.deepEqual(
             badges.map((e) => e.textContent),
-            Array(5).fill(to === 20 ? "70B" : "150T"),
+            Array(5).fill(to <= 25 ? "70B" : "150T"),
           );
         }
         const sets = [...row.querySelectorAll(".g-run-gear")];
-        assert.equal(sets.length, Number(from >= 50) + Number(to < 490));
+        assert.equal(
+          sets.length,
+          Number(from >= 50) +
+            Number(to < 490) +
+            Number(index === 2 && from === 0),
+        );
         for (const set of sets)
           assert.equal(set.querySelectorAll(".g-run-item").length, 4);
         for (const image of row.querySelectorAll("img")) {
@@ -330,14 +345,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
     }
     assert.match(loop, /Only Humility/);
     assert.match(paths[0].textContent, /24 short Chicken Heavies/);
-    assert.match(paths[0].textContent, /Bank 150B.*30 short Corvettes/s);
+    assert.match(paths[0].textContent, /Bank 225B.*45 short Corvettes/s);
     assert.match(
       paths[0].textContent,
-      /Bank 108T.*Bank 18T.*Bank 90T.*90 short Galeggticas.*90 short Defihents/s,
+      /Bank 90T.*Bank 90T.*30 extended Defihents/s,
     );
     assert.match(
       paths[0].textContent,
-      /80 → 85 TE.*Bank 175T.*Bank 175T.*Bank 140T.*7 extended Henerprises/s,
+      /80 → 102 TE.*Use 140T R from the previous run.*Bank 175T.*Bank 175T.*7 extended Henerprises/s,
     );
     assert.doesNotMatch(
       doc.querySelector("#milestones").textContent,
@@ -345,11 +360,12 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     const fuel = doc.querySelector("#henerprise-fuel").textContent;
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
+    assert.match(fuel, /2× Capacity/);
     assert.match(fuel, /CKRH.*Four shifts per refill/);
     assert.match(paths[0].textContent, /4 Chicken Universes/);
     assert.match(
       paths[1].textContent,
-      /all ship stars maxed.*level 30 crafting.*autoclicker/,
+      /crafting level 30.*4-star Corvette.*8-star Henerprise.*autoclicker/,
     );
     assert.match(
       paths[1].querySelector(".g-path-intro a").href,
@@ -365,15 +381,15 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[0].textContent,
-      /Bank 140T R before prestige.*210 → 265 TE.*Use 140T R from the previous run/s,
+      /Bank 140T R before prestige.*220 → 260 TE.*Use 140T R from the previous run/s,
     );
     assert.match(
       paths[1].textContent,
-      /325 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
+      /335 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
     );
     assert.match(
       paths[2].textContent,
-      /0 → 50 TE.*24 short Chicken Heavies.*Equip T3 Totem, T2 Necklace, T1 Ankh, T2 Cube.*30 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
+      /0 → 53 TE.*24 short Chicken Heavies.*Equip T3C Totem, T2C Necklace, T2C Ankh, T2E Cube.*45 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
     );
 
     // Search for 400 TE roadmap finds PoV Quick Routes
@@ -459,7 +475,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       gear.textContent,
       /Brooch \/ Chalice.*Stone holder.*three-slot legendary/is,
     );
-    assert.match(gear.textContent, /delivery artifacts on short Defihents/);
+    assert.match(gear.textContent, /delivery artifacts on extended Defihents/);
     assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
 
     doc.querySelector('a[data-guide-slug="contract-delivery"]').click();
@@ -475,7 +491,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 91.*General 137.*Fast 176/,
+      /Low-shift 88.*General 133.*Fast 166/,
     );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);

@@ -71,35 +71,23 @@ All rows passed. Rates allow 1e-10 relative error. Capacities and prices require
 
 ### PoV shift plans
 
-The [three paths](../src/guides/content/pov-paths.js) start each ascension at zero shifts for that run. Each change of egg adds one to the cumulative shift count. Each egg has its own lifetime counter. For a target of N TE, finish each egg at threshold N/5. Claim the pending TE after the final stop. The optional Humility start to reset gear after prestige costs zero shifts.
+Each [guide route](../src/guides/content/pov-paths.js) starts with an empty Virtue inventory. The displayed elapsed time, TE, artifact rarities, socketed stones and Henerprise batches come from one continuous replay. We ran 100 seeded histories for each route and selected the middle finisher (index 50 after sorting by elapsed time). Every history reached 98 TE on each of the five eggs.
 
-| Guide     | Runs | Shifts |  Days | Starting 1s SE left | Final delivery |
-| --------- | ---: | -----: | ----: | ------------------: | -------------: |
-| General   |   10 |    137 | 1,623 |               53.8% |       10.74q/h |
-| Fast      |   12 |    176 | 1,115 |               18.4% |       12.00q/h |
-| Low-shift |    7 |     91 | 1,955 |               88.4% |        9.45q/h |
+| Route     | Shifts | P25 / median / P75 (days) | Worked seed | Starting 1s SE left |
+| --------- | -----: | ------------------------: | ----------: | ------------------: |
+| General   |    133 |     1,415 / 1,438 / 1,468 |      640006 |               57.7% |
+| Fast      |    166 |     1,155 / 1,175 / 1,203 |      650021 |               26.3% |
+| Low-shift |     88 |     1,622 / 1,673 / 1,710 |      660039 |               89.7% |
 
-The examples assume high-star ships unlocked through Henerprise at home. Ship stars, crafting level and prior crafts carry over. The PoV inventory starts empty. Artifact milestones are inputs to the replay, not predicted drop dates.
+Fast targets **1,180 days**. Its example claimed 220 TE on day 522, 305 on day 735 and 335 on day 798. Of the 100 Fast histories, 72 finished in under 1,200 days.
 
-**General** sends 21, 21, 14 and 14 extended Henerprises, then seven each at 210 and 265 TE. With level 20–25 crafting, use a T4E Totem, T4L Necklace, T3L Ankh and T4E Cube with T4 Lunar Stones from 210 TE. The stronger earnings fund deeper research. Target a T4E Gusset by 210 TE, a T4E Metronome by 265 TE and a T4E Compass by 340 TE.
+The model uses max-star ships, including a 4-star Corvette and an 8-star Henerprise, a Pro Permit, max epic research and colleggtibles, doubled earnings and enough GE for crafts and sockets. General and Low-shift use level 23 crafting and 75 prior crafts per item. Fast uses level 30 and 350 prior crafts per item. General allows three active hours per day, Low-shift one and Fast twenty. The first two check in three times per day and catch half the drones during active play. Fast checks in eight times, catches all modeled drones during active play and relaunches immediately. Delivery uptime is 97%, 92% and 100% for General, Low-shift and Fast respectively.
 
-**Fast** starts with every ship at max stars, level 30 crafting and high prior craft counts. Assume an autoclicker and immediate relaunches. Short missions supply ingredients for a T4E Totem and Necklace by 80 TE. Those earnings fund six-car trains before the first extended Henerprises return, so go straight to 100 TE. Send 28, 21, 14 and 14 extended Henerprises. The last two batches of 14 each use one carried fill and one CKRH refill. Target full T4L earnings with 12 T4 Lunar Stones at 145 TE (63 extended Henerprises) and T4L delivery at 180 TE (77 extended Henerprises). Rebalance the 11 delivery slots for each fleet, ending with one Quantum and ten Tachyons.
+A single calendar starts on Thursday. Friday research sales take 70% off. Hab and vehicle sales repeat every 21 days and 48-hour double-capacity events every 35 days, with phases sampled per run. Each ship wave receives the capacity in effect at its launch. A cargo slot can yield at most one item. The simulator draws from the fitted targeted or untargeted drop rates, leaving unmodeled probability mass empty. During funding, every interval credits cash, deliveries and flock growth under the same active or away mode. Silos stop offline production at expiry. Shifts reset the flock and wallet. All five lifetime delivery balances persist across prestiges.
 
-At 325 TE, the final Fast rebuild takes 4.5 days to fund on sale. Delivering the remaining eggs takes 395.2 days. The 401-day budget covers the full 325 → 490 TE run.
+Each route sends 24 short Chicken Heavies, 45 short Cube-targeted Corvettes and 30 extended Defihents. A full extended Henerprise batch uses 175T Curiosity, 175T Kindness and 140T Resilience from the tank, with Humility fueled directly. General sends 91 Henerprises, Fast 112 and Low-shift 49. From the late Curiosity stops onward, spend on delivery upgrades and large egg-value multipliers, cap other research at 1% of the main ceiling and buy cheaper prerequisites to unlock tiers.
 
-**Low-shift** pushes straight to 50 TE on the first ascent in 11 shifts by sending 24 short Chicken Heavies mid-run to equip a T3 Totem, T2 Necklace, T1 Ankh and T2 Cube, then 30 short Corvettes at the end for a T4 Totem. Skipping the extra Resilience silo stop at 50 TE saves another shift (25 shifts to 80 TE, 91 total). Going straight to Chicken Universes at 180 TE saves three shifts. Send 35 extended Henerprises through 250 TE and seven more on the 250 → 330 run. A T3L Ankh with epic earnings pieces and T4 Lunar Stones funds nine-car trains at 250 TE.
-
-The [offline checks](../test/test-pov-paths.mjs) replay each stop using the previous run’s artifacts and claimed TE (plus any mid-run equip after its ship wave returns). They charge every research band, hab, fleet, silo and launch before crediting the upgrade. Research buys unlocked levels up to a base price of 10 raised to the listed ceiling in gems, in quarter-power increments. The guide shows completed tiers and the last upgrade reached. Check fleet slots and car limits at purchase time. During the opening, credit sales on completed eggs and allow Humility deliveries while ships fly.
-
-The model uses a Pro Permit, max epic research and colleggtibles, doubled earnings at capacity and sales of 70% on research, 80% on habs and 75% on vehicles. Compare away income with a mix of away time and active drones, using three silo windows for General and Low-shift and eight for Fast. Model three active hours on General and one on Low-shift at half catches, and 20 hours on Fast at full catches, with one gift per active hour. These are funding assumptions for the early farm. The model uses away earnings whenever they pay better.
-
-Start with 24 short Chicken Heavies fueled directly on Humility. At max stars and Zero-G, the loot model estimates a 98% chance of enough Totem ingredients for T3 (18 T1 equivalents). Fast budgets two days for the first ascent. Bank 150B Integrity for 30 short Corvettes (at 20 TE on General and Fast, or mid-run on Low-shift). At 50 TE, bank 108T Curiosity, 18T Integrity and 90T Kindness for 90 short Galeggticas and 90 short Defihents. That covers seven days of ingredient flights at max FTL. From 80 TE every fill supports seven extended Henerprises. Tests check the fuel recipe, tank capacity, launch cost and flight time for each visit.
-
-For a carry-over batch, bank 140T Resilience on the previous run’s last stop. During the next rebuild, bank 175T each on Curiosity and Kindness. This uses 490T without an extra shift. Charge all seven launches. Each listed CKRH refill costs four shifts.
-
-From 50 TE, check every same-tier Quantum/Tachyon split at the listed research and fleet. Start each egg with a fresh population curve. On Humility, count only deliveries possible with the previous artifacts while ships fly. If the goal finishes first, wait for the returns. Otherwise carry the flock forward and finish the balance with the new set. Seven extended Henerprises take 4.8 days in three waves. Fast’s first 28 extended Henerprises take 19.2 days. Shifting later batches to longer runs reduces time spent waiting on Humility.
-
-Use the greater of funding time and the setup minimum. General uses 97% delivery uptime and 15 setup days, Low-shift 92% and 25 days. Fast uses 100% and seven days, falling to four at 165 TE. Row budgets include rounding and slack. Drop dates, extra ingredient flights, tank filling and sale calendars are not simulated.
+Reproduce the distribution with `node scripts/sim-pov-paths.mjs --trials 100 --seed 640000`. Add `--worked-examples` to generate [the guide histories](../src/data/pov-worked-routes.json). The offline tests replay each published seed and compare every checkpoint, equipped item, stone and timed batch.
 
 #### How much does gear matter?
 
@@ -114,7 +102,7 @@ Run `node scripts/plan-pov.mjs` for a controlled comparison. Hold the original o
 | Rapid with both T4L sets after 70 ExHens |   19 |    237 |          1,155 |               0.35% |
 | Rapid with both T4L sets at 80 TE        |   16 |    178 |          1,085 |              17.04% |
 
-The two 19-run scenarios differ by **246 days**, about eight months. The last scenario goes below three years by granting both sets at 80 TE and skipping all later ship farming. These are conditional times. For scale, Bock’s [loot model](../src/domain/guide-loot.js) gives a 2.9% chance of a T4L Metronome from 69 untargeted eight-star ExHens at max Zero-G, or 5.7% if all target Metronomes. That excludes crafting and Double Capacity. The guide treats the gear as milestones, with no guaranteed drop schedule.
+The two 19-run scenarios differ by **246 days**, about eight months. The last scenario goes below three years by granting both sets at 80 TE and skipping all later ship farming. These are conditional times. For scale, Bock’s [loot model](../src/domain/guide-loot.js) gives a 2.9% chance of a T4L Metronome from 69 untargeted eight-star ExHens at max Zero-G, or 5.7% if all target Metronomes. That excludes crafting and Double Capacity. The worked routes above acquire their equipment from simulated ship returns and crafts.
 
 #### How much do extra ascensions and shifts buy?
 
