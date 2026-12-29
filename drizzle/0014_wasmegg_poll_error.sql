@@ -1,0 +1,1 @@
+ALTER TABLE `wasmegg_sync` ADD `last_error` text;

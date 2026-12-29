@@ -99,6 +99,13 @@
       "when": 1798519346773,
       "tag": "0013_wasmegg_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798538886244,
+      "tag": "0014_wasmegg_poll_error",
+      "breakpoints": true
     }
   ]
 }
