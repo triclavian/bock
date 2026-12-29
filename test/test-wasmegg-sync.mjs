@@ -21,18 +21,27 @@ function fixture(t) {
     conclusion: "success",
     status: 200,
     env,
+    state: () => sql.prepare("SELECT * FROM wasmegg_sync").get(),
   };
   const actions = "https://api.github.com/repos/triclavian/bock/actions/";
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(options.redirect, "error");
-    assert.equal(options.headers.Authorization, "Bearer test");
     if (
       url ===
       "https://api.github.com/repos/wasmegg-carpet/egg/contents/periodicals/data?ref=main"
     ) {
       api.polls++;
+      if (api.limited && !options.headers.Authorization)
+        return new Response(null, { status: 403 });
+      assert.equal(
+        options.headers.Authorization,
+        api.limited ? "Bearer test" : undefined,
+      );
+      if (api.archiveStatus)
+        return new Response("private details", { status: api.archiveStatus });
       return Response.json(files);
     }
+    assert.equal(options.headers.Authorization, "Bearer test");
     if (options.method === "POST") {
       assert.equal(url, actions + "workflows/wasmegg.yml/dispatches");
       assert.deepEqual(JSON.parse(options.body), {
@@ -164,4 +173,27 @@ test("an overlapping tick reports both failures", async (t) => {
     );
     return true;
   });
+});
+
+test("off-peak recovery stops after success and records only safe error details", async (t) => {
+  const api = fixture(t);
+  api.archiveStatus = 502;
+  await assert.rejects(api.tick("2026-12-01T12:02"), /HTTP 502/);
+  assert.equal(api.state().last_error, "archive: Wasmegg GitHub HTTP 502");
+  assert.equal(api.state().attempts, 0);
+  api.archiveStatus = null;
+  api.limited = true;
+  await api.tick("2026-12-01T12:07");
+  assert.equal(api.polls, 3);
+  assert.equal(api.runs, 1);
+  assert.equal(api.state().last_error, null);
+  await api.tick("2026-12-01T12:12");
+  assert.equal(api.state().succeeded, 1);
+  const polls = api.polls;
+  await api.tick("2026-12-01T12:17");
+  assert.equal(api.polls, polls);
+  api.files[0].sha = "d".repeat(40);
+  api.status = 401;
+  await assert.rejects(api.tick("2026-12-01T12:32"), /HTTP 401/);
+  assert.equal(api.state().last_error, "dispatch: Wasmegg GitHub HTTP 401");
 });

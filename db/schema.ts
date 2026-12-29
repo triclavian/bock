@@ -114,6 +114,7 @@ export const wasmeggSync = sqliteTable(
   {
     id: integer("id").primaryKey(),
     lastTick: integer("last_tick").notNull(),
+    lastError: text("last_error"),
     target: text("target"),
     runId: integer("run_id"),
     startedAt: integer("started_at"),

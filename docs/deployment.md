@@ -59,9 +59,11 @@ The Worker checks the public `periodicals/data` directory once per poll. It comp
 
 - At 16:00–16:10 and 17:00–17:10 UTC, check every minute.
 - Elsewhere in 16:00–18:59 UTC, check at minutes 01, 06, 11, …, 56.
-- All other hours, check at 02 and 32.
+- All other hours, check at 02 and 32. Every five minutes between those checks, D1 allows a retry only for initialization, an error or an unfinished sync.
 
 A new set of hashes or the first poll at or after 11:02 a.m. Chicago time dispatches **Sync wasmegg data** on `main`. The daily check picks up records published before their start time. Each run reads all three files at one pinned revision and verifies their hashes against the dispatch before importing. The workflow updates `assets.json`, `farm-facts.json`, `contract-facts.json`, `season-facts.json` and the prophecy target in `completion-facts.json`.
+
+The public archive uses anonymous reads with authenticated fallback on GitHub rate limits. If a poll fails, inspect `last_error` in `wasmegg_sync` for the failed stage and HTTP status when available. The next admitted poll clears it. No response bodies or credentials are recorded.
 
 The first poll after migration initializes `wasmegg_sync` and triggers a check. Later polls check the pending GitHub run ID before dispatching again. Success means the sync workflow finished, including a no-op or a PR held for review. Production deployment runs separately. A failed dispatch, unsuccessful run or run still missing or incomplete after 30 minutes is retried up to three total attempts per release day and file set. After that, check Worker trigger events, token permissions and [sync runs](https://github.com/triclavian/bock/actions/workflows/wasmegg.yml). An independent daily GitHub schedule at 18:23 UTC and manual runs with the optional input blank bypass the Worker.
 
