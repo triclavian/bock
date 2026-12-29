@@ -25,13 +25,23 @@ export function craftingTool(backup) {
   for (const { domain, pool, recipes, inventory } of craftingInventories(
     backup,
   )) {
-    const owned = read(inventory, "inventoryItems", "inventory_items", [])
-      .filter((i) => i.quantity > 0)
-      .map((i) => specKey(i.artifact?.spec ?? {}));
+    const ownedCounts = {};
+    for (const item of read(
+      inventory,
+      "inventoryItems",
+      "inventory_items",
+      [],
+    )) {
+      const q = Math.floor(Number(item.quantity) || 0);
+      if (q <= 0) continue;
+      const key = specKey(item.artifact?.spec ?? {});
+      ownedCounts[key] = (ownedCounts[key] ?? 0) + q;
+    }
     farms[domain] = {
       pool: Object.fromEntries(pool),
       unlocked: [...recipes.keys()],
-      owned,
+      owned: Object.keys(ownedCounts),
+      ownedCounts,
     };
   }
   return {

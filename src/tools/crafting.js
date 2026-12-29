@@ -94,53 +94,106 @@ function targetOptions() {
     )
     .join("");
 }
-function limitText({ locked, missing, ge }) {
-  if (locked) return "Recipe locked";
-  const parts =
-    missing?.map((x) => number(x.count) + " × " + label(x.key)) ?? [];
-  if (ge) parts.push(number(ge) + " GE");
-  return "For 1 more · " + parts.join(" + ");
+function ownedCount(farmData, key, rarity) {
+  const full = key.slice(0, -1) + rarity;
+  if (farmData.ownedCounts) return farmData.ownedCounts[full] ?? 0;
+  return farmData.owned?.includes(full) ? 1 : 0;
 }
-function odds(target) {
+function ownedBadges(farmData, key) {
+  const hasRarity = Boolean(plannerRecipes.get(key)?.odds?.length);
+  const l = ownedCount(farmData, key, 3);
+  const e = ownedCount(farmData, key, 2);
+  const r = ownedCount(farmData, key, 1);
+  const c = ownedCount(farmData, key, 0);
+  if (!hasRarity)
+    return c > 0
+      ? `<span class="plan-owned">Owned: <b>${number(c)}</b></span>`
+      : '<span class="plan-owned">None owned</span>';
   const parts = [];
-  for (const [field, name] of [
-    ["legendary", "Legendary"],
-    ["epic", "Epic+"],
+  if (l > 0) parts.push(`<b class="Legendary">${number(l)}L</b>`);
+  if (e > 0) parts.push(`<b class="Epic">${number(e)}E</b>`);
+  if (r > 0) parts.push(`<b class="Rare">${number(r)}R</b>`);
+  if (parts.length)
+    return `<span class="plan-owned${l > 0 ? " plan-owned-legendary" : ""}">Owned: ${parts.join(" · ")}</span>`;
+  return c > 0
+    ? `<span class="plan-owned">Owned: ${number(c)} common · no shinies</span>`
+    : '<span class="plan-owned">None owned</span>';
+}
+function formatPct(p) {
+  if (p > 0.99995) return "&gt;99.99%";
+  if (p < 0.00005) return "&lt;0.01%";
+  return (100 * p).toFixed(2) + "%";
+}
+function oddsBlock(target) {
+  const items = [];
+  for (const [field, name, cls] of [
+    ["legendary", "Legendary", "Legendary"],
+    ["epic", "Epic+", "Epic"],
   ]) {
     const p = target[field];
     if (p == null) continue;
-    const pct =
-      p > 0.99995
-        ? "&gt;99.99"
-        : p < 0.00005
-          ? "&lt;0.01"
-          : (100 * p).toFixed(2);
-    parts.push(pct + "% " + name);
+    items.push(
+      `<div class="plan-odd plan-odd-${cls.toLowerCase()}"><span class="plan-odd-label">≥1 ${name}</span><strong class="${cls}">${formatPct(p)}</strong></div>`,
+    );
   }
-  return parts.length ? "At least one · " + parts.join(" · ") : "";
+  return items.length ? `<div class="plan-odds">${items.join("")}</div>` : "";
+}
+function lootLink(key) {
+  const a = catalog.get(key);
+  return `/guides/ship-loot?item=${encodeURIComponent(a.id)}&tier=${encodeURIComponent(a.tier)}#loot-target`;
+}
+function limitBlock({ locked, missing, ge }, count, capped) {
+  if (locked)
+    return `<div class="plan-limit"><span class="plan-limit-label">Recipe locked</span><a class="plan-guide-link" href="/guides/crafting">Crafting guide ›</a></div>`;
+  const chips = (missing ?? []).map(
+    (x) =>
+      `<a class="plan-need-chip" href="${lootLink(x.key)}" title="Find ships that drop ${label(x.key)}">${icon(catalog.get(x.key), 22)}<span><b>${number(x.count)} ×</b> ${label(x.key)}</span></a>`,
+  );
+  if (ge)
+    chips.push(
+      `<a class="plan-need-chip plan-need-ge" href="/guides/golden-eggs" title="Golden Eggs guide"><span><b>${number(ge)}</b> GE</span></a>`,
+    );
+  if (!chips.length) return "";
+  const heading = count === 0 ? "Missing to craft 1" : "Next craft needs";
+  const guideHref = missing?.length
+    ? lootLink(missing[0].key)
+    : "/guides/golden-eggs";
+  const guideLabel = missing?.length
+    ? "How to get materials ›"
+    : "Golden Eggs guide ›";
+  return `<div class="plan-limit">
+ <span class="plan-limit-label">${capped ? `Capped at ${number(count)} · ` : ""}${heading}</span>
+ <div class="plan-needs">${chips.join("")}</div>
+ <a class="plan-guide-link" href="${guideHref}">${guideLabel}</a>
+</div>`;
 }
 function row(key, body, end = "") {
   return `<div class="plan-row">${icon(catalog.get(key), 38)}<div>${body}</div>${end}</div>`;
 }
-function targetRow(target, i, all, caps) {
+function targetRow(target, i, all, caps, farmData) {
   const { key, count, ge, capped } = target;
-  const oddsText = odds(target);
   const cap = caps[key] ?? "";
-  return row(
-    key,
-    `<b>${i + 1}. ${label(key)}</b> · ${number(count)} ${count === 1 ? "craft" : "crafts"} · ${number(ge)} GE
- ${oddsText ? `<small>${oddsText}</small>` : ""}<small>${capped ? `Capped at ${number(count)} · ` : ""}${limitText(target.limit)}</small>`,
-    `<div class="plan-actions"><input class="plan-cap" type="number" min="0" step="1" inputmode="numeric" placeholder="Max" aria-label="Max crafts for ${label(key)}" data-cap="${key}" value="${cap}">${[
-      ["↑", "Raise priority", i === 0],
-      ["↓", "Lower priority", i === all.length - 1],
-      ["×", "Remove", false],
-    ]
-      .map(
-        ([text, action, disabled], index) =>
-          `<button type="button" data-index="${i}" data-action="${index}" aria-label="${action} ${label(key)}" ${disabled ? "disabled" : ""}>${text}</button>`,
-      )
-      .join("")}</div>`,
-  );
+  return `<div class="plan-target${count === 0 ? " plan-target-zero" : ""}">
+ <div class="plan-target-head">
+  ${icon(catalog.get(key), 44)}
+  <div class="plan-target-title">
+   <div class="plan-target-name"><b>${i + 1}. ${label(key)}</b> ${ownedBadges(farmData, key)}</div>
+   <div class="plan-target-meta">${number(count)} ${count === 1 ? "craft" : "crafts"} · ${number(ge)} GE</div>
+  </div>
+  <div class="plan-actions"><input class="plan-cap" type="number" min="0" step="1" inputmode="numeric" placeholder="Max" aria-label="Max crafts for ${label(key)}" data-cap="${key}" value="${cap}">${[
+    ["↑", "Raise priority", i === 0],
+    ["↓", "Lower priority", i === all.length - 1],
+    ["×", "Remove", false],
+  ]
+    .map(
+      ([text, action, disabled], index) =>
+        `<button type="button" data-index="${i}" data-action="${index}" aria-label="${action} ${label(key)}" ${disabled ? "disabled" : ""}>${text}</button>`,
+    )
+    .join("")}</div>
+ </div>
+ ${oddsBlock(target)}
+ ${limitBlock(target.limit, count, capped)}
+</div>`;
 }
 
 export function craftingView(data) {
@@ -198,6 +251,7 @@ export function craftingView(data) {
         '<p class="plan-notice" role="status">Enter a whole GE budget of zero or more.</p>';
       return;
     }
+    const farmData = data.farms[farm.value];
     const { results, steps, start, end, ge, xp, ranking } = planSession(data, {
       domain: farm.value,
       targets,
@@ -229,7 +283,7 @@ export function craftingView(data) {
     output.innerHTML = `
  <div class="metrics">${compactMetric("GE spent", ge)}${compactMetric("GE left", amount - ge)}${compactMetric("XP gained", xp)}${compactMetric(levelLabel, end?.required ? end.earned : end ? "Max" : null, end?.required)}</div>
  ${notices.map((n) => `<p class="plan-notice" role="status">${n}</p>`).join("")}
- ${results.length || !maxXP ? `<section><div class="bar"><h2>Priority targets</h2><span>GE includes prerequisites</span></div>${results.map((t, i, all) => targetRow(t, i, all, caps)).join("") || `<p class="note">${goal.value === "Missing T4Ls" ? "All T4 legendaries owned. " : ""}Choose a target above.</p>`}</section>` : ""}
+ ${results.length || !maxXP ? `<section><div class="bar"><h2>Priority targets</h2><span>Owned legendaries deprioritized in presets · GE includes prerequisites</span></div>${results.map((t, i, all) => targetRow(t, i, all, caps, farmData)).join("") || `<p class="note">${goal.value === "Missing T4Ls" ? "All T4 legendaries owned. " : ""}Choose a target above.</p>`}</section>` : ""}
  <section><div class="bar"><h2>Craft in order</h2><span>Uses unequipped common items · Assumes common ingredients</span></div>
  ${steps.map((s, i) => row(s.key, `<b>${i + 1}. ${number(s.count)} × ${label(s.key)}</b>${s.role ? ` <span class="plan-tag${s.role === "target" ? " plan-tag-target" : ""}">${ROLE_LABELS[s.role]}</span>` : ""}<small>${number(s.ge)} GE · +${number(s.xp)} XP</small>${s.scarce?.length ? `<small>Uses ${s.scarce.map(label).join(", ")}</small>` : ""}${s.level ? `<strong>Level ${s.level} reached</strong>` : ""}`)).join("") || '<p class="note">No crafts planned with this budget and inventory.</p>'}</section>
  ${
@@ -255,11 +309,16 @@ export function craftingView(data) {
     }, 150);
   }
   function reset() {
-    const owned = data.farms[farm.value].owned;
-    targets = presets[goal.value].filter(
-      (k) =>
-        goal.value !== "Missing T4Ls" || !owned.includes(k.slice(0, -1) + "3"),
-    );
+    const farmData = data.farms[farm.value];
+    const list = presets[goal.value];
+    if (goal.value === "Missing T4Ls") {
+      targets = list.filter((k) => ownedCount(farmData, k, 3) === 0);
+    } else {
+      // Deprioritize artifacts where a Legendary is already owned on this farm.
+      const unowned = list.filter((k) => ownedCount(farmData, k, 3) === 0);
+      const owned = list.filter((k) => ownedCount(farmData, k, 3) > 0);
+      targets = [...unowned, ...owned];
+    }
     caps = {};
     showAllRanking = false;
     render();
@@ -278,7 +337,10 @@ export function craftingView(data) {
       render();
     };
   goal.onchange = reset;
-  farm.onchange = () => (goal.value === "Missing T4Ls" ? reset() : render());
+  farm.onchange = () =>
+    goal.value === "Custom" || goal.value === "Max crafting XP"
+      ? render()
+      : reset();
   add.onchange = () => {
     if (!add.value) return;
     targets.push(add.value);

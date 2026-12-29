@@ -434,6 +434,20 @@ export function renderLoot(root, data, farm, targetRoot = null) {
     0,
     data.artifacts.findIndex((a) => a.id === 17),
   );
+  const query =
+    typeof location !== "undefined"
+      ? new URLSearchParams(location.search)
+      : null;
+  const reqId = query?.has("item") ? Number(query.get("item")) : NaN;
+  const reqTier = query?.has("tier") ? Number(query.get("tier")) : NaN;
+  const reqIndex = Number.isInteger(reqId)
+    ? data.artifacts.findIndex((a) => a.id === reqId)
+    : -1;
+  const initialGoal = reqIndex >= 0 ? reqIndex : goldIndex;
+  const initialGoalTier =
+    reqIndex >= 0 && Number.isInteger(reqTier)
+      ? Math.max(1, Math.min(data.artifacts[initialGoal].tiers.length, reqTier))
+      : Math.min(3, data.artifacts[initialGoal].tiers.length);
   const state = {
     ship: initialShip,
     flownThrough: farm ? (farm.ship ?? -1) : data.ships.length - 1,
@@ -446,8 +460,8 @@ export function renderLoot(root, data, farm, targetRoot = null) {
     tier: 4,
     launches: 3,
     target: false,
-    goalItem: goldIndex,
-    goalTier: Math.min(3, data.artifacts[goldIndex].tiers.length),
+    goalItem: initialGoal,
+    goalTier: initialGoalTier,
     goalRarity: 0,
   };
   let selected = null;
