@@ -588,7 +588,8 @@ button.member-rate:focus-visible {
   color: var(--ink);
   white-space: nowrap;
 }
-.contract-score summary b {
+.contract-score summary b,
+.contract-score > b {
   color: var(--accent);
 }
 .contract-progress-finish.is-late,
@@ -729,27 +730,78 @@ button.member-rate:focus-visible {
 .score-plot {
   position: relative;
   margin: 0 7px;
-  border-block: 2px dashed color-mix(in srgb, var(--muted) 75%, transparent);
+  border-block: 1px dashed color-mix(in srgb, var(--muted) 45%, transparent);
 }
-.score-eta {
+.score-guide {
   position: absolute;
   top: -24px;
-  bottom: -2px;
+  bottom: -1px;
   transform: translateX(-50%);
-  color: var(--ink);
+  font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
 }
-.score-eta::after {
+.score-guide::after {
   content: "";
   position: absolute;
   inset: 22px auto 0 calc(50% - 1px);
-  border-left: 2px dashed var(--muted);
+  border-left: 1.5px dashed var(--muted);
+}
+.score-guide.is-left {
+  transform: translateX(-100%);
+  padding-right: 4px;
+}
+.score-guide.is-left::after {
+  left: auto;
+  right: -1px;
+}
+.score-guide.is-right {
+  transform: translateX(0);
+  padding-left: 4px;
+}
+.score-guide.is-right::after {
+  left: -1px;
+}
+.score-eta {
+  color: var(--muted);
+}
+.score-default {
+  color: var(--ink);
+}
+.score-default::after {
+  border-left: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .score-plot svg {
   position: absolute;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+.score-delay-band {
+  fill: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.score-default-level {
+  stroke: color-mix(in srgb, var(--muted) 45%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.score-curve {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.score-curve-faster {
+  stroke-dasharray: 4 3;
+  stroke-opacity: 0.6;
+}
+.score-default-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--panel);
 }
 .score-plot i {
   position: absolute;

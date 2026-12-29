@@ -38,11 +38,14 @@ function buffPoints(lay, earnings, modern) {
   return 5 * (12.5 * Math.min(0.12, deflector) + 0.75 * Math.min(0.5, ship));
 }
 
-function artifactBonus(c, elapsed, ready, modern) {
+function artifactBonus(c, elapsed, ready, modern, since = 0) {
+  const duration = elapsed - since + ready;
+  if (!(duration > 0)) return null;
   const history = c.player.isOwn ? c.contributors?.[0]?.buffHistory : null;
   // Integrate from newest to oldest. Relative stamps are ages in seconds.
-  // Keep the current buffs through the projected finish.
-  let end = -ready,
+  // Keep the current buffs through the projected finish, and ignore buffs
+  // changed after a completed contract finished.
+  let end = since - ready,
     total = 0;
   for (let i = (history?.length ?? 0) - 1; i >= 0; i--) {
     const {
@@ -52,11 +55,13 @@ function artifactBonus(c, elapsed, ready, modern) {
     } = history[i];
     // A server clock ahead of the snapshot gives the latest buff zero past uptime.
     const age = stamp > 1e9 ? Math.max(0, c.observedAt - stamp) : stamp;
-    if (!nonnegative(age) || age < end) break;
+    if (!nonnegative(age)) break;
+    if (since > 0 && age < since) continue;
+    if (age < end) break;
     const start = Math.min(age, elapsed);
     total += (start - end) * buffPoints(eggLayingRate, earnings, modern);
     end = start;
-    if (end === elapsed || i === 0) return total / (elapsed + ready);
+    if (end === elapsed || i === 0) return total / duration;
   }
   // Masked rosters lack a personal history. Approximate uptime from saved gear.
   return c.savedBuffs
@@ -66,8 +71,8 @@ function artifactBonus(c, elapsed, ready, modern) {
 
 const gradeMultipliers = [null, 1, 2, 3.5, 5, 7];
 
-// For active seasonal and leggacy contracts the live feed doesn't
-// report total runs sent, so compute both endpoints instead of guessing a count.
+// For active and recently closed seasonal and leggacy contracts the live feed
+// doesn't report total runs sent, so compute both endpoints instead of guessing.
 export function contractScore({ c, ready, checkInDelay = 0 }) {
   const {
     player,
@@ -78,20 +83,46 @@ export function contractScore({ c, ready, checkInDelay = 0 }) {
     target,
   } = c;
   if (
+    c.officialScore > 0 ||
     !player ||
     !Number.isInteger(grade) ||
     !gradeMultipliers[grade] ||
     !Number.isInteger(size) ||
     size < 2 ||
     !Number.isFinite(length) ||
+    !Number.isFinite(left) ||
+    !(target > 0) ||
+    !nonnegative(player.shipped)
+  )
+    return null;
+  const complete = contractComplete(c);
+  if (complete) {
+    const since = c.allGoalsAchieved ? c.secondsSinceAllGoalsAchieved : 0;
+    if (
+      !nonnegative(since) ||
+      (!c.allGoalsAchieved && (!nonnegative(left) || left > length))
+    )
+      return null;
+    const elapsed = length - left;
+    const duration = elapsed - since;
+    if (!(duration > 0) || duration > length) return null;
+    const buffs = artifactBonus(c, elapsed, 0, grade >= 4, since);
+    if (buffs === null) return null;
+    return scoreFromTotals({
+      grade,
+      length,
+      duration,
+      ratio: (player.shipped * size) / target,
+      members: c.production?.length || size,
+      buffs,
+    });
+  }
+  if (
     !nonnegative(left) ||
     left > length ||
     !nonnegative(ready) ||
     !nonnegative(checkInDelay) ||
     ready > left ||
-    contractComplete(c) ||
-    !(target > 0) ||
-    !nonnegative(player.shipped) ||
     !nonnegative(player.rate)
   )
     return null;

@@ -337,6 +337,16 @@ function farmContext(b, items = []) {
                 (!status.grade || gradeNumber(status.grade) === grade) &&
                 (!statusCoop ||
                   statusCoop.toLowerCase() === localCoop.toLowerCase());
+              const officialScore = sameAttempt
+                ? numeric(
+                    read(
+                      lc,
+                      "score",
+                      "score",
+                      read(lc?.evaluation, "cxp", "cxp", null),
+                    ),
+                  ) || null
+                : null;
               return {
                 ...coop,
                 grade,
@@ -348,6 +358,7 @@ function farmContext(b, items = []) {
                   numeric(read(gradeSpec, "lengthSeconds", "length_seconds")) ||
                   numeric(read(contract, "lengthSeconds", "length_seconds")) ||
                   null,
+                officialScore,
                 player: sameAttempt
                   ? scoreMember(
                       coop,

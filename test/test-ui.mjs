@@ -1076,7 +1076,8 @@ assert.equal(contractFinish({}), null);
     ".contract-progress-finish",
   ).textContent;
   assert.match(score().textContent, /25,343 CXP/);
-  assert.match(score().textContent, /24,137 CXP/);
+  assert.doesNotMatch(score().textContent, /Without runs|24,137 CXP/);
+  assert.match(score().textContent, /[+]5% runs/);
   assert.match(score().textContent, /Includes 2h for check-in/);
   score().open = true;
   renderContractProgress(live);
@@ -1088,42 +1089,51 @@ assert.equal(contractFinish({}), null);
   const finish = (hour) => eventTime(c.observedAt + hour * 3600);
   const label = () => score().querySelector(".score-preview b").textContent;
   // At current rates the eggs are ready in 24h. Score the displayed time
-  // directly, including when only part of the default wait has elapsed.
-  assert.equal(label(), `Finish ${finish(26)} · Default`);
+  // directly, with both ETA and default (+2h) visual guides on the chart.
+  assert.equal(label(), `Finish ${finish(26)} · +2h check-in`);
+  assert.equal(score().querySelector(".score-eta").textContent, "ETA");
+  assert.equal(score().querySelector(".score-default").textContent, "+2h");
+  assert.ok(score().querySelector(".score-delay-band"));
+  assert.ok(score().querySelector(".score-default-level"));
+  assert.ok(score().querySelector(".score-default-dot"));
+  assert.ok(score().querySelector(".score-curve-faster"));
   assert.match(score().textContent, /25,343 CXP/);
   selectFinish(-60);
-  assert.equal(label(), `Finish ${finish(25)} · −1h`);
+  assert.equal(label(), `Finish ${finish(25)} · +1h check-in`);
   assert.match(score().textContent, /25,690 CXP/);
   assert.match(score().textContent, /[+]347 CXP vs. default/);
   assert.match(score().textContent, /Includes 1h for check-in/);
   selectFinish(-120);
-  assert.equal(label(), `Finish ${finish(24)} · −2h`);
+  assert.equal(label(), `Finish ${finish(24)} · At ETA`);
   assert.match(score().textContent, /26,047 CXP/);
-  assert.match(score().textContent, /No check-in delay/);
+  assert.match(score().textContent, /At production ETA/);
   selectFinish(-180);
+  assert.equal(label(), `Finish ${finish(23)} · 1h faster`);
   assert.match(score().textContent, /26,347 CXP/);
   assert.match(score().textContent, /1h before production ETA/);
   selectFinish(60);
-  assert.equal(label(), `Finish ${finish(27)} · +1h`);
+  assert.equal(label(), `Finish ${finish(27)} · +3h check-in`);
   assert.match(score().textContent, /25,006 CXP/);
   assert.equal(delay.value, "120");
   score().querySelector(".score-preview button").click();
-  assert.equal(label(), `Finish ${finish(26)} · Default`);
+  assert.equal(label(), `Finish ${finish(26)} · +2h check-in`);
   assert.match(score().textContent, /25,343 CXP/);
   renderContractProgress({
     ...live,
     contractForecast: { ...c, secondsRemaining: 25 * 3600 },
   });
   assert.match(score().textContent, /Check-in at deadline/);
-  assert.equal(label(), `Finish ${finish(25)} · Default`);
+  assert.equal(label(), `Finish ${finish(25)} · At deadline`);
+  assert.equal(score().querySelector(".score-default").textContent, "Deadline");
   assert.equal(slider().max, "0");
   selectFinish(-60);
-  assert.equal(label(), `Finish ${finish(24)} · −1h`);
-  assert.match(score().textContent, /No check-in delay/);
+  assert.equal(label(), `Finish ${finish(24)} · At ETA`);
+  assert.match(score().textContent, /At production ETA/);
   delay.value = "720";
   renderContractProgress(live);
-  assert.equal(label(), `Finish ${finish(36)} · Default`);
-  assert.equal(slider().min, "-720");
+  assert.equal(label(), `Finish ${finish(36)} · +12h check-in`);
+  assert.equal(score().querySelector(".score-default").textContent, "+12h");
+  assert.equal(slider().min, "-1200");
   selectFinish(-720);
   assert.match(score().textContent, /26,047 CXP/);
   delay.value = "0";
@@ -1133,12 +1143,12 @@ assert.equal(contractFinish({}), null);
       .textContent,
     eta,
   );
-  assert.match(score().textContent, /No check-in delay/);
+  assert.match(score().textContent, /At production ETA/);
   assert.match(
     score().querySelector("summary").textContent,
     /26,047 CXP with 1 chicken run/,
   );
-  assert.match(score().textContent, /24,807 CXP/);
+  assert.equal(score().querySelector(".score-default"), null);
   assert.equal(
     score().querySelector("a").getAttribute("href"),
     "/guide-data/contract-score.pdf",
@@ -1151,7 +1161,6 @@ assert.equal(contractFinish({}), null);
   selectFinish(240);
   assert.match(score().textContent, /CXP vs. default/);
   assert.match(score().textContent, /24,679 CXP/);
-  assert.match(score().textContent, /23,504 CXP/);
   assert.equal(score().querySelector("i").style.left, "75%");
   assert.equal(etaGuide(), "50%");
   assert.equal(delay.value, "0");
@@ -1175,7 +1184,7 @@ assert.equal(contractFinish({}), null);
     renderContractProgress({ ...live, contractForecast: { ...c, grade } });
     assert.match(score().textContent, /6 chicken runs/);
     assert.match(score().textContent, /Token bonus excluded/);
-    assert.match(score().textContent, /Max runs [+]6%/);
+    assert.match(score().textContent, /[+]6% runs/);
     assert.doesNotMatch(score().textContent, /AA\/AAA/);
   }
   renderContractProgress({
@@ -1187,11 +1196,40 @@ assert.equal(contractFinish({}), null);
   assert.equal(slider().max, "480");
   selectFinish(240);
   assert.match(score().textContent, /23,504 CXP/);
-  assert.doesNotMatch(score().textContent, /chicken run|Without runs|Max runs/);
+  assert.doesNotMatch(score().textContent, /chicken run|Without runs|% runs/);
+  // Completed contract shows estimated score until an official score arrives.
+  renderContractProgress({
+    ...live,
+    contractForecast: {
+      ...c,
+      allGoalsAchieved: true,
+      secondsRemaining: 3 * 86400 - 3600,
+      secondsSinceAllGoalsAchieved: 3600,
+      totalAmount: 450,
+      player: { ...own, shipped: 45 },
+    },
+  });
+  assert.match(score().textContent, /Est\. score 26,047 CXP/);
+  assert.match(score().textContent, /Awaiting official score/);
+  assert.equal(score().querySelector("input"), null);
+  // Official score replaces the estimate once awarded.
+  renderContractProgress({
+    ...live,
+    contractForecast: {
+      ...c,
+      allGoalsAchieved: true,
+      secondsRemaining: 3 * 86400 - 3600,
+      secondsSinceAllGoalsAchieved: 3600,
+      totalAmount: 450,
+      officialScore: 26100,
+      player: { ...own, shipped: 45 },
+    },
+  });
+  assert.equal(score().textContent, "Score 26,100 CXP");
   for (const changes of [
     { player: null },
     { secondsRemaining: 60 },
-    { totalAmount: 450 },
+    { allGoalsAchieved: true },
   ]) {
     renderContractProgress({ ...live, contractForecast: { ...c, ...changes } });
     assert.equal(score(), null);

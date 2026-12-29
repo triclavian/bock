@@ -200,7 +200,55 @@ test("clock skew and omitted buff fields preserve earlier artifact uptime", () =
   assert.equal(result.artifacts, 5.625);
 });
 
-test("no estimate for unsupported, finished, late or unknown attempts", () => {
+test("completed contracts estimate score until an official score arrives", () => {
+  // 6d contract completed after 3d, observed 2h after completion (left = 3d - 2h).
+  const closed = {
+    ...c,
+    allGoalsAchieved: true,
+    secondsRemaining: 3 * day - 7200,
+    secondsSinceAllGoalsAchieved: 7200,
+    totalAmount: 450,
+    player: { ...player, shipped: 45 },
+    contributors: [
+      {
+        buffHistory: [
+          { eggLayingRate: 1.12, serverTimestamp: 3 * day + 7200 },
+          // Unequipped after completion: must not reduce completion buff uptime.
+          { eggLayingRate: 1, serverTimestamp: 3600 },
+        ],
+      },
+    ],
+  };
+  const result = contractScore({ c: closed, ready: 0, checkInDelay: 7200 });
+  assert.equal(result.ratio, 1);
+  assert.equal(result.speed, 1.5);
+  assert.equal(result.artifacts, 7.5);
+  // Grace period after original deadline (negative secondsRemaining, finished 1h early).
+  const grace = contractScore({
+    c: {
+      ...closed,
+      secondsRemaining: -3600,
+      secondsSinceAllGoalsAchieved: 7200,
+    },
+    ready: 0,
+  });
+  assert.equal(grace.speed, 1 + 4 * (1 - (6 * day - 3600) / (6 * day)) ** 3);
+  // Target reached before allGoalsAchieved flag updates uses since = 0.
+  const justHit = contractScore({
+    c: { ...c, totalAmount: 450, player: { ...player, shipped: 45 } },
+    ready: 0,
+  });
+  assert.equal(justHit.ratio, 1);
+  assert.equal(justHit.speed, 1 + 4 * (1 - 2 / 6) ** 3);
+  // Official score supersedes the live estimate.
+  assert.equal(
+    contractScore({ c: { ...closed, officialScore: 28000 }, ready: 0 }),
+    null,
+  );
+  assert.equal(estimate({ officialScore: 26000 }), null);
+});
+
+test("no estimate for unsupported, late or unknown attempts", () => {
   for (const changes of [
     { grade: 6 },
     { grade: 0 },
@@ -210,7 +258,7 @@ test("no estimate for unsupported, finished, late or unknown attempts", () => {
     { secondsRemaining: day - 1 },
     { secondsRemaining: null },
     { allGoalsAchieved: true },
-    { totalAmount: 450 },
+    { allGoalsAchieved: true, secondsSinceAllGoalsAchieved: -1 },
     { savedBuffs: null },
     { player: { ...player, shipped: null } },
   ])
@@ -318,6 +366,10 @@ test("a live farm uses its grade duration and outgoing buffs, never an archived 
     backup.contracts.contracts[0].progress.coopLastUploadedContribution,
     20,
   );
+  assert.equal(forecast().officialScore, null);
+  backup.contracts.contracts[0].score = 26100;
+  assert.equal(forecast().officialScore, 26100);
   backup.contracts.archive = backup.contracts.contracts.splice(0);
   assert.equal(forecast().player, null);
+  assert.equal(forecast().officialScore, null);
 });
