@@ -1,6 +1,62 @@
 import { povPaths } from "./pov-paths.js";
 import { ascension } from "./reading.js";
 
+import examples from "../../data/pov-worked-routes.json" with { type: "json" };
+import { catalogMap, gearCode } from "../../domain/catalog.js";
+
+function unpackSet(set) {
+  return set?.map(([key, ...stones]) => {
+    const item = catalogMap.get(key);
+    const noun = item.family.split(" ").at(-1);
+    return {
+      ...item,
+      code: gearCode(item) + (item.rarity ? "" : "C"),
+      short: noun[0].toUpperCase() + noun.slice(1),
+      stones: stones.map((id) => catalogMap.get(id)),
+    };
+  });
+}
+
+const workedPaths = povPaths.map((path, index) => {
+  const example = examples[index];
+  return {
+    ...path,
+    rows: path.rows.map((plan, i) => {
+      const row = example.rows[i];
+      const previous = example.rows[i - 1];
+      const day = Math.round(row.day);
+      const days = day - Math.round(previous?.day ?? 0);
+      const equip = unpackSet(row.equip);
+      return {
+        ...plan,
+        from: previous?.te ?? 0,
+        to: row.te,
+        day,
+        days,
+        time: days === 1 ? "1 day" : days + " days",
+        equip,
+        gear: unpackSet(row.gear),
+        next: unpackSet(row.next),
+        launches: row.launches,
+        steps: equip
+          ? plan.steps.map((step) =>
+              step.equip
+                ? {
+                    ...step,
+                    equip,
+                    goal:
+                      step.goal.split(" · Equip ")[0] +
+                      " · Equip " +
+                      equip.map((a) => a.code + " " + a.short).join(", "),
+                  }
+                : step,
+            )
+          : plan.steps,
+      };
+    }),
+  };
+});
+
 const silos = {
   icon: "egg_resilience.png",
   label: "R",
@@ -219,7 +275,7 @@ export const povGuides = [
     category: "pov",
     title: "PoV Quick Routes & Artifacts",
     shortTitle: "PoV Routes & Artifacts",
-    lead: "We used Bock’s optimizer to plan every shift, ship launch and artifact set on three paths to 490 TE. Each path uses fixed artifact and play assumptions.",
+    lead: "Follow one simulated run to 490 TE for each play style. Bock’s optimizer tracks upgrades, ship returns and deliveries across every shift.",
     summary:
       "Compare General, Fast and Low-shift routes to 490 TE with goals and artifacts for every stop.",
     icon: "egg_integrity.png",
@@ -311,16 +367,16 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Research shows completed tiers and target upgrades. From Tier 10 onward, focus Curiosity spending on laying, shipping, hab capacity, fleet unlocks and big egg-value multipliers—skip expensive non-delivery research once tiers unlock. Deliver the lifetime total on each egg, then prestige.",
+            text: "From Tier 10 onward, buy the listed delivery upgrades and large egg-value multipliers first. For other research, spend up to 1% of the main price ceiling, plus the cheapest levels needed to open the next tier. Prestige after reaching the lifetime delivery target on each egg.",
           },
           {
             type: "p",
-            text: "All paths assume high-star ships unlocked through Henerprise at home. Ship stars, crafting level and craft counts carry over. Early legendary sets saved eight months in our simulation.",
+            text: "Each path follows one run with the median finish time of 100 simulations. The days, Truth Eggs and equipped artifacts come from that same run. Start on Thursday with an empty Virtue inventory. Home ship stars and crafting experience carry over.",
           },
-          ...povPaths,
+          ...workedPaths,
           {
             type: "p",
-            text: "Assumes a Pro Permit, max epic research and colleggtibles, Friday research sales (plus hab and vehicle sales on longer runs) and a 500T tank from 50 TE. Artifact targets depend on drops and crafts—if anything gets off track, replan with",
+            text: "Assumes a Pro Permit, max epic research and colleggtibles, Friday research sales (plus hab and vehicle sales on longer runs) and a 500T tank from 50 TE. If your drops or event dates differ, replan with",
             link: ascension,
           },
         ],

@@ -243,6 +243,16 @@ test("guides site renders overview, filters categories, navigates, searches, and
       assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
       assert.equal(rows.length, [10, 12, 7][index]);
+      const expectedDays = [1438, 1175, 1673][index];
+      assert.ok(
+        path
+          .querySelector("summary")
+          .textContent.includes(expectedDays.toLocaleString("en-US") + " days"),
+      );
+      assert.match(
+        path.querySelector(".g-path-intro").textContent,
+        /crafting level (23|30).*4-star Corvette.*8-star Henerprise/i,
+      );
       let shifts = 0;
       for (const row of rows) {
         assert.equal(row.open, false);
@@ -304,7 +314,12 @@ test("guides site renders overview, filters categories, navigates, searches, and
           );
         }
         const sets = [...row.querySelectorAll(".g-run-gear")];
-        assert.equal(sets.length, Number(from >= 50) + Number(to < 490));
+        assert.equal(
+          sets.length,
+          Number(from >= 50) +
+            Number(to < 490) +
+            Number(index === 2 && from === 0),
+        );
         for (const set of sets)
           assert.equal(set.querySelectorAll(".g-run-item").length, 4);
         for (const image of row.querySelectorAll("img")) {
@@ -337,7 +352,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[0].textContent,
-      /80 → 104 TE.*Use 140T R from the previous run.*Bank 175T.*Bank 175T.*7 extended Henerprises/s,
+      /80 → 102 TE.*Use 140T R from the previous run.*Bank 175T.*Bank 175T.*7 extended Henerprises/s,
     );
     assert.doesNotMatch(
       doc.querySelector("#milestones").textContent,
@@ -350,7 +365,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(paths[0].textContent, /4 Chicken Universes/);
     assert.match(
       paths[1].textContent,
-      /all ship stars maxed.*level 30 crafting.*autoclicker/,
+      /crafting level 30.*4-star Corvette.*8-star Henerprise.*autoclicker/,
     );
     assert.match(
       paths[1].querySelector(".g-path-intro a").href,
@@ -374,7 +389,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[2].textContent,
-      /0 → 54 TE.*24 short Chicken Heavies.*Equip T3 Totem, T2 Necklace, T1 Ankh, T2 Cube.*45 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
+      /0 → 53 TE.*24 short Chicken Heavies.*Equip T3C Totem, T2C Necklace, T2C Ankh, T2E Cube.*45 short Corvettes.*250 → 330 TE.*Send 7 extended Henerprises/s,
     );
 
     // Search for 400 TE roadmap finds PoV Quick Routes

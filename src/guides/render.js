@@ -924,22 +924,30 @@ function renderPovPath({
   planner,
   shifts: totalShifts,
 }) {
-  const years = (rows.reduce((sum, row) => sum + row.days, 0) / 365.25).toFixed(
-    1,
-  );
+  const finishDay = rows.at(-1).day;
   const retained = shiftMetrics(totalShifts).remainPct.toFixed(1);
   const runs = rows
     .map((row) => {
-      const { from, to, time, shifts, name, gear, next } = row;
+      const { from, to, time, day, shifts, name, gear, next } = row;
+      const launches = row.launches
+        ?.map((batch, i) => {
+          const wait = batch.waitDays
+            ? ` · wait ${batch.waitDays}d before launch`
+            : "";
+          return `Tank ${i + 1} · ${esc(batch.target)}${wait} · ${batch.doubled}/7 at 2×`;
+        })
+        .join("<br>");
       return `<details class="g-run">
       <summary>
         <strong>${from} → ${to} TE</strong>
-        <span class="g-run-time">${esc(time)}</span>
+        <span class="g-run-time">${esc(time)} · day ${day}</span>
         <span class="g-run-shifts">${shifts} shifts</span>
         <span class="g-run-focus">${esc(name)}</span>
       </summary>
       <div class="g-run-body">
         ${runStops(row)}
+        ${launches ? `<div class="g-fuel-note">${launches}</div>` : ""}
+        ${row.equip ? runGear("After the Chicken Heavies", row.equip) : ""}
         ${gear ? runGear("Equip on last H", gear) : ""}
         ${next ? runGear("Next run · " + to + " TE", next) : ""}
       </div>
@@ -947,7 +955,7 @@ function renderPovPath({
     })
     .join("");
   return `<details class="g-path"${open ? " open" : ""}>
-    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ~${years} years</span></summary>
+    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ${finishDay.toLocaleString("en-US")} days</span></summary>
     <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s Soul Eggs</strong> from zero prior shifts.${planner ? ` Behind pace? Follow General or replan with <a href="${esc(planner[1])}" target="_blank" rel="noopener noreferrer">${esc(planner[0].replace(" · ", "’s "))}</a>.` : ""}</div>
     ${runs}
   </details>`;

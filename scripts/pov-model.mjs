@@ -362,6 +362,16 @@ export function waitToSale(clockDay, sale) {
   return phase < (sale.window ?? 1) ? 0 : sale.period - phase;
 }
 
+export function doubleCapacityShips(start, count, waveDays, event) {
+  let doubled = 0;
+  for (let sent = 0; sent < count; sent += 3) {
+    const launch = start + Math.floor(sent / 3) * waveDays;
+    if (waitToSale(launch + 1e-10, event) === 0)
+      doubled += Math.min(3, count - sent);
+  }
+  return doubled;
+}
+
 export function teForDelivered(delivered) {
   let total = 0;
   for (const egg of "CIKRH") {
@@ -378,170 +388,54 @@ export function teForDelivered(delivered) {
   return total;
 }
 
-function stepCash(m, full, stepDays, activeHours, catchFrac, siloWindows) {
-  const awayMins = Math.min(1440, m.siloMinutes * siloWindows);
-  const activeMins = Math.min(1440, activeHours * 60);
-  const restMins = Math.min(1440 - activeMins, m.siloMinutes * siloWindows);
-  if (full) {
-    const awayDay = m.income(awayMins, "closed", 0, true, true);
-    const activeDay =
-      m.income(activeMins, "running", catchFrac, true, false, 1) +
-      m.income(restMins, "closed", 0, true, true);
-    return Math.max(awayDay, activeDay) * stepDays;
-  }
-  const awayCash = m.income(awayMins * stepDays, "closed", 0, true, true);
-  const activeCash =
-    m.income(activeMins * stepDays, "running", catchFrac, true, false, 1) +
-    m.income(restMins * stepDays, "closed", 0, true, true);
-  return Math.max(awayCash, activeCash);
-}
-
-function integrateStep(
-  cur,
-  p,
-  gear,
-  stepDays,
-  activeHours,
-  catchFrac,
-  siloWindows,
-  uptime,
-) {
-  const m = povIncome(cur, p);
-  const full = (cur.numChickens || 0) >= m.stats.capacity * 0.9999;
-  const cashGain = stepCash(
-    m,
-    full,
-    stepDays,
-    activeHours,
-    catchFrac,
-    siloWindows,
-  );
-  const delivCurve = povCurve(cur, p, gear, { away: true });
-  const prog = curveDelivery(delivCurve, stepDays * 1440 * uptime);
-  const state = {
-    ...farmAfterGrowth(cur, prog),
-    silosOwned: cur.silosOwned,
-    equippedIds: cur.equippedIds,
-  };
-  return { state, cashGain, eggsDelivered: prog.eggs, full };
-}
-
-export function advanceVisit(
-  state,
-  te,
-  gear,
-  dt,
-  activeHours,
-  catchFrac,
-  siloWindows,
-  uptime,
-) {
-  if (dt <= 0) return { state, cashGain: 0, eggsDelivered: 0 };
-  const items = gear.map((a, uid) => ({ ...a, uid }));
-  const p = { ...profile, te, items };
-  let cur = { silosOwned: 1, ...state, equippedIds: items.map((a) => a.uid) };
-  let rem = dt;
-  let cashGain = 0;
-  let eggsDelivered = 0;
-  while (rem > 0) {
-    const m = povIncome(cur, p);
-    const full = (cur.numChickens || 0) >= m.stats.capacity * 0.9999;
-    const stepDays = full ? rem : Math.min(1, rem);
-    const step = integrateStep(
-      cur,
-      p,
-      gear,
-      stepDays,
-      activeHours,
-      catchFrac,
-      siloWindows,
-      uptime,
-    );
-    cashGain += step.cashGain;
-    eggsDelivered += step.eggsDelivered;
-    cur = step.state;
-    rem = rem - stepDays;
-    if (rem <= 1e-15) break;
-  }
-  return { state: cur, cashGain, eggsDelivered };
-}
-
-export function daysToEarn(
-  state,
-  te,
-  gear,
-  price,
-  cash,
-  activeHours,
-  catchFrac,
-  siloWindows,
-  uptime = 1,
-) {
-  const need = price - cash;
-  if (need <= 0) return 0;
-  const items = gear.map((a, uid) => ({ ...a, uid }));
-  const p = { ...profile, te, items };
-  let cur = { silosOwned: 1, ...state, equippedIds: items.map((a) => a.uid) };
-  let rem = need;
-  let elapsed = 0;
-  for (let iter = 0; iter < 4000; iter++) {
-    const m = povIncome(cur, p);
-    const full = (cur.numChickens || 0) >= m.stats.capacity * 0.9999;
-    const dayIncome = stepCash(m, full, 1, activeHours, catchFrac, siloWindows);
-    if (full) return dayIncome > 0 ? elapsed + rem / dayIncome : Infinity;
-    if (dayIncome >= rem) {
-      let lo = 0;
-      let hi = 1;
-      for (let b = 0; b < 32; b++) {
-        const mid = (lo + hi) / 2;
-        const inc = stepCash(
-          m,
-          false,
-          mid,
-          activeHours,
-          catchFrac,
-          siloWindows,
-        );
-        if (inc >= rem) hi = mid;
-        else lo = mid;
-      }
-      return elapsed + hi;
-    }
-    const step = integrateStep(
-      cur,
-      p,
-      gear,
-      1,
-      activeHours,
-      catchFrac,
-      siloWindows,
-      uptime,
-    );
-    rem -= step.cashGain;
-    elapsed += 1;
-    cur = step.state;
-  }
-  return Infinity;
-}
-
-export function fuelEggs(state, te, gear, eggsNeeded, uptime) {
-  if (eggsNeeded <= 0) return { days: 0, state };
-  const curve = povCurve(state, { ...profile, te }, gear, { away: true });
-  for (const s of curve.segments) s.ship = 1e30;
-  const mins = curveMinutes(curve, eggsNeeded);
-  const after = curveDelivery(curve, mins);
+// Check-ins start at midnight and repeat evenly. During a delivery stay the
+// farm is closed between check-ins. Count only minutes the silos can cover.
+export function awayClock(startDay, windows, siloMinutes, uptime) {
+  const stride = 1440 / windows;
+  const covered = Math.min(stride, siloMinutes);
+  const start = startDay * 1440;
+  const credited = (minute) =>
+    Math.floor(minute / stride) * covered + Math.min(minute % stride, covered);
+  const initial = credited(start);
   return {
-    days: mins / (1440 * uptime),
-    state: farmAfterGrowth(state, after),
+    minutes(days) {
+      return (credited(start + days * 1440) - initial) * uptime;
+    },
+    days(minutes) {
+      if (minutes <= 0) return 0;
+      const required = initial + minutes / uptime;
+      const cycles = Math.ceil(required / covered) - 1;
+      return Math.max(
+        0,
+        (cycles * stride + required - cycles * covered - start) / 1440,
+      );
+    },
   };
+}
+
+function activityWindow(clock, activeHours, windows, siloMinutes) {
+  // Snap sub-microsecond rounding at boundaries to the following interval.
+  const dayMinute = (clock * 1440 + 1e-8) % 1440;
+  const activeUntil = activeHours * 60;
+  const stride = 1440 / windows;
+  const lastCheck = Math.floor(dayMinute / stride) * stride;
+  const running = dayMinute < activeUntil;
+  const lastOpen = running ? dayMinute : Math.max(activeUntil, lastCheck);
+  const expires = lastOpen + siloMinutes;
+  const awake = running || dayMinute < expires;
+  const end = Math.min(
+    lastCheck + stride,
+    running ? activeUntil : awake ? expires : 1440,
+  );
+  return { running, awake, minutes: end - dayMinute + 1e-8 };
 }
 
 // Visit-scoped calendar replay of a single ascension row.
 // - Resets flock population and gems ONLY on actual shifts (s.egg !== currentEgg).
 // - Persists actual per-egg lifetime deliveries across ascensions when `delivered`
 //   is supplied and uses the actual claimed TE earned from those balances.
-// - Enforces identical income integration between funding lookup and clock advance,
-//   asserting wallet solvency before every purchase debit.
+// - Credits time, income, flock growth and deliveries under the same activity
+//   mode and debits only purchases affordable at the current sale price.
 export function replayRow(row, index, options = {}) {
   const {
     startClock = 0,
@@ -595,97 +489,79 @@ export function replayRow(row, index, options = {}) {
   let rowDeliveryGear = initialRowDelivery;
   let gear = earningsGear;
 
-  const advance = (dt, egg) => {
-    if (dt <= 0) return;
-    const res = advanceVisit(
-      state,
-      activeTE,
-      gear,
-      dt,
-      active,
-      catchFrac,
-      siloWindows,
-      uptime,
-    );
-    state.numChickens = res.state.numChickens;
-    state.habPopulation = res.state.habPopulation;
-    cash += res.cashGain;
-    delivered[egg] += res.eggsDelivered;
-    clock += dt;
-    funding += dt;
-  };
-
-  const debit = (price, egg) => {
-    if (cash < price * (1 - 1e-6)) {
-      throw new Error(
-        `Underfunded purchase on ${egg} (${row.from}->${row.to}): cash=${cash.toExponential(3)} < price=${price.toExponential(3)}`,
-      );
-    }
-    cash = Math.max(0, cash - price);
-  };
-
-  const buy = (basePrice, egg, saleSpec = null) => {
+  const siloMinutes = () =>
+    state.silosOwned *
+    (60 + 6 * profile.epic.find((r) => r.id === "silo_capacity").level);
+  const away = () => awayClock(clock, siloWindows, siloMinutes(), uptime);
+  const buy = (basePrice, egg, sale) => {
     if (basePrice <= 0) return;
-    if (saleSpec) {
-      const salePrice = basePrice * saleSpec.discount;
-      const nowWait = waitToSale(clock, saleSpec);
-      if (nowWait === 0 && cash >= salePrice) {
-        debit(salePrice, egg);
+    const items = gear.map((item, uid) => ({ ...item, uid }));
+    const player = { ...profile, te: activeTE, items };
+    for (let interval = 0; interval < 200000; interval++) {
+      const discount = sale && waitToSale(clock, sale) === 0;
+      const price = basePrice * (discount ? sale.discount : 1);
+      if (cash >= price) {
+        cash -= price;
         return;
       }
-      if (nowWait > 0 && cash >= basePrice) {
-        debit(basePrice, egg);
-        return;
+      const window = activityWindow(clock, active, siloWindows, siloMinutes());
+      let minutes = window.minutes;
+      if (sale) {
+        const phase =
+          (((clock - sale.offset) % sale.period) + sale.period) % sale.period;
+        const boundary = discount ? sale.window - phase : sale.period - phase;
+        if (boundary > 0) minutes = Math.min(minutes, boundary * 1440);
       }
-      const dSale = daysToEarn(
-        state,
-        activeTE,
-        gear,
-        salePrice,
-        cash,
-        active,
-        catchFrac,
-        siloWindows,
-        uptime,
-      );
-      const saleTotal = dSale + waitToSale(clock + dSale, saleSpec);
-      const fullDays = daysToEarn(
-        state,
-        activeTE,
-        gear,
-        basePrice,
-        cash,
-        active,
-        catchFrac,
-        siloWindows,
-        uptime,
-      );
-      if (saleTotal <= fullDays) {
-        advance(saleTotal, egg);
-        debit(salePrice, egg);
-        return;
+      if (window.awake) {
+        const visit = { ...state, equippedIds: items.map((a) => a.uid) };
+        const model = povIncome(visit, player);
+        const running =
+          window.running &&
+          model.income(minutes, "running", catchFrac, true, false, 1) >
+            model.income(minutes, "closed", 0, true, true);
+        const income = (t) =>
+          running
+            ? model.income(t, "running", catchFrac, true, false, 1)
+            : model.income(t, "closed", 0, true, true);
+        if (cash + income(minutes) >= price) {
+          let lo = 0,
+            hi = minutes;
+          for (let n = 0; n < 40; n++) {
+            const mid = (lo + hi) / 2;
+            if (cash + income(mid) >= price) hi = mid;
+            else lo = mid;
+          }
+          minutes = hi;
+        }
+        const curve = povCurve(visit, player, gear, {
+          away: !running,
+          manualPerMinute: running ? 60 * model.hatchRate : 0,
+        });
+        const progress = curveDelivery(curve, minutes);
+        state.numChickens = progress.population;
+        state.habPopulation = progress.pops;
+        delivered[egg] += progress.eggs;
+        cash += income(minutes);
       }
-      advance(fullDays, egg);
-      debit(basePrice, egg);
-      return;
+      clock += minutes / 1440;
+      funding += minutes / 1440;
     }
-    if (cash >= basePrice) {
-      debit(basePrice, egg);
-      return;
-    }
-    const fullDays = daysToEarn(
-      state,
-      activeTE,
-      gear,
-      basePrice,
-      cash,
-      active,
-      catchFrac,
-      siloWindows,
-      uptime,
+    throw new Error(
+      `Unfunded purchase on ${egg} during ${row.from} → ${row.to}`,
     );
-    advance(fullDays, egg);
-    debit(basePrice, egg);
+  };
+
+  const fuel = (amount) => {
+    if (!amount) return;
+    const curve = povCurve(state, { ...profile, te: activeTE }, gear);
+    for (const segment of curve.segments) segment.ship = Number.MAX_VALUE;
+    const minutes = curveMinutes(curve, amount);
+    const progress = curveDelivery(curve, minutes);
+    const days = away().days(minutes);
+    state.numChickens = progress.population;
+    state.habPopulation = progress.pops;
+    fueling += days;
+    clock += days;
   };
 
   const shopAt = (eggId, count) =>
@@ -702,7 +578,7 @@ export function replayRow(row, index, options = {}) {
     const delivCurve = povCurve(state, { ...profile, te: activeTE }, gear, {
       away: true,
     });
-    const prog = curveDelivery(delivCurve, dt * 1440 * uptime);
+    const prog = curveDelivery(delivCurve, away().minutes(dt));
     delivered[egg] += prog.eggs;
     state.numChickens = prog.population;
     state.habPopulation = prog.pops;
@@ -798,11 +674,7 @@ export function replayRow(row, index, options = {}) {
         const fm = fuelMission(id, stepDuration(s, id)).virtue;
         hFuel += n * (fm.find((f) => f.egg === 52)?.amount || 0);
       }
-      const fd = fuelEggs(state, activeTE, gear, hFuel, uptime);
-      clock += fd.days;
-      fueling += fd.days;
-      state.numChickens = fd.state.numChickens;
-      state.habPopulation = fd.state.habPopulation;
+      fuel(hFuel);
 
       if (row.gear && priorDeliveryGear.length) gear = priorDeliveryGear;
 
@@ -827,11 +699,7 @@ export function replayRow(row, index, options = {}) {
 
     if (s.fuel) {
       const amount = parseInt(s.fuel) * (s.fuel.endsWith("B") ? 1e9 : 1e12);
-      const fd = fuelEggs(state, activeTE, gear, amount, uptime);
-      clock += fd.days;
-      fueling += fd.days;
-      state.numChickens = fd.state.numChickens;
-      state.habPopulation = fd.state.habPopulation;
+      fuel(amount);
     }
 
     if (s.finish) {
@@ -846,7 +714,7 @@ export function replayRow(row, index, options = {}) {
           away: true,
         });
         const mins = curveMinutes(delivCurve, rem);
-        const dt = mins / (1440 * uptime);
+        const dt = away().days(mins);
         const prog = curveDelivery(delivCurve, mins);
         state.numChickens = prog.population;
         state.habPopulation = prog.pops;

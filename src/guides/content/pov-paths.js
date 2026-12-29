@@ -588,18 +588,18 @@ function path(title, text, stages, planner) {
 export const povPaths = [
   path(
     "General path",
-    "Start Thursday for Friday’s research sale (otherwise 0→21 TE takes ~7 days). Buy silos early and carry 140T R into each Henerprise run. With level 20–25 crafting and 91 extended Henerprises (time late batches for 2× capacity events), aim for a legendary Necklace and Ankh by 220 TE and epic delivery artifacts by 260 TE.",
+    "Crafting level 23 with 75 prior crafts per item. Use a 4-star Corvette and an 8-star Henerprise. Check in three times a day, with up to three active hours for early drones and gifts.",
     general,
   ),
   path(
     "Fast path",
-    "Assumes all ship stars maxed, level 30 crafting, high craft counts, an autoclicker and immediate relaunches (skipping silo-only R stops). Send 112 extended Henerprises (carrying 140T R into every Henerprise run) for T4L earnings by 220 TE and delivery by 305 TE.",
+    "Aim for 1,180 days with crafting level 30, 350 prior crafts per item, a 4-star Corvette and an 8-star Henerprise. Check in eight times a day, relaunch immediately and use an autoclicker for up to 20 active hours when it pays.",
     fastStages,
     ascension,
   ),
   path(
     "Low-shift path",
-    "Push to 54 TE on the first ascent by equipping a T3 Totem mid-run. Budget an hour a day for drones early on. Carry 140T R into every Henerprise run and send 49 extended Henerprises across five runs, launching six per tank during 2× capacity events.",
+    "Crafting level 23 with 75 prior crafts per item. Use a 4-star Corvette and an 8-star Henerprise. Check in three times a day and budget one active hour for early drones and gifts.",
     low,
   ),
 ];

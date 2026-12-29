@@ -22,6 +22,8 @@ import {
   farm,
   researchAt,
   stepDuration,
+  stepFlightDays,
+  doubleCapacityShips,
   waitToSale,
   replayRow,
 } from "./pov-model.mjs";
@@ -92,6 +94,7 @@ function getMissionDrops(shipIdx, durIdx, stars, targetId = null, zeroG = 10) {
       ? (offTargetScale(lootData, voyage, stars, targetId) ?? 1)
       : 1;
   const entries = [];
+  let total = 0;
   for (const art of lootData.artifacts) {
     for (let ti = 0; ti < art.tiers.length; ti++) {
       const t = art.tiers[ti];
@@ -114,12 +117,30 @@ function getMissionDrops(shipIdx, durIdx, stars, targetId = null, zeroG = 10) {
             ? `${art.fragId}:0:0`
             : `${art.id}:${ti - 1}:0`
           : `${art.id}:${ti}:${r}`;
-        entries.push([key, cap * rate]);
+        total += rate;
+        entries.push({ key, end: total });
       }
     }
   }
-  rateCache.set(ck, entries);
-  return entries;
+  const pool = { entries, cap, weight: Math.max(1, total) };
+  rateCache.set(ck, pool);
+  return pool;
+}
+
+// Draw once per cargo slot. Leave any unmodeled probability mass empty.
+function collectCargo(inv, pool, ships, rng) {
+  const { entries, cap, weight } = pool;
+  for (let slot = 0; slot < cap * ships; slot++) {
+    const roll = rng() * weight;
+    let lo = 0,
+      hi = entries.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (roll < entries[mid].end) hi = mid;
+      else lo = mid + 1;
+    }
+    if (lo < entries.length) addC(inv, entries[lo].key, 1);
+  }
 }
 
 function durToIdx(dur) {
@@ -321,16 +342,19 @@ function craftUntil(
     }
     if (!ok) return false;
     for (const ing of recipe.ingredients) {
-      consumeIng(
-        inv,
-        ing.key,
-        ing.count,
-        keepProtected,
-        false,
-        craftMult,
-        prevMap,
-        rng,
-      );
+      if (
+        !consumeIng(
+          inv,
+          ing.key,
+          ing.count,
+          keepProtected,
+          false,
+          craftMult,
+          prevMap,
+          rng,
+        )
+      )
+        return false;
     }
     const r = rollCraft(key, craftMult, prevMap, rng);
     addC(inv, `${id}:${level}:${r}`, 1);
@@ -549,10 +573,13 @@ function craftForStage(inv, row, craftMult, prevMap, rng) {
   }
 }
 
-function runCoupledTrial(
+const packSet = (items) =>
+  items.map((a) => [a.key, ...a.stones.map((stone) => stone.key)]);
+
+export function runCoupledTrial(
   pathObj,
   index,
-  { craftLevel, priorCrafts, time2x, seed },
+  { craftLevel, priorCrafts, time2x, seed, record = false },
 ) {
   const rng = makeRng(seed);
   const craftMult = craftFacts.levels[craftLevel - 1].rarityMult;
@@ -583,11 +610,14 @@ function runCoupledTrial(
   let currentEarnings = [];
   let currentDelivery = [];
   const stageMet = [];
+  const rows = [];
 
   for (const row of pathObj.rows) {
     const snap = rowSnapshot(row.build);
     const targets = targetIdsForRow(row);
     let exhenBatchIdx = 0;
+    let equip;
+    const launches = [];
     let deliveryMetThisRow = true;
     let earningsMetThisRow = true;
 
@@ -600,6 +630,7 @@ function runCoupledTrial(
       rowDeliveryGear: currentDelivery,
       onFlightLaunch(s, ctx) {
         let doubledShips = 0;
+        const ready = ctx.clock;
         if (s.flights.length === 1 && s.flights[0][0] === 9) {
           const remEggs = Math.max(0, ctx.targetEggs - ctx.delivered.H);
           const estCurve = povCurve(
@@ -611,20 +642,18 @@ function runCoupledTrial(
           const estDays = curveMinutes(estCurve, remEggs) / (1440 * ctx.uptime);
           const wait2x = waitToSale(ctx.clock, calendar.doubleCap);
           if (time2x && s.finish && wait2x + 3.2 <= estDays) {
-            doubledShips = 6;
             ctx.deliverFor(wait2x, "H");
-          } else {
-            for (const [wStart, wCount] of [
-              [0, 3],
-              [1.6, 3],
-              [3.2, 1],
-            ]) {
-              if (waitToSale(ctx.clock + wStart, calendar.doubleCap) === 0)
-                doubledShips += wCount;
-            }
           }
+          const [[ship, count]] = s.flights;
+          const waveDays = stepFlightDays({ ...s, flights: [[ship, 1]] });
+          doubledShips = doubleCapacityShips(
+            ctx.clock,
+            count,
+            waveDays,
+            calendar.doubleCap,
+          );
         }
-        return { doubledShips };
+        return { doubledShips, waitDays: ctx.clock - ready };
       },
       onFlightReturn(s, _ctx, meta) {
         const doubledShips = meta?.doubledShips ?? 0;
@@ -632,34 +661,29 @@ function runCoupledTrial(
           const dur = stepDuration(s, id);
           const dIdx = durToIdx(dur);
           const stars = lootData.ships[id].voyages[dIdx].maxStars;
-          if (id === 5) {
-            const tid = s.goal?.toLowerCase().includes("target cubes")
-              ? 23
-              : null;
-            for (const [k, per] of getMissionDrops(id, dIdx, stars, tid)) {
-              const got = samplePoisson(per * n, rng);
-              if (got > 0) addC(inv, k, got);
-            }
-          } else if (id === 9) {
-            const tid = targets[exhenBatchIdx % targets.length];
-            exhenBatchIdx++;
-            const effCount = n + doubledShips;
-            for (const [k, per] of getMissionDrops(id, dIdx, stars, tid)) {
-              const got = samplePoisson(per * effCount, rng);
-              if (got > 0) addC(inv, k, got);
-            }
-          } else {
-            for (const [k, per] of getMissionDrops(id, dIdx, stars, null)) {
-              const got = samplePoisson(per * n, rng);
-              if (got > 0) addC(inv, k, got);
-            }
+          let target = null;
+          if (id === 5 && s.goal?.toLowerCase().includes("target cubes"))
+            target = 23;
+          if (id === 9) {
+            target = targets[exhenBatchIdx++ % targets.length];
+            if (record)
+              launches.push({
+                target:
+                  lootData.artifacts.find((a) => a.id === target)?.name ??
+                  "Untargeted",
+                waitDays: Math.round(meta.waitDays * 10) / 10,
+                doubled: doubledShips,
+              });
           }
+          const pool = getMissionDrops(id, dIdx, stars, target);
+          collectCargo(inv, pool, n + (id === 9 ? doubledShips : 0), rng);
         }
         consumeJunk(inv, rng);
         craftForStage(inv, row, craftMult, prevMap, rng);
 
         if (s.equip) {
           currentEarnings = buildBestEarnings(inv);
+          if (record) equip = packSet(currentEarnings);
           return { earningsGear: currentEarnings };
         }
         if (s.finish && row.gear) {
@@ -685,6 +709,15 @@ function runCoupledTrial(
       currentEarnings = buildBestEarnings(inv);
       earningsMetThisRow = meetsEarnings(currentEarnings, row.next);
     }
+    if (record)
+      rows.push({
+        day: Math.round((clock - startClock) * 10) / 10,
+        te: res.claimedTE,
+        ...(equip && { equip }),
+        ...(launches.length && { launches }),
+        ...(row.gear && { gear: packSet(currentDelivery) }),
+        ...(row.next && { next: packSet(currentEarnings) }),
+      });
     stageMet.push({
       stage: `${row.from}->${row.to}`,
       earningsOk: earningsMetThisRow,
@@ -693,7 +726,7 @@ function runCoupledTrial(
     });
   }
 
-  return { totalDays: clock - startClock, stageMet };
+  return { totalDays: clock - startClock, stageMet, rows };
 }
 
 function pct(arr, q) {
@@ -705,11 +738,6 @@ function evaluateSuite(label, paths, trials, baseSeed) {
   console.log(
     `\n==================== ${label} (${trials} seeded coupled trials, baseSeed=${baseSeed}) ====================`,
   );
-  const configs = [
-    { craftLevel: 23, priorCrafts: 75, time2x: true },
-    { craftLevel: 30, priorCrafts: 350, time2x: true },
-    { craftLevel: 23, priorCrafts: 75, time2x: true },
-  ];
   const summary = [];
   for (let idx = 0; idx < 3; idx++) {
     const p = paths[idx];
@@ -733,18 +761,16 @@ function evaluateSuite(label, paths, trials, baseSeed) {
         if (m.bothOk) metCounts[i].b++;
       });
     }
-    const guideSum = p.rows.reduce((s, r) => s + r.days, 0);
     summary.push({
       path: p.title,
       shifts: p.shifts,
-      guideDays: guideSum,
       p25: +pct(days, 0.25).toFixed(1),
       median: +pct(days, 0.5).toFixed(1),
       p75: +pct(days, 0.75).toFixed(1),
       finalJointPct: +((100 * metCounts.at(-1).b) / trials).toFixed(1),
     });
     console.log(
-      `\n${p.title} (CL${cfg.craftLevel}, prior=${cfg.priorCrafts}, 2x-timed=${cfg.time2x}): P25=${pct(days, 0.25).toFixed(1)}d | Median=${pct(days, 0.5).toFixed(1)}d | P75=${pct(days, 0.75).toFixed(1)}d (guide=${guideSum}d)`,
+      `\n${p.title} (CL${cfg.craftLevel}, prior=${cfg.priorCrafts}, 2x-timed=${cfg.time2x}): P25=${pct(days, 0.25).toFixed(1)}d | Median=${pct(days, 0.5).toFixed(1)}d | P75=${pct(days, 0.75).toFixed(1)}d`,
     );
     console.table(
       metCounts.map((m) => ({
@@ -758,36 +784,66 @@ function evaluateSuite(label, paths, trials, baseSeed) {
   return summary;
 }
 
-const args = process.argv.slice(2);
-const trialsArg = args.includes("--trials")
-  ? Number(args[args.indexOf("--trials") + 1])
-  : 200;
-const seedArg = args.includes("--seed")
-  ? Number(args[args.indexOf("--seed") + 1])
-  : 20260000;
-const compareIdx = args.indexOf("--compare");
-if (compareIdx >= 0) {
-  const { povPaths: otherPaths } = await import(args[compareIdx + 1]);
-  const oldSum = evaluateSuite("BASELINE", otherPaths, trialsArg, seedArg);
-  const newSum = evaluateSuite("CANDIDATE", currentPaths, trialsArg, seedArg);
-  console.log(
-    "\n==================== SIDE-BY-SIDE COUPLED MEDIAN COMPARISON ====================",
-  );
-  console.table(
-    newSum.map((n, i) => ({
-      path: n.path,
-      shifts: `${oldSum[i].shifts} -> ${n.shifts}`,
-      oldP25: oldSum[i].p25,
-      newP25: n.p25,
-      oldMedian: oldSum[i].median,
-      newMedian: n.median,
-      deltaDays: +(n.median - oldSum[i].median).toFixed(1),
-      oldP75: oldSum[i].p75,
-      newP75: n.p75,
-      oldFinalJoint: oldSum[i].finalJointPct + "%",
-      newFinalJoint: n.finalJointPct + "%",
-    })),
-  );
-} else {
-  evaluateSuite("CURRENT PATHS", currentPaths, trialsArg, seedArg);
+const configs = [
+  { craftLevel: 23, priorCrafts: 75, time2x: true },
+  { craftLevel: 30, priorCrafts: 350, time2x: true },
+  { craftLevel: 23, priorCrafts: 75, time2x: true },
+];
+
+function workedExamples(trials, baseSeed) {
+  return currentPaths.map((route, i) => {
+    const results = Array.from({ length: trials }, (_, offset) => {
+      const seed = baseSeed + 10000 * i + offset;
+      const { totalDays, rows } = runCoupledTrial(route, i, {
+        ...configs[i],
+        seed,
+        record: true,
+      });
+      return { seed, totalDays, rows };
+    }).sort((a, b) => a.totalDays - b.totalDays);
+    const { seed, rows } = results[Math.floor(trials / 2)];
+    return { seed, rows };
+  });
 }
+
+async function main(args) {
+  const trialsArg = args.includes("--trials")
+    ? Number(args[args.indexOf("--trials") + 1])
+    : 200;
+  const seedArg = args.includes("--seed")
+    ? Number(args[args.indexOf("--seed") + 1])
+    : 20260000;
+  const compareIdx = args.indexOf("--compare");
+  if (args.includes("--worked-examples")) {
+    console.log(JSON.stringify(workedExamples(trialsArg, seedArg), null, 2));
+  } else if (compareIdx >= 0) {
+    const { povPaths: otherPaths } = await import(args[compareIdx + 1]);
+    const oldSum = evaluateSuite("BASELINE", otherPaths, trialsArg, seedArg);
+    const newSum = evaluateSuite("CANDIDATE", currentPaths, trialsArg, seedArg);
+    console.log(
+      "\n==================== SIDE-BY-SIDE COUPLED MEDIAN COMPARISON ====================",
+    );
+    console.table(
+      newSum.map((n, i) => ({
+        path: n.path,
+        shifts: `${oldSum[i].shifts} -> ${n.shifts}`,
+        oldP25: oldSum[i].p25,
+        newP25: n.p25,
+        oldMedian: oldSum[i].median,
+        newMedian: n.median,
+        deltaDays: +(n.median - oldSum[i].median).toFixed(1),
+        oldP75: oldSum[i].p75,
+        newP75: n.p75,
+        oldFinalJoint: oldSum[i].finalJointPct + "%",
+        newFinalJoint: n.finalJointPct + "%",
+      })),
+    );
+  } else {
+    evaluateSuite("CURRENT PATHS", currentPaths, trialsArg, seedArg);
+  }
+}
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+)
+  await main(process.argv.slice(2));
