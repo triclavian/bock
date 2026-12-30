@@ -75,17 +75,17 @@ Each [guide route](../src/guides/content/pov-paths.js) starts with an empty Virt
 
 | Route     | Shifts | P25 / median / P75 (days) | Worked seed | Starting 1s SE left |
 | --------- | -----: | ------------------------: | ----------: | ------------------: |
-| General   |    133 |     1,415 / 1,438 / 1,468 |      640006 |               57.7% |
-| Fast      |    166 |     1,155 / 1,175 / 1,203 |      650021 |               26.3% |
+| General   |    133 |     1,411 / 1,437 / 1,469 |      640033 |               57.7% |
+| Fast      |    155 |     1,157 / 1,180 / 1,209 |      650093 |               36.2% |
 | Low-shift |     88 |     1,622 / 1,673 / 1,710 |      660039 |               89.7% |
 
-Fast targets **1,180 days**. Its example claimed 220 TE on day 522, 305 on day 735 and 335 on day 798. Of the 100 Fast histories, 72 finished in under 1,200 days.
+Fast targets **1,180 days**. Its example claimed 220 TE on day 520 and 305 on day 735 before delivering straight to 490 TE. Of the 100 Fast histories, 67 finished in under 1,200 days.
 
 The model uses max-star ships, including a 4-star Corvette and an 8-star Henerprise, a Pro Permit, max epic research and colleggtibles, doubled earnings and enough GE for crafts and sockets. General and Low-shift use level 23 crafting and 75 prior crafts per item. Fast uses level 30 and 350 prior crafts per item. General allows three active hours per day, Low-shift one and Fast twenty. The first two check in three times per day and catch half the drones during active play. Fast checks in eight times, catches all modeled drones during active play and relaunches immediately. Delivery uptime is 97%, 92% and 100% for General, Low-shift and Fast respectively.
 
 A single calendar starts on Thursday. Friday research sales take 70% off. Hab and vehicle sales repeat every 21 days and 48-hour double-capacity events every 35 days, with phases sampled per run. Each ship wave receives the capacity in effect at its launch. A cargo slot can yield at most one item. The simulator draws from the fitted targeted or untargeted drop rates, leaving unmodeled probability mass empty. During funding, every interval credits cash, deliveries and flock growth under the same active or away mode. Silos stop offline production at expiry. Shifts reset the flock and wallet. All five lifetime delivery balances persist across prestiges.
 
-Each route sends 24 short Chicken Heavies, 45 short Cube-targeted Corvettes and 30 extended Defihents. A full extended Henerprise batch uses 175T Curiosity, 175T Kindness and 140T Resilience from the tank, with Humility fueled directly. General sends 91 Henerprises, Fast 112 and Low-shift 49. From the late Curiosity stops onward, spend on delivery upgrades and large egg-value multipliers, cap other research at 1% of the main ceiling and buy cheaper prerequisites to unlock tiers.
+Each route sends 24 short Chicken Heavies, 45 short Cube-targeted Corvettes and 30 extended Defihents. A full extended Henerprise batch uses 175T Curiosity, 175T Kindness and 140T Resilience from the tank, with Humility fueled directly. General sends 84 Henerprises, Fast 98 and Low-shift 49. From the late Curiosity stops onward, spend on delivery upgrades and large egg-value multipliers, cap other research at 1% of the main ceiling and buy cheaper prerequisites to unlock tiers.
 
 Reproduce the distribution with `node scripts/sim-pov-paths.mjs --trials 100 --seed 640000`. Add `--worked-examples` to generate [the guide histories](../src/data/pov-worked-routes.json). The offline tests replay each published seed and compare every checkpoint, equipped item, stone and timed batch.
 
@@ -116,7 +116,7 @@ Run `node scripts/explore-pov.mjs` to regroup the original ship batches freely, 
 | 1 day                      | Yes          |   12 |    184 | 1,364 |              13.23% |
 | 1 day                      | Yes          |   18 |    262 | 1,361 |               0.02% |
 
-With early trains and rapid rebuilds, six more ascensions save about four days for 78 more shifts. The published Fast route keeps 12 runs and puts the emphasis on better gear.
+With early trains and rapid rebuilds, six more ascensions save about four days for 78 more shifts. The published Fast route keeps 11 runs and puts the emphasis on better gear.
 
 ## Loadout recommendations
 

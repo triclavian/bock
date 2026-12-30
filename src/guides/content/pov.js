@@ -17,6 +17,16 @@ function unpackSet(set) {
   });
 }
 
+function formatApproxDuration(days) {
+  if (days < 5) return days <= 1 ? "~1 day" : `~${days} days`;
+  if (days < 30) {
+    const weeks = Math.round(days / 7);
+    return weeks === 1 ? "~1 week" : `~${weeks} weeks`;
+  }
+  const months = Math.max(1, Math.round(days / 30.4375));
+  return months === 1 ? "~1 month" : `~${months} months`;
+}
+
 const workedPaths = povPaths.map((path, index) => {
   const example = examples[index];
   return {
@@ -33,7 +43,7 @@ const workedPaths = povPaths.map((path, index) => {
         to: row.te,
         day,
         days,
-        time: days === 1 ? "1 day" : days + " days",
+        time: formatApproxDuration(days),
         equip,
         gear: unpackSet(row.gear),
         next: unpackSet(row.next),
@@ -364,16 +374,24 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Each route is the median of 100 simulations starting Thursday with an empty Virtue inventory (home ship stars and crafting level carry over). Prestige once all five eggs hit their lifetime delivery target.",
+            text: "Your first run takes about a week (~20 TE), and 80 TE takes ~2 months—you don’t need to plan all 490 TE upfront.",
           },
           {
             type: "p",
-            text: "From Tier 10 onward, buy the listed delivery upgrades and big egg-value multipliers first; keep other research under 1% of that price ceiling plus the cheapest tier unlocks.",
+            text: "Each route is based on simulated runs from 0 to 490 TE so you can see what each run looks like; exact drops and timing will vary. Prestige once all five eggs hit their lifetime delivery target.",
+          },
+          {
+            type: "pov-path-picker",
+            paths: workedPaths,
           },
           ...workedPaths,
           {
             type: "p",
-            text: "Assumes Pro Permit, max epic research and colleggtibles, Friday research sales (plus hab/vehicle sales on longer runs), and a 500T tank from 50 TE. If your drops or events differ, replan with",
+            text: "From Tier 10 onward, buy the listed delivery upgrades and big egg-value multipliers first; keep other research under 1% of that price ceiling plus the cheapest tier unlocks.",
+          },
+          {
+            type: "p",
+            text: "Assumes Pro Permit, max epic research and colleggtibles, GE for crafting, Friday research sales (plus hab/vehicle sales on longer runs), and a 500T tank from 50 TE. If your drops or events differ, replan with",
             link: ascension,
           },
         ],
@@ -386,7 +404,7 @@ export const povGuides = [
           {
             type: "callout",
             tag: "Ships · 500T tank at 50 TE",
-            text: "Short Chicken Heavies and Corvettes for early Totems and Cubes; extended Defihents at 50 TE for T3 stones and starter delivery pieces; extended Henerprises from 80 TE for Metronomes, Compasses, Geodes, and T4 stones.",
+            text: "Short Chicken Heavies and Corvettes for early Totems and Cubes; extended Defihents at 50 TE for T3 stones and starter delivery pieces; extended Henerprises (ExHens) from 80 TE for Metronomes, Compasses, Geodes, and T4 stones.",
           },
           {
             type: "bullets",

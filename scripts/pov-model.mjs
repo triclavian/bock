@@ -330,7 +330,7 @@ export function fastStudyRows() {
   return [
     // Preserve the original 51-day opening for the controlled comparison.
     { ...fast[0], days: 1 },
-    fast[1],
+    { ...fast[1], days: 8 },
     {
       ...fast[2],
       gear: deliverySet("T3R", "T3C", "T2E", "T3E", 3, 5),

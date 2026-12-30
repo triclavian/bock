@@ -102,7 +102,6 @@ const earlyFleet = new Map([
   [220, eightCars],
   [265, nineCars],
   [305, nineCars],
-  [335, nineCars],
 ]);
 
 const first = earnings("T3C", "T2C", "T1C", "T2C");
@@ -126,11 +125,10 @@ const legendaryTotem = earnings("T4L", "T4L", "T3L", "T4E", 4);
 const legendary = earnings("T4L", "T4L", "T3L", "T4L", 4);
 
 // A row ends at a prestige. The starting egg costs no shift.
-function stage(to, days, next, build, gear, batches = 0, target) {
+function stage(to, next, build, gear, batches = 0, target) {
   return {
     to,
     perEgg: Math.floor(to / 5),
-    days,
     next,
     build,
     gear,
@@ -145,17 +143,16 @@ function carryFuel(run, target) {
   return { ...run, batches: run.batches || 1, carry: refill.bank.R, target };
 }
 const general = [
-  stage(21, 6, first),
-  stage(51, 17, starter),
-  stage(80, 72, defihent, dark(33, 5, 16), initialSet),
+  stage(21, first),
+  stage(51, starter),
+  stage(80, defihent, dark(33, 5, 16), initialSet),
   carryFuel(
-    stage(104, 80, developed, sixCars, commonSet(7), 3),
-    "Geodes and Metronomes",
+    stage(104, developed, sixCars, commonSet(7), 3),
+    "Geodes & Metronomes",
   ),
   carryFuel(
     stage(
       121,
-      74,
       late,
       selective(
         38.5,
@@ -171,7 +168,6 @@ const general = [
   carryFuel(
     stage(
       170,
-      222,
       late,
       selective(
         40.25,
@@ -187,7 +183,6 @@ const general = [
   carryFuel(
     stage(
       220,
-      249,
       epicTotem,
       selective(
         43.75,
@@ -203,7 +198,6 @@ const general = [
   carryFuel(
     stage(
       260,
-      145,
       epicTotem,
       selective(
         49,
@@ -218,7 +212,6 @@ const general = [
   carryFuel(
     stage(
       330,
-      205,
       epicTotem,
       selective(
         51.75,
@@ -230,25 +223,18 @@ const general = [
     ),
     "Compasses",
   ),
-  carryFuel(
-    stage(490, 449, null, fullFleet, epicSet(0)),
-    "Compasses and Metronomes",
-  ),
+  stage(490, null, fullFleet, epicSet(0)),
 ];
 // Spread launches across runs to overlap more H deliveries and carry free R
 // fuel into every ExHen run. Buy trains during research and skip silo-only R stops.
 const fastStages = [
-  stage(20, 2, first),
-  stage(51, 11, fastStarter),
-  stage(80, 50, fastDefihent, dark(33, 5, 16), initialSet),
-  carryFuel(
-    stage(103, 63, fastEarlyEpic, sixCars, midSet(6), 4),
-    "Geodes and delivery sets",
-  ),
+  stage(20, first),
+  stage(51, fastStarter),
+  stage(80, fastDefihent, dark(33, 5, 16), initialSet),
+  carryFuel(stage(103, fastEarlyEpic, sixCars, midSet(6), 4), "Geodes"),
   carryFuel(
     stage(
       127,
-      72,
       epicTotem,
       selective(
         39.75,
@@ -262,13 +248,12 @@ const fastStages = [
     "Metronomes",
   ),
   carryFuel(
-    stage(146, 67, legendaryTotem, sevenCars, fastMidSet(4), 2),
+    stage(146, legendaryTotem, sevenCars, fastMidSet(4), 2),
     "Compasses",
   ),
   carryFuel(
     stage(
       180,
-      115,
       legendaryTotem,
       selective(
         43.75,
@@ -284,7 +269,6 @@ const fastStages = [
   carryFuel(
     stage(
       220,
-      143,
       legendary,
       selective(
         45.75,
@@ -296,11 +280,10 @@ const fastStages = [
     ),
     "Geodes",
   ),
-  carryFuel(stage(265, 114, legendary, nineCars, mixedSet(4)), "Metronomes"),
+  carryFuel(stage(265, legendary, nineCars, mixedSet(4)), "Metronomes"),
   carryFuel(
     stage(
       305,
-      92,
       legendary,
       selective(
         51.75,
@@ -312,35 +295,16 @@ const fastStages = [
     ),
     "Geodes",
   ),
-  carryFuel(
-    stage(
-      335,
-      62,
-      legendary,
-      selective(
-        54.5,
-        11,
-        "Wormhole Dampening max, Graviton Coupling max, Hyper Portalling 22, Relativity Optimization max",
-        10,
-      ),
-      maxSet(2),
-    ),
-    "Metronomes",
-  ),
-  carryFuel(
-    stage(490, 378, null, fullFleet, maxSet(1)),
-    "Compasses and Metronomes",
-  ),
+  stage(490, null, fullFleet, maxSet(1)),
 ];
 const lowEarnings = earnings("T4E", "T4E", "T3L", "T4E", 4);
 const low = [
-  stage(54, 93, starter),
-  stage(80, 58, defihent, dark(33, 5, 16), initialSet),
-  carryFuel(stage(125, 172, developed, sixCars, commonSet(7), 2), "Geodes"),
+  stage(54, starter),
+  stage(80, defihent, dark(33, 5, 16), initialSet),
+  carryFuel(stage(125, developed, sixCars, commonSet(7), 2), "Geodes"),
   carryFuel(
     stage(
       180,
-      299,
       late,
       selective(
         40.25,
@@ -356,7 +320,6 @@ const low = [
   carryFuel(
     stage(
       250,
-      375,
       lowEarnings,
       selective(
         44.5,
@@ -372,7 +335,6 @@ const low = [
   carryFuel(
     stage(
       330,
-      276,
       lowEarnings,
       selective(
         51,
@@ -384,7 +346,7 @@ const low = [
     ),
     "Compasses",
   ),
-  carryFuel(stage(490, 475, null, fullFleet, epicSet(0)), "Compasses"),
+  carryFuel(stage(490, null, fullFleet, epicSet(0)), "Compasses"),
 ];
 
 // One tank per Humility visit. The guide uses rounded bank targets, checked
@@ -538,20 +500,20 @@ function stops({ from, perEgg, build, batches, carry }, stages, nextRun) {
   return steps;
 }
 
-function path(title, text, stages, planner) {
+function path(id, title, bestFor, text, stages, planner) {
   const rows = stages.map((run, i) => {
     const from = stages[i - 1]?.to ?? 0;
     const prevPerEgg = Math.floor(from / 5);
-    const { days, perEgg, batches, target, build } = run;
+    const { perEgg, batches, target, build } = run;
     const steps = stops({ ...run, from }, stages, stages[i + 1]);
     const route = steps.map((s) => s.egg).join("");
     const exhens = steps.reduce(
       (total, step) =>
-        total + (step.flights?.find(([id]) => id === 9)?.[1] ?? 0),
+        total + (step.flights?.find(([ship]) => ship === 9)?.[1] ?? 0),
       0,
     );
     const name = batches
-      ? "Send " + exhens + " extended Henerprises for " + target
+      ? `${build.cars}-car trains · ${exhens} ExHens (${target})`
       : from === 0 && perEgg === 10
         ? "Craft T3 & T4 Lunar Totems"
         : perEgg <= 10
@@ -566,17 +528,13 @@ function path(title, text, stages, planner) {
       route,
       name,
       shifts: steps.length - 1,
-      time:
-        days === 1
-          ? "1 day"
-          : days < 60
-            ? days + " days"
-            : Number((days / 30.4375).toFixed(1)) + " months",
     };
   });
   const shifts = rows.reduce((sum, row) => sum + row.shifts, 0);
   return {
     type: "pov-path",
+    id,
+    bestFor,
     open: stages === general,
     planner,
     title,
@@ -587,18 +545,24 @@ function path(title, text, stages, planner) {
 }
 export const povPaths = [
   path(
+    "route-general",
     "General route",
+    "Best for most players",
     "Crafting level 23, 75 prior crafts/item, 4-star Corvette, 8-star Henerprise. 3 check-ins/day, up to 3 active hours for early drones and gifts.",
     general,
   ),
   path(
+    "route-fast",
     "Fast route",
-    "Crafting level 30, 350 prior crafts/item, 4-star Corvette, 8-star Henerprise. 8 check-ins/day, immediate relaunches, autoclicker up to 20 active hours when it pays.",
+    "Heavy active play & high crafting level",
+    "Crafting level 30, 350 prior crafts/item, 4-star Corvette, 8-star Henerprise. 8 check-ins/day, immediate relaunches, heavy active play (up to 20 hours/day).",
     fastStages,
     ascension,
   ),
   path(
+    "route-low-shift",
     "Low-shift route",
+    "Keeping most Soul Eggs (~90%)",
     "Crafting level 23, 75 prior crafts/item, 4-star Corvette, 8-star Henerprise. 3 check-ins/day, 1 active hour for early drones and gifts.",
     low,
   ),
