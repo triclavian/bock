@@ -1,31 +1,7 @@
-import { povPaths } from "./pov-paths.js";
+import { povPaths, unpackGearSet, formatApproxDuration } from "./pov-paths.js";
 import { ascension } from "./reading.js";
 
 import examples from "../../data/pov-worked-routes.json" with { type: "json" };
-import { catalogMap, gearCode } from "../../domain/catalog.js";
-
-function unpackSet(set) {
-  return set?.map(([key, ...stones]) => {
-    const item = catalogMap.get(key);
-    const noun = item.family.split(" ").at(-1);
-    return {
-      ...item,
-      code: gearCode(item) + (item.rarity ? "" : "C"),
-      short: noun[0].toUpperCase() + noun.slice(1),
-      stones: stones.map((id) => catalogMap.get(id)),
-    };
-  });
-}
-
-function formatApproxDuration(days) {
-  if (days < 5) return days <= 1 ? "~1 day" : `~${days} days`;
-  if (days < 30) {
-    const weeks = Math.round(days / 7);
-    return weeks === 1 ? "~1 week" : `~${weeks} weeks`;
-  }
-  const months = Math.max(1, Math.round(days / 30.4375));
-  return months === 1 ? "~1 month" : `~${months} months`;
-}
 
 const workedPaths = povPaths.map((path, index) => {
   const example = examples[index];
@@ -36,7 +12,7 @@ const workedPaths = povPaths.map((path, index) => {
       const previous = example.rows[i - 1];
       const day = Math.round(row.day);
       const days = day - Math.round(previous?.day ?? 0);
-      const equip = unpackSet(row.equip);
+      const equip = unpackGearSet(row.equip);
       return {
         ...plan,
         from: previous?.te ?? 0,
@@ -45,8 +21,8 @@ const workedPaths = povPaths.map((path, index) => {
         days,
         time: formatApproxDuration(days),
         equip,
-        gear: unpackSet(row.gear),
-        next: unpackSet(row.next),
+        gear: unpackGearSet(row.gear),
+        next: unpackGearSet(row.next),
         launches: row.launches,
         steps: equip
           ? plan.steps.map((step) =>
@@ -285,12 +261,14 @@ export const povGuides = [
     category: "pov",
     title: "PoV Sample Routes & Artifacts",
     shortTitle: "PoV Routes & Artifacts",
-    lead: "Three simulated routes to 490 TE—General, Fast, and Low-shift—with upgrades, ships, and artifacts for every run.",
+    lead: "Three simulated routes to 490 TE—General, Fast, and Low-shift—plus a personalized path from your save.",
     summary:
-      "General, Fast, and Low-shift routes to 490 TE with shift goals, fuel targets, and artifacts.",
+      "General, Fast, Low-shift, and personalized routes to 490 TE with shift goals, fuel targets, and artifacts.",
     icon: "egg_integrity.png",
     keywords: [
       "pov guide",
+      "my path",
+      "personalized",
       "cikcikrh",
       "crikcikrh",
       "ckrh",
@@ -389,6 +367,7 @@ export const povGuides = [
             paths: workedPaths,
           },
           ...workedPaths,
+          { type: "pov-my-path" },
           {
             type: "p",
             text: "From Tier 10 onward, buy the listed delivery upgrades and big egg-value multipliers first; keep other research under 1% of that price ceiling plus the cheapest tier unlocks.",

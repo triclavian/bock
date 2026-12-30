@@ -43,7 +43,7 @@ export const assetVersions = (assets) =>
       contentVersion(Buffer.from(data, "base64")),
     ]),
   );
-export function pageWithScript(template, script) {
+export function pageWithScript(template, script, { workerSelf = false } = {}) {
   if (/<\/script|<!--|[\u2028\u2029]/i.test(script))
     throw Error("Unsafe inline script output");
   const PAGE = template.replace("__APP__", () => script);
@@ -59,7 +59,7 @@ export function pageWithScript(template, script) {
     .join(" ");
   return {
     PAGE,
-    CSP: `default-src 'self'; script-src ${hashes}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
+    CSP: `default-src 'self'; script-src ${hashes};${workerSelf ? " worker-src 'self';" : ""} style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`,
   };
 }
 export const escapeInlineScript = (script) =>
@@ -73,7 +73,14 @@ async function writeModule(file, values) {
   await writeFile(path.join(root, "build", file), code);
 }
 
-async function buildPage(entry, template, output, styles, faviconVersion) {
+async function buildPage(
+  entry,
+  template,
+  output,
+  styles,
+  faviconVersion,
+  cspOptions,
+) {
   const bundle = await build({
     ...common,
     entryPoints: [`src/${entry}/main.js`],
@@ -87,7 +94,7 @@ async function buildPage(entry, template, output, styles, faviconVersion) {
       /\/favicon\.svg(?:\?v=[^"\s]+)?/,
       `/favicon.svg?v=${faviconVersion}`,
     );
-  const { PAGE, CSP } = pageWithScript(html, script);
+  const { PAGE, CSP } = pageWithScript(html, script, cspOptions);
   await writeFile(path.join(root, "build", output), script);
   return { PAGE, CSP, PAGE_ETAG: `"${contentVersion(PAGE)}"` };
 }
@@ -183,11 +190,23 @@ export async function buildSite() {
       ...sharedEnd,
     ],
     faviconVersion,
+    { workerSelf: true },
   );
+  const povWorkerBundle = await build({
+    ...common,
+    entryPoints: ["src/guides/pov-sim-worker.js"],
+    format: "iife",
+    minify: true,
+    write: false,
+  });
+  const povWorker = povWorkerBundle.outputFiles[0].text;
+  await writeFile(path.join(root, "build/pov-sim-worker.js"), povWorker);
   const loot = await readSource("data/guide-loot.json");
   await writeModule("guides.js", {
     GUIDE_LOOT: loot,
     GUIDE_LOOT_ETAG: `"${contentVersion(loot)}"`,
+    GUIDES_POV_WORKER: povWorker,
+    GUIDES_POV_WORKER_ETAG: `"${contentVersion(povWorker)}"`,
     GUIDES_PAGE: guides.PAGE,
     GUIDES_CSP: guides.CSP,
     GUIDES_ETAG: guides.PAGE_ETAG,

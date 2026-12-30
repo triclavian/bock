@@ -177,7 +177,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
       } catch {}
       showStatus(true, farmName);
       accountSwitcher.render();
-      onFarm(data.guide);
+      onFarm(data.guide, id);
       if (refresh) {
         toast("Farm refreshed");
       } else if (!auto) {

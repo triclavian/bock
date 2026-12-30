@@ -20,6 +20,7 @@ import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { nextJoke } from "../ui/tooltip-jokes.js";
 import { POV_FACTS, shiftBudget } from "../domain/pov.js";
+import { formatApproxDuration } from "./content/pov-paths.js";
 import {
   CATEGORIES,
   GUIDES,
@@ -920,8 +921,9 @@ function stopIcon(egg) {
   return `<span class="g-stop-egg" title="${name}" role="img" aria-label="${name}">${iconImg("egg_" + name.toLowerCase() + ".png")}<b>${egg}</b></span>`;
 }
 
-function runStops({ steps, shifts, batches, to, perEgg, gear, carry }) {
+function runStops({ steps, shifts, batches, to, perEgg, gear, build, carry }) {
   const bank = steps.at(-1).fuel;
+  const late = Boolean(build || gear);
   const eggTarget = perEgg ?? Math.floor(to / 5);
   const overshoot = to - 5 * eggTarget;
   const target = POV_FACTS.thresholds[eggTarget - 1];
@@ -941,7 +943,7 @@ function runStops({ steps, shifts, batches, to, perEgg, gear, carry }) {
         egg === "C" && goal
           ? goal.replace(/ (\d+|max)(?=,|$)/g, "\u00a0$1")
           : goal;
-      return `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(label)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!gear && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`;
+      return `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(label)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!late && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`;
     })
     .join("");
   let refill = "";
@@ -966,17 +968,22 @@ function runStops({ steps, shifts, batches, to, perEgg, gear, carry }) {
     ? `Deliver ${amount}+ lifetime per egg (+${overshoot} TE overshoot)`
     : `Deliver ${amount} lifetime per egg`;
   return `<div class="g-stops">
- <div class="g-stop-heading"><strong>Shift</strong><span>${gear ? "" : "Lifetime per egg"}</span></div>
+ <div class="g-stop-heading"><strong>Shift</strong><span>${late ? "" : "Lifetime per egg"}</span></div>
  <ol start="0">${setup}</ol>
  ${refill}
  ${carry ? `<div class="g-fuel-note">Use ${esc(carry)} R from the previous run.</div>` : ""}
- ${!gear && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot while funding or flying.</div>` : ""}
- ${gear ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
+ ${!late && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot while funding or flying.</div>` : ""}
+ ${late ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
  ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
 }
 function formatApproxYears(days) {
   return `~${(days / 365.25).toFixed(1)} years`;
+}
+export function formatApproxSpan(days) {
+  if (!Number.isFinite(days) || days <= 0) return "Done";
+  if (days < 335) return formatApproxDuration(Math.max(1, Math.round(days)));
+  return formatApproxYears(days);
 }
 function pluralTarget(target) {
   if (!target || target === "Untargeted") return target;
@@ -989,20 +996,11 @@ function renderPovPathPicker(paths) {
         `<tr><td><a href="#${esc(p.id)}" data-pov-path="${esc(p.id)}"><strong>${esc(p.title.replace(" route", ""))}</strong></a></td><td class="g-num">${p.shifts}</td><td class="g-num">${formatApproxYears(p.rows.at(-1).day)}</td><td>${esc(p.bestFor)}</td></tr>`,
     )
     .join("");
-  return `<div class="g-table-wrap g-path-picker"><table class="g-table"><thead><tr><th>Path</th><th>Shifts</th><th>Approx. Time</th><th>Best for</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const mine = `<tr data-my-path-picker-row><td><a href="#route-my-path" data-pov-path="route-my-path"><strong>My path</strong></a></td><td class="g-num" data-my-path-shifts>—</td><td class="g-num" data-my-path-time>—</td><td data-my-path-summary>Your connected save</td></tr>`;
+  return `<div class="g-table-wrap g-path-picker"><table class="g-table"><thead><tr><th>Path</th><th>Shifts</th><th>Approx. Time</th><th>Best for</th></tr></thead><tbody>${rows}${mine}</tbody></table></div>`;
 }
-function renderPovPath({
-  id,
-  title,
-  text,
-  rows,
-  open,
-  planner,
-  shifts: totalShifts,
-}) {
-  const finishDay = rows.at(-1).day;
-  const retained = shiftMetrics(totalShifts).remainPct.toFixed(1);
-  const runs = rows
+export function renderPovRuns(rows) {
+  return rows
     .map((row) => {
       const { from, to, time, shifts, name, gear, next } = row;
       const launches = row.launches
@@ -1020,17 +1018,35 @@ function renderPovPath({
       <div class="g-run-body">
         ${runStops(row)}
         ${launches ? `<div class="g-fuel-note">${launches}</div>` : ""}
-        ${row.equip ? runGear("After the Chicken Heavies", row.equip) : ""}
-        ${gear ? runGear("Equip on last H", gear) : ""}
-        ${next ? runGear("Next run · " + to + " TE", next) : ""}
+        ${row.equip?.length ? runGear("After the Chicken Heavies", row.equip) : ""}
+        ${gear?.length ? runGear("Equip on last H", gear) : ""}
+        ${next?.length ? runGear("Next run · " + to + " TE", next) : ""}
       </div>
     </details>`;
     })
     .join("");
+}
+function renderPovPath({
+  id,
+  title,
+  text,
+  rows,
+  open,
+  planner,
+  shifts: totalShifts,
+}) {
+  const finishDay = rows.at(-1).day;
+  const retained = shiftMetrics(totalShifts).remainPct.toFixed(1);
   return `<details class="g-path" id="${esc(id)}"${open ? " open" : ""}>
     <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ${formatApproxYears(finishDay)}</span></summary>
     <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s SE</strong> from 0 prior shifts.${planner ? ` Behind pace? Switch to General or replan with <a href="${esc(planner[1])}" target="_blank" rel="noopener noreferrer">${esc(planner[0].replace(" · ", "’s "))}</a>.` : ""}</div>
-    ${runs}
+    ${renderPovRuns(rows)}
+  </details>`;
+}
+function renderPovMyPath(uiState) {
+  return `<details class="g-path" id="route-my-path"${uiState.myPathOpen ? " open" : ""}>
+    <summary><strong>My path</strong><span data-my-path-meta>Connect Egg ID</span></summary>
+    <div id="my-path-body"></div>
   </details>`;
 }
 
@@ -1082,7 +1098,11 @@ function renderBlock(block, uiState) {
     case "pov-path-picker":
       return renderPovPathPicker(block.paths);
     case "pov-path":
-      return renderPovPath(block);
+      return renderPovPath(
+        uiState.myPathOpen ? { ...block, open: false } : block,
+      );
+    case "pov-my-path":
+      return renderPovMyPath(uiState);
     case "route":
       return `<ol class="g-passes">${block.items
         .map(
