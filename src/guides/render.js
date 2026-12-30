@@ -3,6 +3,7 @@ import { farmSource } from "./farm-source.js";
 import {
   gussets,
   diamondEstimate,
+  housingDelay,
   runEstimate,
   planEB,
   plannedGear,
@@ -577,7 +578,7 @@ function advancedInputs(s, stones, awayOptions) {
  </div>`;
 }
 export function endResults(state) {
-  const { wd, eb } = diamondEstimate(state);
+  const { wd, eb, delay, fromSave } = diamondEstimate(state);
   const mine = planEB(state);
   const ratio = mine / (eb * 1e21);
   const compare =
@@ -586,18 +587,20 @@ export function endResults(state) {
       : "";
   const status =
     mine > 0
-      ? `<span class="end-status ${ratio >= 1 ? "enough" : "short"}">${ratio >= 1 ? displayNumber(ratio) + "× target" : "Need " + displayNumber(1 / ratio) + "× EB"}</span>`
+      ? `<span class="end-status ${ratio >= 1 ? "enough" : "short"}">${ratio >= 1 ? displayNumber(ratio) + "× target" : displayNumber(ratio * 100) + "% of target"}</span>`
       : "";
   let html = `<div class="end-target" role="status" aria-atomic="true">
  <div><span>Diamond EB target</span><strong id="end-eb-val">${formatDiamondEB(eb)}</strong></div>
  ${compare}
  <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
  ${status}</div>`;
+  if (delay != null && mine > 0)
+    html += `<small class="end-assumptions">${housingDelay(delay)} · ${fromSave ? "From your farm" : "From a fresh start"}</small>`;
   html += socketPlan(state);
   if (!state.advanced)
     return (
       html +
-      `<small class="end-assumptions">${state.light === "none" ? "No Light" : state.light + " Light"} · 70% research sale · EB without artifacts. ${wd ? "<b>1S = 1,000s.</b>" : "Includes four Chicken Universes."}</small>`
+      `<small class="end-assumptions">${state.light === "none" ? "No Light" : state.light + " Light"} · Friday start · EB without artifacts. ${wd ? "<b>1S = 1,000s.</b>" : "Includes four Chicken Universes."}</small>`
     );
   for (const [key, [label, max]] of Object.entries(growthFields(state))) {
     const value = state[key];
@@ -634,8 +637,8 @@ export function endResults(state) {
  <div><span>Trophy</span><span>Neural Linking</span><span>Away IHR/min</span><span>Time left</span></div>
  ${row("Platinum", "plat", "1B", run.platinum)}
  ${row("Diamond", "diamond", "10B", run.diamond)}
- </div><small class="end-assumptions">${mine != null ? "" : "Using the target EB. "}Assumes four open habs, full silos, 2× video and 70% off research. ${mine != null && ratio < 1 && !run.diamond.already ? "Allow extra time to afford Diamond housing." : ""}</small>
- <details class="end-notes estimate-notes" data-joke-details="enlightenment" ${state.estimateOpen ? "open" : ""}><summary>How this is estimated</summary>Artifact percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. The estimate spends earnings on production and hatcheries as prices allow. It assumes you keep up with housing, shipping and tier unlocks. ${state.standard ? "Standard Permit halves away earnings. The EB target uses your two strongest earners. A Chalice replaces the weaker one for growth." : ""}</details>`
+ </div><small class="end-assumptions">${mine != null ? "" : "Using the target EB. "}Growth times exclude housing delays. Assumes full silos and 2× video.</small>
+ <details class="end-notes estimate-notes" data-joke-details="enlightenment" ${state.estimateOpen ? "open" : ""}><summary>How this is estimated</summary>Artifact percentages show total Clarity. Life Stones use their combined bonus after Clarity. Burrito and Easter each add up to 5% IHR. Their bonuses multiply to 10.25% together. Each row shows total farm growth and research bought by that milestone. Growth times assume immediate research purchases and sufficient shipping and housing. The EB target models Friday sales and swaps the Chalice for the Gusset when needed. Delay counts time spent at full capacity while saving for housing or waiting for Friday. ${state.standard ? "Standard Permit halves away earnings. The Chalice uses the second slot during growth." : ""}</details>`
   );
 }
 

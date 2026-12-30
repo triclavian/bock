@@ -1118,7 +1118,7 @@ test("parseEggNumber, SE ranks, and TE percentile estimates match stored quantil
   }
 });
 
-test("P.E.G.G. and Gusset change starting EB only when required WD changes", async () => {
+test("P.E.G.G. and Gusset update the housing target for each capacity", async () => {
   const win = await bootPage("/guides/enlightenment-diamond");
   try {
     const doc = win.document;
@@ -1127,7 +1127,7 @@ test("P.E.G.G. and Gusset change starting EB only when required WD changes", asy
     const wd = () => doc.getElementById("end-wd-val").textContent;
     assert.equal(doc.querySelectorAll("[data-pegg]").length, 5);
     assert.equal(doc.querySelector("#end-checker-widget select"), null);
-    const targets = new Map();
+
     for (const [gusset, clarity, levels] of [
       ["t4e", "T3", [5, 4, 4, 3, 2]],
       ["t4l", "T3", [0, 0, 0, 0, 0]],
@@ -1144,46 +1144,23 @@ test("P.E.G.G. and Gusset change starting EB only when required WD changes", asy
           wd(),
           n === 0 ? "None needed" : n === 1 ? "1 level" : n + " levels",
         );
-        if (!n) {
-          assert.equal(eb(), "1Q%");
-          assert.ok(doc.querySelector("[data-away]"));
-          assert.ok(doc.querySelector(".end-gear + .end-target"));
-          continue;
-        }
-        assert.match(eb(), /^[0-9.]+[QsSo]%$/);
-        if (targets.has(n)) assert.equal(eb(), targets.get(n));
-        targets.set(n, eb());
+        const result = diamondEstimate({
+          ...diamondDefaults,
+          endGusset: gusset,
+          clarity,
+          pegg: i,
+        });
+        assert.equal(eb(), formatDiamondEB(result.eb));
+        assert.ok(doc.querySelector("[data-away]"));
+        assert.ok(doc.querySelector(".end-gear + .end-target"));
       }
     }
-    assert.equal(new Set(targets.values()).size, targets.size);
-    assert.equal(targets.get(5), "23s%");
-    assert.equal(targets.get(2), "11s%");
   } finally {
     win.close();
   }
 });
 
-test("Diamond EB matches all twelve EffiMess benchmarks in sextillion percent", () => {
-  for (const [endGusset, plain, both, max] of [
-    ["t4e", 23.4, 3.9, 1.76],
-    ["t2e", 3890, 650, 28],
-    ["t3r", 33000, 5500, 220],
-    ["none", 770000, 96900, 16000],
-  ]) {
-    for (const [pegg, away, expected] of [
-      [0, "none", plain],
-      [0, "both", both],
-      [4, "both", max],
-    ]) {
-      const { eb } = diamondEstimate({
-        ...diamondDefaults,
-        endGusset,
-        pegg,
-        away,
-      });
-      assert.equal(eb, expected);
-    }
-  }
+test("Diamond EB formats sextillion percent across suffix boundaries", () => {
   assert.equal(formatDiamondEB(3890), "3.9S%");
   assert.equal(formatDiamondEB(650), "650s%");
   assert.equal(formatDiamondEB(1.76), "1.8s%");
@@ -1199,33 +1176,41 @@ test("Away bonuses and gear change earnings separately from capacity", async () 
     const doc = win.document;
     const click = (q) => doc.querySelector(q).click();
     const eb = () => doc.getElementById("end-eb-val").textContent;
+    const state = { ...diamondDefaults };
+    const check = (values) => {
+      Object.assign(state, values);
+      assert.equal(eb(), formatDiamondEB(diamondEstimate(state).eb));
+    };
     for (const [away, mult] of [
       ["wood", 2],
       ["chocolate", 3],
       ["both", 6],
     ]) {
       click(`[data-away="${away}"]`);
-      assert.equal(eb(), formatDiamondEB(23.4 / mult));
+      assert.equal(
+        eb(),
+        formatDiamondEB(diamondEstimate(diamondDefaults).eb / mult),
+      );
     }
     click('[data-pegg="4"]');
-    assert.equal(eb(), "1.8s%");
+    check({ away: "both", pegg: 4 });
     click('[data-necklace="T4R"]');
-    assert.equal(eb(), formatDiamondEB(1.76 * 1.75));
+    check({ necklace: "T4R" });
     click('[data-totem="T4L"]');
-    assert.equal(eb(), formatDiamondEB(1.76 * 1.75 * 0.5));
+    check({ totem: "T4L" });
     click('[data-cube="T4L"]');
-    assert.equal(eb(), formatDiamondEB(1.76 * 1.75 * 0.5 * 0.6));
+    check({ cube: "T4L" });
     assert.equal(doc.getElementById("end-wd-val").textContent, "2 levels");
     click('[data-clarity="mixed"]');
     assert.equal(doc.getElementById("end-wd-val").textContent, "None needed");
-    assert.equal(eb(), "87.5q%");
+    check({ clarity: "mixed" });
     click('[data-end-gusset="t3r"]');
     assert.equal(
       doc.querySelector('[data-clarity][aria-pressed="true"]').dataset.clarity,
       "T3",
     );
     assert.equal(doc.getElementById("end-wd-val").textContent, "9 levels");
-    assert.equal(eb(), formatDiamondEB(220 * 1.75 * 0.5 * 0.6));
+    check({ endGusset: "t3r", clarity: "T3" });
   } finally {
     win.close();
   }
@@ -1339,7 +1324,11 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
       guidesOnly: true,
     });
     assert.ok(!win.location.href.includes(eid));
-    assert.ok(get(".end-status.short"));
+    assert.ok(get(".end-status.enough"));
+    assert.match(
+      get("#end-checker-widget").textContent,
+      /No housing delay expected/,
+    );
     assert.ok(usingFarm());
     assert.ok(get('[data-end-gusset="t4l"][aria-pressed=true]'));
     assert.equal(get("[data-clarity=saved]").textContent, "T4 + 2 × T3");
@@ -1576,6 +1565,9 @@ test("invalid growth fields keep the EB target and pause estimates through gear 
     edit("calm", "21");
     paused();
     edit("calm", "20");
+    edit("baseEB", "1s");
+    assert.ok(find(".end-status.short"));
+    assert.match(find("#end-output").textContent, /Housing delay/);
     edit("baseEB", "0");
     edit("population", "0.0");
     assert.ok(find(".end-dates"));

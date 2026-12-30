@@ -233,12 +233,14 @@ export function guideProfile(p) {
     buffs: p.collectibles,
     epicHatch: epic.epic_internal_incubators ?? 0,
     calm: epic.int_hatch_calm ?? 0,
+    contractors: epic.cheaper_contractors ?? 0,
     lab: epic.cheaper_research ?? 0,
     layingLevel: epic.epic_egg_laying ?? 0,
     active: farm
       ? {
           population: stats.population,
           cash: stats.cash,
+          universes: (farm.habs ?? []).filter((id) => id === 18).length,
           levels: Object.fromEntries(
             read(farm, "commonResearch", "common_research", []).map((r) => [
               r.id,

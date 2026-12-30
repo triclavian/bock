@@ -6,13 +6,13 @@ import { HABS_PER_FARM } from "./shared.js";
 // A planning run buys production and hatchery upgrades in price order. Assume
 // the other tier requirements, shipping and housing are handled by the player.
 const laying = new Map(FARM_FACTS.laying.map((r) => [r.id, r.perLevel]));
-const hatch = new Map(
+const hatchById = new Map(
   FARM_FACTS.hatchery
     .filter((r) => !r.multiplicative)
     .map((r) => [r.id, r.perLevel]),
 );
 const purchases = shop.research
-  .filter((r) => r.value || laying.has(r.id) || hatch.has(r.id))
+  .filter((r) => r.value || laying.has(r.id) || hatchById.has(r.id))
   .flatMap((r) =>
     prices.research[r.id].map((price, i) => {
       const ratio = (n) => (1 + n * (i + 1)) / (1 + n * i);
@@ -20,7 +20,7 @@ const purchases = shop.research
         id: r.id,
         level: i + 1,
         price,
-        growth: hatch.get(r.id) || 0,
+        growth: hatchById.get(r.id) || 0,
         factor:
           (r.power ? r.value : ratio(r.value || 0)) *
           ratio(laying.get(r.id) || 0),
@@ -28,6 +28,23 @@ const purchases = shop.research
     }),
   )
   .sort((a, b) => a.price - b.price);
+
+function waitTime(gap, population, rate) {
+  return gap === 0
+    ? 0
+    : (2 * gap) / (population + Math.sqrt(population ** 2 + 2 * rate * gap));
+}
+
+export function hatchMultiplier({ epicHatch, calm, te, hatchGear, hatchEggs }) {
+  return (
+    HABS_PER_FARM *
+    (1 + epicHatch * 0.05) *
+    (1 + calm * 0.1) *
+    1.01 ** te *
+    hatchGear *
+    hatchEggs
+  );
+}
 
 export function enlightenmentRun({
   eb,
@@ -43,13 +60,13 @@ export function enlightenmentRun({
   levels = {},
   cash = 0,
 }) {
-  const multiplier =
-    HABS_PER_FARM *
-    (1 + epicHatch * 0.05) *
-    (1 + calm * 0.1) *
-    1.01 ** te *
-    hatchGear *
-    hatchEggs;
+  const multiplier = hatchMultiplier({
+    epicHatch,
+    calm,
+    te,
+    hatchGear,
+    hatchEggs,
+  });
   // $0.0000001 per egg, two eggs/min, video doubler active.
   let revenue =
     1e-7 * 2 * (1 + layingLevel * 0.05) * 2 * (1 + eb / 100) * earningGear;
@@ -86,11 +103,7 @@ export function enlightenmentRun({
       const cost = row.price * researchCost;
       // Integrate income from the growing population until the next purchase.
       const gap = Math.max(0, cost - cash) / revenue;
-      const wait =
-        gap === 0
-          ? 0
-          : (2 * gap) /
-            (population + Math.sqrt(population ** 2 + 2 * rate * gap));
+      const wait = waitTime(gap, population, rate);
       if (wait >= minutes) {
         cash += ((minutes * (population + goal)) / 2) * revenue;
         elapsed += minutes;
@@ -106,4 +119,174 @@ export function enlightenmentRun({
     return { minutes: elapsed, neural, rate: base * multiplier, already };
   }
   return { platinum: reach(1e9), diamond: reach(1e10) };
+}
+
+// A fresh run starts at the opening of a Friday sale. Habitats can be
+// purchased any day. After the first day, research waits for the next sale.
+const day = 1440;
+const week = 7 * day;
+const universes = prices.habs.at(-1).prices;
+const dampening = prices.research.wormhole_dampening;
+const targetCache = new Map();
+
+function housingOrders(plan, saved, deferWD) {
+  const levels = saved?.levels ?? {};
+  const orders = [];
+  const habs = saved?.universes ?? 0;
+  if (habs < HABS_PER_FARM)
+    orders.push({
+      hab: true,
+      cost: universes.slice(habs).reduce((a, b) => a + b, 0) * plan.habCost,
+    });
+  for (let i = levels.wormhole_dampening ?? 0; i < plan.wd; i++)
+    orders.push({ wd: i + 1, cost: dampening[i] * plan.researchCost });
+  let revenue = 4e-7 * (1 + plan.layingLevel * 0.05);
+  let hatch = 0;
+  if (!orders.length) return { orders, revenue, hatch };
+  const budget = orders.reduce((sum, row) => sum + row.cost, 0);
+  const funded = saved?.cash >= budget;
+  // Work backwards through the price-ordered upgrades. An earning upgrade
+  // must save more chicken-minutes on subsequent purchases than it costs.
+  // Keep hatchery upgrades through 1% of the housing budget per level.
+  let remaining = 0;
+  const housing = orders.filter((order) => !deferWD || !order.wd);
+  if (deferWD) remaining = budget - (housing[0]?.cost ?? 0);
+  for (let i = purchases.length - 1; i >= 0; i--) {
+    const row = purchases[i];
+    if (
+      row.level <= (levels[row.id] || 0) ||
+      (row.id === "internal_hatchery1" && row.level === 1)
+    ) {
+      revenue *= row.factor;
+      hatch += row.growth;
+      continue;
+    }
+    if (funded) continue;
+    const cost = row.price * plan.researchCost;
+    while (housing.length && housing.at(-1).cost >= cost)
+      remaining += housing.pop().cost;
+    if (
+      (row.growth && cost < budget * 0.01 && remaining > 0) ||
+      cost < remaining * (1 - 1 / row.factor)
+    ) {
+      orders.push({ cost, factor: row.factor, growth: row.growth });
+      remaining = cost + remaining / row.factor;
+    }
+  }
+  orders.sort((a, b) =>
+    deferWD && Boolean(a.wd) !== Boolean(b.wd)
+      ? a.wd
+        ? 1
+        : -1
+      : a.cost - b.cost,
+  );
+  return { orders, revenue, hatch };
+}
+
+// Integrate earnings until the next purchase, splitting at the Gusset
+// swap and the hard cap. A full farm still earns at constant population.
+function stalledMinutes(plan, schedule, power, saved, stopEarly = false) {
+  let { orders, revenue, hatch } = schedule;
+  let pop = saved?.population ?? 0,
+    cash = saved?.cash ?? 0;
+  let wd = saved?.levels?.wormhole_dampening ?? 0;
+  let built = saved?.universes === HABS_PER_FARM;
+  let swapped = false,
+    elapsed = 0,
+    stalled = 0;
+  const firstSale = saved?.saleMinutes ?? 0;
+  revenue *= power;
+  for (const order of orders) {
+    while (true) {
+      // Approximate the four Universe upgrades as a single bill due
+      // before three Universes fill. Earlier hab tiers are assumed cheap.
+      const bare = plan.bare * (built ? 1 : 0.75) * (1 + 0.02 * wd);
+      if (!swapped && pop >= bare && plan.gusset > 1) {
+        swapped = true;
+        revenue *= plan.finishFactor;
+      }
+      const limit = bare * (swapped ? plan.gusset : 1);
+      const rate =
+        pop >= limit
+          ? 0
+          : hatch * (swapped ? plan.finishRate : plan.growthRate);
+      const gap = Math.max(0, order.cost - cash) / revenue;
+      let wait = waitTime(gap, pop, rate);
+      if (!order.hab) {
+        const phase = (elapsed + wait - firstSale) % week;
+        if (elapsed + wait < firstSale) wait = firstSale - elapsed;
+        else if (phase >= day) wait += week - phase;
+      }
+      if (!Number.isFinite(wait)) return Infinity;
+      if (wait === 0) break;
+      if (!rate) {
+        if (stopEarly) return Infinity;
+        stalled += wait;
+      }
+      const untilLimit = rate ? (limit - pop) / rate : Infinity;
+      const step = Math.min(wait, untilLimit);
+      cash += step * (pop + (rate * step) / 2) * revenue;
+      elapsed += step;
+      if (wait <= untilLimit) {
+        pop += rate * step;
+        break;
+      }
+      pop = limit;
+    }
+    cash = Math.max(0, cash - order.cost);
+    if (order.hab) built = true;
+    else if (order.wd) wd = order.wd;
+    else {
+      hatch += order.growth;
+      revenue *= order.factor;
+    }
+  }
+  return stalled;
+}
+
+// Compare price order with investing in production before WD. In particular,
+// the first 10× Multiversal Layering can repay its cost across several WD levels.
+function strategies(plan, saved) {
+  const schedules = [housingOrders(plan, saved, false)];
+  if (plan.wd > (saved?.levels?.wormhole_dampening ?? 0) + 1)
+    schedules.push(housingOrders(plan, saved, true));
+  return schedules;
+}
+
+export function diamondHousing(plan, eb, saved) {
+  const { earningGear, ...inputs } = plan;
+  const key = JSON.stringify(inputs);
+  let entry = targetCache.get(key);
+  if (!entry) {
+    const schedules = strategies(plan);
+    // Solve in units of effective earning power so all earnings gear and
+    // away bonus choices share a single search.
+    let low = 1,
+      high = 1e60;
+    for (let i = 0; i < 24; i++) {
+      const mid = Math.sqrt(low * high);
+      if (
+        schedules.every(
+          (schedule) => stalledMinutes(plan, schedule, mid, null, true) > 0,
+        )
+      )
+        low = mid;
+      else high = mid;
+    }
+    entry = { schedules, power: high };
+    if (targetCache.size >= 64) targetCache.clear();
+    targetCache.set(key, entry);
+  }
+  const target = (entry.power * 100) / earningGear;
+  if (eb == null) return { target, delay: null };
+  // A stronger farm can always follow the target purchase times instead
+  // of buying hatcheries earlier and filling up just before a sale.
+  if (!saved && eb >= target) return { target, delay: 0 };
+  const schedules = saved ? strategies(plan, saved) : entry.schedules;
+  const delay = Math.min(
+    ...schedules.map((schedule) =>
+      stalledMinutes(plan, schedule, (1 + eb / 100) * earningGear, saved),
+    ),
+  );
+  return { target, delay };
 }

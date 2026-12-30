@@ -2,14 +2,18 @@ import { gearIcon } from "./artifact-glow.js";
 import { enlightenmentTrophies } from "../domain/enlightenment-planner.js";
 import { nahPlan } from "../domain/enlightenment-capacity.js";
 import { guideProfile } from "../domain/guide-profile.js";
-import { diamondEstimate, guideSetup } from "../guides/diamond.js";
+import {
+  diamondEstimate,
+  guideSetup,
+  housingDelay,
+} from "../guides/diamond.js";
 import { displayNumber, esc } from "./display.js";
 import { assetUrl } from "./asset-url.js";
 
 export function progressPlan(profile, model) {
   if (enlightenmentTrophies(model).at(-1).claimed) return nahPlan(profile);
   const saved = guideProfile(profile);
-  const { eb, wd } = diamondEstimate(guideSetup(saved));
+  const { eb, wd, delay } = diamondEstimate(guideSetup(saved));
   const gusset = saved.gear.endGusset;
   const stones = gusset?.stones ?? [];
   const clarity =
@@ -22,6 +26,7 @@ export function progressPlan(profile, model) {
   return {
     eb,
     wd,
+    delay,
     gear,
     gusset: gusset?.clarity ? gusset : null,
     actualEB: saved.eb,
@@ -99,7 +104,8 @@ export function progressHtml(model, plan, now) {
     detail = `<ol>${rows.map((row) => milestone(row, now)).join("")}</ol>
  <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary"><b>${status}</b>
  <span>${esc(plan.gear)} · Wormhole Dampening ${plan.wd}</span>
- <span><a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${guideComparison(plan)} ↗</a></span></div></div>`;
+ <span><a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${guideComparison(plan)} ↗</a></span>
+ ${pop < target && model.growthCapacity < target && plan.delay != null ? `<span>${housingDelay(plan.delay)}</span>` : ""}</div></div>`;
   }
   const gap = target - model.growthCapacity;
   if (nah && gap > 0 && pop < target)
