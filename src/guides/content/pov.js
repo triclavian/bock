@@ -378,7 +378,11 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Each route is based on simulated runs from 0 to 490 TE so you can see what each run looks like; exact drops and timing will vary. Prestige once all five eggs hit their lifetime delivery target.",
+            text: "Each example follows one median-finishing replay. Prestige once all five eggs hit their lifetime delivery target. For the assumptions and finish-time ranges, see the",
+            link: [
+              "simulation report (PDF)",
+              "/guide-data/pov-route-methods.pdf",
+            ],
           },
           {
             type: "pov-path-picker",

@@ -112,7 +112,11 @@ export async function buildSite() {
       Buffer.from(data, "base64"),
     );
   }
-  for (const file of ["legendary-luck.pdf", "contract-score.pdf"])
+  for (const file of [
+    "legendary-luck.pdf",
+    "contract-score.pdf",
+    "pov-route-methods.pdf",
+  ])
     await copyFile(
       path.join(root, "src/data", file),
       path.join(staticDir, "guide-data", file),
