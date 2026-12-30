@@ -921,7 +921,17 @@ function stopIcon(egg) {
   return `<span class="g-stop-egg" title="${name}" role="img" aria-label="${name}">${iconImg("egg_" + name.toLowerCase() + ".png")}<b>${egg}</b></span>`;
 }
 
-function runStops({ steps, shifts, batches, to, perEgg, gear, build, carry }) {
+function runStops({
+  steps,
+  shifts,
+  batches,
+  to,
+  perEgg,
+  gear,
+  build,
+  carry,
+  carryNote,
+}) {
   const bank = steps.at(-1).fuel;
   const late = Boolean(build || gear);
   const eggTarget = perEgg ?? Math.floor(to / 5);
@@ -967,11 +977,16 @@ function runStops({ steps, shifts, batches, to, perEgg, gear, build, carry }) {
   const deliverLabel = overshoot
     ? `Deliver ${amount}+ lifetime per egg (+${overshoot} TE overshoot)`
     : `Deliver ${amount} lifetime per egg`;
+  const carryLine = carryNote
+    ? carryNote
+    : carry
+      ? `Use ${carry} R from the previous run.`
+      : "";
   return `<div class="g-stops">
  <div class="g-stop-heading"><strong>Shift</strong><span>${late ? "" : "Lifetime per egg"}</span></div>
  <ol start="0">${setup}</ol>
  ${refill}
- ${carry ? `<div class="g-fuel-note">Use ${esc(carry)} R from the previous run.</div>` : ""}
+ ${carryLine ? `<div class="g-fuel-note">${esc(carryLine)}</div>` : ""}
  ${!late && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot while funding or flying.</div>` : ""}
  ${late ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
  ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}

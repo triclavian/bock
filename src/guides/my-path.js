@@ -55,9 +55,11 @@ function farmFingerprint(farm) {
     farm?.se ?? 0,
     farm?.permit ?? "pro",
     farm?.tank ?? "",
+    farm?.loot?.ship ?? "",
     pov.shifts ?? 0,
     pov.craftLevel ?? 1,
     pov.gold ?? 0,
+    pov.tankFuels?.R ?? 0,
     d.C ?? 0,
     d.I ?? 0,
     d.H ?? 0,
@@ -71,11 +73,16 @@ function hydrateRows(result) {
   const template = povPaths[result.playstyleIndex] || povPaths[0];
   return result.rows.map((simRow) => {
     const plan = template.rows[simRow.templateIndex];
+    const baseSteps = simRow.steps ?? plan.steps;
     const equip = unpackGearSet(simRow.equip);
     const gear = unpackGearSet(simRow.gear);
     const next = unpackGearSet(simRow.next);
     return {
       ...plan,
+      ...("route" in simRow ? { route: simRow.route } : {}),
+      ...("shifts" in simRow ? { shifts: simRow.shifts } : {}),
+      ...("carry" in simRow ? { carry: simRow.carry } : {}),
+      ...(simRow.carryNote ? { carryNote: simRow.carryNote } : {}),
       from: simRow.from,
       to: simRow.to,
       day: simRow.day,
@@ -86,7 +93,7 @@ function hydrateRows(result) {
       next,
       launches: simRow.launches,
       steps: equip?.length
-        ? plan.steps.map((step) =>
+        ? baseSteps.map((step) =>
             step.equip
               ? {
                   ...step,
@@ -98,7 +105,7 @@ function hydrateRows(result) {
                 }
               : step,
           )
-        : plan.steps,
+        : baseSteps,
     };
   });
 }
@@ -201,6 +208,12 @@ export function mountMyPath(
       PLAYSTYLES[result.playstyleIndex] ||
       PLAYSTYLES.find((s) => s.id === activeStyle) ||
       PLAYSTYLES[0];
+    if (result.unsupported) {
+      const label = result.unsupportedShort || "Not supported";
+      updateSummary(label, "—", "—", label);
+      bodyEl.innerHTML = `<div class="g-path-intro" role="status">${esc(result.unsupported)}</div>`;
+      return;
+    }
     if (result.done) {
       updateSummary("0 shifts · Done", "0", "Done", "490 TE reached");
       bodyEl.innerHTML = `${renderStyleControls(activeStyle)}
@@ -231,6 +244,8 @@ export function mountMyPath(
 
   function runSimulation(force = false) {
     if (disposed || !farm) return;
+    stopWorker();
+    const seq = ++requestId;
     const dayOfWeek = new Date().getDay();
     const seedKey = `${eid || farm.name || "farm"}|${activeStyle}`;
     const cacheKey = `${seedKey}|${dayOfWeek}|${farmFingerprint(farm)}`;
@@ -242,8 +257,6 @@ export function mountMyPath(
       renderError("Web Workers are unavailable in this browser.");
       return;
     }
-    stopWorker();
-    const seq = ++requestId;
     renderLoading(0, TRIALS);
     try {
       worker = new Worker(WORKER_URL);

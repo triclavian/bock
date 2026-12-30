@@ -224,6 +224,9 @@ export function guideProfile(p) {
   for (const [key, count] of Object.entries(p.craftCounts || {})) {
     if (count > 0) craftCounts[key] = count;
   }
+  const virtueFuels = p.fuelTanks.virtue?.fuels || [];
+  const virtueFuel = (eggId) =>
+    Math.max(0, numeric(virtueFuels.find((f) => f.egg === eggId)?.amount));
   return {
     name: p.name && p.name !== "Your farm" ? p.name : "",
     pe: p.pe,
@@ -254,6 +257,13 @@ export function guideProfile(p) {
         0,
         Math.floor(numeric(read(p.virtue, "shiftCount", "shift_count", 0))),
       ),
+      tankFuels: {
+        C: virtueFuel(50),
+        I: virtueFuel(51),
+        H: virtueFuel(52),
+        R: virtueFuel(53),
+        K: virtueFuel(54),
+      },
       inventory: virtueInventory,
       epic,
       hyperloop: Boolean(p.hyperloop),

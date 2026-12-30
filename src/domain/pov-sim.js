@@ -974,6 +974,62 @@ export function summarizeShiftRetention(se, priorShifts, remainingShifts) {
   };
 }
 
+function parseFuelAmount(label) {
+  if (!label) return 0;
+  return parseInt(label, 10) * (label.endsWith("B") ? 1e9 : 1e12);
+}
+
+function formatFuelCeil(eggs) {
+  if (eggs >= 1e12) return `${Math.ceil(eggs / 1e12)}T`;
+  return `${Math.max(1, Math.ceil(eggs / 1e9))}B`;
+}
+
+function formatFuelFloor(eggs) {
+  if (eggs >= 1e12) return `${Math.floor(eggs / 1e12)}T`;
+  return `${Math.floor(eggs / 1e9)}B`;
+}
+
+// Resolve carried-over R fuel on the first remaining ascension against the
+// player's actual Virtue fuel tank so replay, shift count, and rendered stops match.
+export function resolveFirstRowCarry(row, savedR = 0) {
+  if (!row?.carry) return { row, adjusted: false };
+  const required = parseFuelAmount(row.carry);
+  const banked = Math.max(0, Number(savedR) || 0);
+  if (banked >= required * (1 - 1e-6)) {
+    return {
+      row: {
+        ...row,
+        carryNote: `Uses ${row.carry} R already in your Virtue tank.`,
+      },
+      adjusted: true,
+    };
+  }
+  const shortfall = required - banked;
+  const fuelLabel = formatFuelCeil(shortfall);
+  const firstH = row.steps.findIndex((s) => s.egg === "H");
+  if (firstH < 0) return { row, adjusted: false };
+  const steps = [
+    ...row.steps.slice(0, firstH),
+    { egg: "R", goal: "", fuel: fuelLabel },
+    ...row.steps.slice(firstH),
+  ];
+  const carryNote =
+    banked >= 1e9
+      ? `Uses ${formatFuelFloor(banked)} R already in your Virtue tank plus the ${fuelLabel} R stop above.`
+      : undefined;
+  return {
+    row: {
+      ...row,
+      steps,
+      route: steps.map((s) => s.egg).join(""),
+      shifts: steps.length - 1,
+      carry: undefined,
+      carryNote,
+    },
+    adjusted: true,
+  };
+}
+
 export function simulatePersonalPath(
   templatePath,
   playstyleIndex,
@@ -994,7 +1050,13 @@ export function simulatePersonalPath(
   const { delivered, claimedTE, pendingTE, startTE } =
     normalizePlayerDelivered(farmData);
   const sliced = sliceRemainingRows(templatePath.rows, delivered, startTE);
-  const remainingRows = sliced.map((s) => s.row);
+  const savedR = Math.max(0, Number(pov.tankFuels?.R) || 0);
+  const resolved = sliced.map((entry, i) => {
+    if (i !== 0) return { ...entry, adjusted: false };
+    const { row, adjusted } = resolveFirstRowCarry(entry.row, savedR);
+    return { ...entry, row, adjusted };
+  });
+  const remainingRows = resolved.map((s) => s.row);
   const remainingShifts = remainingRows.reduce((sum, r) => sum + r.shifts, 0);
   const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
   const seSummary = summarizeShiftRetention(
@@ -1017,42 +1079,6 @@ export function simulatePersonalPath(
   const gold = Math.max(0, Number(pov.gold) || 0);
   const tank = farmData?.tank ?? null;
 
-  const hasFlights = remainingRows.some((r) =>
-    r.steps.some((s) => s.flights?.length),
-  );
-  const hasExHens = remainingRows.some((r) =>
-    r.steps.some((s) => s.flights?.some(([id]) => id === 9)),
-  );
-  const hasTrains = remainingRows.some((r) => Boolean(r.build));
-
-  const notes = [];
-  if (remainingRows.length > 0) {
-    if (playerProfile.slots === 2) {
-      notes.push("Standard Permit (2 artifact slots, max 2 silos).");
-    }
-    if (hasExHens && maxShip < 9) {
-      const shipName =
-        maxShip >= 0 ? lootData.ships[maxShip]?.name : "no ships";
-      notes.push(
-        `Henerprise not unlocked at home — ship runs simulated with ${shipName}.`,
-      );
-    }
-    if (hasExHens && tank != null && tank < 500e12) {
-      notes.push(
-        `${Math.round(tank / 1e12)}T fuel tank — ExHen stops assume a 500T tank.`,
-      );
-    }
-    if (hasTrains && !playerProfile.hyperloop) {
-      notes.push("Hyperloop Station not yet unlocked at home.");
-    }
-    const lowGeThreshold = hasFlights ? 5e6 : 1e6;
-    if (gold < lowGeThreshold) {
-      notes.push(
-        "Low GE balance — crafting and stone socketing assume sufficient GE.",
-      );
-    }
-  }
-
   const accountSummary = {
     craftLevel,
     henStars: maxShip >= 9 ? (starsMap[9] ?? 0) : null,
@@ -1070,6 +1096,8 @@ export function simulatePersonalPath(
       trials: 0,
       seed: seedBase >>> 0,
       done: true,
+      unsupported: null,
+      unsupportedShort: null,
       startTE,
       claimedTE,
       pendingTE,
@@ -1079,9 +1107,84 @@ export function simulatePersonalPath(
       remainingShifts: 0,
       seSummary,
       accountSummary,
-      notes,
+      notes: [],
       rows: [],
     };
+  }
+
+  // Flag unsupported accounts instead of presenting mismatched stops or fake routes.
+  if (playerProfile.slots === 2) {
+    return {
+      playstyleIndex,
+      trials: 0,
+      seed: seedBase >>> 0,
+      done: false,
+      unsupported:
+        "My path requires the Pro Permit. These routes assume 4 artifact slots, up to 6 silos, and a 500T fuel tank.",
+      unsupportedShort: "Pro Permit required",
+      startTE,
+      claimedTE,
+      pendingTE,
+      totalDays: 0,
+      p25Days: 0,
+      p75Days: 0,
+      remainingShifts: 0,
+      seSummary,
+      accountSummary,
+      notes: [],
+      rows: [],
+    };
+  }
+
+  const requiredShip = remainingRows.reduce(
+    (max, r) =>
+      Math.max(
+        max,
+        ...r.steps.flatMap((s) => (s.flights ?? []).map(([id]) => id)),
+      ),
+    -1,
+  );
+  if (requiredShip >= 0 && maxShip < requiredShip) {
+    const neededName = lootData.ships[requiredShip]?.name ?? "required ships";
+    return {
+      playstyleIndex,
+      trials: 0,
+      seed: seedBase >>> 0,
+      done: false,
+      unsupported: `Unlock ${neededName} on your home farm first — your remaining runs launch ${neededName}s.`,
+      unsupportedShort: `Unlock ${neededName}`,
+      startTE,
+      claimedTE,
+      pendingTE,
+      totalDays: 0,
+      p25Days: 0,
+      p75Days: 0,
+      remainingShifts: 0,
+      seSummary,
+      accountSummary,
+      notes: [],
+      rows: [],
+    };
+  }
+
+  const hasFlights = requiredShip >= 0;
+  const hasExHens = requiredShip >= 9;
+  const hasTrains = remainingRows.some((r) => Boolean(r.build));
+
+  const notes = [];
+  if (hasExHens && tank != null && tank < 500e12) {
+    notes.push(
+      `${Math.round(tank / 1e12)}T fuel tank — ExHen stops assume a 500T tank.`,
+    );
+  }
+  if (hasTrains && !playerProfile.hyperloop) {
+    notes.push("Hyperloop Station not yet unlocked at home.");
+  }
+  const lowGeThreshold = hasFlights ? 5e6 : 1e6;
+  if (gold < lowGeThreshold) {
+    notes.push(
+      "Low GE balance — crafting and stone socketing assume sufficient GE.",
+    );
   }
 
   const startClock = startClockForWeekday(dayOfWeek);
@@ -1123,12 +1226,20 @@ export function simulatePersonalPath(
     const prev = median.rows[i - 1];
     const day = Math.round(simRow.day);
     const days = day - Math.round(prev?.day ?? 0);
+    const { templateIndex, row: resolvedRow, adjusted } = resolved[i];
     return {
-      templateIndex: sliced[i].templateIndex,
+      templateIndex,
       from: i === 0 ? startTE : prev.te,
       to: simRow.te,
       day,
       days,
+      ...(adjusted && {
+        steps: resolvedRow.steps,
+        route: resolvedRow.route,
+        shifts: resolvedRow.shifts,
+        carry: resolvedRow.carry,
+        carryNote: resolvedRow.carryNote,
+      }),
       ...(simRow.equip && { equip: simRow.equip }),
       ...(simRow.launches && { launches: simRow.launches }),
       ...(simRow.gear && { gear: simRow.gear }),
@@ -1141,6 +1252,8 @@ export function simulatePersonalPath(
     trials: count,
     seed: median.seed,
     done: false,
+    unsupported: null,
+    unsupportedShort: null,
     startTE,
     claimedTE,
     pendingTE,

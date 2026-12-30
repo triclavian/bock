@@ -7,6 +7,7 @@ import { guideProfile } from "../src/domain/guide-profile.js";
 import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
 import {
   DEFAULT_CALENDAR,
+  replayRow,
   startClockForWeekday,
   waitToSale,
 } from "../src/domain/pov-model.js";
@@ -14,6 +15,7 @@ import {
   PLAYSTYLES,
   hashSeed,
   normalizePlayerDelivered,
+  resolveFirstRowCarry,
   sliceRemainingRows,
   summarizeShiftRetention,
   simulatePersonalPath,
@@ -151,6 +153,12 @@ test("guideProfile extracts PoV deliveries in C/I/H/R/K order, Virtue inventory,
       // Order in game backup: [Curiosity, Integrity, Humility, Resilience, Kindness]
       eovEarned: [16, 15, 14, 17, 18],
       eggsDelivered: [1e17, 6e16, 3e16, 1.5e17, 2.2e17],
+      afx: {
+        // Virtue fuel tank slots 20-24 map to eggs 50-54 (index 23 = Resilience).
+        tankFuels: Array.from({ length: 25 }, (_, idx) =>
+          idx === 23 ? 140e12 : 0,
+        ),
+      },
     },
     artifactsDb: {
       inventoryItems: [item(0, 3, 3), item(33, 2, 0, [], 10)],
@@ -185,6 +193,8 @@ test("guideProfile extracts PoV deliveries in C/I/H/R/K order, Virtue inventory,
   });
   assert.deepEqual(guide.pov.earned, [16, 15, 14, 17, 18]);
   assert.equal(guide.pov.shifts, 41);
+  assert.equal(guide.pov.tankFuels.R, 140e12);
+  assert.equal(guide.pov.tankFuels.C, 0);
   // Slotted (2) + loose (3) = 5 T4 Lunar Stones, plus T4E Totem and 25 T3 Geodes; home T4L Totem excluded.
   assert.equal(guide.pov.inventory["0:3:2"], 1);
   assert.equal(guide.pov.inventory["33:2:0"], 5);
@@ -476,7 +486,130 @@ test("worker serves /guide-data/pov-sim-worker.js with nosniff + ETag, and bundl
   assert.equal(resultMsg.result.rows.at(-1).to, 490);
 });
 
-test("My path UI prompts when disconnected, simulates on farm connect, and switches playstyles with caching", async () => {
+test("first remaining ascension accounts for empty, partial, and banked Virtue R fuel", () => {
+  const row260 = povPaths[0].rows.find((r) => r.from === 260);
+  assert.equal(row260.carry, "140T");
+
+  const emptyAdj = resolveFirstRowCarry(row260, 0);
+  assert.equal(emptyAdj.adjusted, true);
+  assert.equal(emptyAdj.row.shifts, row260.shifts + 1);
+  assert.equal(emptyAdj.row.carry, undefined);
+  assert.equal(emptyAdj.row.carryNote, undefined);
+  const firstHEmpty = emptyAdj.row.steps.findIndex((s) => s.egg === "H");
+  assert.deepEqual(emptyAdj.row.steps[firstHEmpty - 1], {
+    egg: "R",
+    goal: "",
+    fuel: "140T",
+  });
+
+  const partialAdj = resolveFirstRowCarry(row260, 60e12);
+  assert.equal(partialAdj.adjusted, true);
+  assert.equal(partialAdj.row.shifts, row260.shifts + 1);
+  const firstHPartial = partialAdj.row.steps.findIndex((s) => s.egg === "H");
+  assert.deepEqual(partialAdj.row.steps[firstHPartial - 1], {
+    egg: "R",
+    goal: "",
+    fuel: "80T",
+  });
+  assert.match(partialAdj.row.carryNote, /60T R.*80T R/);
+
+  const fullAdj = resolveFirstRowCarry(row260, 140e12);
+  assert.equal(fullAdj.adjusted, true);
+  assert.equal(fullAdj.row.shifts, row260.shifts);
+  assert.equal(fullAdj.row.carry, "140T");
+  assert.match(fullAdj.row.carryNote, /140T R already in your Virtue tank/);
+
+  // Compare empty vs fully banked 260 TE saves through simulatePersonalPath.
+  const d52 = POV_FACTS.thresholds[51];
+  const basePov = {
+    delivered: { C: d52, I: d52, H: d52, R: d52, K: d52 },
+    earned: [52, 52, 52, 52, 52],
+    shifts: 80,
+    inventory: {
+      "0:3:2": 1,
+      "6:3:3": 1,
+      "12:2:3": 1,
+      "23:3:2": 1,
+      "33:2:0": 10,
+      "24:3:2": 1,
+      "27:3:2": 1,
+      "8:3:2": 1,
+      "21:3:3": 1,
+      "36:2:0": 8,
+      "1:2:0": 8,
+    },
+  };
+  const seedBase = hashSeed("EI0000000000000260|general");
+  const emptyRes = simulatePersonalPath(
+    povPaths[0],
+    0,
+    makeGuideFarm({
+      te: 260,
+      pov: { ...basePov, tankFuels: { C: 0, I: 0, H: 0, R: 0, K: 0 } },
+    }),
+    { seedBase, dayOfWeek: 4, trials: 3 },
+  );
+  const bankedRes = simulatePersonalPath(
+    povPaths[0],
+    0,
+    makeGuideFarm({
+      te: 260,
+      pov: { ...basePov, tankFuels: { C: 0, I: 0, H: 0, R: 140e12, K: 0 } },
+    }),
+    { seedBase, dayOfWeek: 4, trials: 3 },
+  );
+  const prev260 = povPaths[0].rows.find((r) => r.to === 260);
+  const bankedReplay = replayRow(row260, 0, {
+    startClock: 6,
+    earningsGear: prev260.next,
+    priorDeliveryGear: prev260.gear,
+    rowDeliveryGear: row260.gear,
+  });
+  const emptyReplay = replayRow(emptyAdj.row, 0, {
+    startClock: 6,
+    earningsGear: prev260.next,
+    priorDeliveryGear: prev260.gear,
+    rowDeliveryGear: row260.gear,
+  });
+  assert.ok(emptyReplay.fueling > bankedReplay.fueling);
+  assert.ok(emptyReplay.days > bankedReplay.days);
+
+  assert.equal(emptyRes.remainingShifts, bankedRes.remainingShifts + 1);
+  assert.ok(emptyRes.seSummary.retainedPct < bankedRes.seSummary.retainedPct);
+  assert.ok(
+    emptyRes.rows[0].steps.some((s) => s.egg === "R" && s.fuel === "140T"),
+  );
+  assert.equal(emptyRes.rows[0].carry, undefined);
+  assert.equal(bankedRes.rows[0].carry, "140T");
+});
+
+test("unsupported Standard Permit and un-unlocked home ship accounts are flagged instead of rendering mismatched stops", () => {
+  const stdRes = simulatePersonalPath(
+    povPaths[0],
+    0,
+    makeGuideFarm({ te: 20, permit: "standard" }),
+    { seedBase: 1, dayOfWeek: 4, trials: 3 },
+  );
+  assert.match(stdRes.unsupported, /Pro Permit/i);
+  assert.equal(stdRes.unsupportedShort, "Pro Permit required");
+  assert.deepEqual(stdRes.rows, []);
+  assert.equal(stdRes.remainingShifts, 0);
+
+  const lockedShipRes = simulatePersonalPath(
+    povPaths[0],
+    0,
+    makeGuideFarm({
+      te: 80,
+      loot: { ship: 7, stars: { 2: 3, 5: 4, 7: 5 }, research: 10, ftl: 60 },
+    }),
+    { seedBase: 1, dayOfWeek: 4, trials: 3 },
+  );
+  assert.match(lockedShipRes.unsupported, /Unlock Henerprise/i);
+  assert.equal(lockedShipRes.unsupportedShort, "Unlock Henerprise");
+  assert.deepEqual(lockedShipRes.rows, []);
+});
+
+test("My path UI prompts when disconnected, renders resolved fuel stops, and invalidates in-flight workers on cached switch-back", async () => {
   const guideFarm = makeGuideFarm({
     te: 260,
     se: 1e21,
@@ -490,6 +623,7 @@ test("My path UI prompts when disconnected, simulates on farm connect, and switc
       },
       earned: [52, 52, 52, 52, 52],
       shifts: 75,
+      tankFuels: { C: 0, I: 0, H: 0, R: 0, K: 0 },
       inventory: {
         "0:3:2": 1,
         "6:3:3": 1,
@@ -521,15 +655,19 @@ test("My path UI prompts when disconnected, simulates on farm connect, and switc
 
   const win = await bootPage("/guides/pov-routes", { fetchImpl });
   let workerRuns = 0;
+  let holdFast = false;
+  let pendingFast = null;
+  const spawnedWorkers = [];
+
   class InlineSimWorker {
     constructor(url) {
       assert.equal(url, "/guide-data/pov-sim-worker.js");
       this.terminated = false;
+      spawnedWorkers.push(this);
     }
     postMessage(data) {
       workerRuns++;
-      queueMicrotask(() => {
-        if (this.terminated) return;
+      const finish = () => {
         const idx = Math.max(0, PLAYSTYLES.indexOf(data.playstyle));
         const result = simulatePersonalPath(povPaths[idx], idx, data.farm, {
           seedBase: data.seedBase,
@@ -549,6 +687,13 @@ test("My path UI prompts when disconnected, simulates on farm connect, and switc
         this.onmessage?.({
           data: { type: "result", requestId: data.requestId, result },
         });
+      };
+      if (holdFast && data.playstyle === "fast") {
+        pendingFast = { worker: this, finish };
+        return;
+      }
+      queueMicrotask(() => {
+        if (!this.terminated) finish();
       });
     }
     terminate() {
@@ -599,6 +744,11 @@ test("My path UI prompts when disconnected, simulates on farm connect, and switc
       generalRuns.at(-1).querySelector("summary strong").textContent,
       /→ 490 TE$/,
     );
+    // Empty Virtue tank: first row includes R · Bank 140T and omits previous-run carry note.
+    const firstStopsText = generalRuns[0].querySelector(".g-stops").textContent;
+    assert.match(firstStopsText, /Bank 140T/);
+    assert.doesNotMatch(firstStopsText, /from the previous run/);
+
     const introText = updatedMyPath.querySelector(".g-path-intro").textContent;
     assert.match(introText, /From 260 TE/);
     assert.match(introText, /Keep \d+\.\d+% of 1 s SE/);
@@ -609,7 +759,41 @@ test("My path UI prompts when disconnected, simulates on farm connect, and switc
       "From 260 TE · General",
     );
 
-    // Switch playstyle to Low-shift.
+    // Regression test: start delayed Fast worker, immediately switch back to cached General,
+    // then fire Fast's delayed message — Fast must be terminated and ignored.
+    holdFast = true;
+    updatedMyPath.querySelector('button[data-my-path-style="fast"]').click();
+    assert.equal(workerRuns, 2);
+    assert.ok(pendingFast);
+    assert.equal(pendingFast.worker.terminated, false);
+
+    updatedMyPath.querySelector('button[data-my-path-style="general"]').click();
+    assert.equal(workerRuns, 2, "cached General must not spawn a new worker");
+    assert.equal(
+      pendingFast.worker.terminated,
+      true,
+      "cache hit must terminate in-flight Fast worker",
+    );
+    assert.equal(
+      doc.querySelector("[data-my-path-summary]").textContent,
+      "From 260 TE · General",
+    );
+
+    // Even if a late message arrives from the invalidated Fast worker, General stays rendered.
+    pendingFast.finish();
+    assert.equal(
+      doc.querySelector("[data-my-path-summary]").textContent,
+      "From 260 TE · General",
+    );
+    assert.equal(
+      updatedMyPath
+        .querySelector('button[data-my-path-style="general"]')
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+
+    // Switch playstyle to Low-shift and verify normal completion.
+    holdFast = false;
     updatedMyPath
       .querySelector('button[data-my-path-style="low-shift"]')
       .click();
@@ -622,20 +806,12 @@ test("My path UI prompts when disconnected, simulates on farm connect, and switc
     ) {
       await new Promise((r) => setTimeout(r, 15));
     }
-    assert.equal(workerRuns, 2);
+    assert.equal(workerRuns, 3);
     assert.equal(
       updatedMyPath
         .querySelector('button[data-my-path-style="low-shift"]')
         .getAttribute("aria-pressed"),
       "true",
-    );
-
-    // Switch back to General -> served from cache without spawning another worker.
-    updatedMyPath.querySelector('button[data-my-path-style="general"]').click();
-    assert.equal(workerRuns, 2);
-    assert.equal(
-      doc.querySelector("[data-my-path-summary]").textContent,
-      "From 260 TE · General",
     );
   } finally {
     await win.happyDOM.close();
