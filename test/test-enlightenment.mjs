@@ -8,7 +8,10 @@ import {
   enlightenmentForecast,
   enlightenmentTrophies,
 } from "../src/domain/enlightenment-planner.js";
-import { enlightenmentCapacity } from "../src/domain/enlightenment-capacity.js";
+import {
+  enlightenmentCapacity,
+  gussetSchedule,
+} from "../src/domain/enlightenment-capacity.js";
 import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
 import { readFileSync } from "node:fs";
 import {
@@ -647,6 +650,10 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
       /Normal-egg loadout/,
     );
     const { profile: saved } = forecastFixture();
+    saved.items.push(art("8:3:2"), art("8:3:3"));
+    saved.stoneInventory = [
+      { domain: "normal", key: c50.key, free: 3, slotted: 0 },
+    ];
     setProfile(saved);
     const $ = (id) => window.document.getElementById(id);
     assert.equal($("enlightenment-planner").hidden, false);
@@ -705,6 +712,10 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     );
     assert.match(diamond.textContent, /chickens\/hr.*chickens\/day/s);
     assert.doesNotMatch(dialog.textContent, /Assumes room/i);
+    const swaps = $("enlightenment-swaps");
+    assert.match(swaps.textContent, /T4E.*T4L/s);
+    const awaySwap = swaps.querySelector("time").dateTime;
+    assert.ok(Date.parse(awaySwap) > Date.now());
     const awayTime = diamond.textContent;
     const awayCost = $("enlightenment-capacity-plans").textContent;
     const away = dialog.querySelector("[data-enlightenment-away]");
@@ -714,6 +725,9 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
       $("enlightenment-planner").querySelector("[data-enlightenment-away]")
         .checked,
       false,
+    );
+    assert.ok(
+      Date.parse(swaps.querySelector("time").dateTime) > Date.parse(awaySwap),
     );
     assert.match($("enlightenment-overview").textContent, /Puzzle cube/);
     assert.equal(rcb.disabled, false);
@@ -759,6 +773,43 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
   } finally {
     await window.happyDOM.close();
   }
+});
+
+test("Diamond swaps use the outgoing cap and skip unnecessary Gussets", () => {
+  const { farm, profile } = forecastFixture();
+  const epic = art("8:3:2", "epic", [c50, c50]);
+  profile.items.push(art("8:1:2"), epic, art("8:3:3"));
+  profile.stoneInventory = [
+    { domain: "normal", key: c50.key, free: 1, slotted: 2 },
+  ];
+  const model = enlightenmentForecast(farm, profile);
+  const plan = progressPlan(profile, model);
+  const schedule = (overrides) =>
+    gussetSchedule(profile, { ...model, ...overrides }, plan);
+  const { rows } = schedule();
+  assert.deepEqual(
+    rows.map((r) => [r.code, r.limit]),
+    [
+      ["T4E", 7.56e9],
+      ["T4L", 9.2232e9],
+    ],
+  );
+  assert.equal(
+    rows[1].minutes,
+    (9.2232e9 - farm.numChickens) / model.growthRate,
+  );
+  assert.equal(schedule({ growthRate: 0 }).rows[0].minutes, Infinity);
+  assert.deepEqual(
+    schedule({ stats: { population: 9.3e9 } }).rows.map((r) => [
+      r.code,
+      r.minutes,
+    ]),
+    [["T4L", 0]],
+  );
+  farm.equippedIds.push(epic.uid);
+  assert.deepEqual(schedule().rows, [rows[1]]);
+  farm.commonResearch.find((r) => r.id === "wormhole_dampening").level = 5;
+  assert.equal(schedule(), null);
 });
 
 test("Enlightenment strip separates claimed trophies from projections and uses owned gear", () => {
