@@ -117,7 +117,7 @@ export function linksView() {
   $("report").innerHTML =
     `<section class="links-section">` +
     `<div class="bar"><h2>Wasmegg (CarpetSage)</h2>` +
-    `<a class="inventory-link" href="https://wasmegg-carpet.netlify.app/" target="_blank" rel="noopener noreferrer">Open Wasmegg index ↗</a></div>` +
+    `<a class="inventory-link" href="https://wasmegg-carpet.netlify.app/" target="_blank" rel="noopener noreferrer" aria-label="Wasmegg tool index">Tool index ↗</a></div>` +
     `<p class="links-intro">Originally built by <strong>mk2</strong>, Wasmegg became the foundational suite of Egg, Inc. community tools. After mk2 stepped back and game updates broke the original site, <strong>CarpetSage</strong> forked and revived the project—keeping it up to date with new ships, contracts, and Path of Virtue tools.</p>` +
     `<div class="links-grid links-grid-wasmegg">${WASMEGG_TOOLS.map(linkCard).join("")}</div>` +
     `</section>` +

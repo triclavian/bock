@@ -1447,8 +1447,13 @@ button.yield-line .item small {
 .inventory-bar select {
   padding-right: 30px;
 }
-.inventory-bar button {
+.inventory-actions {
+  display: flex;
+  align-items: center;
+  gap: inherit;
   margin-left: auto;
+}
+.inventory-bar button {
   display: inline-grid;
   place-items: center;
   min-width: 36px;
@@ -1460,12 +1465,17 @@ button.yield-line .item small {
   margin: 10px 0 2px;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 560px) {
+  .inventory-actions .inventory-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
   .wide-label {
     display: none;
   }
   .inventory-bar {
-    gap: 5px;
+    gap: 4px 8px;
   }
   .inventory-bar select,
   .inventory-bar button {
