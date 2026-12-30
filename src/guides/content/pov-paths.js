@@ -1,5 +1,28 @@
 import { ascension } from "./reading.js";
-import { CATALOG, gearCode } from "../../domain/catalog.js";
+import { CATALOG, catalogMap, gearCode } from "../../domain/catalog.js";
+
+export function unpackGearSet(set) {
+  return set?.map(([key, ...stones]) => {
+    const item = catalogMap.get(key);
+    const noun = item.family.split(" ").at(-1);
+    return {
+      ...item,
+      code: gearCode(item) + (item.rarity ? "" : "C"),
+      short: noun[0].toUpperCase() + noun.slice(1),
+      stones: stones.map((id) => catalogMap.get(id)),
+    };
+  });
+}
+
+export function formatApproxDuration(days) {
+  if (days < 5) return days <= 1 ? "~1 day" : `~${days} days`;
+  if (days < 30) {
+    const weeks = Math.round(days / 7);
+    return weeks === 1 ? "~1 week" : `~${weeks} weeks`;
+  }
+  const months = Math.max(1, Math.round(days / 30.4375));
+  return months === 1 ? "~1 month" : `~${months} months`;
+}
 
 // Use the same catalog items (including their actual sockets) as the optimizer.
 function piece(id, code, name, stone) {

@@ -1,0 +1,1269 @@
+// Seeded coupled drop + craft + calendar replay simulator for PoV paths.
+import { catalogMap } from "./catalog.js";
+import { factors } from "./engine.js";
+import { povCurve, curveMinutes, shiftBudget, POV_FACTS } from "./pov.js";
+import {
+  untargetedItemRate,
+  targetedItemRate,
+  offTargetScale,
+  DEFAULT_CONSTANTS,
+} from "./guide-loot.js";
+import { normalMissionCapacity } from "./mission-capacity.js";
+import { craftingRarityChance } from "./crafting.js";
+import {
+  profile,
+  farm,
+  buildPlayerProfile,
+  researchAt,
+  effectiveShipId,
+  missionDuration,
+  stepDuration,
+  stepFlightDays,
+  doubleCapacityShips,
+  waitToSale,
+  startClockForWeekday,
+  eggTE,
+  teForDelivered,
+  replayRow,
+} from "./pov-model.js";
+import lootData from "../data/guide-loot.json" with { type: "json" };
+import craftFacts from "../data/crafting-facts.json" with { type: "json" };
+import stoneFacts from "../data/stone-facts.json" with { type: "json" };
+import consumptionFacts from "../data/consumption-facts.json" with { type: "json" };
+
+export const DEFAULT_PERSONAL_TRIALS = 21;
+export const PLAYSTYLES = ["general", "fast", "low-shift"];
+
+const constants = lootData.constants || DEFAULT_CONSTANTS;
+const craftTierMap = new Map(craftFacts.tiers.map((t) => [t.key, t]));
+const matRecipeMap = new Map(craftFacts.materials.map((m) => [m.key, m]));
+const stoneRecipeMap = new Map();
+for (const f of stoneFacts.families || stoneFacts) {
+  for (const t of f.tiers) {
+    if (t.recipe?.length)
+      stoneRecipeMap.set(t.key, { key: t.key, ingredients: t.recipe });
+  }
+}
+const allRecipes = new Map([
+  ...craftTierMap,
+  ...matRecipeMap,
+  ...stoneRecipeMap,
+]);
+
+// Deterministic 32-bit FNV-1a hash for seeding EID + playstyle.
+export function hashSeed(input) {
+  const str = String(input ?? "");
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function makeRng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function samplePoisson(lambda, rng) {
+  if (lambda <= 0) return 0;
+  if (lambda > 30) {
+    const u1 = Math.max(1e-12, rng());
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * rng());
+    return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * z));
+  }
+  const L = Math.exp(-lambda);
+  let k = 0;
+  let p = 1;
+  do {
+    k++;
+    p *= rng();
+  } while (p > L);
+  return k - 1;
+}
+
+const rateCache = new Map();
+function getMissionDrops(shipIdx, durIdx, stars, targetId = null, zeroG = 10) {
+  const ck = `${shipIdx}:${durIdx}:${stars}:${zeroG}:${targetId ?? "none"}`;
+  if (rateCache.has(ck)) return rateCache.get(ck);
+  const ship = lootData.ships[shipIdx];
+  const voyage = ship.voyages[durIdx];
+  const cap = normalMissionCapacity(ship.key, durIdx, stars, zeroG);
+  const scale =
+    targetId != null && ship.canTarget
+      ? (offTargetScale(lootData, voyage, stars, targetId) ?? 1)
+      : 1;
+  const entries = [];
+  let total = 0;
+  for (const art of lootData.artifacts) {
+    for (let ti = 0; ti < art.tiers.length; ti++) {
+      const t = art.tiers[ti];
+      if (!t.drops) continue;
+      let isTarget = false;
+      if (targetId != null && ship.canTarget) {
+        isTarget = art.stone
+          ? (ti === 0 && art.fragId === targetId) ||
+            (ti > 0 && art.id === targetId)
+          : art.id === targetId;
+      }
+      for (const r of t.rarities) {
+        const rate = isTarget
+          ? targetedItemRate(constants, voyage, stars, art, ti + 1, r)
+          : untargetedItemRate(constants, voyage, stars, art, ti + 1, r) *
+            scale;
+        if (rate <= 0) continue;
+        const key = art.stone
+          ? ti === 0
+            ? `${art.fragId}:0:0`
+            : `${art.id}:${ti - 1}:0`
+          : `${art.id}:${ti}:${r}`;
+        total += rate;
+        entries.push({ key, end: total });
+      }
+    }
+  }
+  const pool = { entries, cap, weight: Math.max(1, total) };
+  rateCache.set(ck, pool);
+  return pool;
+}
+
+// Draw once per cargo slot. Leave any unmodeled probability mass empty.
+function collectCargo(inv, pool, ships, rng) {
+  const { entries, cap, weight } = pool;
+  if (!entries.length || cap <= 0 || ships <= 0) return;
+  for (let slot = 0; slot < cap * ships; slot++) {
+    const roll = rng() * weight;
+    let lo = 0,
+      hi = entries.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (roll < entries[mid].end) hi = mid;
+      else lo = mid + 1;
+    }
+    if (lo < entries.length) addC(inv, entries[lo].key, 1);
+  }
+}
+
+function durToIdx(dur) {
+  return dur === "epic" ? 2 : dur === "long" ? 1 : 0;
+}
+
+function targetIdsForRow(row) {
+  const t = (row.target || "").toLowerCase();
+  const ids = [];
+  if (t.includes("geode")) ids.push(18);
+  if (t.includes("metronome")) ids.push(24);
+  if (t.includes("compass")) ids.push(27);
+  if (t.includes("gusset")) ids.push(8);
+  if (t.includes("ankh")) ids.push(12);
+  if (t.includes("gold")) ids.push(17);
+  return ids.length ? ids : [null];
+}
+
+const getC = (inv, k) => inv.get(k) || 0;
+function addC(inv, k, d) {
+  const v = (inv.get(k) || 0) + d;
+  if (v <= 0) inv.delete(k);
+  else inv.set(k, v);
+}
+
+function rollCraft(key, craftMult, prevMap, rng) {
+  const tier = craftTierMap.get(key);
+  const prev = prevMap.get(key) || 0;
+  prevMap.set(key, prev + 1);
+  if (!tier || !tier.odds?.length) return 0;
+  const u = rng();
+  const sorted = [...tier.odds].sort((a, b) => b[0] - a[0]);
+  for (const [r, rate] of sorted) {
+    if (u < craftingRarityChance(rate, craftMult, prev)) return r;
+  }
+  return 0;
+}
+
+function consumeIng(
+  inv,
+  key,
+  need,
+  keepProtected,
+  dryRun,
+  craftMult,
+  prevMap,
+  rng,
+) {
+  const [id, level, rarity] = key.split(":").map(Number);
+  const availCommon = getC(inv, key);
+  let avail = availCommon;
+  const shinies = [];
+  if (rarity === 0 && !matRecipeMap.has(key) && !stoneRecipeMap.has(key)) {
+    for (const r of [1, 2]) {
+      const sk = `${id}:${level}:${r}`;
+      let c = getC(inv, sk);
+      if (c > 0 && keepProtected.has(sk)) c = Math.max(0, c - 1);
+      if (c > 0) {
+        shinies.push([sk, c]);
+        avail += c;
+      }
+    }
+  }
+  if (avail >= need) {
+    if (!dryRun) {
+      let rem = need;
+      const u = Math.min(rem, availCommon);
+      addC(inv, key, -u);
+      rem -= u;
+      for (const [sk, c] of shinies) {
+        if (rem <= 0) break;
+        const us = Math.min(rem, c);
+        addC(inv, sk, -us);
+        rem -= us;
+      }
+    }
+    return true;
+  }
+  const recipe = allRecipes.get(key);
+  if (!recipe) return false;
+  const deficit = need - avail;
+  if (dryRun) {
+    const clone = new Map(inv);
+    if (
+      !consumeIng(
+        clone,
+        key,
+        avail,
+        keepProtected,
+        false,
+        craftMult,
+        new Map(),
+        rng,
+      )
+    )
+      return false;
+    for (let i = 0; i < deficit; i++) {
+      for (const ing of recipe.ingredients) {
+        if (
+          !consumeIng(
+            clone,
+            ing.key,
+            ing.count,
+            keepProtected,
+            false,
+            craftMult,
+            new Map(),
+            rng,
+          )
+        )
+          return false;
+      }
+    }
+    return true;
+  }
+  let rem = avail;
+  const u = Math.min(rem, availCommon);
+  addC(inv, key, -u);
+  rem -= u;
+  for (const [sk, c] of shinies) {
+    if (rem <= 0) break;
+    const us = Math.min(rem, c);
+    addC(inv, sk, -us);
+    rem -= us;
+  }
+  for (let i = 0; i < deficit; i++) {
+    for (const ing of recipe.ingredients) {
+      if (
+        !consumeIng(
+          inv,
+          ing.key,
+          ing.count,
+          keepProtected,
+          false,
+          craftMult,
+          prevMap,
+          rng,
+        )
+      )
+        return false;
+    }
+    if (craftTierMap.has(key)) {
+      const r = rollCraft(key, craftMult, prevMap, rng);
+      const legKey = `${id}:${level}:3`;
+      // Never both keep and consume the same crafted item: only keep a rolled
+      // legendary intermediate if we can craft a replacement ingredient.
+      if (
+        r === 3 &&
+        !getC(inv, legKey) &&
+        consumeIng(inv, key, 1, keepProtected, true, craftMult, new Map(), rng)
+      ) {
+        addC(inv, legKey, 1);
+        keepProtected.add(legKey);
+        i--;
+      }
+    }
+  }
+  return true;
+}
+
+function craftUntil(
+  inv,
+  id,
+  level,
+  minR,
+  craftMult,
+  prevMap,
+  keepProtected,
+  rng,
+  allowHigherTier = false,
+) {
+  const has = () => {
+    const maxL = allowHigherTier ? 3 : level;
+    for (let l = level; l <= maxL; l++) {
+      for (let r = minR; r <= 3; r++) {
+        if (getC(inv, `${id}:${l}:${r}`) > 0) return true;
+      }
+    }
+    return false;
+  };
+  if (has()) return true;
+  const key = `${id}:${level}:0`;
+  const recipe = craftTierMap.get(key);
+  if (!recipe) return false;
+  while (!has()) {
+    const clone = new Map(inv);
+    let ok = true;
+    for (const ing of recipe.ingredients) {
+      if (
+        !consumeIng(
+          clone,
+          ing.key,
+          ing.count,
+          keepProtected,
+          false,
+          craftMult,
+          new Map(),
+          rng,
+        )
+      ) {
+        ok = false;
+        break;
+      }
+    }
+    if (!ok) return false;
+    for (const ing of recipe.ingredients) {
+      if (
+        !consumeIng(
+          inv,
+          ing.key,
+          ing.count,
+          keepProtected,
+          false,
+          craftMult,
+          prevMap,
+          rng,
+        )
+      )
+        return false;
+    }
+    const r = rollCraft(key, craftMult, prevMap, rng);
+    addC(inv, `${id}:${level}:${r}`, 1);
+  }
+  return true;
+}
+
+function consumeJunk(inv, rng) {
+  const keepIds = new Set([
+    0, 6, 12, 23, 24, 27, 8, 17, 18, 43, 33, 46, 36, 49, 1, 2,
+  ]);
+  const keepKeys = new Set([
+    "9:0:0",
+    "30:1:0",
+    "30:2:0",
+    "29:0:0",
+    "4:3:0",
+    "3:3:3",
+    "21:3:3",
+    "9:3:3",
+    "21:3:2",
+    "21:2:2",
+    "3:3:2",
+    "3:2:2",
+  ]);
+  for (const [k, qty] of [...inv.entries()]) {
+    if (qty <= 0) continue;
+    const [id, , rarity] = k.split(":").map(Number);
+    if (keepIds.has(id) || keepKeys.has(k) || rarity > 0) continue;
+    const c = consumptionFacts[k];
+    if (!c?.products) continue;
+    inv.delete(k);
+    for (const [pk, rate] of Object.entries(c.products)) {
+      const g = samplePoisson(qty * rate, rng);
+      if (g > 0) addC(inv, pk, g);
+    }
+  }
+}
+
+function stoneCounts(inv, fragKey, t2Key, t3Key, t4Key) {
+  const t2PerT3 = fragKey === "46:0:0" ? 20 : 15;
+  const t3PerT4 = fragKey === "46:0:0" ? 25 : 20;
+  const f = getC(inv, fragKey);
+  const t2Total = getC(inv, t2Key) + Math.floor(f / 20);
+  const t3Total = getC(inv, t3Key) + Math.floor(t2Total / t2PerT3);
+  const t4Total = getC(inv, t4Key) + Math.floor(t3Total / t3PerT4);
+  const t4 = t4Total;
+  const remT3 = t3Total - (t4 - getC(inv, t4Key)) * t3PerT4;
+  const remT2 = t2Total - Math.max(0, t3Total - getC(inv, t3Key)) * t2PerT3;
+  return {
+    t4,
+    t3: Math.max(0, remT3),
+    t2: Math.max(0, remT2),
+    t3Total,
+    t2Total,
+  };
+}
+
+function buildStoneList(counts, id, maxSlots) {
+  const list = [];
+  for (let i = 0; i < counts.t4 && list.length < maxSlots; i++)
+    list.push(catalogMap.get(`${id}:2:0`));
+  for (let i = 0; i < counts.t3 && list.length < maxSlots; i++)
+    list.push(catalogMap.get(`${id}:1:0`));
+  for (let i = 0; i < counts.t2 && list.length < maxSlots; i++)
+    list.push(catalogMap.get(`${id}:0:0`));
+  return list;
+}
+
+function bestOwned(inv, id, scoreFn) {
+  let best = null;
+  for (let lvl = 3; lvl >= 0; lvl--) {
+    for (let r = 3; r >= 0; r--) {
+      const k = `${id}:${lvl}:${r}`;
+      if (getC(inv, k) > 0) {
+        const item = catalogMap.get(k);
+        if (!item) continue;
+        const sc = scoreFn(item);
+        if (!best || sc > best.sc) best = { item, sc };
+      }
+    }
+  }
+  return best?.item || null;
+}
+
+function combinations(items, k) {
+  if (items.length <= k) return [items];
+  const out = [];
+  const step = (start, chosen) => {
+    if (chosen.length === k) {
+      out.push(chosen);
+      return;
+    }
+    for (let i = start; i <= items.length - (k - chosen.length); i++) {
+      step(i + 1, [...chosen, items[i]]);
+    }
+  };
+  step(0, []);
+  return out;
+}
+
+function slotLunar(pieces, lun) {
+  const totalSlots = pieces.reduce((s, a) => s + a.slots, 0);
+  const stones = buildStoneList(lun, 33, totalSlots);
+  let si = 0;
+  return pieces.map((a) => ({
+    ...a,
+    stones: Array.from({ length: a.slots }, () => stones[si++]).filter(Boolean),
+  }));
+}
+
+export function buildBestEarnings(inv, playerProfile = profile) {
+  const lun = stoneCounts(inv, "46:0:0", "33:0:0", "33:1:0", "33:2:0");
+  const avgStoneMult =
+    lun.t4 >= 4 ? 1.4 : lun.t3Total >= 4 ? 1.3 : lun.t2Total >= 2 ? 1.2 : 1.0;
+  const pieces = [0, 6, 12, 23]
+    .map((id) =>
+      bestOwned(inv, id, (item) => {
+        const f = factors([{ ...item, stones: [] }]);
+        return ((f.egg * f.away) / f.cost) * avgStoneMult ** item.slots;
+      }),
+    )
+    .filter(Boolean);
+  const maxPieces = playerProfile.slots || 4;
+  if (pieces.length <= maxPieces) return slotLunar(pieces, lun);
+  let best = null;
+  for (const sub of combinations(pieces, maxPieces)) {
+    const set = slotLunar(sub, lun);
+    const f = factors(set);
+    const power = (f.egg * f.away) / f.cost;
+    if (!best || power > best.power) best = { power, set };
+  }
+  return best.set;
+}
+
+function bestDeliverySplit(basePieces, qList, tList, state, playerProfile) {
+  const slots = basePieces.reduce((s, a) => s + a.slots, 0);
+  if (!slots) {
+    const set = basePieces.map((a) => ({ ...a, stones: [] }));
+    const { stats } = povCurve(state, playerProfile, set);
+    return {
+      rate: Math.min(stats.capacity * stats.layingPerChicken, stats.shipping),
+      set,
+    };
+  }
+  let best = null;
+  const maxQ = Math.min(slots, qList.length);
+  for (let q = 0; q <= maxQ; q++) {
+    const t = Math.min(slots - q, tList.length);
+    const chosen = [...qList.slice(0, q), ...tList.slice(0, t)];
+    let si = 0;
+    const set = basePieces.map((a) => ({
+      ...a,
+      stones: Array.from({ length: a.slots }, () => chosen[si++]).filter(
+        Boolean,
+      ),
+    }));
+    const { stats } = povCurve(state, playerProfile, set);
+    const rate = Math.min(
+      stats.capacity * stats.layingPerChicken,
+      stats.shipping,
+    );
+    if (!best || rate > best.rate) best = { rate, set };
+  }
+  return best;
+}
+
+export function buildBestDelivery(inv, state, playerProfile = profile) {
+  const qnt = stoneCounts(inv, "49:0:0", "36:0:0", "36:1:0", "36:2:0");
+  const tch = stoneCounts(inv, "2:0:0", "1:0:0", "1:1:0", "1:2:0");
+  const qList = buildStoneList(qnt, 36, 12);
+  const tList = buildStoneList(tch, 1, 12);
+  const avgMult = qnt.t4 + tch.t4 >= 6 ? 1.05 : 1.04;
+
+  const pickCore = (id) =>
+    bestOwned(inv, id, (item) => {
+      const f = factors([{ ...item, stones: [] }]);
+      const base = id === 24 ? f.lay : id === 27 ? f.ship : f.hab;
+      return base * avgMult ** item.slots;
+    });
+
+  const core = [24, 27, 8].map(pickCore).filter(Boolean);
+  const holderIds = [21, 3, 9, 6, 12, 0, 23];
+  let holder = null;
+  for (const id of holderIds) {
+    const cand = bestOwned(inv, id, (item) => item.slots * 100 + item.tier);
+    if (cand && (!holder || cand.slots > holder.slots)) holder = cand;
+  }
+  const basePieces = [...core, ...(holder ? [holder] : [])];
+  if (!basePieces.length) return [];
+  const maxPieces = playerProfile.slots || 4;
+  if (basePieces.length <= maxPieces) {
+    return bestDeliverySplit(basePieces, qList, tList, state, playerProfile)
+      .set;
+  }
+  let best = null;
+  for (const sub of combinations(basePieces, maxPieces)) {
+    const cand = bestDeliverySplit(sub, qList, tList, state, playerProfile);
+    if (!best || cand.rate > best.rate) best = cand;
+  }
+  return best.set;
+}
+
+function meetsEarnings(actual, target) {
+  if (!target) return true;
+  const a = factors(actual);
+  const t = factors(target);
+  return (a.egg * a.away) / a.cost >= ((t.egg * t.away) / t.cost) * (1 - 1e-6);
+}
+
+function meetsDelivery(actual, target, state, playerProfile = profile) {
+  if (!target) return true;
+  const rate = (set) => {
+    const { stats } = povCurve(state, playerProfile, set);
+    return Math.min(stats.capacity * stats.layingPerChicken, stats.shipping);
+  };
+  return rate(actual) >= rate(target) * (1 - 1e-6);
+}
+
+function rowSnapshot(build) {
+  if (!build) return null;
+  return {
+    ...farm,
+    commonResearch: researchAt(build.ceiling),
+    vehicles: Array(build.trains).fill(11),
+    trainLength: Array(build.trains).fill(build.cars),
+  };
+}
+
+function craftForStage(inv, row, craftMult, prevMap, rng, allowHigherTier) {
+  const keep = new Set();
+  for (const id of [0, 6, 12, 23, 24, 27, 8, 21, 3, 9]) {
+    for (let lvl = 3; lvl >= 1; lvl--) {
+      for (let r = 3; r >= 1; r--) {
+        if (getC(inv, `${id}:${lvl}:${r}`)) {
+          keep.add(`${id}:${lvl}:${r}`);
+          lvl = -1;
+          break;
+        }
+      }
+    }
+  }
+  const targets = [];
+  for (const set of [row.next, row.gear].filter(Boolean)) {
+    for (const a of set) {
+      if (a.id === 21 && a.rarity === 3) {
+        if (getC(inv, "21:3:3") || getC(inv, "3:3:3") || getC(inv, "9:3:3"))
+          continue;
+      }
+      targets.push([a.id, a.level, a.rarity]);
+    }
+  }
+  for (const s of row.steps) {
+    if (s.equip) {
+      for (const a of s.equip) targets.push([a.id, a.level, a.rarity]);
+    }
+  }
+  for (const [id, lvl, minR] of targets) {
+    craftUntil(
+      inv,
+      id,
+      lvl,
+      minR,
+      craftMult,
+      prevMap,
+      keep,
+      rng,
+      allowHigherTier,
+    );
+    for (let r = 3; r >= 1; r--) {
+      if (getC(inv, `${id}:${lvl}:${r}`)) {
+        keep.add(`${id}:${lvl}:${r}`);
+        break;
+      }
+    }
+  }
+}
+
+const packSet = (items) =>
+  items.map((a) => [a.key, ...a.stones.map((stone) => stone.key)]);
+
+export function runCoupledTrial(
+  pathObj,
+  index,
+  {
+    craftLevel = 23,
+    priorCrafts = 0,
+    priorCraftsMap = null,
+    time2x = true,
+    seed,
+    record = false,
+    playerProfile = profile,
+    startClock = 6,
+    initialDelivered = null,
+    initialInventory = null,
+    starsMap = null,
+    maxShip = null,
+    zeroG = null,
+    ftl = null,
+    rows: customRows = null,
+    allowHigherTier = false,
+  },
+) {
+  const rng = makeRng(seed);
+  const clampedCL = Math.max(
+    1,
+    Math.min(craftFacts.levels.length, Math.floor(Number(craftLevel) || 1)),
+  );
+  const craftMult = craftFacts.levels[clampedCL - 1].rarityMult;
+  const inv = new Map();
+  if (initialInventory) {
+    const entries =
+      initialInventory instanceof Map
+        ? initialInventory.entries()
+        : Object.entries(initialInventory);
+    for (const [k, qty] of entries) {
+      const n = Math.floor(Number(qty) || 0);
+      if (n > 0) inv.set(k, n);
+    }
+  }
+  const prevMap = new Map(
+    craftFacts.tiers.map((t) => [
+      t.key,
+      priorCraftsMap
+        ? Math.max(
+            0,
+            Math.floor(
+              Number(
+                priorCraftsMap instanceof Map
+                  ? priorCraftsMap.get(t.key)
+                  : priorCraftsMap[t.key],
+              ) || 0,
+            ),
+          )
+        : priorCrafts,
+    ]),
+  );
+
+  const effectiveFtl =
+    ftl ??
+    playerProfile.epic.find((r) => r.id === "afx_mission_time")?.level ??
+    60;
+  const effectiveZeroG =
+    zeroG ??
+    playerProfile.epic.find((r) => r.id === "afx_mission_capacity")?.level ??
+    10;
+
+  // Calendar: Friday research sale (offset 0, period 7); randomize hab/vehicle/2x phases.
+  const calendar = {
+    research: { discount: 0.3, period: 7, window: 1, offset: 0 },
+    hab: {
+      discount: 0.2,
+      period: 21,
+      window: 1,
+      offset: Math.floor(rng() * 21),
+    },
+    vehicle: {
+      discount: 0.25,
+      period: 21,
+      window: 1,
+      offset: Math.floor(rng() * 21),
+    },
+    doubleCap: { period: 35, window: 2, offset: Math.floor(rng() * 35) },
+  };
+
+  const runRows = customRows ?? pathObj.rows;
+  let clock = startClock;
+  let delivered = initialDelivered
+    ? {
+        C: initialDelivered.C ?? 0,
+        I: initialDelivered.I ?? 0,
+        K: initialDelivered.K ?? 0,
+        R: initialDelivered.R ?? 0,
+        H: initialDelivered.H ?? 0,
+      }
+    : { C: 0, I: 0, K: 0, R: 0, H: 0 };
+
+  let currentEarnings = inv.size ? buildBestEarnings(inv, playerProfile) : [];
+  const firstBuildSnap =
+    rowSnapshot(runRows.find((r) => r.build)?.build) ?? farm;
+  let currentDelivery = inv.size
+    ? buildBestDelivery(inv, firstBuildSnap, playerProfile)
+    : [];
+  const stageMet = [];
+  const rows = [];
+
+  for (const row of runRows) {
+    const snap = rowSnapshot(row.build) ?? farm;
+    const targets = targetIdsForRow(row);
+    let exhenBatchIdx = 0;
+    let equip;
+    const launches = [];
+    let deliveryMetThisRow = true;
+    let earningsMetThisRow = true;
+
+    const res = replayRow(row, index, {
+      startClock: clock,
+      calendar,
+      delivered,
+      earningsGear: currentEarnings,
+      priorDeliveryGear: currentDelivery,
+      rowDeliveryGear: currentDelivery,
+      playerProfile,
+      ftl: effectiveFtl,
+      maxShip,
+      onFlightLaunch(s, ctx) {
+        let doubledShips = 0;
+        const ready = ctx.clock;
+        if (s.flights.length === 1 && s.flights[0][0] === 9) {
+          const ship = effectiveShipId(9, maxShip);
+          if (ship >= 0) {
+            const remEggs = Math.max(0, ctx.targetEggs - ctx.delivered.H);
+            const estCurve = povCurve(
+              ctx.state,
+              { ...playerProfile, te: ctx.activeTE },
+              ctx.gear,
+              { away: true },
+            );
+            const estDays =
+              curveMinutes(estCurve, remEggs) / (1440 * ctx.uptime);
+            const wait2x = waitToSale(ctx.clock, calendar.doubleCap);
+            if (time2x && s.finish && wait2x + 3.2 <= estDays) {
+              ctx.deliverFor(wait2x, "H");
+            }
+            const [[, count]] = s.flights;
+            const waveDays = stepFlightDays(
+              { ...s, flights: [[9, 1]] },
+              effectiveFtl,
+              maxShip,
+            );
+            doubledShips = doubleCapacityShips(
+              ctx.clock,
+              count,
+              waveDays,
+              calendar.doubleCap,
+            );
+          }
+        }
+        return { doubledShips, waitDays: ctx.clock - ready };
+      },
+      onFlightReturn(s, _ctx, meta) {
+        const doubledShips = meta?.doubledShips ?? 0;
+        for (const [id, n] of s.flights) {
+          const ship = effectiveShipId(id, maxShip);
+          if (ship < 0) continue;
+          const dur = ship === id ? stepDuration(s, id) : missionDuration(ship);
+          const dIdx = durToIdx(dur);
+          const maxStars = lootData.ships[ship].voyages[dIdx].maxStars;
+          const stars = starsMap
+            ? Math.min(maxStars, Math.max(0, Number(starsMap[ship]) || 0))
+            : maxStars;
+          let target = null;
+          if (ship === 5 && s.goal?.toLowerCase().includes("target cubes"))
+            target = 23;
+          if (id === 9) {
+            target = targets[exhenBatchIdx++ % targets.length];
+            if (record)
+              launches.push({
+                target:
+                  lootData.artifacts.find((a) => a.id === target)?.name ??
+                  "Untargeted",
+                waitDays: Math.round(meta.waitDays * 10) / 10,
+                doubled: doubledShips,
+              });
+          }
+          const pool = getMissionDrops(
+            ship,
+            dIdx,
+            stars,
+            target,
+            effectiveZeroG,
+          );
+          collectCargo(inv, pool, n + (id === 9 ? doubledShips : 0), rng);
+        }
+        consumeJunk(inv, rng);
+        craftForStage(inv, row, craftMult, prevMap, rng, allowHigherTier);
+
+        if (s.equip) {
+          currentEarnings = buildBestEarnings(inv, playerProfile);
+          if (record && currentEarnings.length)
+            equip = packSet(currentEarnings);
+          return { earningsGear: currentEarnings };
+        }
+        if (s.finish && row.gear) {
+          currentDelivery = buildBestDelivery(inv, snap, playerProfile);
+          deliveryMetThisRow = meetsDelivery(
+            currentDelivery,
+            row.gear,
+            snap,
+            playerProfile,
+          );
+          return { deliveryGear: currentDelivery };
+        }
+        return null;
+      },
+      onBeforeFinish(s) {
+        if (s.egg === "H" && !s.flights && row.gear) {
+          currentDelivery = buildBestDelivery(inv, snap, playerProfile);
+          deliveryMetThisRow = meetsDelivery(
+            currentDelivery,
+            row.gear,
+            snap,
+            playerProfile,
+          );
+          return currentDelivery;
+        }
+        return null;
+      },
+    });
+
+    clock = res.clock;
+    delivered = res.delivered;
+    if (row.next) {
+      currentEarnings = buildBestEarnings(inv, playerProfile);
+      earningsMetThisRow = meetsEarnings(currentEarnings, row.next);
+    }
+    if (record)
+      rows.push({
+        day: Math.round((clock - startClock) * 10) / 10,
+        te: res.claimedTE,
+        ...(equip?.length && { equip }),
+        ...(launches.length && { launches }),
+        ...(row.gear &&
+          currentDelivery.length && { gear: packSet(currentDelivery) }),
+        ...(row.next &&
+          currentEarnings.length && { next: packSet(currentEarnings) }),
+      });
+    stageMet.push({
+      stage: `${row.from}->${row.to}`,
+      earningsOk: earningsMetThisRow,
+      deliveryOk: deliveryMetThisRow,
+      bothOk: earningsMetThisRow && deliveryMetThisRow,
+    });
+  }
+
+  return { totalDays: clock - startClock, stageMet, rows };
+}
+
+export function normalizePlayerDelivered(farmData) {
+  const pov = farmData?.pov || {};
+  const raw = pov.delivered || {};
+  const earned = Array.isArray(pov.earned) ? pov.earned : [];
+  // Egg order in virtue.eovEarned / virtue.eggsDelivered: [C, I, H, R, K]
+  const order = ["C", "I", "H", "R", "K"];
+  const delivered = {};
+  for (let i = 0; i < order.length; i++) {
+    const egg = order[i];
+    const minFromEarned =
+      earned[i] > 0 ? (POV_FACTS.thresholds[earned[i] - 1] ?? 0) : 0;
+    delivered[egg] = Math.max(Number(raw[egg]) || 0, minFromEarned);
+  }
+  const claimedTE = Math.max(0, Math.floor(Number(farmData?.te) || 0));
+  const deliveredTE = teForDelivered(delivered);
+  const startTE = Math.max(claimedTE, deliveredTE);
+  const pendingTE = Math.max(0, startTE - claimedTE);
+  const minEggTE = Math.min(...order.map((e) => eggTE(delivered[e])));
+  return { delivered, claimedTE, pendingTE, startTE, minEggTE };
+}
+
+export function sliceRemainingRows(templateRows, delivered, startTE) {
+  if (startTE >= 490) return [];
+  const minEggTE = Math.min(
+    ...["C", "I", "K", "R", "H"].map((e) => eggTE(delivered[e] ?? 0)),
+  );
+  const out = [];
+  for (let i = 0; i < templateRows.length; i++) {
+    const row = templateRows[i];
+    if (row.to > startTE && minEggTE < row.perEgg) {
+      out.push({ row, templateIndex: i });
+    }
+  }
+  return out;
+}
+
+export function summarizeShiftRetention(se, priorShifts, remainingShifts) {
+  const balance = Math.max(0, Number(se) || 0);
+  const prior = Math.max(0, Math.floor(Number(priorShifts) || 0));
+  const remaining = Math.max(0, Math.floor(Number(remainingShifts) || 0));
+  if (remaining === 0) {
+    return {
+      se: balance,
+      priorShifts: prior,
+      remainingShifts: 0,
+      totalShifts: prior,
+      affordable: 0,
+      canAffordAll: true,
+      afterSE: balance,
+      retainedPct: balance > 0 ? 100 : null,
+    };
+  }
+  const budget = shiftBudget(balance, prior);
+  const affordable = budget?.affordable ?? 0;
+  const canAffordAll = Boolean(budget && remaining <= affordable);
+  const afterSE = canAffordAll ? budget.points[remaining - 1].after : 0;
+  return {
+    se: balance,
+    priorShifts: prior,
+    remainingShifts: remaining,
+    totalShifts: prior + remaining,
+    affordable,
+    canAffordAll,
+    afterSE,
+    retainedPct: balance > 0 ? (afterSE / balance) * 100 : null,
+  };
+}
+
+function parseFuelAmount(label) {
+  if (!label) return 0;
+  return parseInt(label, 10) * (label.endsWith("B") ? 1e9 : 1e12);
+}
+
+function formatFuelCeil(eggs) {
+  if (eggs >= 1e12) return `${Math.ceil(eggs / 1e12)}T`;
+  return `${Math.max(1, Math.ceil(eggs / 1e9))}B`;
+}
+
+function formatFuelFloor(eggs) {
+  if (eggs >= 1e12) return `${Math.floor(eggs / 1e12)}T`;
+  return `${Math.floor(eggs / 1e9)}B`;
+}
+
+// Resolve carried-over R fuel on the first remaining ascension against the
+// player's actual Virtue fuel tank so replay, shift count, and rendered stops match.
+export function resolveFirstRowCarry(row, savedR = 0) {
+  if (!row?.carry) return { row, adjusted: false };
+  const required = parseFuelAmount(row.carry);
+  const banked = Math.max(0, Number(savedR) || 0);
+  if (banked >= required * (1 - 1e-6)) {
+    return {
+      row: {
+        ...row,
+        carryNote: `Uses ${row.carry} R already in your Virtue tank.`,
+      },
+      adjusted: true,
+    };
+  }
+  const shortfall = required - banked;
+  const fuelLabel = formatFuelCeil(shortfall);
+  const firstH = row.steps.findIndex((s) => s.egg === "H");
+  if (firstH < 0) return { row, adjusted: false };
+  const steps = [
+    ...row.steps.slice(0, firstH),
+    { egg: "R", goal: "", fuel: fuelLabel },
+    ...row.steps.slice(firstH),
+  ];
+  const carryNote =
+    banked >= 1e9
+      ? `Uses ${formatFuelFloor(banked)} R already in your Virtue tank plus the ${fuelLabel} R stop above.`
+      : undefined;
+  return {
+    row: {
+      ...row,
+      steps,
+      route: steps.map((s) => s.egg).join(""),
+      shifts: steps.length - 1,
+      carry: undefined,
+      carryNote,
+    },
+    adjusted: true,
+  };
+}
+
+export function simulatePersonalPath(
+  templatePath,
+  playstyleIndex,
+  farmData,
+  {
+    seedBase = 0,
+    dayOfWeek = 4,
+    trials = DEFAULT_PERSONAL_TRIALS,
+    onProgress,
+  } = {},
+) {
+  const pov = farmData?.pov || {};
+  const playerProfile = buildPlayerProfile(
+    pov,
+    farmData?.permit,
+    farmData?.buffs,
+  );
+  const { delivered, claimedTE, pendingTE, startTE } =
+    normalizePlayerDelivered(farmData);
+  const sliced = sliceRemainingRows(templatePath.rows, delivered, startTE);
+  const savedR = Math.max(0, Number(pov.tankFuels?.R) || 0);
+  const resolved = sliced.map((entry, i) => {
+    if (i !== 0) return { ...entry, adjusted: false };
+    const { row, adjusted } = resolveFirstRowCarry(entry.row, savedR);
+    return { ...entry, row, adjusted };
+  });
+  const remainingRows = resolved.map((s) => s.row);
+  const remainingShifts = remainingRows.reduce((sum, r) => sum + r.shifts, 0);
+  const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
+  const seSummary = summarizeShiftRetention(
+    farmData?.se ?? 0,
+    priorShifts,
+    remainingShifts,
+  );
+
+  const starsMap = farmData?.loot?.stars || {};
+  const maxShip =
+    farmData?.loot?.ship != null ? Number(farmData.loot.ship) : -1;
+  const craftLevel = Math.max(
+    1,
+    Math.min(craftFacts.levels.length, Math.floor(Number(pov.craftLevel) || 1)),
+  );
+  const ftl =
+    playerProfile.epic.find((r) => r.id === "afx_mission_time")?.level ?? 0;
+  const zeroG =
+    playerProfile.epic.find((r) => r.id === "afx_mission_capacity")?.level ?? 0;
+  const gold = Math.max(0, Number(pov.gold) || 0);
+  const tank = farmData?.tank ?? null;
+
+  const accountSummary = {
+    craftLevel,
+    henStars: maxShip >= 9 ? (starsMap[9] ?? 0) : null,
+    maxShip,
+    maxShipName: maxShip >= 0 ? (lootData.ships[maxShip]?.name ?? null) : null,
+    ftl,
+    zeroG,
+    permit: farmData?.permit === "standard" ? "standard" : "pro",
+    gold,
+  };
+
+  if (!remainingRows.length) {
+    return {
+      playstyleIndex,
+      trials: 0,
+      seed: seedBase >>> 0,
+      done: true,
+      unsupported: null,
+      unsupportedShort: null,
+      startTE,
+      claimedTE,
+      pendingTE,
+      totalDays: 0,
+      p25Days: 0,
+      p75Days: 0,
+      remainingShifts: 0,
+      seSummary,
+      accountSummary,
+      notes: [],
+      rows: [],
+    };
+  }
+
+  // Flag unsupported accounts instead of presenting mismatched stops or fake routes.
+  if (playerProfile.slots === 2) {
+    return {
+      playstyleIndex,
+      trials: 0,
+      seed: seedBase >>> 0,
+      done: false,
+      unsupported:
+        "My path requires the Pro Permit. These routes assume 4 artifact slots, up to 6 silos, and a 500T fuel tank.",
+      unsupportedShort: "Pro Permit required",
+      startTE,
+      claimedTE,
+      pendingTE,
+      totalDays: 0,
+      p25Days: 0,
+      p75Days: 0,
+      remainingShifts: 0,
+      seSummary,
+      accountSummary,
+      notes: [],
+      rows: [],
+    };
+  }
+
+  const requiredShip = remainingRows.reduce(
+    (max, r) =>
+      Math.max(
+        max,
+        ...r.steps.flatMap((s) => (s.flights ?? []).map(([id]) => id)),
+      ),
+    -1,
+  );
+  if (requiredShip >= 0 && maxShip < requiredShip) {
+    const neededName = lootData.ships[requiredShip]?.name ?? "required ships";
+    return {
+      playstyleIndex,
+      trials: 0,
+      seed: seedBase >>> 0,
+      done: false,
+      unsupported: `Unlock ${neededName} on your home farm first — your remaining runs launch ${neededName}s.`,
+      unsupportedShort: `Unlock ${neededName}`,
+      startTE,
+      claimedTE,
+      pendingTE,
+      totalDays: 0,
+      p25Days: 0,
+      p75Days: 0,
+      remainingShifts: 0,
+      seSummary,
+      accountSummary,
+      notes: [],
+      rows: [],
+    };
+  }
+
+  const hasFlights = requiredShip >= 0;
+  const hasExHens = requiredShip >= 9;
+  const hasTrains = remainingRows.some((r) => Boolean(r.build));
+
+  const notes = [];
+  if (hasExHens && tank != null && tank < 500e12) {
+    notes.push(
+      `${Math.round(tank / 1e12)}T fuel tank — ExHen stops assume a 500T tank.`,
+    );
+  }
+  if (hasTrains && !playerProfile.hyperloop) {
+    notes.push("Hyperloop Station not yet unlocked at home.");
+  }
+  const lowGeThreshold = hasFlights ? 5e6 : 1e6;
+  if (gold < lowGeThreshold) {
+    notes.push(
+      "Low GE balance — crafting and stone socketing assume sufficient GE.",
+    );
+  }
+
+  const startClock = startClockForWeekday(dayOfWeek);
+  const count = Math.max(
+    1,
+    Math.floor(Number(trials) || DEFAULT_PERSONAL_TRIALS),
+  );
+  const results = [];
+  for (let t = 0; t < count; t++) {
+    const seed = ((seedBase >>> 0) + Math.imul(t + 1, 2654435761)) >>> 0;
+    const trial = runCoupledTrial(templatePath, playstyleIndex, {
+      craftLevel,
+      priorCraftsMap: pov.craftCounts || {},
+      time2x: true,
+      seed,
+      record: true,
+      playerProfile,
+      startClock,
+      initialDelivered: delivered,
+      initialInventory: pov.inventory || {},
+      starsMap,
+      maxShip,
+      zeroG,
+      ftl,
+      rows: remainingRows,
+      allowHigherTier: true,
+    });
+    results.push({ seed, totalDays: trial.totalDays, rows: trial.rows });
+    onProgress?.(t + 1, count);
+  }
+
+  results.sort((a, b) => a.totalDays - b.totalDays || a.seed - b.seed);
+  const median = results[Math.floor(results.length / 2)];
+  const p25 = results[Math.floor(results.length * 0.25)];
+  const p75 =
+    results[Math.min(results.length - 1, Math.floor(results.length * 0.75))];
+
+  const rows = median.rows.map((simRow, i) => {
+    const prev = median.rows[i - 1];
+    const day = Math.round(simRow.day);
+    const days = day - Math.round(prev?.day ?? 0);
+    const { templateIndex, row: resolvedRow, adjusted } = resolved[i];
+    return {
+      templateIndex,
+      from: i === 0 ? startTE : prev.te,
+      to: simRow.te,
+      day,
+      days,
+      ...(adjusted && {
+        steps: resolvedRow.steps,
+        route: resolvedRow.route,
+        shifts: resolvedRow.shifts,
+        carry: resolvedRow.carry,
+        carryNote: resolvedRow.carryNote,
+      }),
+      ...(simRow.equip && { equip: simRow.equip }),
+      ...(simRow.launches && { launches: simRow.launches }),
+      ...(simRow.gear && { gear: simRow.gear }),
+      ...(simRow.next && { next: simRow.next }),
+    };
+  });
+
+  return {
+    playstyleIndex,
+    trials: count,
+    seed: median.seed,
+    done: false,
+    unsupported: null,
+    unsupportedShort: null,
+    startTE,
+    claimedTE,
+    pendingTE,
+    totalDays: median.totalDays,
+    p25Days: p25.totalDays,
+    p75Days: p75.totalDays,
+    remainingShifts,
+    seSummary,
+    accountSummary,
+    notes,
+    rows,
+  };
+}

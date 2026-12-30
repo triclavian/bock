@@ -1,5 +1,5 @@
 import { COMPLETION_FACTS, shipStarProgress } from "./completion.js";
-import { farmStats, farmFactors, read } from "./farm.js";
+import { farmStats, farmFactors, read, numeric } from "./farm.js";
 import { artifactClarity, applyEffect } from "./effects.js";
 import { zeroGLevel } from "./mission-capacity.js";
 import { earningsBonus, ENLIGHTENMENT_EGG } from "./shared.js";
@@ -212,6 +212,21 @@ export function guideProfile(p) {
     else if (saved.ship === 0) stars[0] = 0;
   }
   const ship = Math.max(-1, ...Object.keys(stars).map(Number));
+  const virtueDelivered = read(p.virtue, "eggsDelivered", "eggs_delivered", []);
+  const virtueEarned = read(p.virtue, "eovEarned", "eov_earned", []);
+  const virtueInventory = {};
+  for (const row of p.stoneInventory ?? []) {
+    if (row.domain !== "virtue") continue;
+    const qty = Math.floor((row.free || 0) + (row.slotted || 0));
+    if (qty > 0) virtueInventory[row.key] = qty;
+  }
+  const craftCounts = {};
+  for (const [key, count] of Object.entries(p.craftCounts || {})) {
+    if (count > 0) craftCounts[key] = count;
+  }
+  const virtueFuels = p.fuelTanks.virtue?.fuels || [];
+  const virtueFuel = (eggId) =>
+    Math.max(0, numeric(virtueFuels.find((f) => f.egg === eggId)?.amount));
   return {
     name: p.name && p.name !== "Your farm" ? p.name : "",
     pe: p.pe,
@@ -228,6 +243,33 @@ export function guideProfile(p) {
       stars,
       research: zeroGLevel({ epicResearch: p.epic }),
       ftl: Math.min(60, Math.max(0, Math.trunc(epic.afx_mission_time || 0))),
+    },
+    pov: {
+      delivered: {
+        C: Math.max(0, numeric(virtueDelivered[0])),
+        I: Math.max(0, numeric(virtueDelivered[1])),
+        H: Math.max(0, numeric(virtueDelivered[2])),
+        R: Math.max(0, numeric(virtueDelivered[3])),
+        K: Math.max(0, numeric(virtueDelivered[4])),
+      },
+      earned: [0, 1, 2, 3, 4].map((i) => Math.max(0, numeric(virtueEarned[i]))),
+      shifts: Math.max(
+        0,
+        Math.floor(numeric(read(p.virtue, "shiftCount", "shift_count", 0))),
+      ),
+      tankFuels: {
+        C: virtueFuel(50),
+        I: virtueFuel(51),
+        H: virtueFuel(52),
+        R: virtueFuel(53),
+        K: virtueFuel(54),
+      },
+      inventory: virtueInventory,
+      epic,
+      hyperloop: Boolean(p.hyperloop),
+      craftLevel: p.craftingLevel ?? 1,
+      craftCounts,
+      gold: Math.max(0, numeric(p.gold)),
     },
     ...guideGear(p),
     buffs: p.collectibles,

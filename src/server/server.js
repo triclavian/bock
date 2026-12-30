@@ -6,6 +6,8 @@ import { PAGE, CSP, PAGE_ETAG } from "../../build/page.js";
 import {
   GUIDE_LOOT,
   GUIDE_LOOT_ETAG,
+  GUIDES_POV_WORKER,
+  GUIDES_POV_WORKER_ETAG,
   GUIDES_PAGE,
   GUIDES_CSP,
   GUIDES_ETAG,
@@ -351,6 +353,13 @@ export default {
         "content-type": "application/json",
         "cache-control": "public, max-age=3600",
         etag: GUIDE_LOOT_ETAG,
+      });
+    if (url.pathname === "/guide-data/pov-sim-worker.js")
+      return cachedResponse(req, GUIDES_POV_WORKER, {
+        "content-type": "text/javascript; charset=utf-8",
+        "cache-control": "public, max-age=3600",
+        "x-content-type-options": "nosniff",
+        etag: GUIDES_POV_WORKER_ETAG,
       });
     if (
       /^\/tools(?:\/(?:profile|contracts|rockets|inventory|crafting|eggs-laid|consumption|links))?\/?$/.test(

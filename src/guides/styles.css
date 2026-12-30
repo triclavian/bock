@@ -1089,6 +1089,31 @@ img[src^="/assets/icon_piggy.webp"] {
 .g-path[open] > summary { border-radius: 12px 12px 0 0; }
 .g-path summary:hover, .g-run[open] { background: var(--accent-tint); }
 .g-path-intro { padding: 12px 18px; color: var(--ink-soft); }
+.g-my-path-connect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 14px 18px;
+}
+.g-my-path-connect p { margin: 0; flex: 1 1 260px; color: var(--ink-soft); }
+.g-my-path-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 12px 18px 0;
+}
+.g-my-path-hint { font-size: 12px; color: var(--muted); }
+.g-my-path-notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.g-my-path-notes li + li { margin-top: 2px; }
 .g-stops {
   background: var(--panel);
   padding: 10px 12px;
@@ -1173,7 +1198,8 @@ img[src^="/assets/icon_piggy.webp"] {
 }
 @container (max-width: 470px) {
   .g-path { font-size: 13px; }
-  .g-path summary, .g-path-intro { padding: 12px; column-gap: 9px; }
+  .g-path summary, .g-path-intro, .g-my-path-connect { padding: 12px; column-gap: 9px; }
+  .g-my-path-controls { padding: 10px 12px 0; }
   .g-run-body { padding: 0 9px 10px; }
   .g-stops { font-size: 12px; padding: 8px; }
   .g-stops li { gap: 5px; }

@@ -7,6 +7,7 @@ import { guideSetup, diamondDefaults } from "./diamond.js";
 import { mountLuck } from "./luck.js";
 import { mountLoot } from "./loot.js";
 import { mountComparison, readComparison } from "./comparison.js";
+import { mountMyPath } from "./my-path.js";
 import {
   GUIDES,
   GUIDE_MAP,
@@ -227,6 +228,7 @@ function searchGuides(query) {
 const initialSlug = slugFromPath(location.pathname);
 const comparison = initialSlug === "soul-eggs" ? readComparison() : null;
 let disconnectComparison;
+let disconnectMyPath;
 const uiState = {
   slug: initialSlug,
   query: "",
@@ -237,6 +239,9 @@ const uiState = {
   sockets: [true, false, false],
   fuelCap: 100,
   fuelParkDM: true,
+  farmEid: null,
+  myPathStyle: "general",
+  myPathOpen: false,
   ...diamondDefaults,
 };
 
@@ -293,11 +298,12 @@ const diagrams = window.IntersectionObserver
 
 let siteNav;
 const restore = guideConnection(
-  (profile) => {
+  (profile, eid) => {
     const farmPlan = guideSetup(profile);
     Object.assign(uiState, farmPlan, {
       farmPlan,
       farm: profile,
+      farmEid: eid || null,
       permit: profile.permit,
       epicDone: new Set(profile.epicDone),
       fuelCap: profile.tank != null ? profile.tank / 1e12 : 100,
@@ -316,6 +322,9 @@ function render(scrollTo = null) {
   }
   diagrams?.disconnect();
   disconnectComparison?.();
+  disconnectComparison = null;
+  disconnectMyPath?.();
+  disconnectMyPath = null;
   if (!sidebarNavEl || !rootEl) return;
   sidebarNavEl.innerHTML = renderSidebar(uiState.query ? "" : uiState.slug);
   if (uiState.query.trim()) {
@@ -331,11 +340,24 @@ function render(scrollTo = null) {
     const panel = rootEl.querySelector("#soul-comparison");
     if (panel)
       disconnectComparison = mountComparison(panel, farm ?? comparison);
+    const myPath = rootEl.querySelector("#route-my-path");
+    if (myPath)
+      disconnectMyPath = mountMyPath(myPath, {
+        farm,
+        eid: uiState.farmEid,
+        style: uiState.myPathStyle,
+        onStyleChange(next) {
+          uiState.myPathStyle = next;
+        },
+        onToggle(open) {
+          uiState.myPathOpen = open;
+        },
+      });
     if (
       !farm &&
       !(comparison && panel) &&
       rootEl.querySelector(
-        "#legendary-luck,#end-checker-widget,#loot-explorer,#soul-comparison,[data-permit-choice],[data-fuel-cap]",
+        "#legendary-luck,#end-checker-widget,#loot-explorer,#soul-comparison,#route-my-path,[data-permit-choice],[data-fuel-cap]",
       )
     )
       restore();
@@ -402,6 +424,7 @@ function updateShiftDisplay(value) {
 
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-farm-connect]")) {
+    if (event.target.closest("#route-my-path")) uiState.myPathOpen = true;
     restore.openDialog();
     return;
   }
@@ -454,6 +477,7 @@ document.addEventListener("click", (event) => {
     event.preventDefault();
     const target = document.getElementById(povPathLink.dataset.povPath);
     if (target) {
+      uiState.myPathOpen = povPathLink.dataset.povPath === "route-my-path";
       for (const el of rootEl.querySelectorAll(".g-path"))
         el.open = el === target;
       target.scrollIntoView({ behavior: "smooth", block: "start" });

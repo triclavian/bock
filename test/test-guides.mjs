@@ -98,6 +98,10 @@ test("worker serves /guides routes with strict CSP and ETag, and 404s unknown sl
       res.headers.get("content-security-policy"),
       /script-src 'sha256-[^']+'/,
     );
+    assert.match(
+      res.headers.get("content-security-policy"),
+      /worker-src 'self'/,
+    );
     assert.match(res.headers.get("content-security-policy"), /img-src 'self'/);
     const etag = res.headers.get("etag");
     assert.ok(etag, "guides response should include an ETag");
@@ -237,7 +241,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       el.classList.contains("g-path"),
     );
     const picker = milestones.querySelector(".g-path-picker");
-    assert.ok(picker, "should render 3-row path picker above accordions");
+    assert.ok(picker, "should render 4-row path picker above accordions");
     assert.ok(children.indexOf(picker) < firstPathIdx);
     assert.deepEqual(
       [...picker.querySelectorAll("th")].map((th) => th.textContent),
@@ -256,6 +260,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
           "Heavy active play & high crafting level",
         ],
         ["Low-shift", "88", "~4.6 years", "Keeping most Soul Eggs (~90%)"],
+        ["My path", "—", "—", "Your connected save"],
       ],
     );
     const introParagraphs = children
@@ -277,18 +282,25 @@ test("guides site renders overview, filters categories, navigates, searches, and
     const paths = [...doc.querySelectorAll("#milestones .g-path")];
     assert.deepEqual(
       paths.map((p) => p.querySelector("strong").textContent),
-      ["General route", "Fast route", "Low-shift route"],
+      ["General route", "Fast route", "Low-shift route", "My path"],
     );
     // Clicking a path in the picker opens that route and closes the others.
+    picker.querySelector('a[data-pov-path="route-my-path"]').click();
+    assert.equal(paths[0].open, false);
+    assert.equal(paths[1].open, false);
+    assert.equal(paths[2].open, false);
+    assert.equal(paths[3].open, true);
+    assert.ok(paths[3].querySelector("[data-farm-connect]"));
     picker.querySelector('a[data-pov-path="route-fast"]').click();
     assert.equal(paths[0].open, false);
     assert.equal(paths[1].open, true);
     assert.equal(paths[2].open, false);
+    assert.equal(paths[3].open, false);
     picker.querySelector('a[data-pov-path="route-general"]').click();
     assert.equal(paths[0].open, true);
     assert.equal(paths[1].open, false);
 
-    for (const [index, path] of paths.entries()) {
+    for (const [index, path] of paths.slice(0, 3).entries()) {
       assert.equal(path.open, index === 0);
       if (index === 0) path.querySelector("summary").click();
       assert.equal(path.open, false);
