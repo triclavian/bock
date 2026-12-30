@@ -128,8 +128,9 @@ test("upcrafts geodes first, charges the sale per craft and shares supplies in p
 
 test("spare XP crafts stop at a level, protect targets, and skip unreachable pushes", () => {
   const data = fixture({ "24:2:0": 9, [geode]: 4, "46:0:0": 60 });
-  data.xp = 400;
+  data.xp = "400";
   const plan = planSession(data, { ...session, push: true });
+  assert.equal(plan.end.xp, 400 + plan.xp);
   assert.equal(plan.steps[0].key, stone);
   assert.equal(plan.steps[0].count, 1);
   assert.equal(plan.steps[0].level, 2);
@@ -153,7 +154,7 @@ test("only loose common inventory is available and farm unlocks stay separate", 
     artifact: { spec: { name: 24, level: 2, rarity }, stones },
   });
   const data = craftingTool({
-    game: { goldenEggsEarned: 600, goldenEggsSpent: 100 },
+    game: { golden_eggs_earned: 600, golden_eggs_spent: 100 },
     artifactsDb: {
       inventoryItems: [item(1, 0), item(2, 3), item(3, 0, [{}]), item(4, 0)],
       activeArtifactSets: [{ slots: [{ occupied: true, itemId: 1 }] }],
@@ -258,6 +259,9 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     owned: ["24:3:3"],
     ownedCounts: { "24:3:3": 1 },
   };
+  data.farms.normal.unlocked.push("34:0:0");
+  const secondStone = plannerRecipes.get("34:0:0").ingredients[0];
+  data.farms.normal.pool[secondStone.key] = secondStone.count * 4;
   const win = await bootPage("/tools/crafting", {
     session: { "bock-tools-eid": "EI0000000000000001" },
     fetchImpl: async () => Response.json(data),
@@ -303,7 +307,11 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     ...el("workflow").querySelectorAll(".plan-checkpoint"),
   ];
   assert.equal(targetSteps().length, 4);
-  assert.equal(checkpoints().length, allSteps().length + 1);
+  assert.equal(
+    checkpoints().length,
+    allSteps().filter((s) => !s.classList.contains("plan-step-zero")).length +
+      1,
+  );
   assert.match(checkpoints()[0].textContent, /3\.6 M GE/);
   assert.match(checkpoints()[0].textContent, /Level 1/);
   assert.ok(checkpoints()[0].querySelector("progress"));
@@ -409,11 +417,25 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     '.plan-step[data-step-role="xp"]',
   );
   assert.ok(xpStep);
-  const xpInput = xpStep.querySelector("[data-cap]");
+  const xpSteps = () => [
+    ...el("workflow").querySelectorAll('[data-step-role="xp"]'),
+  ];
+  assert.ok(xpSteps().length > 1);
+  const movedKey = xpStep.querySelector("[data-cap]").dataset.cap;
+  xpStep.querySelector('[data-action="1"]').click();
+  assert.equal(el("goal").value, "Max crafting XP");
+  assert.equal(xpSteps()[1].querySelector("[data-cap]").dataset.cap, movedKey);
+  xpSteps()[1].querySelector('[data-action="0"]').click();
+  xpSteps()[0].querySelector('[data-action="2"]').click();
+  assert.ok(!el("workflow").querySelector(`[data-cap="${movedKey}"]`));
+  el("restore").click();
+  const xpInput = xpSteps()[0].querySelector("[data-cap]");
   const xpKey = xpInput.dataset.cap;
   const beforeXpCount = Number(xpInput.value);
   assert.ok(beforeXpCount >= 2);
-  xpStep.querySelector(`[data-step-key="${xpKey}"][data-delta="-1"]`).click();
+  xpSteps()[0]
+    .querySelector(`[data-step-key="${xpKey}"][data-delta="-1"]`)
+    .click();
   assert.equal(
     Number(el("workflow").querySelector(`[data-cap="${xpKey}"]`).value),
     beforeXpCount - 1,

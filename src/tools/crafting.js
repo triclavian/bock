@@ -1,6 +1,7 @@
 import { planSession, plannerRecipes } from "../domain/crafting-planner.js";
 import { $, esc, displayNumber } from "../ui/display.js";
 import { catalog } from "../ui/inventory-export.js";
+import { assetUrl } from "../ui/asset-url.js";
 import { icon } from "./inventory.js";
 import { number } from "./grid.js";
 
@@ -137,7 +138,7 @@ function formatPct(p) {
 function checkpointBar(
   ge,
   prog,
-  { geSpent = 0, xpGained = 0, leveledUp = false } = {},
+  { geSpent = 0, xpGained = 0, leveledUp = false, initial = false } = {},
 ) {
   const geTitle = `${number(ge)} GE${geSpent > 0 ? ` (−${number(geSpent)} GE)` : ""}`;
   let levelHtml;
@@ -149,14 +150,14 @@ function checkpointBar(
       : `${displayNumber(prog.xp)} XP · Max`;
     const xpTitle = `${number(prog.xp)} total XP${prog.required ? ` · ${number(prog.earned)} / ${number(prog.required)} to Level ${prog.level + 1}` : ""}`;
     levelHtml = `<div class="plan-cp-level" title="${esc(xpTitle)}">
-   <span class="plan-cp-lvl"><strong${leveledUp ? ' class="plan-level-up"' : ""}>Level ${prog.level}</strong>${leveledUp ? '<span class="plan-tag plan-tag-target">Level up</span>' : ""}</span>
+   <span class="plan-cp-lvl"><strong${leveledUp ? ' class="plan-level-up"' : ""}>Crafting Level ${prog.level}</strong>${leveledUp ? '<span class="plan-tag plan-tag-target">Level up</span>' : ""}</span>
    ${prog.required ? `<progress aria-label="Level ${prog.level} progress" value="${prog.earned}" max="${prog.required}"></progress>` : ""}
    <span class="plan-cp-xp">${xpText}${xpGained > 0 ? ` <small class="plan-delta">+${displayNumber(xpGained)}</small>` : ""}</span>
   </div>`;
   }
-  return `<div class="plan-checkpoint${leveledUp ? " plan-checkpoint-levelup" : ""}">
+  return `<div class="plan-checkpoint">
   <div class="plan-cp-ge" title="${esc(geTitle)}">
-   <strong>${displayNumber(ge)} GE</strong>
+   <img src="${esc(assetUrl("/assets/icon_golden_egg.png"))}" width="24" height="24" alt=""><div><span class="plan-cp-caption">${initial ? "Starting budget" : "Budget left"}</span><strong>${displayNumber(ge)} GE</strong></div>
    ${geSpent > 0 ? `<small class="plan-delta">−${displayNumber(geSpent)}</small>` : ""}
   </div>
   ${levelHtml}
@@ -171,10 +172,10 @@ function beforeAfterTable(step, farmData) {
       count === 0
         ? '<span class="plan-ba-muted">0 crafted</span>'
         : role === "prep"
-          ? `<span class="plan-ba-muted">For targets below</span><strong>+${number(count)}</strong>`
-          : `<span>Total</span><strong>${number(c + count)} <small class="plan-delta">(+${number(count)})</small></strong>`;
+          ? `<span class="plan-ba-muted">Used as ingredients</span><strong>+${number(count)}</strong>`
+          : `<span>Crafted</span><strong>+${number(count)}</strong>`;
     return `<div class="plan-ba">
-  <div class="plan-ba-head"><span>Before</span><span>After</span></div>
+  <div class="plan-ba-head"><span>In inventory</span><span>This batch</span></div>
   <div class="plan-ba-row">
    <div class="plan-ba-cell plan-have${c === 0 ? " plan-ba-zero" : ""}"><span>Owned</span><strong>${number(c)}</strong></div>
    <div class="plan-ba-cell plan-after-stat${count === 0 ? " plan-ba-zero" : ""}">${afterCell}</div>
@@ -189,7 +190,7 @@ function beforeAfterTable(step, farmData) {
   const rows = [
     `<div class="plan-ba-row">
    <div class="plan-ba-cell plan-have${c === 0 ? " plan-ba-zero" : ""}"><span>Common</span><strong>${number(c)}</strong></div>
-   <div class="plan-ba-cell${count === 0 ? " plan-ba-zero" : ""}"><span class="plan-ba-muted">${count === 0 ? "0 crafted" : role === "prep" ? "For targets below" : "Crafted"}</span><strong>${count === 0 ? "—" : `+${number(count)}`}</strong></div>
+   <div class="plan-ba-cell${count === 0 ? " plan-ba-zero" : ""}"><span class="plan-ba-muted">${count === 0 ? "0 crafted" : role === "prep" ? "Used as ingredients" : "Crafted"}</span><strong>${count === 0 ? "—" : `+${number(count)}`}</strong></div>
   </div>`,
   ];
   for (const [show, rarity, field, name, oddsName, cls] of [
@@ -207,7 +208,7 @@ function beforeAfterTable(step, farmData) {
   </div>`);
   }
   return `<div class="plan-ba">
-  <div class="plan-ba-head"><span>Before</span><span>After</span></div>
+  <div class="plan-ba-head"><span>In inventory</span><span>This batch</span></div>
   ${rows.join("")}
  </div>`;
 }
@@ -233,7 +234,7 @@ function limitBlock({ locked, missing, ge }, count) {
 function row(key, body, end = "") {
   return `<div class="plan-row">${icon(catalog.get(key), 38)}<div>${body}</div>${end}</div>`;
 }
-function stepCard(step, index, totalTargets, totalSteps, caps, farmData) {
+function stepCard(step, index, totalTargets, xpKeys, caps, farmData) {
   const { key, count, role, targetIndex } = step;
   const isTarget = role === "target";
   const isXp = role === "xp";
@@ -259,8 +260,8 @@ function stepCard(step, index, totalTargets, totalSteps, caps, farmData) {
         .join("")
     : isXp
       ? [
-          ["↑", "Move up", index === 0],
-          ["↓", "Move down", index === totalSteps - 1],
+          ["↑", "Move up", xpKeys[0] === key],
+          ["↓", "Move down", xpKeys.at(-1) === key],
           ["×", "Skip", false],
         ]
           .map(
@@ -302,6 +303,7 @@ function stepCard(step, index, totalTargets, totalSteps, caps, farmData) {
  </div>
  ${beforeAfterTable(step, farmData)}
  ${footer}
+ ${count ? checkpointBar(step.geAfter, step.levelAfter, { geSpent: step.ge, xpGained: step.xp, leveledUp: step.levelAfter?.level > step.levelBefore?.level }) : ""}
 </article>`;
 }
 
@@ -353,6 +355,7 @@ export function craftingView(data) {
     shareButtons = [...$("report").querySelectorAll("[data-share]")];
   let targets = [],
     caps = {},
+    xpOrder = [],
     lastWorkflow = [],
     showAllRanking = false,
     timer = 0;
@@ -401,6 +404,7 @@ export function craftingView(data) {
       budget: amount,
       sale: sale.checked,
       maxXP,
+      xpOrder,
       push: push.checked,
       protectScarce: maxXP ? scarce.checked : true,
     });
@@ -427,24 +431,11 @@ export function craftingView(data) {
  <div class="metrics">${compactMetric("GE spent", ge)}${compactMetric("GE left", amount - ge)}${compactMetric("XP gained", xp)}${compactMetric(levelLabel, end?.required ? end.earned : end ? "Max" : null, end?.required)}</div>
  ${notices.map((n) => `<p class="plan-notice" role="status">${n}</p>`).join("")}`;
 
-    const blocks = [checkpointBar(amount, start)];
+    const blocks = [checkpointBar(amount, start, { initial: true })];
+    const xpKeys = workflow.filter((s) => s.role === "xp").map((s) => s.key);
     if (workflow.length) {
       workflow.forEach((step, i) => {
-        const leveledUp = Boolean(
-          step.levelBefore &&
-          step.levelAfter &&
-          step.levelAfter.level > step.levelBefore.level,
-        );
-        blocks.push(
-          stepCard(step, i, targets.length, workflow.length, caps, farmData),
-        );
-        blocks.push(
-          checkpointBar(step.geAfter, step.levelAfter, {
-            geSpent: step.ge,
-            xpGained: step.xp,
-            leveledUp,
-          }),
-        );
+        blocks.push(stepCard(step, i, targets.length, xpKeys, caps, farmData));
       });
     } else {
       blocks.push(
@@ -455,10 +446,20 @@ export function craftingView(data) {
 
     extraEl.innerHTML = maxXP
       ? `<section><div class="bar"><h2>XP per GE</h2><span>${hiddenScarce ? `${number(hiddenScarce)} using rare materials hidden` : "Add steps above to reserve them before XP crafts"}</span></div>
- <p class="note">Each option uses the remaining pool independently. The workflow above spends it once, highest efficiency first.</p>
+ <p class="note">Each option uses the remaining pool independently. The workflow spends it once in the shown order.</p>
  ${shownRanking.map((r) => row(r.key, `<b>${number(r.count)} × ${label(r.key)}</b> · ${r.ratio.toFixed(2)} XP/GE<small>${number(r.xp)} XP · ${number(r.ge)} GE</small>${r.scarce.length ? `<small>Uses ${r.scarce.map(label).join(", ")}</small>` : ""}`)).join("") || '<p class="note">No affordable XP crafts with current filters.</p>'}${visibleRanking.length > shownRanking.length ? `<div class="plan-more"><button type="button" id="plan-more">Show all ${number(visibleRanking.length)} options</button></div>` : ""}</section>`
       : "";
 
+    if (Object.values(caps).includes(0)) {
+      const skipped = Object.keys(caps).filter(
+        (key) => caps[key] === 0 && !targets.includes(key),
+      );
+      if (skipped.length)
+        extraEl.insertAdjacentHTML(
+          "beforeend",
+          `<div class="plan-actions"><button type="button" id="plan-restore">Restore skipped XP crafts (${skipped.length})</button></div>`,
+        );
+    }
     if (activeCap) {
       const input = workflowEl.querySelector(`[data-cap="${activeCap}"]`);
       if (input) {
@@ -484,6 +485,7 @@ export function craftingView(data) {
       targets = [...unowned, ...owned];
     }
     caps = {};
+    xpOrder = [];
     showAllRanking = false;
     render();
   }
@@ -508,7 +510,10 @@ export function craftingView(data) {
   for (const select of [addArtifact, addStone]) {
     select.onchange = () => {
       if (!select.value) return;
-      targets.push(select.value);
+      if (!targets.includes(select.value)) {
+        if (caps[select.value] === 0) delete caps[select.value];
+        targets.push(select.value);
+      }
       select.value = "";
       custom();
     };
@@ -548,11 +553,7 @@ export function craftingView(data) {
         return;
       }
       const order = [
-        ...new Set(
-          lastWorkflow
-            .filter((s) => s.role === "xp" || s.role === "target")
-            .map((s) => s.key),
-        ),
+        ...lastWorkflow.filter((s) => s.role === "xp").map((s) => s.key),
       ];
       const idx = order.indexOf(key);
       if (idx === -1) return;
@@ -560,16 +561,12 @@ export function craftingView(data) {
       if (next < 0 || next >= order.length) return;
       order.splice(idx, 1);
       order.splice(next, 0, key);
-      targets = order;
-      goal.value = "Custom";
+      xpOrder = order;
       render();
       (
         workflowEl.querySelector(
-          `[data-index="${next}"][data-action="${action}"]:enabled`,
-        ) ??
-        workflowEl.querySelector(
-          `[data-index="${next}"][data-action="${action === 0 ? 1 : 0}"]:enabled`,
-        )
+          `[data-xp-key="${key}"][data-action="${action}"]:enabled`,
+        ) ?? workflowEl.querySelector(`[data-xp-key="${key}"]:enabled`)
       )?.focus();
       return;
     }
@@ -614,6 +611,11 @@ export function craftingView(data) {
     if (input) updateCap(input, true);
   };
   extraEl.onclick = (e) => {
+    if (e.target.id === "plan-restore") {
+      for (const key of Object.keys(caps))
+        if (caps[key] === 0 && !targets.includes(key)) delete caps[key];
+      render();
+    }
     if (e.target.id === "plan-more") {
       showAllRanking = true;
       render();

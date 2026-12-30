@@ -19,8 +19,13 @@ export const plannerRecipes = new Map([
   ...STONE_AND_MATERIAL_RECIPES,
 ]);
 export function craftingTool(backup) {
-  const { goldenEggsEarned: earned, goldenEggsSpent: spent } =
-    backup.game ?? {};
+  const earned = read(
+    backup.game,
+    "goldenEggsEarned",
+    "golden_eggs_earned",
+    null,
+  );
+  const spent = read(backup.game, "goldenEggsSpent", "golden_eggs_spent", null);
   const farms = {};
   for (const { domain, pool, recipes, inventory } of craftingInventories(
     backup,
@@ -213,7 +218,7 @@ function extraCrafts(state, ranking, needed, role, protectScarce, caps = {}) {
         const isLast = idx === batch.steps.length - 1;
         return {
           ...s,
-          role,
+          role: isLast ? role : "prep",
           scarce: isLast ? scarce : [],
           capped: isLast ? capped : false,
           canAddMore: isLast ? canAddMore : false,
@@ -397,6 +402,7 @@ export function planSession(
     maxXP = false,
     push = false,
     protectScarce = true,
+    xpOrder = [],
   },
 ) {
   const farm = data.farms[domain];
@@ -450,15 +456,23 @@ export function planSession(
     targetIndex++;
   }
   const mergedPrep = mergePrep(prep, state.recipes);
-  const start = progress(data.xp);
+  const startingXp = data.xp == null ? null : Number(data.xp);
+  const start = progress(startingXp);
   const needed = start?.required
     ? start.required - start.earned - mergedPrep.reduce((n, s) => n + s.xp, 0)
     : 0;
   const attempt = push && rolls.some((r) => r.count > 0) && needed > 0;
   const ranking = maxXP || attempt ? rank(state, targets) : [];
+  const priority = new Map(xpOrder.map((key, i) => [key, i]));
   const extra = extraCrafts(
     state,
-    ranking,
+    maxXP && xpOrder.length
+      ? [...ranking].sort(
+          (a, b) =>
+            (priority.get(a.key) ?? Infinity) -
+            (priority.get(b.key) ?? Infinity),
+        )
+      : ranking,
     maxXP ? Infinity : attempt ? needed : 0,
     maxXP ? "xp" : "push",
     protectScarce,
@@ -467,7 +481,7 @@ export function planSession(
   const { steps, workflow, end } = replay(
     [...mergedPrep, ...extra, ...rolls],
     counts,
-    data.xp,
+    startingXp,
     sale,
     startBudget,
   );
