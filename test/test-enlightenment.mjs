@@ -895,10 +895,12 @@ test("dashboard shows Friday housing waits only until there is room for Diamond"
   const now = Date.parse("2026-01-01T12:00Z");
   const plan = progressPlan(profile, model, now);
   assert.equal(plan.delay, 720);
+  assert.match(plan.next, /Wormhole Dampening 1 · .* on Friday/);
+  assert.match(progressHtml(model, plan, now), /housing-next/);
   assert.match(progressHtml(model, plan, now), /Housing delay ~12 h/);
   assert.doesNotMatch(
     progressHtml({ ...model, growthCapacity: 1e10 }, plan, now),
-    /housing delay/i,
+    /housing delay|housing-next/i,
   );
   assert.equal(progressPlan(profile, model, now + 720 * 60000).delay, 0);
 });

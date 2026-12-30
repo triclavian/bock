@@ -423,16 +423,70 @@ test("a saved farm can reserve its cash for the final WD level", () => {
   });
   const population = 7.56e9 * 1.22 * 1.08;
   const cost = prices.research.wormhole_dampening[4] * 0.3 * 0.5 * 0.45;
-  function wait(fraction) {
+  function estimateBalance(fraction) {
     const active = { population, universes: 4, cash: fraction * cost, levels };
     return diamondEstimate(
       { ...setup, baseEB: "5s", population: String(population), active },
       new Date("2026-01-02T00:00Z"),
-    ).delay;
+    );
   }
   // Constant full-hab income pays the remaining balance during this sale.
   // Halving the gap halves the wait when no money goes to optional research.
-  const delay = wait(0.99);
+  const { delay, milestones } = estimateBalance(0.99);
+  assert.deepEqual(
+    milestones.map((s) => [s.kind, s.start, s.end]),
+    [["wd", 5, 5]],
+  );
   assert.ok(delay > 0 && delay < 1440);
-  assert.ok(Math.abs(wait(0.98) - 2 * delay) < 1e-6);
+  assert.ok(Math.abs(estimateBalance(0.98).delay - 2 * delay) < 1e-6);
+});
+
+test("Diamond milestones follow the selected purchases and exclude completed levels", () => {
+  const steps = (state) =>
+    diamondEstimate({ ...diamondDefaults, ...state }).milestones.map((s) => [
+      s.kind,
+      s.start ?? s.count,
+      s.end ?? s.count,
+    ]);
+  assert.deepEqual(steps({}), [
+    ["universes", 4, 4],
+    ["layering", 1, 1],
+    ["wd", 1, 5],
+  ]);
+  assert.deepEqual(steps({ endGusset: "none" }), [
+    ["universes", 4, 4],
+    ["layering", 1, 2],
+    ["wd", 1, 17],
+  ]);
+  assert.deepEqual(steps({ pegg: 4 }), [
+    ["universes", 4, 4],
+    ["wd", 1, 2],
+  ]);
+  assert.deepEqual(steps({ endGusset: "t4l" }), [["universes", 4, 4]]);
+  const active = {
+    population: 5e9,
+    universes: 4,
+    levels: { wormhole_dampening: 3, multi_layering: 1 },
+    cash: 1e60,
+  };
+  const state = { ...setup, active, population: "5B" };
+  assert.deepEqual(steps(state), [["wd", 4, 5]]);
+  active.levels.wormhole_dampening = 5;
+  assert.deepEqual(steps(state), []);
+});
+
+test("a saved farm can split WD purchases around Multiversal Layering", () => {
+  const active = { population: 1e8, levels: {}, cash: 0, universes: 4 };
+  const { milestones } = diamondEstimate(
+    { ...diamondDefaults, active, actualEB: 1e27, population: "100M" },
+    new Date("2026-01-02T00:00Z"),
+  );
+  assert.deepEqual(
+    milestones.map((step) => [step.kind, step.start, step.end]),
+    [
+      ["wd", 1, 3],
+      ["layering", 1, 1],
+      ["wd", 4, 5],
+    ],
+  );
 });

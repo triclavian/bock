@@ -1125,6 +1125,11 @@ test("P.E.G.G. and Gusset update the housing target for each capacity", async ()
     const click = (q) => doc.querySelector(q).click();
     const eb = () => doc.getElementById("end-eb-val").textContent;
     const wd = () => doc.getElementById("end-wd-val").textContent;
+    const strategy = () => doc.querySelector(".end-strategy").textContent;
+    assert.match(
+      strategy(),
+      /Chicken Universes.*Multiversal Layering.*Wormhole Dampening.*Levels 1–5/s,
+    );
     assert.equal(doc.querySelectorAll("[data-pegg]").length, 5);
     assert.equal(doc.querySelector("#end-checker-widget select"), null);
 
@@ -1151,6 +1156,7 @@ test("P.E.G.G. and Gusset update the housing target for each capacity", async ()
           pegg: i,
         });
         assert.equal(eb(), formatDiamondEB(result.eb));
+        if (!n) assert.match(strategy(), /Skip Wormhole Dampening/);
         assert.ok(doc.querySelector("[data-away]"));
         assert.ok(doc.querySelector(".end-gear + .end-target"));
       }
@@ -1553,6 +1559,7 @@ test("invalid growth fields keep the EB target and pause estimates through gear 
     const paused = () => {
       assert.ok(find("#end-eb-val"));
       assert.equal(find(".end-dates"), null);
+      assert.equal(find(".end-strategy"), null);
       assert.doesNotMatch(find("#end-output").textContent, /housing delay/i);
       assert.match(find("#end-output").textContent, /Calm .*whole number/);
     };
@@ -1569,6 +1576,7 @@ test("invalid growth fields keep the EB target and pause estimates through gear 
     edit("calm", "20");
     edit("baseEB", "1s");
     assert.ok(find(".end-status.short"));
+    assert.ok(find(".end-strategy"));
     assert.match(find("#end-output").textContent, /Housing delay/);
     edit("population", "abc");
     assert.doesNotMatch(find("#end-output").textContent, /housing delay/i);

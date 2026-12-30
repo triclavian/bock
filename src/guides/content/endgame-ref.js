@@ -261,8 +261,12 @@ export const endgameRefGuides = [
             type: "bullets",
             items: [
               {
-                lead: "Grow first.",
-                text: "Go offline with a Chalice, Light, Necklace and Lunar Totem. On Friday, equip the Puzzle Cube to buy research at 70% off, then switch back. Once you can afford the research, favor Life Stones for faster growth.",
+                lead: "Keep earning.",
+                text: "Use a Light, Necklace, Lunar Totem and Chalice offline. On Standard, keep your two strongest earners until housing is funded. Switch to growth gear once you can pay for the remaining upgrades.",
+              },
+              {
+                lead: "Time big purchases.",
+                text: "Buy cheap earnings and hatchery upgrades as you go. Save expensive research for the 70% Friday sale. Equip your Puzzle Cube to buy, then switch back.",
               },
               {
                 lead: "Near capacity.",

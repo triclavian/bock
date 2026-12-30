@@ -2682,6 +2682,18 @@ img[src^="/assets/icon_piggy.webp"] {
 .end-item button { flex: 1 0 auto; white-space: nowrap; }
 .end-gear .g-segmented button { padding-inline: 6px; }
 .end-assumptions b { white-space: nowrap; }
+.end-strategy { container-type: inline-size; margin: 16px 0 10px; }
+.end-strategy h4 { margin: 0 0 9px; font-size: 14px; color: var(--ink); }
+.end-strategy ol { display: grid; align-items: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.end-strategy li { position: relative; display: flex; gap: 8px; align-items: center; margin: 0; padding: 0; font-size: 13px; line-height: 1.35; color: var(--ink); }
+.end-strategy li + li::before { content: ""; position: absolute; top: -10px; left: 15px; height: 9px; border-left: 2px solid var(--line-strong); }
+.end-strategy img { width: 32px; height: 32px; object-fit: contain; }
+.end-strategy small { display: block; color: var(--accent); font-size: 12px; font-weight: 600; }
+.end-strategy p { margin: 9px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+@container (min-width: 620px) {
+  .end-strategy ol:not(:has(li:nth-child(4))) { display: flex; }
+  .end-strategy ol:not(:has(li:nth-child(4))) li + li::before { content: "→"; position: static; height: auto; border: 0; color: var(--accent); font-size: 18px; }
+}
 @container (max-width: 535px) {
   .end-gear { flex-direction: column; gap: 6px; }
   .end-item { flex-direction: row; justify-content: space-between; }

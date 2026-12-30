@@ -137,13 +137,14 @@ function housingOrders(plan, saved, strategy) {
   if (habs < HABS_PER_FARM)
     orders.push({
       hab: true,
+      count: HABS_PER_FARM - habs,
       cost: universes.slice(habs).reduce((a, b) => a + b, 0) * plan.habCost,
     });
   for (let i = levels.wormhole_dampening ?? 0; i < plan.wd; i++)
     orders.push({ wd: i + 1, cost: dampening[i] * plan.researchCost });
   let revenue = 4e-7 * (1 + plan.layingLevel * 0.05);
   let hatch = 0;
-  if (!orders.length) return { orders, revenue, hatch };
+  if (!orders.length) return { orders, revenue, hatch, milestones: [] };
   const budget = orders.reduce((sum, row) => sum + row.cost, 0);
   const skipResearch = strategy === "housing" || saved?.cash >= budget;
   const prerequisites = new Set();
@@ -175,7 +176,12 @@ function housingOrders(plan, saved, strategy) {
       // A multiplier can change payback mid-series. Earlier levels of
       // research we already selected are still required.
       prerequisites.add(row.id);
-      orders.push({ cost, factor: row.factor, growth: row.growth });
+      orders.push({
+        cost,
+        factor: row.factor,
+        growth: row.growth,
+        layering: row.id === "multi_layering" ? row.level : 0,
+      });
       remaining = cost + remaining / row.factor;
     }
   }
@@ -186,7 +192,26 @@ function housingOrders(plan, saved, strategy) {
         : -1
       : a.cost - b.cost,
   );
-  return { orders, revenue, hatch };
+  return { orders, revenue, hatch, milestones: purchaseMilestones(orders) };
+}
+
+// Keep only major decisions. Preserve interleaving when price order puts
+// some WD purchases before a 10× upgrade and others after it.
+function purchaseMilestones(orders) {
+  const steps = [];
+  for (const row of orders) {
+    if (row.hab) {
+      steps.push({ kind: "universes", count: row.count });
+      continue;
+    }
+    if (!row.wd && !row.layering) continue;
+    const kind = row.wd ? "wd" : "layering";
+    const level = row.wd || row.layering;
+    const last = steps.at(-1);
+    if (last?.kind === kind) last.end = level;
+    else steps.push({ kind, start: level, end: level, firstCost: row.cost });
+  }
+  return steps;
 }
 
 // Integrate earnings until the next purchase, splitting at the Gusset
@@ -281,20 +306,34 @@ export function diamondHousing(plan, eb, saved) {
         low = mid;
       else high = mid;
     }
-    entry = { schedules, power: high };
+    const winner = schedules.find(
+      (schedule) => stalledMinutes(plan, schedule, high, null, true) === 0,
+    );
+    entry = { schedules, power: high, milestones: winner?.milestones ?? [] };
     if (targetCache.size >= 64) targetCache.clear();
     targetCache.set(key, entry);
   }
   const target = (entry.power * 100) / earningGear;
-  if (eb == null) return { target, delay: null };
-  // A stronger farm can always follow the target purchase times instead
-  // of buying hatcheries earlier and filling up just before a sale.
-  if (!saved && eb >= target) return { target, delay: 0 };
+  // Above target, follow the same successful timing instead of buying
+  // hatcheries earlier and filling up just before a sale.
+  if (eb == null || (!saved && eb >= target))
+    return {
+      target,
+      delay: eb == null ? null : 0,
+      milestones: entry.milestones,
+    };
   const schedules = saved ? strategies(plan, saved) : entry.schedules;
-  const delay = Math.min(
-    ...schedules.map((schedule) =>
-      stalledMinutes(plan, schedule, (1 + eb / 100) * earningGear, saved),
-    ),
-  );
-  return { target, delay };
+  let best;
+  for (const schedule of schedules) {
+    const delay = stalledMinutes(
+      plan,
+      schedule,
+      (1 + eb / 100) * earningGear,
+      saved,
+    );
+    if (!best || delay < best.delay)
+      best = { target, delay, milestones: schedule.milestones };
+    if (delay === 0) break;
+  }
+  return best;
 }
