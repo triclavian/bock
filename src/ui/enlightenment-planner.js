@@ -257,7 +257,7 @@ function capacityHtml(plans) {
 
 export function mountEnlightenmentPlanner(panel, dialog) {
   const progress = panel.ownerDocument.getElementById("enlightenment-progress");
-  let plan;
+  let plan, planMinute;
   const overview = panel.querySelector("#enlightenment-overview");
   const shops = panel.querySelector("#enlightenment-shops");
   const input = (name) =>
@@ -408,7 +408,11 @@ export function mountEnlightenmentPlanner(panel, dialog) {
     };
     model = enlightenmentForecast(farm, profile, options);
     if (!model) return;
-    plan ??= progressPlan(profile, model);
+    const minute = Math.floor(options.now / 60);
+    if (!plan || minute !== planMinute) {
+      plan = progressPlan(profile, model, options.now * 1000);
+      planMinute = minute;
+    }
     progress.innerHTML = progressHtml(model, plan, options.now * 1000);
     rcb.max = model.maxRunning;
     rcb.value = model.runningBonus;

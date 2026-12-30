@@ -129,7 +129,8 @@ const universes = prices.habs.at(-1).prices;
 const dampening = prices.research.wormhole_dampening;
 const targetCache = new Map();
 
-function housingOrders(plan, saved, deferWD) {
+function housingOrders(plan, saved, strategy) {
+  const deferWD = strategy === "production";
   const levels = saved?.levels ?? {};
   const orders = [];
   const habs = saved?.universes ?? 0;
@@ -144,7 +145,8 @@ function housingOrders(plan, saved, deferWD) {
   let hatch = 0;
   if (!orders.length) return { orders, revenue, hatch };
   const budget = orders.reduce((sum, row) => sum + row.cost, 0);
-  const funded = saved?.cash >= budget;
+  const skipResearch = strategy === "housing" || saved?.cash >= budget;
+  const prerequisites = new Set();
   // Work backwards through the price-ordered upgrades. An earning upgrade
   // must save more chicken-minutes on subsequent purchases than it costs.
   // Keep hatchery upgrades through 1% of the housing budget per level.
@@ -161,14 +163,18 @@ function housingOrders(plan, saved, deferWD) {
       hatch += row.growth;
       continue;
     }
-    if (funded) continue;
+    if (skipResearch) continue;
     const cost = row.price * plan.researchCost;
     while (housing.length && housing.at(-1).cost >= cost)
       remaining += housing.pop().cost;
     if (
+      prerequisites.has(row.id) ||
       (row.growth && cost < budget * 0.01 && remaining > 0) ||
       cost < remaining * (1 - 1 / row.factor)
     ) {
+      // A multiplier can change payback mid-series. Earlier levels of
+      // research we already selected are still required.
+      prerequisites.add(row.id);
       orders.push({ cost, factor: row.factor, growth: row.growth });
       remaining = cost + remaining / row.factor;
     }
@@ -247,9 +253,11 @@ function stalledMinutes(plan, schedule, power, saved, stopEarly = false) {
 // Compare price order with investing in production before WD. In particular,
 // the first 10× Multiversal Layering can repay its cost across several WD levels.
 function strategies(plan, saved) {
-  const schedules = [housingOrders(plan, saved, false)];
+  const schedules = [housingOrders(plan, saved, "price")];
   if (plan.wd > (saved?.levels?.wormhole_dampening ?? 0) + 1)
-    schedules.push(housingOrders(plan, saved, true));
+    schedules.push(housingOrders(plan, saved, "production"));
+  // Holding cash for the next WD level can beat reinvesting it in research.
+  if (saved?.cash > 0) schedules.push(housingOrders(plan, saved, "housing"));
   return schedules;
 }
 

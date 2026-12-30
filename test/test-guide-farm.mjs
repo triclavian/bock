@@ -1,3 +1,5 @@
+import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
+import prices from "../src/data/enlightenment-prices.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { normalize } from "../src/domain/profile.js";
@@ -160,11 +162,11 @@ test("Standard Permit reserves Clarity only for selected artifacts and swaps the
   assert.equal(state.lifePct, 0);
   const withoutLight = { ...state, light: "none" };
   assert.deepEqual(estimate(state), estimate(withoutLight));
-  // Neither growth nor housing can use the second earner alongside the Chalice.
-  assert.equal(diamondEstimate(state).eb, diamondEstimate(withoutLight).eb);
-  assert.ok(
-    diamondEstimate({ ...state, chalice: "none" }).eb <
-      diamondEstimate(state).eb,
+  assert.ok(diamondEstimate(state).eb < diamondEstimate(withoutLight).eb);
+  const standard = { ...setup, standard: true };
+  assert.deepEqual(
+    diamondEstimate(standard),
+    diamondEstimate({ ...standard, chalice: "none" }),
   );
   assert.ok(
     estimate(state).diamond.rate >
@@ -366,6 +368,11 @@ test("Diamond pricing scales with earnings and accounts for growth and capacity"
   const noWD = change({ endGusset: "t4l" });
   assert.equal(noWD.wd, 0);
   assert.ok(noWD.eb > 0);
+  assert.equal(change({ endGusset: "t4l", contractors: 11 }).eb, noWD.eb);
+  assert.equal(
+    change({ endGusset: "t4l", contractors: -1 }).eb,
+    change({ endGusset: "t4l", contractors: 0 }).eb,
+  );
   assert.ok(change({ endGusset: "t4l", pegg: 4 }).eb < noWD.eb);
   assert.ok(change({ endGusset: "t4l", buffs: { 8: 0.6 } }).eb < noWD.eb);
   for (const endGusset of ["t4l", "t4e", "t2e", "t3r", "none"]) {
@@ -401,4 +408,31 @@ test("full saved habs keep earning until the Friday WD purchase", () => {
   );
   assert.ok(unfunded.delay > 0 && Number.isFinite(unfunded.delay));
   assert.equal(unfunded.eb, diamondEstimate(setup).eb);
+});
+
+test("a saved farm can reserve its cash for the final WD level", () => {
+  const levels = Object.fromEntries(
+    shop.research.map((row) => [row.id, row.prices.length]),
+  );
+  Object.assign(levels, {
+    wormhole_dampening: 4,
+    multi_layering: 0,
+    eggsistor: 0,
+    neural_linking: 0,
+    timeline_splicing: 0,
+  });
+  const population = 7.56e9 * 1.22 * 1.08;
+  const cost = prices.research.wormhole_dampening[4] * 0.3 * 0.5 * 0.45;
+  function wait(fraction) {
+    const active = { population, universes: 4, cash: fraction * cost, levels };
+    return diamondEstimate(
+      { ...setup, baseEB: "5s", population: String(population), active },
+      new Date("2026-01-02T00:00Z"),
+    ).delay;
+  }
+  // Constant full-hab income pays the remaining balance during this sale.
+  // Halving the gap halves the wait when no money goes to optional research.
+  const delay = wait(0.99);
+  assert.ok(delay > 0 && delay < 1440);
+  assert.ok(Math.abs(wait(0.98) - 2 * delay) < 1e-6);
 });

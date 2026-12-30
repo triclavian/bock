@@ -10,10 +10,10 @@ import {
 import { displayNumber, esc } from "./display.js";
 import { assetUrl } from "./asset-url.js";
 
-export function progressPlan(profile, model) {
+export function progressPlan(profile, model, now = Date.now()) {
   if (enlightenmentTrophies(model).at(-1).claimed) return nahPlan(profile);
   const saved = guideProfile(profile);
-  const { eb, wd, delay } = diamondEstimate(guideSetup(saved));
+  const { eb, wd, delay } = diamondEstimate(guideSetup(saved), new Date(now));
   const gusset = saved.gear.endGusset;
   const stones = gusset?.stones ?? [];
   const clarity =

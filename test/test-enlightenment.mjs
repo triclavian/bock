@@ -878,3 +878,27 @@ test("Claimed Diamond switches to max housing using PEGG and normal Clarity stoc
   assert.match(html, /21 PE/);
   assert.equal(html.match(/afx_clarity_stone_4/g).length, 3);
 });
+
+test("dashboard shows Friday housing waits only until there is room for Diamond", () => {
+  const { profile, farm } = forecastFixture();
+  Object.assign(farm, {
+    type: 2,
+    numChickens: 7.56e9,
+    habPopulation: Array(4).fill(1.89e9),
+    cashEarned: 1e60,
+  });
+  const model = {
+    ...enlightenmentForecast(farm, profile),
+    claimedTrophy: 0,
+    growthCapacity: 7.56e9,
+  };
+  const now = Date.parse("2026-01-01T12:00Z");
+  const plan = progressPlan(profile, model, now);
+  assert.equal(plan.delay, 720);
+  assert.match(progressHtml(model, plan, now), /Housing delay ~12 h/);
+  assert.doesNotMatch(
+    progressHtml({ ...model, growthCapacity: 1e10 }, plan, now),
+    /housing delay/i,
+  );
+  assert.equal(progressPlan(profile, model, now + 720 * 60000).delay, 0);
+});

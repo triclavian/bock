@@ -198,12 +198,13 @@ function runFactors(state) {
       ? factorFor(earners[0])
       : light * necklace * totem;
   const cube = gearFactor("cube", state.cube);
-  const lab = 1 - 0.05 * Math.max(0, Math.min(10, Number(state.lab) || 0));
+  const discount = (level) =>
+    1 - 0.05 * Math.max(0, Math.min(10, Number(level) || 0));
   const other = (buffs[1] || 1) * (buffs[4] || 1) * (state.standard ? 0.5 : 1);
   return {
     income: growthIncome * awayMultiplier(state) * other,
-    cost: 0.3 * lab * cube * (buffs[9] || 1),
-    habCost: (1 - 0.05 * (state.contractors ?? 10)) * (buffs[8] || 1),
+    cost: 0.3 * discount(state.lab) * cube * (buffs[9] || 1),
+    habCost: discount(state.contractors ?? 10) * (buffs[8] || 1),
     finishIncome:
       (state.standard ? factorFor(earners[0]) : growthIncome) *
       awayMultiplier(state) *
@@ -261,8 +262,11 @@ export function diamondEstimate(state, now = new Date()) {
         : slots * (clarity === "T4" ? 1 : 0.5);
   const capacity = 7.56 * (1 + effect * bonus) * peggBonuses[pegg];
   const wd = Math.max(0, Math.ceil((10 / capacity - 1) / 0.02));
-  const { income, finishIncome, cost, habCost } = runFactors(state);
-  const growth = growthFactors(state);
+  // Keep both Standard slots earning until the Gusset replaces the weaker
+  // earner. The separate growth projection can still use the Chalice.
+  const housing = state.standard ? { ...state, chalice: "none" } : state;
+  const { income, finishIncome, cost, habCost } = runFactors(housing);
+  const growth = growthFactors(housing);
   const rate = hatchMultiplier(growth);
   const active =
     state.active && planNumber(state.population) === state.active.population
@@ -283,7 +287,7 @@ export function diamondEstimate(state, now = new Date()) {
       gusset: 1 + effect * bonus,
       wd,
       growthRate: rate,
-      finishRate: rate / gearFactor("chalice", state.chalice),
+      finishRate: rate / gearFactor("chalice", housing.chalice),
       earningGear: income,
       finishFactor: finishIncome / income,
       researchCost: cost,

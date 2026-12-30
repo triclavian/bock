@@ -1553,8 +1553,10 @@ test("invalid growth fields keep the EB target and pause estimates through gear 
     const paused = () => {
       assert.ok(find("#end-eb-val"));
       assert.equal(find(".end-dates"), null);
+      assert.doesNotMatch(find("#end-output").textContent, /housing delay/i);
       assert.match(find("#end-output").textContent, /Calm .*whole number/);
     };
+    edit("baseEB", "1s");
     edit("calm", "");
     paused();
     edit("light", "none");
@@ -1568,6 +1570,8 @@ test("invalid growth fields keep the EB target and pause estimates through gear 
     edit("baseEB", "1s");
     assert.ok(find(".end-status.short"));
     assert.match(find("#end-output").textContent, /Housing delay/);
+    edit("population", "abc");
+    assert.doesNotMatch(find("#end-output").textContent, /housing delay/i);
     edit("baseEB", "0");
     edit("population", "0.0");
     assert.ok(find(".end-dates"));
