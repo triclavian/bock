@@ -2,9 +2,16 @@ import {
   enlightenmentForecast,
   enlightenmentTrophies,
 } from "../domain/enlightenment-planner.js";
-import { enlightenmentCapacity } from "../domain/enlightenment-capacity.js";
+import {
+  enlightenmentCapacity,
+  gussetSchedule,
+} from "../domain/enlightenment-capacity.js";
 import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
-import { progressHtml, progressPlan } from "./enlightenment-progress.js";
+import {
+  milestoneEta,
+  progressHtml,
+  progressPlan,
+} from "./enlightenment-progress.js";
 import { RARITIES } from "../domain/catalog.js";
 import { stoneSettingCost } from "../domain/stone-setting.js";
 import {
@@ -176,6 +183,23 @@ function growthEta(minutes, now) {
   });
   return duration + "<small>" + esc(date) + "</small>";
 }
+function swapHtml(schedule, now) {
+  if (!schedule) return "";
+  return `<table class="gusset-swaps">
+    <caption>Gusset swaps</caption>
+    <thead><tr><th scope="col">Equip</th><th scope="col">Population</th><th scope="col">Equip by</th></tr></thead>
+    <tbody>${schedule.rows
+      .map(
+        (row) => `<tr>
+      <th scope="row">${esc(row.code)}<small>${esc(row.stones.join("/"))} Clarity</small></th>
+      <td>${displayNumber(row.limit)}</td>
+      <td>${row.minutes ? milestoneEta(row.minutes, now) : "Now"}</td>
+    </tr>`,
+      )
+      .join("")}</tbody></table>
+    <p class="growth-plan-note">Assumes four Chicken Universes, WD ${schedule.wd} and all other hab research maxed.${schedule.rows.length > 1 ? " Clarity stones can be reused." : ""}</p>`;
+}
+
 function trophyHtml(rows, now) {
   return `<ol class="enlightenment-trophy-list">${rows
     .map(
@@ -335,6 +359,10 @@ export function mountEnlightenmentPlanner(panel, dialog) {
         <small>${esc(displayNumber(model.growthRate * 60))} chickens/hr</small>
         <small>${esc(displayNumber(model.growthRate * 1440))} chickens/day</small>
       </div>`;
+    dialog.querySelector("#enlightenment-swaps").innerHTML = swapHtml(
+      gussetSchedule(profile, model, plan),
+      now,
+    );
     results.innerHTML = trophyHtml(trophies.slice(0, -1), now);
     const noteParts = [
       `Hatchery bonuses · ${displayNumber(model.truthHatch)}× from ${displayNumber(model.truthEggs)} TE · ${displayNumber(model.colleggtibleHatch)}× from Colleggtibles.`,

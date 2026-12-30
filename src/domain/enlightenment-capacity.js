@@ -1,4 +1,4 @@
-import { catalogMap } from "./catalog.js";
+import { catalogMap, gearCode } from "./catalog.js";
 import { FARM_FACTS, farmFactors, farmStats, read } from "./farm.js";
 import { tierUnlocks } from "./pov-shop.js";
 import { HABS_PER_FARM } from "./shared.js";
@@ -15,6 +15,66 @@ const upgrades = FARM_FACTS.habResearch
   .sort((a, b) => a.tier - b.tier);
 const habBonus = (gusset) => farmFactors(gusset ? [gusset] : [], true).hab;
 const largestHab = prices.habs.length - 1;
+
+// Use the guide's Diamond build, keeping any extra WD already purchased.
+// One intermediate swap delays the final Gusset without cycling through every tier.
+export function gussetSchedule(profile, model, plan) {
+  const target = 1e10;
+  const { farm, stats, growthRate } = model;
+  if (!plan.gusset || stats.population >= target) return null;
+  const common = read(farm, "commonResearch", "common_research", []);
+  const wd = Math.max(
+    plan.wd,
+    Number(common.find((r) => r.id === "wormhole_dampening")?.level) || 0,
+  );
+  const projected = {
+    ...farm,
+    habs: Array(HABS_PER_FARM).fill(largestHab),
+    commonResearch: upgrades.map(({ id, maxLevel }) => ({
+      id,
+      level: id === "wormhole_dampening" ? wd : maxLevel,
+    })),
+  };
+  const capacity = (item) =>
+    farmStats(projected, profile, item ? [item] : []).capacity;
+  const owned = profile.items.filter(
+    (a) => a.domain === "normal" && a.id === 8,
+  );
+  const equipped = owned.find((a) => farm.equippedIds?.includes(a.uid));
+  let limit = capacity(equipped);
+  if (limit >= target) return null;
+  const final = owned.find((a) => gearCode(a) === plan.gusset.code);
+  if (!final) return null;
+  const stones = plan.gusset.stones.map((code) =>
+    catalogMap.get("40:" + (Number(code[1]) - 2) + ":0"),
+  );
+  const finish = { ...final, stones };
+  let bridge;
+  for (const item of owned) {
+    if (!item.slots || gearCode(item) === plan.gusset.code) continue;
+    const candidate = { ...item, stones: stones.slice(0, item.slots) };
+    if (habBonus(candidate) > habBonus(bridge || equipped)) bridge = candidate;
+  }
+  const rows = [];
+  for (const item of [bridge, finish]) {
+    if (!item || limit >= target) continue;
+    const next = capacity(item);
+    if (next <= Math.max(limit, stats.population)) continue;
+    const remaining = Math.max(0, limit - stats.population);
+    rows.push({
+      code: gearCode(item),
+      stones: item.stones.map(gearCode),
+      limit,
+      minutes: !remaining
+        ? 0
+        : growthRate > 0
+          ? remaining / growthRate
+          : Infinity,
+    });
+    limit = next;
+  }
+  return rows.length ? { wd, rows } : null;
+}
 
 function forecastGusset(profile, model, scenario) {
   if (scenario === "legendary") {

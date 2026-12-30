@@ -37,7 +37,7 @@ function gearBadge(gusset) {
   return `<div class="goal-gear" aria-hidden="true">${gearIcon(icon("ornate_gusset_" + gusset.code[1], 40), gusset.code)}<div>${gusset.stones.map((code) => icon("clarity_stone_" + code[1], 16)).join("")}</div></div>`;
 }
 
-function eta(minutes, now) {
+export function milestoneEta(minutes, now) {
   if (!minutes) return "Reached";
   if (!Number.isFinite(minutes)) return "No growth";
   if (minutes > 100 * 365 * 1440) return "100+ yr";
@@ -59,7 +59,7 @@ function eta(minutes, now) {
 function milestone(row, now) {
   const icon = row.name === "Platinum" ? "plat" : row.name.toLowerCase();
   return `<li><img width="22" height="22" alt="${row.name}" title="${row.name}" src="${assetUrl("/assets/icon_trophy_" + icon + ".png")}"><b>${displayNumber(row.target).replace(" ", "")}</b>
- <span>${row.pe} PE</span><div class="milestone-status">${row.claimed ? "<strong>✓ Earned</strong>" : eta(row.minutes, now)}</div></li>`;
+ <span>${row.pe} PE</span><div class="milestone-status">${row.claimed ? "<strong>✓ Earned</strong>" : milestoneEta(row.minutes, now)}</div></li>`;
 }
 
 function guideComparison(plan) {
@@ -85,7 +85,7 @@ export function progressHtml(model, plan, now) {
           ? (target - pop) / model.growthRate
           : Infinity;
     detail = `<div class="enlightenment-check">${gearBadge({ code: "T4L", stones: ["T4", "T4", "T4"] })}<div class="goal-summary"><strong>✓ Diamond · ${rows.reduce((sum, row) => sum + row.pe, 0)} PE</strong>
- <span>${eta(minutes, now)}</span>
+ <span>${milestoneEta(minutes, now)}</span>
  <span>${plan.missing.length ? "Need " + esc(plan.missing.join(" + ")) : "T4L Gusset + 3 T4 Clarity · Max hab research"}</span></div></div>`;
   } else {
     const status =
@@ -98,7 +98,7 @@ export function progressHtml(model, plan, now) {
             : "Below Guide target";
     detail = `<ol>${rows.map((row) => milestone(row, now)).join("")}</ol>
  <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary"><b>${status}</b>
- <span>${esc(plan.gear)} · <abbr title="Wormhole Dampening">WD</abbr> ${plan.wd}</span>
+ <span>${esc(plan.gear)} · Wormhole Dampening ${plan.wd}</span>
  <span><a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${guideComparison(plan)} ↗</a></span></div></div>`;
   }
   const gap = target - model.growthCapacity;
