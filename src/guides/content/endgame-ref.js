@@ -247,7 +247,7 @@ export const endgameRefGuides = [
           { type: "end-checker" },
           {
             type: "p",
-            text: "P.E.G.G. can save entire levels of habitat research. Wood and Chocolate multiply away earnings by 2× and 3×, or 6× together. Estimates use EffiMess’s May 2026 chart and interpolate between setups.",
+            text: "P.E.G.G. can save entire levels of habitat research. Wood and Chocolate multiply away earnings by 2× and 3×, or 6× together. The target estimates the starting EB to buy four Chicken Universes and the required Wormhole Dampening before habs fill. It assumes a Friday start, 70% off research on Fridays, full silos and 2× video.",
           },
         ],
       },

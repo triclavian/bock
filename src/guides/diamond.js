@@ -2,7 +2,11 @@ import farmFacts from "../data/farm-facts.json" with { type: "json" };
 
 import { CATALOG, gearCode } from "../domain/catalog.js";
 import { applyEffect } from "../domain/effects.js";
-import { enlightenmentRun } from "../domain/enlightenment-run.js";
+import {
+  diamondHousing,
+  enlightenmentRun,
+  hatchMultiplier,
+} from "../domain/enlightenment-run.js";
 import { displayNumber } from "../ui/display.js";
 import { parseEggNumber } from "../ui/parse-egg-number.js";
 
@@ -100,6 +104,7 @@ export function guideSetup(profile) {
     epicHatch: profile.epicHatch,
     calm: profile.calm,
     lifePct: profile.lifePct,
+    contractors: profile.contractors ?? 10,
     lab: profile.lab,
     layingLevel: profile.layingLevel,
     population: active ? String(active.population) : "0",
@@ -140,6 +145,19 @@ export function plannedGear(state) {
     .map((key) => [key, savedGear[key]]);
 }
 
+function growthFactors(state) {
+  return {
+    te: Math.max(0, Number(state.te) || 0),
+    epicHatch: Math.max(0, Math.min(20, Number(state.epicHatch) || 0)),
+    calm: Math.max(0, Math.min(20, Number(state.calm) || 0)),
+    hatchGear:
+      gearFactor("chalice", state.chalice) *
+      (1 + Math.max(0, Number(state.lifePct) || 0) / 100),
+    hatchEggs: 1 + Math.max(0, Number(state.hatchPct) || 0) / 100,
+    layingLevel: Math.max(0, Number(state.layingLevel) || 0),
+  };
+}
+
 export function runEstimate(state, target) {
   const eb = planEB(state);
   const population = state.population === "" ? 0 : planNumber(state.population);
@@ -151,14 +169,7 @@ export function runEstimate(state, target) {
     eb: eb ?? target * 1e21,
     earningGear: income,
     researchCost: cost,
-    te: Math.max(0, Number(state.te) || 0),
-    epicHatch: Math.max(0, Math.min(20, Number(state.epicHatch) || 0)),
-    calm: Math.max(0, Math.min(20, Number(state.calm) || 0)),
-    hatchGear:
-      gearFactor("chalice", state.chalice) *
-      (1 + Math.max(0, Number(state.lifePct) || 0) / 100),
-    hatchEggs: 1 + Math.max(0, Number(state.hatchPct) || 0) / 100,
-    layingLevel: Math.max(0, Number(state.layingLevel) || 0),
+    ...growthFactors(state),
     population,
     levels: current?.levels,
     cash: current?.cash,
@@ -181,27 +192,22 @@ function runFactors(state) {
   const light = factorFor("light"),
     necklace = factorFor("necklace"),
     totem = factorFor("totem");
-  // The Diamond benchmark uses the earnings set. During growth, a
-  // Standard Permit Chalice replaces the weaker of the two earners.
+  // Reserve one of the two Standard slots for the Chalice, then Gusset.
   const growthIncome =
     state.standard && gearFactor("chalice", state.chalice) > 1
       ? factorFor(earners[0])
       : light * necklace * totem;
   const cube = gearFactor("cube", state.cube);
-  const lab = 1 - 0.05 * Math.max(0, Math.min(10, Number(state.lab) || 0));
+  const discount = (level) =>
+    1 - 0.05 * Math.max(0, Math.min(10, Number(level) || 0));
   const other = (buffs[1] || 1) * (buffs[4] || 1) * (state.standard ? 0.5 : 1);
   return {
     income: growthIncome * awayMultiplier(state) * other,
-    cost: 0.3 * lab * cube * (buffs[9] || 1),
-    // Retain the published benchmarks where available. Scale other variants
-    // relative to a T4 Light and T4E gear with T3 Clarity in each slot.
-    factor:
-      ((100 / light) *
-        (necklace > 1 && state.necklace === "T4R" ? 1.75 : 2.5 / necklace) *
-        (totem > 1 && state.totem === "T4L" ? 0.5 : 150 / totem) *
-        (state.cube === "T4L" ? 0.6 : cube / gearFactor("cube", "T4E")) *
-        (lab / 0.5) *
-        (buffs[9] || 1)) /
+    cost: 0.3 * discount(state.lab) * cube * (buffs[9] || 1),
+    habCost: discount(state.contractors ?? 10) * (buffs[8] || 1),
+    finishIncome:
+      (state.standard ? factorFor(earners[0]) : growthIncome) *
+      awayMultiplier(state) *
       other,
   };
 }
@@ -243,38 +249,10 @@ export const diamondDefaults = {
   cube: "T4E",
 };
 
-// EffiMess, May 2026. [minimum WD, EB without away eggs, EB with both maxed].
-// All EB values are in sextillion percent (1S = 1,000s). Keep the chart's
-// no-Gusset benchmarks even though they differ by more than the nominal 6×.
-// Its +5% P.E.G.G. row only provides the last column.
-const anchors = [
-  [2, null, 1.76],
-  [5, 23.4, 3.9],
-  [7, null, 28],
-  [9, null, 220],
-  [10, 3890, 650],
-  [12, 33000, 5500],
-  [13, null, 16000],
-  [17, 770000, 96900],
-];
-
-function targetAt(level, away) {
-  const value = ([, plain, both]) =>
-    away === "both"
-      ? both
-      : (plain ?? both * awayBonuses.both) / awayBonuses[away];
-  // WD prices grow multiplicatively. Interpolate in log space between
-  // benchmarks and extend the first segment by one step for WD 1.
-  const i = anchors.findIndex(([n]) => n >= level);
-  const hi = Math.max(1, i);
-  const a = anchors[hi - 1],
-    b = anchors[hi];
-  if (level === b[0]) return value(b);
-  return value(a) * (value(b) / value(a)) ** ((level - a[0]) / (b[0] - a[0]));
-}
-
-export function diamondEstimate(state) {
-  const { endGusset, clarity, pegg, away } = state;
+// Use the current Friday for a connected farm and a Friday start for
+// the repeatable, fresh-farm benchmark. Dates are approximated by UTC day.
+export function diamondEstimate(state, now = new Date()) {
+  const { endGusset, clarity, pegg } = state;
   const [, bonus, slots] = gussets[endGusset];
   const effect =
     clarity === "saved"
@@ -284,20 +262,62 @@ export function diamondEstimate(state) {
         : slots * (clarity === "T4" ? 1 : 0.5);
   const capacity = 7.56 * (1 + effect * bonus) * peggBonuses[pegg];
   const wd = Math.max(0, Math.ceil((10 / capacity - 1) / 0.02));
-  // Without WD, use 1Q% as a planning baseline for earlier upgrades.
-  const baseEB = wd
-    ? away === "saved"
-      ? targetAt(wd, "none") / state.awayValue
-      : targetAt(wd, away)
-    : 0.001 / awayMultiplier(state);
-  const { factor } = runFactors(state);
-  return { wd, capacity, eb: baseEB * factor };
+  // Keep both Standard slots earning until the Gusset replaces the weaker
+  // earner. The separate growth projection can still use the Chalice.
+  const housing = state.standard ? { ...state, chalice: "none" } : state;
+  const { income, finishIncome, cost, habCost } = runFactors(housing);
+  const growth = growthFactors(housing);
+  const rate = hatchMultiplier(growth);
+  const active =
+    state.active && planNumber(state.population) === state.active.population
+      ? state.active
+      : null;
+  const saved = active
+    ? {
+        ...active,
+        saleMinutes:
+          ((5 - now.getUTCDay() + 7) % 7) * 1440 -
+          now.getUTCHours() * 60 -
+          now.getUTCMinutes(),
+      }
+    : null;
+  const { target, delay } = diamondHousing(
+    {
+      bare: 7.56e9 * peggBonuses[pegg],
+      gusset: 1 + effect * bonus,
+      wd,
+      growthRate: rate,
+      finishRate: rate / gearFactor("chalice", housing.chalice),
+      earningGear: income,
+      finishFactor: finishIncome / income,
+      researchCost: cost,
+      habCost,
+      layingLevel: growth.layingLevel,
+    },
+    planEB(state),
+    saved,
+  );
+  return { wd, capacity, eb: target / 1e21, delay, fromSave: !!active };
+}
+
+export function housingDelay(minutes) {
+  if (minutes == null) return "";
+  if (minutes === 0) return "No housing delay expected";
+  if (minutes > 36500 * 1440) return "Housing delay over 100 years";
+  return (
+    "Housing delay ~" +
+    (minutes < 1440
+      ? Math.max(1, Math.round(minutes / 60)) + " h"
+      : Number((minutes / 1440).toFixed(1)) + " d")
+  );
 }
 
 // Keep the displayed estimate to two significant digits before selecting a suffix.
 export function formatDiamondEB(eb) {
   if (eb >= 1e9 || eb < 0.001)
-    return displayNumber(eb * 1e21).replace(/ /g, "") + "%";
+    return (
+      displayNumber(Number((eb * 1e21).toPrecision(2))).replace(/ /g, "") + "%"
+    );
   const units = ["Q", "s", "S", "o"];
   let value = Number((eb * 1000).toPrecision(2));
   let i = 0;

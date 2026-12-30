@@ -1,3 +1,5 @@
+import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
+import prices from "../src/data/enlightenment-prices.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { normalize } from "../src/domain/profile.js";
@@ -161,6 +163,11 @@ test("Standard Permit reserves Clarity only for selected artifacts and swaps the
   const withoutLight = { ...state, light: "none" };
   assert.deepEqual(estimate(state), estimate(withoutLight));
   assert.ok(diamondEstimate(state).eb < diamondEstimate(withoutLight).eb);
+  const standard = { ...setup, standard: true };
+  assert.deepEqual(
+    diamondEstimate(standard),
+    diamondEstimate({ ...standard, chalice: "none" }),
+  );
   assert.ok(
     estimate(state).diamond.rate >
       estimate({ ...state, chalice: "none" }).diamond.rate,
@@ -343,4 +350,89 @@ test("a second socket wins only when the available Clarity beats a higher-tier N
   });
   assert.equal(standard.gear.necklace.code, "T3E");
   assert.equal(standard.gear.necklace.clarity, 1);
+});
+
+test("Diamond pricing scales with earnings and accounts for growth and capacity", () => {
+  const base = diamondEstimate(diamondDefaults);
+  assert.equal(base.delay, null);
+  assert.equal(base.wd, 5);
+  assert.ok(base.eb > 35 && base.eb < 42);
+  const change = (patch) => diamondEstimate({ ...diamondDefaults, ...patch });
+  assert.ok(Math.abs(base.eb / change({ away: "both" }).eb - 6) < 1e-10);
+  assert.ok(
+    Math.abs(change({ necklace: "T4R" }).eb / base.eb - 2.5 / 1.625) < 1e-10,
+  );
+  assert.ok(change({ cube: "T4L" }).eb < base.eb);
+  assert.ok(change({ te: 50 }).eb > base.eb);
+  assert.ok(change({ chalice: "none" }).eb < base.eb);
+  const noWD = change({ endGusset: "t4l" });
+  assert.equal(noWD.wd, 0);
+  assert.ok(noWD.eb > 0);
+  assert.equal(change({ endGusset: "t4l", contractors: 11 }).eb, noWD.eb);
+  assert.equal(
+    change({ endGusset: "t4l", contractors: -1 }).eb,
+    change({ endGusset: "t4l", contractors: 0 }).eb,
+  );
+  assert.ok(change({ endGusset: "t4l", pegg: 4 }).eb < noWD.eb);
+  assert.ok(change({ endGusset: "t4l", buffs: { 8: 0.6 } }).eb < noWD.eb);
+  for (const endGusset of ["t4l", "t4e", "t2e", "t3r", "none"]) {
+    const target = change({ endGusset }).eb * 1e21;
+    assert.equal(change({ endGusset, actualEB: target }).delay, 0);
+    const delay = change({ endGusset, actualEB: target * 0.9 }).delay;
+    assert.ok(delay > 0 && Number.isFinite(delay));
+  }
+});
+
+test("full saved habs keep earning until the Friday WD purchase", () => {
+  const active = {
+    population: 7.56e9 * 1.22 * 1.08,
+    universes: 4,
+    cash: 1e60,
+    levels: { wormhole_dampening: 4 },
+  };
+  const state = { ...setup, population: String(active.population), active };
+  const friday = new Date("2026-01-02T00:00Z");
+  const thursday = new Date("2026-01-01T12:00Z");
+  assert.equal(diamondEstimate(state, friday).delay, 0);
+  assert.equal(diamondEstimate(state, thursday).delay, 720);
+  assert.equal(
+    diamondEstimate(
+      { ...state, active: { ...active, levels: { wormhole_dampening: 5 } } },
+      thursday,
+    ).delay,
+    0,
+  );
+  const unfunded = diamondEstimate(
+    { ...state, active: { ...active, cash: 0 } },
+    friday,
+  );
+  assert.ok(unfunded.delay > 0 && Number.isFinite(unfunded.delay));
+  assert.equal(unfunded.eb, diamondEstimate(setup).eb);
+});
+
+test("a saved farm can reserve its cash for the final WD level", () => {
+  const levels = Object.fromEntries(
+    shop.research.map((row) => [row.id, row.prices.length]),
+  );
+  Object.assign(levels, {
+    wormhole_dampening: 4,
+    multi_layering: 0,
+    eggsistor: 0,
+    neural_linking: 0,
+    timeline_splicing: 0,
+  });
+  const population = 7.56e9 * 1.22 * 1.08;
+  const cost = prices.research.wormhole_dampening[4] * 0.3 * 0.5 * 0.45;
+  function wait(fraction) {
+    const active = { population, universes: 4, cash: fraction * cost, levels };
+    return diamondEstimate(
+      { ...setup, baseEB: "5s", population: String(population), active },
+      new Date("2026-01-02T00:00Z"),
+    ).delay;
+  }
+  // Constant full-hab income pays the remaining balance during this sale.
+  // Halving the gap halves the wait when no money goes to optional research.
+  const delay = wait(0.99);
+  assert.ok(delay > 0 && delay < 1440);
+  assert.ok(Math.abs(wait(0.98) - 2 * delay) < 1e-6);
 });
