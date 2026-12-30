@@ -281,7 +281,7 @@ export function diamondEstimate(state, now = new Date()) {
           now.getUTCMinutes(),
       }
     : null;
-  const { target, delay } = diamondHousing(
+  const { target, delay, milestones } = diamondHousing(
     {
       bare: 7.56e9 * peggBonuses[pegg],
       gusset: 1 + effect * bonus,
@@ -297,7 +297,28 @@ export function diamondEstimate(state, now = new Date()) {
     planEB(state),
     saved,
   );
-  return { wd, capacity, eb: target / 1e21, delay, fromSave: !!active };
+  return {
+    wd,
+    capacity,
+    eb: target / 1e21,
+    delay,
+    milestones,
+    fromSave: !!active,
+  };
+}
+
+export function purchaseLabel(step) {
+  if (step.kind === "universes")
+    return step.count === 1 ? "Chicken Universe" : "Chicken Universes";
+  return step.kind === "wd" ? "Wormhole Dampening" : "Multiversal Layering";
+}
+
+export function nextPurchase(step) {
+  if (!step) return "";
+  if (step.kind === "universes")
+    return `Build ${step.count}${step.count === 4 ? "" : " more"} ${purchaseLabel(step)}`;
+  const cost = displayNumber(step.firstCost).replace(/ /g, "");
+  return `${purchaseLabel(step)} ${step.start} · $${cost} on Friday`;
 }
 
 export function housingDelay(minutes) {

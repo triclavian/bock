@@ -6,6 +6,7 @@ import {
   diamondEstimate,
   guideSetup,
   housingDelay,
+  nextPurchase,
 } from "../guides/diamond.js";
 import { displayNumber, esc } from "./display.js";
 import { assetUrl } from "./asset-url.js";
@@ -13,7 +14,10 @@ import { assetUrl } from "./asset-url.js";
 export function progressPlan(profile, model, now = Date.now()) {
   if (enlightenmentTrophies(model).at(-1).claimed) return nahPlan(profile);
   const saved = guideProfile(profile);
-  const { eb, wd, delay } = diamondEstimate(guideSetup(saved), new Date(now));
+  const { eb, wd, delay, milestones } = diamondEstimate(
+    guideSetup(saved),
+    new Date(now),
+  );
   const gusset = saved.gear.endGusset;
   const stones = gusset?.stones ?? [];
   const clarity =
@@ -27,6 +31,7 @@ export function progressPlan(profile, model, now = Date.now()) {
     eb,
     wd,
     delay,
+    next: nextPurchase(milestones[0]),
     gear,
     gusset: gusset?.clarity ? gusset : null,
     actualEB: saved.eb,
@@ -93,6 +98,11 @@ export function progressHtml(model, plan, now) {
  <span>${milestoneEta(minutes, now)}</span>
  <span>${plan.missing.length ? "Need " + esc(plan.missing.join(" + ")) : "T4L Gusset + 3 T4 Clarity · Max hab research"}</span></div></div>`;
   } else {
+    const needsRoom = pop < target && model.growthCapacity < target;
+    const advice =
+      needsRoom && (plan.next || plan.delay != null)
+        ? `<div class="housing-advice">${plan.next ? `<span class="housing-next">→ ${esc(plan.next)}</span>` : ""}${plan.delay != null ? `<span>${housingDelay(plan.delay)}</span>` : ""}</div>`
+        : "";
     const status =
       pop >= target
         ? "Diamond reached"
@@ -102,10 +112,10 @@ export function progressHtml(model, plan, now) {
             ? "Diamond looks achievable"
             : "Below Guide target";
     detail = `<ol>${rows.map((row) => milestone(row, now)).join("")}</ol>
- <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary"><b>${status}</b>
+ <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary diamond-summary"><div class="housing-status"><b>${status}</b>
  <span>${esc(plan.gear)} · Wormhole Dampening ${plan.wd}</span>
- <span><a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${guideComparison(plan)} ↗</a></span>
- ${pop < target && model.growthCapacity < target && plan.delay != null ? `<span>${housingDelay(plan.delay)}</span>` : ""}</div></div>`;
+ <a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${guideComparison(plan)} ↗</a></div>
+ ${advice}</div></div>`;
   }
   const gap = target - model.growthCapacity;
   if (nah && gap > 0 && pop < target)

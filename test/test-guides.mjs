@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { assetName } from "../src/asset-name.js";
+import { endResults } from "../src/guides/render.js";
 import { bootPage } from "./helpers/page.mjs";
 import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
 import {
@@ -1125,6 +1126,11 @@ test("P.E.G.G. and Gusset update the housing target for each capacity", async ()
     const click = (q) => doc.querySelector(q).click();
     const eb = () => doc.getElementById("end-eb-val").textContent;
     const wd = () => doc.getElementById("end-wd-val").textContent;
+    const strategy = () => doc.querySelector(".end-strategy").textContent;
+    assert.match(
+      strategy(),
+      /Chicken Universes.*Multiversal Layering.*Wormhole Dampening.*Levels 1–5/s,
+    );
     assert.equal(doc.querySelectorAll("[data-pegg]").length, 5);
     assert.equal(doc.querySelector("#end-checker-widget select"), null);
 
@@ -1151,6 +1157,7 @@ test("P.E.G.G. and Gusset update the housing target for each capacity", async ()
           pegg: i,
         });
         assert.equal(eb(), formatDiamondEB(result.eb));
+        if (!n) assert.match(strategy(), /Skip Wormhole Dampening/);
         assert.ok(doc.querySelector("[data-away]"));
         assert.ok(doc.querySelector(".end-gear + .end-target"));
       }
@@ -1553,6 +1560,7 @@ test("invalid growth fields keep the EB target and pause estimates through gear 
     const paused = () => {
       assert.ok(find("#end-eb-val"));
       assert.equal(find(".end-dates"), null);
+      assert.equal(find(".end-strategy"), null);
       assert.doesNotMatch(find("#end-output").textContent, /housing delay/i);
       assert.match(find("#end-output").textContent, /Calm .*whole number/);
     };
@@ -1569,6 +1577,7 @@ test("invalid growth fields keep the EB target and pause estimates through gear 
     edit("calm", "20");
     edit("baseEB", "1s");
     assert.ok(find(".end-status.short"));
+    assert.ok(find(".end-strategy"));
     assert.match(find("#end-output").textContent, /Housing delay/);
     edit("population", "abc");
     assert.doesNotMatch(find("#end-output").textContent, /housing delay/i);
@@ -1579,4 +1588,18 @@ test("invalid growth fields keep the EB target and pause estimates through gear 
   } finally {
     win.close();
   }
+});
+
+test("Diamond EB guide removes obsolete tips when research is covered", () => {
+  const active = {
+    population: 5e9,
+    cash: 1e60,
+    universes: 4,
+    levels: { multi_layering: 3, wormhole_dampening: 4 },
+  };
+  const state = { ...diamondDefaults, active, population: "5B", baseEB: "50s" };
+  assert.doesNotMatch(endResults(state), /Multiversal Layering/);
+  active.levels.wormhole_dampening = 5;
+  assert.match(endResults(state), /Focus on growth/);
+  assert.doesNotMatch(endResults(state), /No housing delay expected/);
 });

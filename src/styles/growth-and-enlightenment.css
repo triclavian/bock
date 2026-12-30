@@ -445,7 +445,7 @@
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
 }
-.enlightenment-goal, .goal-summary {
+.enlightenment-goal, .goal-summary, .housing-status, .housing-advice {
   display: flex;
   align-items: center;
   gap: 4px 12px;
@@ -499,7 +499,9 @@
   position: relative;
   margin-top: -6px;
 }
-.goal-summary > span:last-child { margin-left: auto; }
+.goal-summary > span:last-child, .housing-status a { margin-left: auto; }
+.goal-summary.diamond-summary { display: grid; min-width: 0; }
+.housing-next { color: var(--ink); font-weight: 550; }
 .enlightenment-check b { color: var(--ink); }
 .enlightenment-check a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .enlightenment-check a:hover { text-decoration: underline; }
@@ -507,8 +509,8 @@
   #enlightenment-progress li { flex-direction: column; justify-content: start; font-size: .75rem; }
   #enlightenment-progress li time span { display: block; }
   .enlightenment-check { gap: 8px; padding: 8px; }
-  .goal-summary { display: grid; gap: 2px; }
-  .goal-summary > span:last-child { margin-left: 0; }
+  .goal-summary, .housing-status, .housing-advice { display: grid; gap: 2px; }
+  .goal-summary > span:last-child, .housing-status a { margin-left: 0; }
   .milestone-status time span { white-space: nowrap; }
 }
 @media (max-width: 365px) {

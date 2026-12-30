@@ -4,6 +4,7 @@ import {
   gussets,
   diamondEstimate,
   housingDelay,
+  purchaseLabel,
   runEstimate,
   planEB,
   plannedGear,
@@ -577,8 +578,59 @@ function advancedInputs(s, stones, awayOptions) {
  ${growth("hatchPct")}
  </div>`;
 }
+function purchaseDetail(step) {
+  if (step.kind === "universes")
+    return step.count === 4 ? "Build all four" : `Build ${step.count} more`;
+  const single = step.start === step.end;
+  const levels = single
+    ? `Level ${step.start}`
+    : `Levels ${step.start}–${step.end}`;
+  if (step.kind === "wd") return levels;
+  return levels + (single ? " · 10× value" : " · 10× each");
+}
+
+function purchaseStrategy({ milestones, wd, fromSave }) {
+  if (!milestones.length)
+    return '<small class="end-assumptions">Chicken Universes and Wormhole Dampening covered. Focus on growth and equip your Gusset only if needed.</small>';
+  const icons = {
+    universes: "ei_hab_icon_chicken_universe.png",
+    layering: "egg_enlightenment.png",
+    wd: "afx_puzzle_cube_4.png",
+  };
+  const items = milestones
+    .map((step) => {
+      return `<li>${iconImg(icons[step.kind])}<div><b>${purchaseLabel(step)}</b><small>${purchaseDetail(step)}</small></div></li>`;
+    })
+    .join("");
+  const layering = milestones.findIndex((step) => step.kind === "layering");
+  const dampening = milestones.findIndex((step) => step.kind === "wd");
+  let tip;
+  if (!wd)
+    tip = "Skip Wormhole Dampening. Equip your Gusset just before habs fill.";
+  else if (dampening < 0)
+    tip =
+      "You have enough Wormhole Dampening. Finish your habs and focus on growth.";
+  else if (layering >= 0 && layering < dampening) {
+    const first = milestones[layering];
+    const pause = milestones[dampening];
+    if (milestones[dampening + 1]?.kind === "layering")
+      tip = `Buy the first 10× upgrade, then get Wormhole Dampening to level ${pause.end} for room to grow while saving for the second.`;
+    else
+      tip =
+        first.start === first.end
+          ? "Save for the 10× earnings upgrade first, even if you can afford Wormhole Dampening sooner."
+          : "Save for both 10× earnings upgrades before buying Wormhole Dampening.";
+  } else if (layering >= 0)
+    tip = `Pause Wormhole Dampening after level ${milestones[dampening].end} to buy Multiversal Layering.`;
+  else
+    tip =
+      "Save for Wormhole Dampening and buy it during the Friday research sale.";
+  return `<section class="end-strategy"><h4>${fromSave ? "Remaining purchases" : "Purchase strategy"}</h4><ol>${items}</ol><p>${tip}</p></section>`;
+}
+
 export function endResults(state) {
-  const { wd, eb, delay, fromSave } = diamondEstimate(state);
+  const estimate = diamondEstimate(state);
+  const { wd, eb, delay, fromSave } = estimate;
   const mine = planEB(state);
   const ratio = mine / (eb * 1e21);
   const compare =
@@ -589,20 +641,20 @@ export function endResults(state) {
     mine > 0
       ? `<span class="end-status ${ratio >= 1 ? "enough" : "short"}">${ratio >= 1 ? displayNumber(ratio) + "× target" : displayNumber(ratio * 100) + "% of target"}</span>`
       : "";
-  let html = `<div class="end-target" role="status" aria-atomic="true">
+  const html = `<div class="end-target" role="status" aria-atomic="true">
  <div><span>Diamond EB target</span><strong id="end-eb-val">${formatDiamondEB(eb)}</strong></div>
  ${compare}
  <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
  ${status}</div>`;
   const delayLine =
-    delay != null && mine > 0
+    estimate.milestones.length && delay != null && mine > 0
       ? `<small class="end-assumptions">${housingDelay(delay)} · ${fromSave ? "From your farm" : "From a fresh start"}</small>`
       : "";
-  html += socketPlan(state);
+  const plan = delayLine + purchaseStrategy(estimate) + socketPlan(state);
   if (!state.advanced)
     return (
       html +
-      delayLine +
+      plan +
       `<small class="end-assumptions">${state.light === "none" ? "No Light" : state.light + " Light"} · Friday start · EB without artifacts. ${wd ? "<b>1S = 1,000s.</b>" : "Includes four Chicken Universes."}</small>`
     );
   for (const [key, [label, max]] of Object.entries(growthFields(state))) {
@@ -636,7 +688,7 @@ export function endResults(state) {
   };
   return (
     html +
-    delayLine +
+    plan +
     `<div class="end-dates" role="status">
  <div><span>Trophy</span><span>Neural Linking</span><span>Away IHR/min</span><span>Time left</span></div>
  ${row("Platinum", "plat", "1B", run.platinum)}
