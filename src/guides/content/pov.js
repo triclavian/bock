@@ -378,7 +378,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Each example follows one median-finishing replay. Prestige once all five eggs hit their lifetime delivery target. For the assumptions and finish-time ranges, see the",
+            text: "Of 100 simulated runs from 0 to 490 TE per route, the guide shows the median finisher. Prestige once all five eggs hit their lifetime delivery target. For the assumptions and finish-time ranges, see the",
             link: [
               "simulation report (PDF)",
               "/guide-data/pov-route-methods.pdf",
