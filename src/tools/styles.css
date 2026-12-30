@@ -3213,12 +3213,21 @@ progress.progress-done::-webkit-progress-value {
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.plan-checkpoint-levelup {
-  border-color: var(--accent);
+.plan-step > .plan-checkpoint {
+  margin: 0 calc(-1 * var(--step-pad)) -16px;
+  padding-inline: var(--step-pad);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 13px 13px;
+}
+.plan-cp-caption {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
 }
 .plan-cp-ge {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   white-space: nowrap;
 }
@@ -3228,7 +3237,7 @@ progress.progress-done::-webkit-progress-value {
   color: var(--ink);
 }
 .plan-cp-level {
-  flex: 1 1 280px;
+  flex: 0 1 480px;
   display: grid;
   grid-template-columns: auto minmax(80px, 1fr) auto;
   align-items: center;
@@ -3268,9 +3277,10 @@ progress.progress-done::-webkit-progress-value {
   color: var(--muted);
 }
 .plan-step {
+  --step-pad: 20px;
   display: grid;
   gap: 14px;
-  padding: 16px 20px;
+  padding: 16px var(--step-pad);
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -3381,7 +3391,7 @@ progress.progress-done::-webkit-progress-value {
   color: var(--muted);
 }
 .plan-ba-zero {
-  opacity: 0.52;
+  color: var(--muted);
 }
 .plan-have-empty {
   color: var(--muted);
@@ -3446,6 +3456,9 @@ progress.progress-done::-webkit-progress-value {
   .plan-add-bar {
     padding-inline: 12px;
   }
+  .plan-step {
+    --step-pad: 12px;
+  }
   .plan-step-head {
     grid-template-columns: 26px auto minmax(0, 1fr);
   }
@@ -3458,6 +3471,7 @@ progress.progress-done::-webkit-progress-value {
 }
 @media (max-width: 560px) {
   .plan-cp-level {
+    flex-basis: 100%;
     grid-template-columns: auto minmax(0, 1fr);
   }
   .plan-cp-xp {
@@ -3466,6 +3480,10 @@ progress.progress-done::-webkit-progress-value {
   .plan-ba-head > span,
   .plan-ba-cell {
     padding: 7px 10px;
+  }
+  .plan-ba-cell {
+    flex-wrap: wrap;
+    gap: 2px 6px;
   }
   .plan-ba-cell span {
     font-size: 12px;
