@@ -254,19 +254,20 @@ function mergePrep(prep, recipes) {
   return ordered;
 }
 
-// A single roll determines rarity. The first available Epic-or-higher
-// threshold already includes legendary outcomes.
-function chance(odds, min, mult, previous, count) {
-  const rate = odds
-    ?.filter(([r]) => r >= min)
-    .sort(([a], [b]) => a - b)[0]?.[1];
+// A single roll determines rarity. Subtract the next threshold for exact outcomes.
+function chance(odds, rarity, mult, previous, count) {
+  const rate = odds.find(([r]) => r === rarity)?.[1];
   if (!rate || mult == null) return null;
+  const higher = odds
+    .filter(([r]) => r > rarity)
+    .sort(([a], [b]) => a - b)[0]?.[1];
   let miss = 0;
   for (let i = 0; i < count; i++) {
     const capped = previous + i >= 400;
-    miss +=
-      (capped ? count - i : 1) *
-      Math.log1p(-craftingRarityChance(rate, mult, previous + i));
+    const exact =
+      craftingRarityChance(rate, mult, previous + i) -
+      (higher ? craftingRarityChance(higher, mult, previous + i) : 0);
+    miss += (capped ? count - i : 1) * Math.log1p(-Math.max(0, exact));
     if (capped) break;
   }
   return miss;
@@ -323,8 +324,8 @@ function replay(order, counts, xp, sale, startBudget) {
       const previous = counts.get(key) ?? 0;
       const ge = batchCost(costs.prices[key], previous, count, sale);
       if (odds?.length) {
-        for (const [field, min] of RARITY_FIELDS) {
-          const log = chance(odds, min, before?.mult, previous, count);
+        for (const [field, rarity] of RARITY_FIELDS) {
+          const log = chance(odds, rarity, before?.mult, previous, count);
           if (log !== null) logOdds[field] = (logOdds[field] ?? 0) + log;
         }
       }
