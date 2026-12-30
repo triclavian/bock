@@ -610,14 +610,21 @@ function purchaseStrategy({ milestones, wd, fromSave }) {
   else if (dampening < 0)
     tip =
       "You have enough Wormhole Dampening. Finish your habs and focus on growth.";
-  else if (layering >= 0 && layering < dampening)
-    tip =
-      "Save for the 10× earnings upgrade first, even if you can afford Wormhole Dampening sooner.";
-  else if (layering >= 0)
+  else if (layering >= 0 && layering < dampening) {
+    const first = milestones[layering];
+    const pause = milestones[dampening];
+    if (milestones[dampening + 1]?.kind === "layering")
+      tip = `Buy the first 10× upgrade, then get Wormhole Dampening to level ${pause.end} for room to grow while saving for the second.`;
+    else
+      tip =
+        first.start === first.end
+          ? "Save for the 10× earnings upgrade first, even if you can afford Wormhole Dampening sooner."
+          : "Save for both 10× earnings upgrades before buying Wormhole Dampening.";
+  } else if (layering >= 0)
     tip = `Pause Wormhole Dampening after level ${milestones[dampening].end} to buy Multiversal Layering.`;
   else
     tip =
-      "Save for Wormhole Dampening. You can skip the next Multiversal Layering upgrade.";
+      "Save for Wormhole Dampening and buy it during the Friday research sale.";
   return `<section class="end-strategy"><h4>${fromSave ? "Remaining purchases" : "Purchase strategy"}</h4><ol>${items}</ol><p>${tip}</p></section>`;
 }
 
@@ -640,7 +647,7 @@ export function endResults(state) {
  <div><span>Wormhole Dampening</span><b id="end-wd-val">${wd ? wd + " level" + (wd === 1 ? "" : "s") : "None needed"}</b></div>
  ${status}</div>`;
   const delayLine =
-    delay != null && mine > 0
+    estimate.milestones.length && delay != null && mine > 0
       ? `<small class="end-assumptions">${housingDelay(delay)} · ${fromSave ? "From your farm" : "From a fresh start"}</small>`
       : "";
   const plan = delayLine + purchaseStrategy(estimate) + socketPlan(state);

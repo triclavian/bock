@@ -316,7 +316,7 @@ export function purchaseLabel(step) {
 export function nextPurchase(step) {
   if (!step) return "";
   if (step.kind === "universes")
-    return "Build " + step.count + " more " + purchaseLabel(step);
+    return `Build ${step.count}${step.count === 4 ? "" : " more"} ${purchaseLabel(step)}`;
   const cost = displayNumber(step.firstCost).replace(/ /g, "");
   return `${purchaseLabel(step)} ${step.start} · $${cost} on Friday`;
 }

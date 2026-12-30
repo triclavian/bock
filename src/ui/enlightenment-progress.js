@@ -99,6 +99,10 @@ export function progressHtml(model, plan, now) {
  <span>${plan.missing.length ? "Need " + esc(plan.missing.join(" + ")) : "T4L Gusset + 3 T4 Clarity · Max hab research"}</span></div></div>`;
   } else {
     const needsRoom = pop < target && model.growthCapacity < target;
+    const advice =
+      needsRoom && (plan.next || plan.delay != null)
+        ? `<div class="housing-advice">${plan.next ? `<span class="housing-next">→ ${esc(plan.next)}</span>` : ""}${plan.delay != null ? `<span>${housingDelay(plan.delay)}</span>` : ""}</div>`
+        : "";
     const status =
       pop >= target
         ? "Diamond reached"
@@ -108,11 +112,10 @@ export function progressHtml(model, plan, now) {
             ? "Diamond looks achievable"
             : "Below Guide target";
     detail = `<ol>${rows.map((row) => milestone(row, now)).join("")}</ol>
- <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary"><b>${status}</b>
+ <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary diamond-summary"><div class="housing-status"><b>${status}</b>
  <span>${esc(plan.gear)} · Wormhole Dampening ${plan.wd}</span>
- <span><a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${guideComparison(plan)} ↗</a></span>
- ${needsRoom && plan.next ? `<span class="housing-next">→ ${esc(plan.next)}</span>` : ""}
- ${needsRoom && plan.delay != null ? `<span>${housingDelay(plan.delay)}</span>` : ""}</div></div>`;
+ <a href="/guides/enlightenment-diamond" target="_blank" rel="noopener">EB ${guideComparison(plan)} ↗</a></div>
+ ${advice}</div></div>`;
   }
   const gap = target - model.growthCapacity;
   if (nah && gap > 0 && pop < target)

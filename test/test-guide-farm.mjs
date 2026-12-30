@@ -13,6 +13,7 @@ import {
   runEstimate,
   guideSetup,
   plannedGear,
+  nextPurchase,
 } from "../src/guides/diamond.js";
 
 const item = (name, level, rarity = 0, stones = []) => ({
@@ -455,8 +456,10 @@ test("Diamond milestones follow the selected purchases and exclude completed lev
   ]);
   assert.deepEqual(steps({ endGusset: "none" }), [
     ["universes", 4, 4],
-    ["layering", 1, 2],
-    ["wd", 1, 17],
+    ["layering", 1, 1],
+    ["wd", 1, 12],
+    ["layering", 2, 2],
+    ["wd", 13, 17],
   ]);
   assert.deepEqual(steps({ pegg: 4 }), [
     ["universes", 4, 4],
@@ -475,18 +478,39 @@ test("Diamond milestones follow the selected purchases and exclude completed lev
   assert.deepEqual(steps(state), []);
 });
 
-test("a saved farm can split WD purchases around Multiversal Layering", () => {
-  const active = { population: 1e8, levels: {}, cash: 0, universes: 4 };
-  const { milestones } = diamondEstimate(
-    { ...diamondDefaults, active, actualEB: 1e27, population: "100M" },
-    new Date("2026-01-02T00:00Z"),
+test("zero-delay ties follow the fresh benchmark unless saving cash suffices", () => {
+  const friday = new Date("2026-01-02T00:00Z");
+  const fresh = { ...diamondDefaults, actualEB: 60e21 };
+  const active = { population: 1000, levels: {}, cash: 0, universes: 0 };
+  const plan = diamondEstimate(
+    { ...fresh, active, population: "1000" },
+    friday,
   );
+  assert.equal(plan.delay, 0);
+  assert.deepEqual(plan.milestones, diamondEstimate(fresh).milestones);
+  assert.equal(nextPurchase(plan.milestones[0]), "Build 4 Chicken Universes");
+  const levels = Object.fromEntries(
+    shop.research.map((row) => [row.id, row.prices.length]),
+  );
+  Object.assign(levels, {
+    wormhole_dampening: 4,
+    multi_layering: 0,
+    eggsistor: 0,
+    timeline_splicing: 0,
+  });
+  const cash = prices.research.wormhole_dampening[4] * 0.0675 * 0.8;
+  const funded = diamondEstimate(
+    {
+      ...fresh,
+      actualEB: 50e21,
+      population: "5B",
+      active: { population: 5e9, levels, universes: 4, cash },
+    },
+    friday,
+  );
+  assert.equal(funded.delay, 0);
   assert.deepEqual(
-    milestones.map((step) => [step.kind, step.start, step.end]),
-    [
-      ["wd", 1, 3],
-      ["layering", 1, 1],
-      ["wd", 4, 5],
-    ],
+    funded.milestones.map((s) => [s.kind, s.start]),
+    [["wd", 5]],
   );
 });

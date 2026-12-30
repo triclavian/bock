@@ -144,7 +144,8 @@ function housingOrders(plan, saved, strategy) {
     orders.push({ wd: i + 1, cost: dampening[i] * plan.researchCost });
   let revenue = 4e-7 * (1 + plan.layingLevel * 0.05);
   let hatch = 0;
-  if (!orders.length) return { orders, revenue, hatch, milestones: [] };
+  if (!orders.length)
+    return { orders, revenue, hatch, milestones: [], strategy };
   const budget = orders.reduce((sum, row) => sum + row.cost, 0);
   const skipResearch = strategy === "housing" || saved?.cash >= budget;
   const prerequisites = new Set();
@@ -192,7 +193,13 @@ function housingOrders(plan, saved, strategy) {
         : -1
       : a.cost - b.cost,
   );
-  return { orders, revenue, hatch, milestones: purchaseMilestones(orders) };
+  return {
+    orders,
+    revenue,
+    hatch,
+    milestones: purchaseMilestones(orders),
+    strategy,
+  };
 }
 
 // Keep only major decisions. Preserve interleaving when price order puts
@@ -275,14 +282,46 @@ function stalledMinutes(plan, schedule, power, saved, stopEarly = false) {
   return stalled;
 }
 
-// Compare price order with investing in production before WD. In particular,
-// the first 10× Multiversal Layering can repay its cost across several WD levels.
-function strategies(plan, saved) {
+// Before saving for the second 10× upgrade, try buying cheap WD levels
+// to keep growing between sales. Limit the entire detour to 1% of its price.
+function stagedHousing(production) {
+  const orders = production.orders.slice();
+  const upgrade = orders.findIndex((row) => row.layering === 2);
+  if (upgrade < 0) return null;
+  const first = orders.findIndex((row) => row.wd);
+  if (first <= upgrade) return null;
+  let budget = orders[upgrade].cost * 0.01;
+  let count = 0;
+  while (
+    first + count < orders.length &&
+    orders[first + count].cost <= budget
+  ) {
+    budget -= orders[first + count].cost;
+    count++;
+  }
+  if (!count) return null;
+  orders.splice(upgrade, 0, ...orders.splice(first, count));
+  return {
+    ...production,
+    strategy: "staged",
+    orders,
+    milestones: purchaseMilestones(orders),
+  };
+}
+
+function strategies(plan, saved, preferred) {
   const schedules = [housingOrders(plan, saved, "price")];
-  if (plan.wd > (saved?.levels?.wormhole_dampening ?? 0) + 1)
-    schedules.push(housingOrders(plan, saved, "production"));
-  // Holding cash for the next WD level can beat reinvesting it in research.
-  if (saved?.cash > 0) schedules.push(housingOrders(plan, saved, "housing"));
+  if (plan.wd > (saved?.levels?.wormhole_dampening ?? 0) + 1) {
+    const production = housingOrders(plan, saved, "production");
+    schedules.push(production);
+    const staged = stagedHousing(production);
+    if (staged) schedules.push(staged);
+  }
+  // Break ties by following the benchmark unless the farm can simply
+  // reserve its existing cash and skip optional research altogether.
+  const index = schedules.findIndex((s) => s.strategy === preferred);
+  if (index > 0) schedules.unshift(...schedules.splice(index, 1));
+  if (saved?.cash > 0) schedules.unshift(housingOrders(plan, saved, "housing"));
   return schedules;
 }
 
@@ -309,7 +348,7 @@ export function diamondHousing(plan, eb, saved) {
     const winner = schedules.find(
       (schedule) => stalledMinutes(plan, schedule, high, null, true) === 0,
     );
-    entry = { schedules, power: high, milestones: winner?.milestones ?? [] };
+    entry = { schedules, power: high, winner };
     if (targetCache.size >= 64) targetCache.clear();
     targetCache.set(key, entry);
   }
@@ -320,9 +359,11 @@ export function diamondHousing(plan, eb, saved) {
     return {
       target,
       delay: eb == null ? null : 0,
-      milestones: entry.milestones,
+      milestones: entry.winner?.milestones ?? [],
     };
-  const schedules = saved ? strategies(plan, saved) : entry.schedules;
+  const schedules = saved
+    ? strategies(plan, saved, entry.winner?.strategy)
+    : entry.schedules;
   let best;
   for (const schedule of schedules) {
     const delay = stalledMinutes(

@@ -897,6 +897,9 @@ test("dashboard shows Friday housing waits only until there is room for Diamond"
   assert.equal(plan.delay, 720);
   assert.match(plan.next, /Wormhole Dampening 1 · .* on Friday/);
   assert.match(progressHtml(model, plan, now), /housing-next/);
+  const delayOnly = progressHtml(model, { ...plan, next: "", delay: 0 }, now);
+  assert.match(delayOnly, /housing-advice"><span>No housing delay expected/);
+  assert.doesNotMatch(delayOnly, /housing-next/);
   assert.match(progressHtml(model, plan, now), /Housing delay ~12 h/);
   assert.doesNotMatch(
     progressHtml({ ...model, growthCapacity: 1e10 }, plan, now),
