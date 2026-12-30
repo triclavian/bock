@@ -916,14 +916,24 @@ function runStops({ steps, shifts, batches, to, perEgg, gear, carry }) {
  ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
  </div>`;
 }
-function formatYearsMonths(days) {
-  const totalMonths = Math.round(days / 30.4375);
-  const years = Math.floor(totalMonths / 12);
-  const months = totalMonths % 12;
-  if (!years) return `~${months} mo`;
-  return months ? `~${years} yr ${months} mo` : `~${years} yr`;
+function formatApproxYears(days) {
+  return `~${(days / 365.25).toFixed(1)} years`;
+}
+function pluralTarget(target) {
+  if (!target || target === "Untargeted") return target;
+  return target.endsWith("s") ? target + "es" : target + "s";
+}
+function renderPovPathPicker(paths) {
+  const rows = paths
+    .map(
+      (p) =>
+        `<tr><td><a href="#${esc(p.id)}" data-pov-path="${esc(p.id)}"><strong>${esc(p.title.replace(" route", ""))}</strong></a></td><td class="g-num">${p.shifts}</td><td class="g-num">${formatApproxYears(p.rows.at(-1).day)}</td><td>${esc(p.bestFor)}</td></tr>`,
+    )
+    .join("");
+  return `<div class="g-table-wrap g-path-picker"><table class="g-table"><thead><tr><th>Path</th><th>Shifts</th><th>Approx. Time</th><th>Best for</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function renderPovPath({
+  id,
   title,
   text,
   rows,
@@ -937,12 +947,9 @@ function renderPovPath({
     .map((row) => {
       const { from, to, time, shifts, name, gear, next } = row;
       const launches = row.launches
-        ?.map((batch, i) => {
-          const parts = [`Tank ${i + 1}`, esc(batch.target)];
-          if (batch.waitDays) parts.push(`wait ${batch.waitDays}d`);
-          if (batch.doubled) parts.push(`${batch.doubled}/7 at 2×`);
-          return parts.join(" · ");
-        })
+        ?.map(
+          (batch, i) => `Tank ${i + 1} · ${esc(pluralTarget(batch.target))}`,
+        )
         .join("<br>");
       return `<details class="g-run">
       <summary>
@@ -961,8 +968,8 @@ function renderPovPath({
     </details>`;
     })
     .join("");
-  return `<details class="g-path"${open ? " open" : ""}>
-    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ${formatYearsMonths(finishDay)}</span></summary>
+  return `<details class="g-path" id="${esc(id)}"${open ? " open" : ""}>
+    <summary><strong>${esc(title)}</strong><span>${totalShifts} shifts · ${formatApproxYears(finishDay)}</span></summary>
     <div class="g-path-intro">${esc(text)} <strong>Keep ${retained}% of 1s SE</strong> from 0 prior shifts.${planner ? ` Behind pace? Switch to General or replan with <a href="${esc(planner[1])}" target="_blank" rel="noopener noreferrer">${esc(planner[0].replace(" · ", "’s "))}</a>.` : ""}</div>
     ${runs}
   </details>`;
@@ -1013,6 +1020,8 @@ function renderBlock(block, uiState) {
       return renderLoadouts(block.rows);
     case "timeline":
       return timeline(block.multi);
+    case "pov-path-picker":
+      return renderPovPathPicker(block.paths);
     case "pov-path":
       return renderPovPath(block);
     case "route":

@@ -143,6 +143,11 @@ function extractBlockText(b, parts) {
       }
     }
   }
+  if (b.paths) {
+    for (const p of b.paths) {
+      if (p.bestFor) parts.push(p.bestFor);
+    }
+  }
   if (b.type === "epic-checklist") {
     for (const tier of epicChecklist()) {
       if (tier.milestone) parts.push(tier.milestone, tier.advice);
@@ -434,6 +439,25 @@ document.addEventListener("click", (event) => {
     render("top");
     const focus = uiState.activeCategory === "all" ? previous : "all";
     rootEl.querySelector(`[data-cat-filter="${focus}"]`)?.focus();
+    return;
+  }
+
+  const povPathLink = event.target.closest("a[data-pov-path]");
+  if (
+    povPathLink &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.button === 0
+  ) {
+    event.preventDefault();
+    const target = document.getElementById(povPathLink.dataset.povPath);
+    if (target) {
+      for (const el of rootEl.querySelectorAll(".g-path"))
+        el.open = el === target;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     return;
   }
 

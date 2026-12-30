@@ -153,10 +153,14 @@ test("pre-unlocked ships fit each tank and every ExHen batch is full", () => {
       const exhens = launched - before;
       assert.equal(exhens, 7 * row.batches);
       if (exhens)
-        assert.ok(row.name.includes(exhens + " extended Henerprises"));
+        assert.ok(
+          row.name.includes(
+            row.build.cars + "-car trains · " + exhens + " ExHens",
+          ),
+        );
     }
     assert.deepEqual(bank, {});
-    assert.equal(launched, [91, 112, 49][index]);
+    assert.equal(launched, [84, 98, 49][index]);
   }
 });
 
@@ -165,6 +169,7 @@ test("every route reaches all five lifetime targets", () => {
     let previous = 0;
     for (const row of rows) {
       assert.equal(row.from, previous);
+      assert.equal(row.days, undefined);
       previous = row.to;
       assert.equal(row.shifts, row.route.length - 1);
       assert.equal(row.route[0], "C");
@@ -186,13 +191,9 @@ test("every route reaches all five lifetime targets", () => {
     assert.equal(previous, 490);
     assert.equal(
       rows.reduce((n, r) => n + r.shifts, 0),
-      [133, 166, 88][index],
+      [133, 155, 88][index],
     );
   }
-  assert.deepEqual(
-    paths[1].rows.slice(0, 2).map((r) => r.days),
-    [2, 11],
-  );
   assert.equal(paths[2].rows[0].route, "CRIKHCIKCIRH");
 });
 
@@ -328,7 +329,7 @@ test("calendar clock enforces Thursday/Friday opening alignment on General 0→2
   const thu = replayRow(opening, 0, { startClock: 6 });
   const sat = replayRow(opening, 0, { startClock: 1 });
   assert.equal(Math.round(thu.days), 6);
-  assert.ok(sat.days > opening.days + 0.5);
+  assert.ok(sat.days > thu.days + 0.5);
 });
 
 test("multi-tank H visits reset flock per refill and take longer than one uninterrupted stay", () => {
@@ -431,7 +432,12 @@ test("stronger earnings are ready for the rebuild after prestige", () => {
     ["T4L", "T4L", "T3L", "T4L"],
   );
   assert.ok(fast.find((r) => r.to === 305).gear.every((a) => a.code === "T4L"));
-  assert.ok(fast.filter((r) => r.from >= 80).every((r) => r.carry));
+  assert.ok(
+    fast.filter((r) => r.from >= 80 && r.to < 490).every((r) => r.carry),
+  );
+  assert.equal(fast.at(-1).carry, undefined);
+  assert.equal(paths[0].rows.at(-1).carry, undefined);
+  assert.equal(paths[2].rows.at(-1).carry, "140T");
 });
 
 test("all paths carry 140T R into every Henerprise run for zero extra shifts", () => {
@@ -446,12 +452,14 @@ test("all paths carry 140T R into every Henerprise run for zero extra shifts", (
     [
       ["Metronomes", "T4E", "T4E"],
       ["Compasses", "T4E", "T4E"],
-      ["Compasses and Metronomes", "T4E", "T4E"],
+      [undefined, "T4E", "T4E"],
     ],
   );
+  assert.equal(paths[0].rows.at(-1).name, "Deliver with 10-car trains");
+  assert.equal(paths[1].rows.at(-1).name, "Deliver with 10-car trains");
 });
 
-test("late delivery rates and the 335 TE Fast finale match the guide", () => {
+test("late delivery rates and the 305 TE Fast finale match the guide", () => {
   for (const [i, { rows }] of paths.entries()) {
     const { build, gear } = rows.at(-1);
     const { stats } = povCurve(snapshot(build), profile, gear);
@@ -462,9 +470,9 @@ test("late delivery rates and the 335 TE Fast finale match the guide", () => {
   }
   const fast = paths[1].rows;
   const last = fast.at(-1);
-  assert.equal(last.from, 335);
+  assert.equal(last.from, 305);
   const res = replayAndCheckRow(last, fast.at(-2), 1, 0);
-  assert.ok(res.days <= last.days);
+  assert.ok(res.days > 0 && res.days < 460);
 });
 
 test("500T PoV fuel and max-FTL flight budget with direct Humility fueling", () => {

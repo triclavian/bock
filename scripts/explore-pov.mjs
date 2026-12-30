@@ -193,10 +193,4 @@ for (const [i, answers] of states[98][done].entries()) {
 // The guide phases in legendaries and carries fuel across prestiges. This
 // search holds the original epic sets fixed to isolate the cost of extra runs.
 const guide = povPaths[1];
-console.log(
-  "Published Fast path",
-  guide.rows.reduce((sum, r) => sum + r.days, 0),
-  "days,",
-  guide.shifts,
-  "shifts",
-);
+console.log("Published Fast path", guide.shifts, "shifts");

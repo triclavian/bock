@@ -230,11 +230,63 @@ test("guides site renders overview, filters categories, navigates, searches, and
       ["CRIK", "CIK", "RH"],
     );
     assert.equal(doc.querySelector(".g-tldr"), null);
+    const milestones = doc.querySelector("#milestones");
+    const children = [...milestones.children];
+    const firstPathIdx = children.findIndex((el) =>
+      el.classList.contains("g-path"),
+    );
+    const picker = milestones.querySelector(".g-path-picker");
+    assert.ok(picker, "should render 3-row path picker above accordions");
+    assert.ok(children.indexOf(picker) < firstPathIdx);
+    assert.deepEqual(
+      [...picker.querySelectorAll("th")].map((th) => th.textContent),
+      ["Path", "Shifts", "Approx. Time", "Best for"],
+    );
+    assert.deepEqual(
+      [...picker.querySelectorAll("tbody tr")].map((tr) =>
+        [...tr.querySelectorAll("td")].map((td) => td.textContent),
+      ),
+      [
+        ["General", "133", "~3.9 years", "Best for most players"],
+        [
+          "Fast",
+          "155",
+          "~3.2 years",
+          "Heavy active play & high crafting level",
+        ],
+        ["Low-shift", "88", "~4.6 years", "Keeping most Soul Eggs (~90%)"],
+      ],
+    );
+    const introParagraphs = children
+      .slice(0, firstPathIdx)
+      .filter((el) => el.tagName === "P")
+      .map((p) => p.textContent)
+      .join(" ");
+    assert.match(introParagraphs, /about a week.*~20 TE.*80 TE.*~2 months/i);
+    assert.match(introParagraphs, /simulated runs from 0 to 490 TE/i);
+    assert.doesNotMatch(introParagraphs, /From Tier 10 onward/i);
+    const footerParagraphs = children
+      .slice(firstPathIdx)
+      .filter((el) => el.tagName === "P")
+      .map((p) => p.textContent)
+      .join(" ");
+    assert.match(footerParagraphs, /From Tier 10 onward/i);
+    assert.match(footerParagraphs, /GE for crafting/i);
+
     const paths = [...doc.querySelectorAll("#milestones .g-path")];
     assert.deepEqual(
       paths.map((p) => p.querySelector("strong").textContent),
       ["General route", "Fast route", "Low-shift route"],
     );
+    // Clicking a path in the picker opens that route and closes the others.
+    picker.querySelector('a[data-pov-path="route-fast"]').click();
+    assert.equal(paths[0].open, false);
+    assert.equal(paths[1].open, true);
+    assert.equal(paths[2].open, false);
+    picker.querySelector('a[data-pov-path="route-general"]').click();
+    assert.equal(paths[0].open, true);
+    assert.equal(paths[1].open, false);
+
     for (const [index, path] of paths.entries()) {
       assert.equal(path.open, index === 0);
       if (index === 0) path.querySelector("summary").click();
@@ -242,8 +294,8 @@ test("guides site renders overview, filters categories, navigates, searches, and
       path.querySelector("summary").click();
       assert.ok(path.open);
       const rows = [...path.querySelectorAll(".g-run")];
-      assert.equal(rows.length, [10, 12, 7][index]);
-      const expectedTime = ["~3 yr 11 mo", "~3 yr 3 mo", "~4 yr 7 mo"][index];
+      assert.equal(rows.length, [10, 11, 7][index]);
+      const expectedTime = ["~3.9 years", "~3.2 years", "~4.6 years"][index];
       assert.ok(
         path.querySelector("summary").textContent.includes(expectedTime),
       );
@@ -258,7 +310,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
         assert.ok(row.open);
         assert.match(
           row.querySelector(".g-run-time").textContent,
-          /^\d+ days?$/,
+          /^~\d+ (days?|weeks?|months?)$/,
         );
         assert.equal(
           row.querySelector(".g-stop-heading strong").textContent,
@@ -294,9 +346,13 @@ test("guides site renders overview, filters categories, navigates, searches, and
           assert.ok(
             row
               .querySelector("summary")
-              .textContent.includes(
-                (repeats + 1) * 7 + " extended Henerprises",
-              ),
+              .textContent.includes((repeats + 1) * 7 + " ExHens"),
+          );
+        }
+        if (from >= 80) {
+          assert.match(
+            row.querySelector(".g-run-focus").textContent,
+            /\d+-car trains/,
           );
         }
         if (from >= 50) {
@@ -358,11 +414,15 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[0].textContent,
-      /80 → 102 TE.*Use 140T R from the previous run.*Bank 175T.*Bank 175T.*7 extended Henerprises/s,
+      /80 → 101 TE.*6-car trains · 21 ExHens.*Bank 175T.*Bank 175T.*7 extended Henerprises.*Use 140T R from the previous run.*Tank 1 · Tau Ceti Geodes/s,
+    );
+    assert.match(
+      paths[0].textContent,
+      /330 → 490 TE.*Deliver with 10-car trains.*Equip delivery set/s,
     );
     assert.doesNotMatch(
-      doc.querySelector("#milestones").textContent,
-      /\d+[MBT] per |open your TE range|ExHen|\bgear\b/i,
+      milestones.textContent,
+      /\d+[MBT] per |open your TE range|\bgear\b|wait \d|\/7 at 2×|autoclicker|day \d+/i,
     );
     const fuel = doc.querySelector("#henerprise-fuel").textContent;
     assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
@@ -371,7 +431,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(paths[0].textContent, /4 Chicken Universes/);
     assert.match(
       paths[1].textContent,
-      /crafting level 30.*4-star Corvette.*8-star Henerprise.*autoclicker/i,
+      /crafting level 30.*4-star Corvette.*8-star Henerprise.*heavy active play \(up to 20 hours\/day\)/i,
     );
     assert.match(
       paths[1].querySelector(".g-path-intro a").href,
@@ -381,17 +441,14 @@ test("guides site renders overview, filters categories, navigates, searches, and
       doc.querySelector("#milestones > p:last-of-type a").href,
       /ascension-planner\/$/,
     );
-    assert.doesNotMatch(
-      doc.querySelector("#milestones").textContent,
-      /\bR\s*·\s*Bank/,
-    );
+    assert.doesNotMatch(milestones.textContent, /\bR\s*·\s*Bank/);
     assert.match(
       paths[0].textContent,
       /Bank 140T R before prestige.*220 → 260 TE.*Use 140T R from the previous run/s,
     );
     assert.match(
       paths[1].textContent,
-      /335 → 490 TE.*1× T4 Quantum.*10× T4 Tachyon/s,
+      /305 → 490 TE.*Deliver with 10-car trains.*1× T4 Quantum.*10× T4 Tachyon/s,
     );
     assert.match(
       paths[2].textContent,
@@ -497,7 +554,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     assert.match(doc.body.textContent, /10²¹.*0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 88.*General 133.*Fast 166/,
+      /Low-shift 88.*General 133.*Fast 155/,
     );
     const slider = doc.getElementById("shift-slider");
     assert.ok(slider);
