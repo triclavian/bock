@@ -1205,6 +1205,9 @@ abbr.art-grade {
   .loadout-body {
     padding: 12px 14px 14px;
   }
+  .loadout-header .goals {
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  }
   .loadout-header .goal {
     padding: 9px 2px;
     min-width: 0;
@@ -1268,9 +1271,24 @@ abbr.art-grade {
   }
   .inventory-hub .inventory-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .inventory-hub #save-inventory {
+    width: 40px;
+    height: 40px;
   }
 }
 
+@media (min-width: 520px) and (max-width: 650px) {
+  .inventory-hub .inventory-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 369px) {
+  .loadout-header .goals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 480px) {
   .loadout {
     grid-template-columns: 1fr;
