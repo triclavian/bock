@@ -64,16 +64,8 @@ test("12 metronomes match single rolls through level changes and the 400-craft c
       992590 * i,
       394 + i,
     );
-    noRare *=
-      1 -
-      outcomes
-        .filter((o) => o.rarity >= 1)
-        .reduce((n, o) => n + o.percent / 100, 0);
-    noEpic *=
-      1 -
-      outcomes
-        .filter((o) => o.rarity >= 2)
-        .reduce((n, o) => n + o.percent / 100, 0);
+    noRare *= 1 - outcomes.find((o) => o.rarity === 1).percent / 100;
+    noEpic *= 1 - outcomes.find((o) => o.rarity === 2).percent / 100;
     noLegend *= 1 - outcomes.find((o) => o.rarity === 3).percent / 100;
   }
   const plan = planSession(data, { ...session, budget: ge });
@@ -293,20 +285,28 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
   );
   assert.ok(el("add").querySelector('optgroup[label="T4 Artifacts"]'));
   assert.ok(el("add-stone").querySelector('optgroup[label="Stones"]'));
-  // Owned T4L Gusset is deprioritized below Metronome/Compass/Deflector in Contracts preset.
+  // Metronomes consume the geodes. The other contracts targets are locked or missing ingredients.
   const targetSteps = () => [
     ...el("workflow").querySelectorAll('.plan-step[data-step-role="target"]'),
   ];
   const targetTitles = () =>
     targetSteps().map((s) => s.querySelector(".plan-target-title").textContent);
   assert.match(targetTitles()[0], /T4 Quantum metronome/i);
-  assert.match(targetTitles()[3], /T4 Gusset/i);
+  assert.ok(
+    el("workflow")
+      .querySelector('.plan-locked [role="tooltip"]')
+      .textContent.includes("×"),
+  );
+  assert.equal(
+    el("add").querySelector(`option[value="${compass}"]`).disabled,
+    false,
+  );
   // Minimal checkpoint bars before step 1 and after every step (GE + Level + XP progress bar).
   const allSteps = () => [...el("workflow").querySelectorAll(".plan-step")];
   const checkpoints = () => [
     ...el("workflow").querySelectorAll(".plan-checkpoint"),
   ];
-  assert.equal(targetSteps().length, 4);
+  assert.equal(targetSteps().length, 1);
   assert.equal(
     checkpoints().length,
     allSteps().filter((s) => !s.classList.contains("plan-step-zero")).length +
@@ -319,13 +319,9 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
   const metroRows = [...targetSteps()[0].querySelectorAll(".plan-ba-row")];
   assert.equal(metroRows.length, 4);
   assert.match(metroRows[0].textContent, /Common0/);
-  assert.match(metroRows[1].textContent, /Rare0.*≥1 Rare\+/s);
-  assert.match(metroRows[2].textContent, /Epic2.*≥1 Epic\+/s);
-  assert.match(metroRows[3].textContent, /Legendary0.*≥1 Legendary/s);
-  assert.match(
-    targetSteps()[3].querySelector(".plan-ba").textContent,
-    /Legendary1.*≥1 Legendary0\.00%/s,
-  );
+  assert.match(metroRows[1].textContent, /Rare0.*1\+ Rare/s);
+  assert.match(metroRows[2].textContent, /Epic2.*1\+ Epic/s);
+  assert.match(metroRows[3].textContent, /Legendary0.*1\+ Legendary/s);
   assert.ok(el("workflow").querySelector(".plan-odd strong.Rare"));
   assert.ok(el("workflow").querySelector(".plan-odd strong.Epic"));
   assert.ok(el("workflow").querySelector(".plan-odd strong.Legendary"));
@@ -404,11 +400,19 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     "true",
   );
   change("farm", "virtue");
-  assert.match(el("workflow").textContent, /0 crafted/);
+  assert.equal(el("goal").value, "Delivery");
+  assert.doesNotMatch(el("workflow").textContent, /0 crafted/);
   change("goal", "Missing T4Ls");
-  assert.doesNotMatch(el("workflow").textContent, /quantum metronome/i);
-  assert.match(targetTitles()[0], /T4 Gusset/i);
+  assert.doesNotMatch(el("workflow").textContent, /quantum metronome ·/i);
+  assert.equal(targetSteps().length, 0);
+  assert.match(el("workflow").textContent, /No crafts available/);
+  assert.deepEqual(
+    [...el("goal").options].filter((o) => !o.hidden).map((o) => o.value),
+    ["Delivery", "Earnings", "Missing T4Ls", "Max crafting XP"],
+  );
+  change("goal", "Earnings");
   change("farm", "normal");
+  assert.equal(el("goal").value, "Contracts");
   change("goal", "Max crafting XP");
   assert.equal(win.document.getElementById("scarce-label").hidden, false);
   assert.match(el("extra").textContent, /XP per GE/);

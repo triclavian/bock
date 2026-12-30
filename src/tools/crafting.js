@@ -33,10 +33,16 @@ const t4lRank = (key) => {
   return i === -1 ? T4L_PRIORITY.length : i;
 };
 
-const presets = {
+const homeGoals = {
   Contracts: ["8:3:0", "24:3:0", "27:3:0", "26:3:0"],
   Enlightenment: ["8:3:0", "9:3:0", "40:2:0"],
   Prestige: ["11:3:0", "10:3:0", "28:3:0", "0:3:0"],
+};
+const virtueGoals = {
+  Delivery: ["8:3:0", "24:3:0", "27:3:0"],
+  Earnings: ["6:3:0", "12:3:0", "0:3:0"],
+};
+const sharedGoals = {
   "Missing T4Ls": [...plannerRecipes.values()]
     .filter(
       (t) => catalog.get(t.key).tier === 4 && t.odds?.some(([r]) => r === 3),
@@ -44,7 +50,6 @@ const presets = {
     .map((t) => t.key)
     .sort((a, b) => t4lRank(a) - t4lRank(b)),
   "Max crafting XP": [],
-  Custom: [],
 };
 const ROLE_LABELS = {
   prep: "Prerequisite",
@@ -138,29 +143,28 @@ function formatPct(p) {
 function checkpointBar(
   ge,
   prog,
-  { geSpent = 0, xpGained = 0, leveledUp = false, initial = false } = {},
+  { geSpent = 0, xpGained = 0, previousLevel, initial = false } = {},
 ) {
   const geTitle = `${number(ge)} GE${geSpent > 0 ? ` (−${number(geSpent)} GE)` : ""}`;
-  let levelHtml;
-  if (!prog) {
-    levelHtml = `<div class="plan-cp-level"><span class="plan-have-empty">Level unknown</span></div>`;
-  } else {
-    const xpText = prog.required
-      ? `${displayNumber(prog.earned)} / ${displayNumber(prog.required)} XP`
-      : `${displayNumber(prog.xp)} XP · Max`;
-    const xpTitle = `${number(prog.xp)} total XP${prog.required ? ` · ${number(prog.earned)} / ${number(prog.required)} to Level ${prog.level + 1}` : ""}`;
-    levelHtml = `<div class="plan-cp-level" title="${esc(xpTitle)}">
-   <span class="plan-cp-lvl"><strong${leveledUp ? ' class="plan-level-up"' : ""}>Crafting Level ${prog.level}</strong>${leveledUp ? '<span class="plan-tag plan-tag-target">Level up</span>' : ""}</span>
-   ${prog.required ? `<progress aria-label="Level ${prog.level} progress" value="${prog.earned}" max="${prog.required}"></progress>` : ""}
-   <span class="plan-cp-xp">${xpText}${xpGained > 0 ? ` <small class="plan-delta">+${displayNumber(xpGained)}</small>` : ""}</span>
-  </div>`;
-  }
+  const leveledUp = prog?.level > previousLevel;
+  const xpTitle = prog
+    ? `${number(prog.xp)} total XP${xpGained ? ` (+${number(xpGained)} XP)` : ""}`
+    : "";
+  const level = prog
+    ? `Crafting Level ${leveledUp ? previousLevel + " → " : ""}${prog.level}`
+    : "Level unknown";
   return `<div class="plan-checkpoint">
   <div class="plan-cp-ge" title="${esc(geTitle)}">
-   <img src="${esc(assetUrl("/assets/icon_golden_egg.png"))}" width="24" height="24" alt=""><div><span class="plan-cp-caption">${initial ? "Starting budget" : "Budget left"}</span><strong>${displayNumber(ge)} GE</strong></div>
-   ${geSpent > 0 ? `<small class="plan-delta">−${displayNumber(geSpent)}</small>` : ""}
+   <img src="${esc(assetUrl("/assets/icon_golden_egg.png"))}" width="24" height="24" alt="">
+   <div><span class="plan-cp-caption">${initial ? "Starting budget" : "Budget left"}</span>
+   <strong>${displayNumber(ge)} GE</strong>${geSpent ? ` <small class="plan-delta">−${displayNumber(geSpent)} GE</small>` : ""}</div>
   </div>
-  ${levelHtml}
+  <div class="plan-cp-level" title="${esc(xpTitle)}">
+   <strong${leveledUp ? ' class="plan-level-up"' : ""}>${level}</strong>
+   ${xpGained ? `<small class="plan-delta">+${displayNumber(xpGained)} XP</small>` : ""}
+   ${prog?.required ? `<progress aria-label="Level ${prog.level} progress" value="${prog.earned}" max="${prog.required}"></progress>` : ""}
+   ${prog ? `<span class="plan-cp-xp">${prog.required ? `${displayNumber(prog.earned)} / ${displayNumber(prog.required)} XP` : `${displayNumber(prog.xp)} XP · Max level`}</span>` : ""}
+  </div>
  </div>`;
 }
 function beforeAfterTable(step, farmData) {
@@ -193,18 +197,18 @@ function beforeAfterTable(step, farmData) {
    <div class="plan-ba-cell${count === 0 ? " plan-ba-zero" : ""}"><span class="plan-ba-muted">${count === 0 ? "0 crafted" : role === "prep" ? "Used as ingredients" : "Crafted"}</span><strong>${count === 0 ? "—" : `+${number(count)}`}</strong></div>
   </div>`,
   ];
-  for (const [show, rarity, field, name, oddsName, cls] of [
-    [hasR, 1, "rare", "Rare", hasE || hasL ? "≥1 Rare+" : "≥1 Rare", "Rare"],
-    [hasE, 2, "epic", "Epic", hasL ? "≥1 Epic+" : "≥1 Epic", "Epic"],
-    [hasL, 3, "legendary", "Legendary", "≥1 Legendary", "Legendary"],
+  for (const [show, rarity, field, name] of [
+    [hasR, 1, "rare", "Rare"],
+    [hasE, 2, "epic", "Epic"],
+    [hasL, 3, "legendary", "Legendary"],
   ]) {
     if (!show) continue;
     const owned = ownedCount(farmData, key, rarity);
     const p = count === 0 ? 0 : step[field];
     const zeroOdds = count === 0 || p == null || p <= 0;
     rows.push(`<div class="plan-ba-row">
-   <div class="plan-ba-cell plan-have${owned === 0 ? " plan-ba-zero" : ""}"><span class="${cls}">${name}</span><strong class="${cls}">${number(owned)}</strong></div>
-   <div class="plan-ba-cell plan-odd plan-odd-${cls.toLowerCase()}${zeroOdds ? " plan-ba-zero" : ""}"><span class="plan-odd-label">${oddsName}</span><strong class="${cls}">${oddsText(field)}</strong></div>
+   <div class="plan-ba-cell plan-have${owned === 0 ? " plan-ba-zero" : ""}"><span class="${name}">${name}</span><strong class="${name}">${number(owned)}</strong></div>
+   <div class="plan-ba-cell plan-odd plan-odd-${field}${zeroOdds ? " plan-ba-zero" : ""}"><span class="plan-odd-label">1+ ${name}</span><strong class="${name}">${oddsText(field)}</strong></div>
   </div>`);
   }
   return `<div class="plan-ba">
@@ -216,9 +220,14 @@ function lootLink(key) {
   const a = catalog.get(key);
   return `/guides/ship-loot?item=${encodeURIComponent(a.id)}&tier=${encodeURIComponent(a.tier)}#loot-target`;
 }
-function limitBlock({ locked, missing, ge }, count) {
-  if (locked)
-    return '<div class="plan-limit"><span class="plan-limit-label">Recipe locked</span></div>';
+function lockedRecipe(key) {
+  const ingredients = plannerRecipes
+    .get(key)
+    .ingredients.map((item) => `${number(item.count)} × ${label(item.key)}`);
+  return `<span class="plan-locked" tabindex="0">Recipe locked<span role="tooltip">${ingredients.join("<br>")}</span></span>`;
+}
+function limitBlock(key, { locked, missing, ge }, count) {
+  if (locked) return `<div class="plan-limit">${lockedRecipe(key)}</div>`;
   const chips = (missing ?? []).map(
     (x) =>
       `<a class="plan-need-chip" href="${lootLink(x.key)}" title="Find ships that drop ${label(x.key)}">${icon(catalog.get(x.key), 20)}<span><b>${number(x.count)} ×</b> ${label(x.key)}</span></a>`,
@@ -286,7 +295,7 @@ function stepCard(step, index, totalTargets, xpKeys, caps, farmData) {
    <small>${number(step.ge)} GE</small>
   </div>`;
   const footer = isTarget
-    ? limitBlock(step.limit, count)
+    ? limitBlock(key, step.limit, count)
     : step.scarce?.length
       ? `<div class="plan-limit"><span class="plan-limit-label">Uses scarce</span><span class="plan-have-empty">${step.scarce.map(label).join(", ")}</span></div>`
       : "";
@@ -303,7 +312,7 @@ function stepCard(step, index, totalTargets, xpKeys, caps, farmData) {
  </div>
  ${beforeAfterTable(step, farmData)}
  ${footer}
- ${count ? checkpointBar(step.geAfter, step.levelAfter, { geSpent: step.ge, xpGained: step.xp, leveledUp: step.levelAfter?.level > step.levelBefore?.level }) : ""}
+ ${count ? checkpointBar(step.geAfter, step.levelAfter, { geSpent: step.ge, xpGained: step.xp, previousLevel: step.levelBefore?.level }) : ""}
 </article>`;
 }
 
@@ -316,9 +325,7 @@ export function craftingView(data) {
  <label><input id="plan-sale" type="checkbox" checked> 30% crafting sale</label>
  </div>
  <div class="plan-controls">
- <select id="plan-goal" aria-label="Goal">${Object.keys(presets)
-   .map((name) => `<option>${name}</option>`)
-   .join("")}</select>
+ <label>Goal <select id="plan-goal"></select></label>
  <label id="push-label" title="Craft cheap XP items before your targets if it reaches the next crafting level for higher shiny odds"><input type="checkbox" id="plan-push" checked> Craft XP to level up first</label>
  <label id="scarce-label" title="Avoid spending geodes, titanium, gold meteorites, or books on XP crafts"><input type="checkbox" id="plan-scarce" checked> Skip rare crafting materials</label>
  </div></section>
@@ -353,7 +360,9 @@ export function craftingView(data) {
     workflowEl = $("plan-workflow"),
     extraEl = $("plan-extra"),
     shareButtons = [...$("report").querySelectorAll("[data-share]")];
-  let targets = [],
+  let presets,
+    visibleTargets = [],
+    targets = [],
     caps = {},
     xpOrder = [],
     lastWorkflow = [],
@@ -373,14 +382,14 @@ export function craftingView(data) {
     for (const select of [addArtifact, addStone]) {
       for (const option of select.options)
         option.disabled =
-          Boolean(option.value) && targets.includes(option.value);
+          Boolean(option.value) && visibleTargets.includes(option.value);
     }
   }
 
   function render() {
     clearTimeout(timer);
     syncShareButtons();
-    syncAdders();
+
     const activeCap = document.activeElement?.dataset?.cap ?? null;
     const activeRaw = activeCap ? document.activeElement.value : null;
     const maxXP = goal.value === "Max crafting XP";
@@ -433,13 +442,46 @@ export function craftingView(data) {
 
     const blocks = [checkpointBar(amount, start, { initial: true })];
     const xpKeys = workflow.filter((s) => s.role === "xp").map((s) => s.key);
-    if (workflow.length) {
-      workflow.forEach((step, i) => {
-        blocks.push(stepCard(step, i, targets.length, xpKeys, caps, farmData));
+    const preset = goal.value !== "Custom" && !maxXP;
+    const visible = workflow.filter(
+      (step) => !preset || step.count || caps[step.key] != null,
+    );
+    visibleTargets = visible
+      .filter((step) => step.role === "target")
+      .map((step) => step.key);
+    syncAdders();
+    if (visible.length) {
+      visible.forEach((step, i) => {
+        const targetIndex = visibleTargets.indexOf(step.key);
+        blocks.push(
+          stepCard(
+            { ...step, targetIndex },
+            i,
+            visibleTargets.length,
+            xpKeys,
+            caps,
+            farmData,
+          ),
+        );
       });
     } else {
+      const message = targets.length
+        ? "No crafts available for this goal with your ingredients and budget."
+        : goal.value === "Missing T4Ls"
+          ? "All T4 legendaries owned."
+          : maxXP
+            ? "No affordable XP crafts with this budget and inventory."
+            : "Add an artifact or stone below to build your crafting workflow.";
       blocks.push(
-        `<div class="plan-empty-card"><p class="note">${goal.value === "Missing T4Ls" ? "All T4 legendaries owned. Add a step below to plan custom crafts." : maxXP ? "No affordable XP crafts with this budget and inventory." : "Add an artifact or stone below to build your crafting workflow."}</p></div>`,
+        `<div class="plan-empty-card"><p class="note">${message}</p></div>`,
+      );
+    }
+    const locked = workflow.filter(
+      (step) => step.limit?.locked && !visible.includes(step),
+    );
+    if (locked.length) {
+      blocks.push(
+        `<details class="plan-locked-list"><summary>Locked recipes (${locked.length})</summary>${locked.map(({ key }) => `<div>${label(key)} · ${lockedRecipe(key)}</div>`).join("")}</details>`,
       );
     }
     workflowEl.innerHTML = blocks.join("");
@@ -503,13 +545,29 @@ export function craftingView(data) {
       render();
     };
   goal.onchange = reset;
-  farm.onchange = () =>
-    goal.value === "Custom" || goal.value === "Max crafting XP"
-      ? render()
-      : reset();
+  function setGoals() {
+    const previous = goal.value;
+    const virtue = farm.value === "virtue";
+    presets = {
+      ...(virtue ? virtueGoals : homeGoals),
+      ...sharedGoals,
+      Custom: [],
+    };
+    goal.innerHTML = Object.keys(presets)
+      .map(
+        (name) =>
+          `<option${virtue && name === "Custom" ? " hidden" : ""}>${name}</option>`,
+      )
+      .join("");
+    if (Object.hasOwn(sharedGoals, previous)) goal.value = previous;
+    if (goal.value === "Max crafting XP") render();
+    else reset();
+  }
+  farm.onchange = setGoals;
   for (const select of [addArtifact, addStone]) {
     select.onchange = () => {
       if (!select.value) return;
+      targets = [...visibleTargets];
       if (!targets.includes(select.value)) {
         if (caps[select.value] === 0) delete caps[select.value];
         targets.push(select.value);
@@ -574,6 +632,7 @@ export function craftingView(data) {
     if (!button) return;
     const i = Number(button.dataset.index),
       action = Number(button.dataset.action);
+    targets = [...visibleTargets];
     const [key] = targets.splice(i, 1);
     const j = action === 0 ? i - 1 : i + 1;
     if (action !== 2) targets.splice(j, 0, key);
@@ -627,5 +686,5 @@ export function craftingView(data) {
   };
   budget.onchange = sale.onchange = push.onchange = scarce.onchange = render;
   share(90);
-  reset();
+  setGoals();
 }
