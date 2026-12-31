@@ -163,26 +163,61 @@ function planStop(ctx, state, amount, elapsed) {
     spentDays += best.purchase.delay;
     purchases.push(best.purchase);
   }
+  if (state.eggId === 53 && Number.isFinite(days)) {
+    const curve = povCurve(state, ctx.player);
+    state = farmAfterGrowth(
+      state,
+      curveDelivery(curve, curveMinutes(curve, amount)),
+    );
+  }
   return { state, days: spentDays + days, purchases };
 }
 
 export function withPurchases(ctx, delivered, option) {
   let state = ctx.build,
     days = 0;
+  let resilience;
   const steps = option.steps.map((step) => {
     if (step.shift) state = shift(state, step.egg);
     const stop = planStop(ctx, state, step.target - delivered[step.egg], days);
     state = stop.state;
+    if (step.egg === "R") resilience = state;
     days += stop.days;
     return { ...step, days: stop.days, purchases: stop.purchases };
   });
-  return days < option.days - 1 / 1440 ? { ...option, steps, days } : option;
+  return { ...option, steps, days, resilience };
 }
 
 function fuelTime(state, player, amount) {
   const curve = povCurve(state, player);
   for (const segment of curve.segments) segment.ship = Number.MAX_VALUE;
   return { curve, minutes: curveMinutes(curve, amount) };
+}
+
+// The next run may otherwise need a separate R shift just to fuel ships.
+export function bankBeforePrestige(ctx, option, tank, required) {
+  const state = option.resilience ?? ctx.build;
+  if (state.eggId !== 53 || option.to <= ctx.player.te || option.launch)
+    return null;
+  const bank = required - (tank.R ?? 0);
+  const free =
+    (ctx.capacity ?? 0) - Object.values(tank).reduce((sum, n) => sum + n, 0);
+  if (bank <= 0 || bank > free) return null;
+  const { minutes } = fuelTime(state, ctx.player, bank);
+  if (!Number.isFinite(minutes)) return null;
+  const extra = ctx.clock(state).days(minutes);
+  const steps = option.steps.slice();
+  const i = steps.findIndex((s) => s.egg === "R");
+  if (steps.slice(i + 1).some((s) => s.purchases?.some((p) => p.sale)))
+    return null;
+  if (i === -1) steps.unshift({ egg: "R", shift: 0, days: extra, bank });
+  else steps[i] = { ...steps[i], days: steps[i].days + extra, bank };
+  return {
+    ...option,
+    steps,
+    days: option.days + extra,
+    tank: { ...tank, R: required },
+  };
 }
 
 // Top up only missing non-H fuels, starting on the player's current egg.
@@ -214,9 +249,27 @@ function bankFuel(ctx, tank, stored, count) {
   return steps;
 }
 
+// Book each launch on the next available slot. A return during setup
+// frees a slot without adding waiting time to the Humility stop.
+function flightSchedule(slots, ready, count, duration) {
+  const free = slots.map((t) => Math.max(t, ready));
+  const wait = Math.min(...free) - ready;
+  let finish = ready;
+  for (let i = 0; i < count; i++) {
+    const slot = free.indexOf(Math.min(...free));
+    free[slot] += duration;
+    finish = Math.max(finish, free[slot]);
+  }
+  return { days: finish - ready, wait };
+}
+
 // Test a single wave, what the tank already supports and the stage batch.
 export function launchOptions(ctx, delivered, tank, ships, limit) {
-  if (!ctx.slots) return [];
+  const slots = [...Array(ctx.slots).fill(0), ...(ctx.slotReturns ?? [])].slice(
+    0,
+    3,
+  );
+  if (!slots.length) return [];
   const options = [];
   for (const { id, max, target, stage, targetName } of ships) {
     const duration = missionDuration(id);
@@ -228,7 +281,11 @@ export function launchOptions(ctx, delivered, tank, ships, limit) {
         Math.floor((tank[eggs[f.egg - 50]] ?? 0) / f.amount),
       ),
     );
-    for (const count of new Set([Math.min(ctx.slots, max), available, max])) {
+    for (const count of new Set([
+      Math.min(slots.length, max),
+      available,
+      max,
+    ])) {
       if (!count) continue;
       const steps = bankFuel(ctx, tank, stored, count);
       if (!steps) continue;
@@ -249,14 +306,15 @@ export function launchOptions(ctx, delivered, tank, ships, limit) {
       const { curve, minutes } = fuelTime(paid.state, ctx.player, direct);
       if (!Number.isFinite(minutes)) continue;
       const ready = farmAfterGrowth(paid.state, curveDelivery(curve, minutes));
-      const flightDays =
-        (Math.ceil(count / ctx.slots) *
-          voyageSeconds(id, duration, model.level("afx_mission_time"))) /
-        86400;
-      let days = clock.days(paid.wait + minutes) + flightDays;
+      const setup = clock.days(paid.wait + minutes);
+      const readyAt = setup + steps.reduce((sum, s) => sum + s.days, 0);
+      const voyage =
+        voyageSeconds(id, duration, model.level("afx_mission_time")) / 86400;
+      const flights = flightSchedule(slots, readyAt, count, voyage);
+      let days = setup + flights.days;
       const progress = curveDelivery(
         povCurve(ready, ctx.player),
-        clock.minutes(flightDays),
+        clock.minutes(flights.days),
       );
       const balances = {
         ...delivered,
@@ -275,7 +333,11 @@ export function launchOptions(ctx, delivered, tank, ships, limit) {
       }
       const to = teForDelivered(balances);
       if (to > limit || to <= ctx.player.te || !Number.isFinite(days)) continue;
-      const usedR = (stored.find((f) => f.egg === 53)?.amount ?? 0) * count;
+      const leftover = { ...tank };
+      for (const fuel of mission.virtue) {
+        const egg = eggs[fuel.egg - 50];
+        leftover[egg] = Math.max(0, (tank[egg] ?? 0) - count * fuel.amount);
+      }
       const launch = {
         id,
         count,
@@ -284,7 +346,8 @@ export function launchOptions(ctx, delivered, tank, ships, limit) {
         targetName,
         price,
         direct,
-        slots: ctx.slots,
+        slots: slots.length,
+        wait: flights.wait,
         name: FUEL_SHIPS.find((s) => s.id === id).name,
       };
       steps.push({
@@ -302,7 +365,7 @@ export function launchOptions(ctx, delivered, tank, ships, limit) {
         delivered: balances,
         to,
         launch: { ...launch, stage },
-        savedR: Math.max(0, (tank.R ?? 0) - usedR),
+        tank: leftover,
       };
       options.push(option);
       if (count === max && stage && !finish) {

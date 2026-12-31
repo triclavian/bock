@@ -63,7 +63,7 @@ function farmFingerprint(farm) {
     pov.shifts ?? 0,
     pov.craftLevel ?? 1,
     pov.gold ?? 0,
-    pov.tankFuels?.R ?? 0,
+    JSON.stringify(pov.tankFuels),
     d.C ?? 0,
     d.I ?? 0,
     d.H ?? 0,

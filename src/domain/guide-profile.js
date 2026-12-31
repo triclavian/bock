@@ -220,6 +220,10 @@ function currentAscension(p, now) {
     egg: "CIHRK"[farm.eggId - 50],
     offlineEggs: sinceSave.eggs,
     slots: Math.max(0, 3 - busy.length),
+    // Unknown return times keep their slots occupied.
+    slotReturns: busy
+      .filter((f) => f.returnsAt != null)
+      .map((f) => (f.returnsAt - now) / 86400),
     capacity:
       p.fuelTanks.virtue?.capacity ?? p.fuelTanks.normal?.capacity ?? null,
     equipment: model.stats.equipped.map((a) => [

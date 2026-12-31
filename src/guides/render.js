@@ -929,7 +929,6 @@ function lifetimeAmount(target) {
 
 function runStops({
   steps,
-  shifts,
   batches,
   to,
   perEgg,
@@ -945,22 +944,37 @@ function runStops({
   const target = POV_FACTS.thresholds[eggTarget - 1];
   const amount = lifetimeAmount(target);
   // Show the first tank inline, then fold identical refills into one circuit.
-  const end =
-    batches > 1
-      ? steps.findIndex((s) => s.egg === "H")
-      : steps.findLastIndex((s) => s.egg === "H");
+  const lastH = steps.findLastIndex((s) => s.egg === "H");
+  const firstH = steps.findIndex((s) => s.egg === "H");
+  const fold =
+    batches > 1 &&
+    !steps.slice(firstH + 1, lastH + 1).some((s) => s.banked || s.bankedH);
+  const end = fold ? firstH : lastH;
   const setup = steps
     .slice(0, end + 1)
-    .map(({ egg, goal, finish, fuel }, i) => {
-      const label =
-        egg === "C" && goal
-          ? goal.replace(/ (\d+|max)(?=,|$)/g, "\u00a0$1")
-          : goal;
-      return `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(label)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!late && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`;
-    })
+    .map(
+      ({ egg, goal, finish, fuel, banked, bankedH, deliveredAlready }, i) => {
+        const label =
+          egg === "C" && goal
+            ? goal.replace(/ (\d+|max)(?=,|$)/g, "\u00a0$1")
+            : goal;
+        const parts = [
+          esc(label),
+          banked || bankedH
+            ? "Use " +
+              lifetimeAmount(banked || bankedH) +
+              " " +
+              egg +
+              " in tank"
+            : "",
+          fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : "",
+        ];
+        return `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${parts.filter(Boolean).join(" · ")}</span>${!late && finish && !deliveredAlready ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`;
+      },
+    )
     .join("");
   let refill = "";
-  if (batches > 1) {
+  if (fold) {
     const circuit = steps
       .slice(end + 1, end + 5)
       .map(
@@ -968,13 +982,14 @@ function runStops({
           `<span>${stopIcon(egg)}${esc(fuel || goal.replace(/^Send /, ""))}</span>`,
       )
       .join("");
-    refill = `<div class="g-refill"><strong>Refill ×${batches - 1} · shifts ${end + 1}–${shifts - 4}</strong><div>${circuit}</div></div>`;
+    refill = `<div class="g-refill"><strong>Refill ×${batches - 1} · shifts ${end + 1}–${lastH}</strong><div>${circuit}</div></div>`;
   }
   const order = steps
-    .slice(-5)
-    .map(
-      ({ egg }, i) =>
-        `<span><small>${shifts - 4 + i}</small>${stopIcon(egg)}</span>`,
+    .slice(lastH)
+    .flatMap(({ egg, deliveredAlready }, i) =>
+      deliveredAlready
+        ? []
+        : [`<span><small>${lastH + i}</small>${stopIcon(egg)}</span>`],
     )
     .join(" → ");
   const deliverLabel = overshoot
@@ -990,9 +1005,9 @@ function runStops({
  <ol start="0">${setup}</ol>
  ${refill}
  ${carryLine ? `<div class="g-fuel-note">${esc(carryLine)}</div>` : ""}
- ${!late && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot while funding or flying.</div>` : ""}
- ${late ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
- ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
+ ${!late && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot.</div>` : ""}
+ ${late && order ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
+ ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige${steps.at(-1).deliveredAlready ? " on shift " + (steps.length - 1) : ""}.</div>` : ""}
  </div>`;
 }
 function formatApproxYears(days) {
@@ -1036,7 +1051,7 @@ export function renderCurrentAscension({ current, claimedTE, pendingTE }) {
         .join("");
       const ship = step.launch;
       const launch = ship
-        ? `<div class="g-fuel-note">Send ${ship.count} × ${ship.duration === "epic" ? "extended" : "short"} ${esc(ship.name)}${ship.targetName ? " · Target " + esc(ship.targetName) : ""} · Up to ${ship.slots} at once · ${displayNumber(ship.price)} gems${ship.direct ? " · Fuel " + lifetimeAmount(ship.direct) + " H" : ""}. Collect before prestige.</div>`
+        ? `<div class="g-fuel-note">${ship.wait ? "Wait " + durationMinutes(ship.wait * 1440) + " for a slot. " : ""}Send ${ship.count} × ${ship.duration === "epic" ? "extended" : "short"} ${esc(ship.name)}${ship.targetName ? " · Target " + esc(ship.targetName) : ""} · Up to ${Math.min(ship.count, ship.slots)} at once · ${displayNumber(ship.price)} gems${ship.direct ? " · Fuel " + lifetimeAmount(ship.direct) + " H" : ""}. Collect before prestige.</div>`
         : "";
       return `<li><span class="g-stop-num">${step.shift}</span>${stopIcon(step.egg)}<span>${verb} ${virtueEggs[step.egg]} · ${durationMinutes(step.days * 1440)}${step.gain ? " · +" + step.gain + " TE" : ""}${step.bank ? " · Bank " + lifetimeAmount(step.bank) + " " + step.egg : ""}${purchases}${launch}</span>${step.target ? `<b class="g-stop-target">${lifetimeAmount(step.target)}</b>` : ""}</li>`;
     })
