@@ -837,6 +837,16 @@ test("uneven delivery progress trims only completed delivery stops and keeps shi
     first.steps.some((s) => s.goal === "Deliver"),
     false,
   );
+  const noH = renderPovRuns([
+    {
+      ...path.rows.at(-1),
+      steps: [{ egg: "K", goal: "Deliver", finish: true }],
+      shifts: 0,
+      time: "test",
+    },
+  ]);
+  assert.match(noH, /g-stop-num">0<.*Kindness.*g-stop-target/);
+  assert.doesNotMatch(noH, /<small>-1|g-deliver/);
   const stage = path.rows[3];
   const [early] = personalRows([stage], { K: 1e21, R: 1e21 }, { R: 140e12 });
   assert.equal(early.steps.at(-1).fuel, "140T");
@@ -859,6 +869,11 @@ test("tank balances reduce only outstanding fuel and are spent once across ascen
   assert.equal(
     hens.steps.filter((s) => s.egg === "C" && s.fuel === "175T").length,
     2,
+  );
+  const [surplus] = personalRows([template[2]], {}, { R: 150e12 });
+  assert.deepEqual(
+    surplus.steps.filter((s) => s.egg === "R" && s.fuel).map((s) => s.fuel),
+    ["130T", "140T", "140T"],
   );
   assert.equal(stock.C, 105e12);
   assert.equal(template[0].steps.find((s) => s.fuel).fuel, "225B");

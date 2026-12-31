@@ -1064,7 +1064,8 @@ export function personalRows(rows, delivered, tank) {
   return rows.map((original, index) => {
     const row =
       index === 0 ? resolveFirstRowCarry(original, stock.R).row : original;
-    if (index === 0 && original.carry) stock.R = 0;
+    if (index === 0 && original.carry)
+      stock.R = Math.max(0, (stock.R ?? 0) - parseFuelAmount(original.carry));
     const target = POV_FACTS.thresholds[row.perEgg - 1];
     let changed = false;
     const steps = [];

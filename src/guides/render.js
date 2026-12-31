@@ -937,8 +937,7 @@ function runStops({
   carry,
   carryNote,
 }) {
-  const bank = steps.at(-1).fuel;
-  const late = Boolean(build || gear);
+  const bank = steps.at(-1)?.fuel;
   const eggTarget = perEgg ?? Math.floor(to / 5);
   const overshoot = to - 5 * eggTarget;
   const target = POV_FACTS.thresholds[eggTarget - 1];
@@ -946,10 +945,13 @@ function runStops({
   // Show the first tank inline, then fold identical refills into one circuit.
   const lastH = steps.findLastIndex((s) => s.egg === "H");
   const firstH = steps.findIndex((s) => s.egg === "H");
+  // Without a Humility stop, show each target inline with its setup step.
+  const late = lastH >= 0 && Boolean(build || gear);
   const fold =
+    firstH >= 0 &&
     batches > 1 &&
     !steps.slice(firstH + 1, lastH + 1).some((s) => s.banked || s.bankedH);
-  const end = fold ? firstH : lastH;
+  const end = lastH < 0 ? steps.length - 1 : fold ? firstH : lastH;
   const setup = steps
     .slice(0, end + 1)
     .map(
@@ -985,7 +987,7 @@ function runStops({
     refill = `<div class="g-refill"><strong>Refill ×${batches - 1} · shifts ${end + 1}–${lastH}</strong><div>${circuit}</div></div>`;
   }
   const order = steps
-    .slice(lastH)
+    .slice(lastH < 0 ? steps.length : lastH)
     .flatMap(({ egg, deliveredAlready }, i) =>
       deliveredAlready
         ? []
