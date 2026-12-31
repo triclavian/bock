@@ -1105,28 +1105,22 @@ export function simulatePersonalPath(
       allowHigherTier: true,
     });
 
-  // Incidental deliveries can push template totals above the per-egg targets.
-  // For a small opening gain, compare time to the same next milestone. Early
+  // Once past the opening few TE, compare time to the next milestone. Early
   // ship drops can make keeping the extra ascension much faster on a weak farm.
   if (
     sliced.length > 1 &&
+    startTE > sliced[0].row.from + 5 &&
     playerProfile.slots !== 2 &&
     maxShip >= requiredShip
   ) {
     const [first, second] = sliced;
-    const gain = Object.values(delivered).reduce(
-      (sum, eggs) => sum + Math.max(0, first.row.perEgg - eggTE(eggs)),
-      0,
-    );
-    if (gain < 5) {
-      const keep = [resolveFirstRowCarry(first.row, savedR).row, second.row];
-      const skip = [resolveFirstRowCarry(second.row, savedR).row];
-      let wins = 0;
-      for (let t = 0; t < 3; t++) {
-        if (replay(skip, t).totalDays <= replay(keep, t).totalDays) wins++;
-      }
-      if (wins >= 2) sliced.shift();
+    const keep = [resolveFirstRowCarry(first.row, savedR).row, second.row];
+    const skip = [resolveFirstRowCarry(second.row, savedR).row];
+    let wins = 0;
+    for (let t = 0; t < 3; t++) {
+      if (replay(skip, t).totalDays <= replay(keep, t).totalDays) wins++;
     }
+    if (wins >= 2) sliced.shift();
   }
 
   const resolved = sliced.map((entry, i) => {

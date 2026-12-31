@@ -297,6 +297,18 @@ test("row slicing skips completed runs, accounts for pending TE, and handles 490
   assert.deepEqual(doneRes.rows, []);
 });
 
+test("My path checks partial openings even with 10 TE left and only skips when competitive", () => {
+  const opening = (te) =>
+    simulatePersonalPath(povPaths[0], 0, makeGuideFarm({ te }), {
+      seedBase: 1,
+      dayOfWeek: 4,
+      trials: 1,
+    }).rows[0];
+  // Both saves need two more TE on each egg to reach the first target.
+  assert.equal(opening(40).templateIndex, 2); // bypass the 50 TE target
+  assert.equal(opening(160).templateIndex, 5); // keep the 170 TE target
+});
+
 test("My path folds a small opening gain into the next ascension and keeps the final one", () => {
   const farm = makeGuideFarm({ te: 46 });
   farm.pov.earned = [10, 10, 10, 9, 9];
