@@ -1072,6 +1072,7 @@ export function renderPovRuns(rows) {
   return rows
     .map((row) => {
       const { from, to, time, shifts, name, gear, next } = row;
+      const example = row.personalized ? " · example" : "";
       const launches = row.launches
         ?.map(
           (batch, i) => `Tank ${i + 1} · ${esc(pluralTarget(batch.target))}`,
@@ -1087,9 +1088,9 @@ export function renderPovRuns(rows) {
       <div class="g-run-body">
         ${runStops(row)}
         ${launches ? `<div class="g-fuel-note">${launches}</div>` : ""}
-        ${row.equip?.length ? runGear("After the Chicken Heavies", row.equip) : ""}
-        ${gear?.length ? runGear("Equip on last H", gear) : ""}
-        ${next?.length ? runGear("Next run · " + to + " TE", next) : ""}
+        ${row.equip?.length ? runGear("After the Chicken Heavies" + example, row.equip) : ""}
+        ${gear?.length ? runGear("Equip on last H" + example, gear) : ""}
+        ${next?.length ? runGear("Next run · " + to + " TE" + example, next) : ""}
       </div>
     </details>`;
     })
