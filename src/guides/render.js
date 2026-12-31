@@ -20,7 +20,7 @@ import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { nextJoke } from "../ui/tooltip-jokes.js";
 import { POV_FACTS, shiftBudget } from "../domain/pov.js";
-import { formatApproxDuration } from "./content/pov-paths.js";
+import { formatApproxDuration, unpackGearSet } from "./content/pov-paths.js";
 import {
   CATEGORIES,
   GUIDES,
@@ -1026,19 +1026,29 @@ export function renderCurrentAscension({ current, claimedTE, pendingTE }) {
       ? "Prestige now"
       : "No pending TE";
   const stops = steps
-    .map(
-      (step) =>
-        `<li><span class="g-stop-num">${step.shift}</span>${stopIcon(step.egg)}<span>${step.shift ? "Shift to" : "Stay on"} ${virtueEggs[step.egg]} · ${durationMinutes(step.days * 1440)} · +${step.gain} TE</span><b class="g-stop-target">${lifetimeAmount(step.target)}</b></li>`,
-    )
+    .map((step) => {
+      const verb = step.shift ? "Shift to" : "Stay on";
+      const purchases = (step.purchases ?? [])
+        .map(
+          (item) =>
+            `<div class="g-fuel-note">${item.delay ? "Earn for " + durationMinutes(item.delay * 1440) + ", then buy" : "Buy"} ${esc(item.name)} · ${displayNumber(item.price)} gems${item.sale ? " · Friday sale" : ""}</div>`,
+        )
+        .join("");
+      const ship = step.launch;
+      const launch = ship
+        ? `<div class="g-fuel-note">Send ${ship.count} × ${ship.duration === "epic" ? "extended" : "short"} ${esc(ship.name)}${ship.targetName ? " · Target " + esc(ship.targetName) : ""} · Up to ${ship.slots} at once · ${displayNumber(ship.price)} gems${ship.direct ? " · Fuel " + lifetimeAmount(ship.direct) + " H" : ""}. Collect before prestige.</div>`
+        : "";
+      return `<li><span class="g-stop-num">${step.shift}</span>${stopIcon(step.egg)}<span>${verb} ${virtueEggs[step.egg]} · ${durationMinutes(step.days * 1440)}${step.gain ? " · +" + step.gain + " TE" : ""}${step.bank ? " · Bank " + lifetimeAmount(step.bank) + " " + step.egg : ""}${purchases}${launch}</span>${step.target ? `<b class="g-stop-target">${lifetimeAmount(step.target)}</b>` : ""}</li>`;
+    })
     .join("");
   return `<details class="g-run" open>
     <summary><strong>Current run</strong><span class="g-run-focus">${action}</span>
     <span class="g-run-time">${days ? durationMinutes(days * 1440) : ""}</span><span class="g-run-shifts">${shifts} shift${shifts === 1 ? "" : "s"}</span></summary>
     <div class="g-run-body"><div class="g-stops">
-    <div class="g-stop-heading"><strong>${virtueEggs[egg]} · ${claimedTE} claimed + ${pendingTE} pending</strong>${steps.length ? "<span>Lifetime per egg</span>" : ""}</div>
+    <div class="g-stop-heading"><strong>${virtueEggs[egg]} · ${claimedTE} claimed + ${pendingTE} pending</strong>${steps.some((s) => s.target) ? "<span>Lifetime per egg</span>" : ""}</div>
     ${steps.length ? `<ol>${stops}</ol><div class="g-deliver"><strong>Prestige to claim ${to - claimedTE} TE</strong></div>` : ""}
-    <div class="g-fuel-note">${!steps.length && !pendingTE ? "Keep building. The path below starts after prestige." : "Uses your current build and equipped artifacts. No further upgrades or launches this run."}</div>
-    </div></div></details>`;
+    <div class="g-fuel-note">${!steps.length && !pendingTE ? "Keep building. The path below starts after prestige." : "Uses your equipped artifacts for this run."}</div>
+    </div>${current.next ? runGear("After collecting · example", unpackGearSet(current.next)) : ""}</div></details>`;
 }
 
 export function renderPovRuns(rows) {

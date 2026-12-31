@@ -1,4 +1,5 @@
 // Seeded coupled drop + craft + calendar replay simulator for PoV paths.
+import { currentContext, withPurchases, launchOptions } from "./pov-current.js";
 import { catalogMap } from "./catalog.js";
 import { factors } from "./engine.js";
 import { povCurve, curveMinutes, shiftBudget, POV_FACTS } from "./pov.js";
@@ -22,7 +23,6 @@ import {
   doubleCapacityShips,
   waitToSale,
   startClockForWeekday,
-  awayClock,
   eggTE,
   teForDelivered,
   replayRow,
@@ -664,6 +664,7 @@ export function runCoupledTrial(
     startClock = 6,
     initialDelivered = null,
     initialInventory = null,
+    initialLaunch = null,
     starsMap = null,
     maxShip = null,
     zeroG = null,
@@ -716,6 +717,28 @@ export function runCoupledTrial(
     playerProfile.epic.find((r) => r.id === "afx_mission_capacity")?.level ??
     10;
 
+  // Sample pre-prestige cargo on its own stream so testing another batch
+  // doesn't reroll the comparison's calendar or later ship drops.
+  function cargo(ship, dIdx, target, count, random) {
+    const maxStars = lootData.ships[ship].voyages[dIdx].maxStars;
+    const stars = starsMap
+      ? Math.min(maxStars, Math.max(0, Number(starsMap[ship]) || 0))
+      : maxStars;
+    collectCargo(
+      inv,
+      getMissionDrops(ship, dIdx, stars, target, effectiveZeroG),
+      count,
+      random,
+    );
+  }
+  if (initialLaunch) {
+    const { id, duration, target, count, stage } = initialLaunch;
+    const launchRng = makeRng(seed ^ 0x79d4be21);
+    cargo(id, durToIdx(duration), target, count, launchRng);
+    consumeJunk(inv, launchRng);
+    craftForStage(inv, stage, craftMult, prevMap, launchRng, allowHigherTier);
+  }
+
   // Calendar: Friday research sale (offset 0, period 7); randomize hab/vehicle/2x phases.
   const calendar = {
     research: { discount: 0.3, period: 7, window: 1, offset: 0 },
@@ -747,6 +770,7 @@ export function runCoupledTrial(
     : { C: 0, I: 0, K: 0, R: 0, H: 0 };
 
   let currentEarnings = inv.size ? buildBestEarnings(inv, playerProfile) : [];
+  const launchGear = initialLaunch && record ? packSet(currentEarnings) : null;
   const firstBuildSnap =
     rowSnapshot(runRows.find((r) => r.build)?.build) ?? farm;
   let currentDelivery = inv.size
@@ -816,10 +840,6 @@ export function runCoupledTrial(
           if (ship < 0) continue;
           const dur = ship === id ? stepDuration(s, id) : missionDuration(ship);
           const dIdx = durToIdx(dur);
-          const maxStars = lootData.ships[ship].voyages[dIdx].maxStars;
-          const stars = starsMap
-            ? Math.min(maxStars, Math.max(0, Number(starsMap[ship]) || 0))
-            : maxStars;
           let target = null;
           if (ship === 5 && s.goal?.toLowerCase().includes("target cubes"))
             target = 23;
@@ -834,14 +854,7 @@ export function runCoupledTrial(
                 doubled: doubledShips,
               });
           }
-          const pool = getMissionDrops(
-            ship,
-            dIdx,
-            stars,
-            target,
-            effectiveZeroG,
-          );
-          collectCargo(inv, pool, n + (id === 9 ? doubledShips : 0), rng);
+          cargo(ship, dIdx, target, n + (id === 9 ? doubledShips : 0), rng);
         }
         consumeJunk(inv, rng);
         craftForStage(inv, row, craftMult, prevMap, rng, allowHigherTier);
@@ -904,7 +917,12 @@ export function runCoupledTrial(
     });
   }
 
-  return { totalDays: clock - startClock, stageMet, rows };
+  return {
+    totalDays: clock - startClock,
+    stageMet,
+    rows,
+    ...(launchGear && { launchGear }),
+  };
 }
 
 export function normalizePlayerDelivered(farmData) {
@@ -1093,14 +1111,9 @@ function chooseOpening(entries, startTE, savedR, replay) {
 
 // A shift keeps the build but starts a new flock. Every stop uses the
 // equipped set and the pre-prestige bonus, including when several TE are due.
-function continuationOptions(current, delivered, style, firstGoal, limit) {
-  const curve = (rates) => ({
-    segments: rates.map((s) => ({ ...s, duration: s.duration ?? Infinity })),
-  });
-  const stay = curve(current.stay);
-  const shift = curve(current.shift);
-  const windows = [3, 8, 3][style];
-  const uptime = [0.97, 1, 0.92][style];
+function continuationOptions(current, delivered, firstGoal, limit) {
+  const { stay, shift } = current;
+  const clock = current.clock(current.build);
   const options = new Map();
   function stop(egg, level) {
     const target = POV_FACTS.thresholds[level - 1];
@@ -1120,9 +1133,7 @@ function continuationOptions(current, delivered, style, firstGoal, limit) {
     const steps = stops.map(({ egg, target, minutes, gain }) => {
       if (egg !== current.egg) shifts++;
       // A check-in at each stop refills the silos.
-      const duration = awayClock(0, windows, current.siloMinutes, uptime).days(
-        minutes,
-      );
+      const duration = clock.days(minutes);
       days += duration;
       balances[egg] = target;
       return { egg, target, gain, days: duration, shift: shifts };
@@ -1179,8 +1190,8 @@ function chooseContinuation(
   current,
   delivered,
   entries,
-  style,
-  savedR,
+  ships,
+  tank,
   replay,
   affordable,
 ) {
@@ -1198,14 +1209,30 @@ function chooseContinuation(
   const options = continuationOptions(
     current,
     delivered,
-    style,
     entries[0].row.perEgg,
     limit,
   );
-  for (const option of [now, ...options]) {
+  const launches = launchOptions(current, delivered, tank, ships, limit);
+  const upgraded = options.map((o) => withPurchases(current, delivered, o));
+  // Cargo collected on this run can replace the next artifact-farming
+  // ascension. Compare skipping it against keeping it to the same endpoint.
+  const replacements = launches
+    .filter(
+      (o) =>
+        entries.length > 1 &&
+        entries[0].row.steps.some((s) =>
+          s.flights?.some(([id]) => id === o.launch.id),
+        ) &&
+        o.to < entries[0].row.perEgg * 5,
+    )
+    .map((o) => ({ ...o, skip: true }));
+  for (const option of [now, ...upgraded, ...replacements, ...launches]) {
+    const savedR = option.savedR ?? tank.R ?? 0;
     if (option.days > fastest + 1 || option.shifts > affordable) continue;
     const minEggTE = Math.min(...Object.values(option.delivered).map(eggTE));
-    const remaining = entries.filter(({ row }) => row.perEgg > minEggTE);
+    const remaining = entries.filter(
+      ({ row }, i) => row.perEgg > minEggTE && (!option.skip || i !== 0),
+    );
     const rows = remaining.map(({ row }, i) =>
       i === 0 ? resolveFirstRowCarry(row, savedR).row : row,
     );
@@ -1250,7 +1277,7 @@ export function simulatePersonalPath(
   const { delivered, claimedTE, pendingTE, startTE } =
     normalizePlayerDelivered(farmData);
   let sliced = sliceRemainingRows(templatePath.rows, delivered, startTE);
-  const savedR = Math.max(0, Number(pov.tankFuels?.R) || 0);
+  let savedR = Math.max(0, Number(pov.tankFuels?.R) || 0);
   const starsMap = farmData?.loot?.stars || {};
   const maxShip =
     farmData?.loot?.ship != null ? Number(farmData.loot.ship) : -1;
@@ -1295,6 +1322,7 @@ export function simulatePersonalPath(
       startClock: startClockForWeekday(dayOfWeek) + (opening?.days ?? 0),
       initialDelivered: opening?.delivered ?? delivered,
       initialInventory: pov.inventory || {},
+      initialLaunch: opening?.launch,
       starsMap,
       maxShip,
       zeroG,
@@ -1305,6 +1333,7 @@ export function simulatePersonalPath(
       allowHigherTier: true,
     });
 
+  const firstStage = sliced[0]?.row;
   if (
     sliced.length > 1 &&
     startTE > sliced[0].row.from &&
@@ -1323,16 +1352,40 @@ export function simulatePersonalPath(
     playerProfile.slots !== 2 &&
     maxShip >= requiredShip
   ) {
-    const choice = chooseContinuation(
+    const ships = new Map();
+    for (const stage of [firstStage, sliced[0].row]) {
+      for (const [id, max] of stage.steps.flatMap((s) => s.flights ?? [])) {
+        if (ships.has(id)) continue;
+        const target =
+          id === 5 ? 23 : id === 9 ? targetIdsForRow(stage)[0] : null;
+        ships.set(id, {
+          id,
+          max,
+          target,
+          stage,
+          targetName: lootData.artifacts.find((a) => a.id === target)?.name,
+        });
+      }
+    }
+    const context = currentContext(
       pov.current,
+      playerProfile,
+      claimedTE,
+      playstyleIndex,
+      startClockForWeekday(dayOfWeek),
+    );
+    const choice = chooseContinuation(
+      context,
       delivered,
       sliced,
-      playstyleIndex,
-      savedR,
+      ships.values(),
+      pov.tankFuels ?? {},
       replay,
       shiftBudget(farmData.se ?? 0, priorShifts)?.affordable ?? 0,
     );
     opening = choice.option;
+
+    savedR = opening.savedR ?? savedR;
     sliced = choice.remaining;
   }
   const current = opening
@@ -1463,7 +1516,12 @@ export function simulatePersonalPath(
       ? replay(remainingRows, t, true, opening)
       : { totalDays: 0, rows: [] };
     trial.totalDays += current?.days ?? 0;
-    results.push({ seed, totalDays: trial.totalDays, rows: trial.rows });
+    results.push({
+      seed,
+      totalDays: trial.totalDays,
+      rows: trial.rows,
+      launchGear: trial.launchGear,
+    });
     onProgress?.(t + 1, count);
   }
 
@@ -1473,6 +1531,7 @@ export function simulatePersonalPath(
   const p75 =
     results[Math.min(results.length - 1, Math.floor(results.length * 0.75))];
 
+  if (current && median.launchGear?.length) current.next = median.launchGear;
   const rows = median.rows.map((simRow, i) => {
     const prev = median.rows[i - 1];
     const day = Math.round(simRow.day + (current?.days ?? 0));

@@ -103,6 +103,7 @@ export function shopTargets(farm, p, model, sale = false, quantity = 1) {
           {
             name: h.name,
             slot: order[0].index + 1,
+            habs: next,
             count: order.length,
             capacity:
               farmStats({ ...farm, habs: next }, p).capacity - stats.capacity,
@@ -151,6 +152,7 @@ export function shopTargets(farm, p, model, sale = false, quantity = 1) {
         price += n === 0 ? 0 : 1e8 * n ** (3 * n + 15);
         return {
           name: "Silo " + (n + 1),
+          silosOwned: n + 1,
           minutes: (n + 1) * (60 + 6 * level("silo_capacity")),
           price,
         };
@@ -207,7 +209,8 @@ export function shopTargets(farm, p, model, sale = false, quantity = 1) {
         return [
           {
             vehicleId: id,
-            ...(id === 11 ? { fleet: next, lengths: cars } : {}),
+            fleet: next,
+            lengths: cars,
             name: v.name,
             count: eligible.length,
             detail: "",
@@ -235,6 +238,7 @@ export function shopTargets(farm, p, model, sale = false, quantity = 1) {
       if (added)
         vehicles.push({
           name: "Hyperloop train cars",
+          lengths: cars,
           count: added,
           detail: "Add cars to your shortest trains first",
           shipping: shippingGain(ids, cars),

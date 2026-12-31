@@ -4,7 +4,8 @@ import { artifactClarity, applyEffect } from "./effects.js";
 import { zeroGLevel } from "./mission-capacity.js";
 import { earningsBonus, ENLIGHTENMENT_EGG } from "./shared.js";
 import { gearCode, catalogMap } from "./catalog.js";
-import { isPov, povCurve, povGrowthSinceSave } from "./pov.js";
+import { povIncome } from "./pov-income.js";
+import { isPov, povGrowthSinceSave } from "./pov.js";
 import { newStones } from "./stone-setting.js";
 
 // Plan one socket layout for the whole run, including the Cube and Gusset
@@ -199,29 +200,45 @@ function takeHousingStones(pool, host, pegg) {
   return best;
 }
 
-// Current equipment and claimed TE stay fixed until prestige. Send only the
-// rate segments needed by curveMinutes, never the raw farm or item IDs.
+// Whitelist the build inputs needed to price upgrades. Equipment travels as
+// catalog keys, without save-specific identifiers or the full farm record.
 function currentAscension(p, now) {
   const farm = p.farms.find(isPov);
   if (!farm || !p.virtue || farm.snapshotOnly) return null;
-  const { siloMinutes, sinceSave, nowFarm } = povGrowthSinceSave(farm, p, now);
+  const { creditedAge, siloMinutes, sinceSave, nowFarm } = povGrowthSinceSave(
+    farm,
+    p,
+    now,
+  );
   if (!siloMinutes) return null;
-  const rates = (state) =>
-    povCurve(state, p).segments.map(
-      ({ duration, population, growth, lay, ship }) => ({
-        duration: Number.isFinite(duration) ? duration : null,
-        population,
-        growth,
-        lay,
-        ship,
-      }),
-    );
+  const model = povIncome(farm, p);
+  const busy = p.shipFlights.filter(
+    (f) =>
+      f.virtue && !f.returned && (f.returnsAt == null || f.returnsAt > now),
+  );
   return {
     egg: "CIHRK"[farm.eggId - 50],
     offlineEggs: sinceSave.eggs,
-    siloMinutes,
-    stay: rates(nowFarm),
-    shift: rates({ ...farm, numChickens: 0, habPopulation: [] }),
+    slots: Math.max(0, 3 - busy.length),
+    capacity:
+      p.fuelTanks.virtue?.capacity ?? p.fuelTanks.normal?.capacity ?? null,
+    equipment: model.stats.equipped.map((a) => [
+      a.key,
+      ...a.stones.map((s) => s.key),
+    ]),
+    build: {
+      eggId: farm.eggId,
+      habs: farm.habs ?? [],
+      vehicles: farm.vehicles ?? [],
+      trainLength: read(farm, "trainLength", "train_length", []),
+      silosOwned: read(farm, "silosOwned", "silos_owned", 0),
+      commonResearch: read(farm, "commonResearch", "common_research", []).map(
+        ({ id, level }) => ({ id, level }),
+      ),
+      numChickens: nowFarm.numChickens,
+      habPopulation: nowFarm.habPopulation,
+      cashEarned: model.stats.cash + model.income(creditedAge, "closed"),
+    },
   };
 }
 
