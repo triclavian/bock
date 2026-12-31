@@ -786,6 +786,11 @@ export function runCoupledTrial(
   const rows = [];
 
   for (const row of runRows) {
+    // Earlier launches can already have supplied the guide's Totem goal.
+    const startingTotemTier =
+      record && initialInventory
+        ? (bestOwned(inv, 0, (a) => a.tier)?.tier ?? 0)
+        : null;
     const snap = rowSnapshot(row.build) ?? farm;
     const targets = targetIdsForRow(row);
     let exhenBatchIdx = 0;
@@ -908,6 +913,7 @@ export function runCoupledTrial(
       rows.push({
         day: Math.round((clock - startClock) * 10) / 10,
         te: res.claimedTE,
+        ...(startingTotemTier !== null && { startingTotemTier }),
         ...(equip?.length && { equip }),
         ...(launches.length && { launches }),
         ...(row.gear &&
@@ -1646,6 +1652,7 @@ export function simulatePersonalPath(
     return {
       templateIndex,
       perEgg: resolvedRow.perEgg,
+      startingTotemTier: simRow.startingTotemTier,
       from: i === 0 ? (current?.to ?? startTE) : prev.te,
       to: simRow.te,
       day,

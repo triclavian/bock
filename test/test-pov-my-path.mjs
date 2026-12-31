@@ -30,6 +30,7 @@ import {
   launchOptions,
 } from "../src/domain/pov-current.js";
 import { renderCurrentAscension, renderPovRuns } from "../src/guides/render.js";
+import { hydrateRows } from "../src/guides/my-path.js";
 import { povPaths } from "../src/guides/content/pov-paths.js";
 import completion from "../src/data/completion-facts.json" with { type: "json" };
 import worker from "../build/worker.js";
@@ -570,6 +571,41 @@ test("My path checks partial openings even with 10 TE left and only skips when c
   // Both saves need two more TE on each egg to reach the first target.
   assert.equal(opening(40).templateIndex, 2); // bypass the Corvette run
   assert.equal(opening(160).templateIndex, 5); // keep the Gusset run
+});
+
+test("My Path describes the Corvette objective when the farm already owns a T4C Totem", () => {
+  const farm = makeGuideFarm({ te: 48 });
+  farm.pov.earned = [10, 10, 10, 9, 9];
+  farm.pov.inventory = { "0:3:0": 1 };
+  const result = simulatePersonalPath(povPaths[0], 0, farm, {
+    trials: 1,
+    seedBase: 1,
+  });
+  const [first] = hydrateRows(result);
+  assert.deepEqual([first.from, first.to], [48, 55]);
+  assert.equal(first.name, "45 short Corvettes · Target Puzzle Cubes");
+  assert.match(renderPovRuns([first]), /Next run · 55 TE · example/);
+  assert.equal(povPaths[0].rows[1].name, "Craft a T4 Lunar Totem");
+});
+
+test("personalized Low-shift stops use the simulated set and only suggest new Totem tiers", () => {
+  const row = {
+    templateIndex: 0,
+    from: 0,
+    to: 50,
+    days: 20,
+    startingTotemTier: 3,
+    next: [["0:3:0"]],
+  };
+  const hydrate = (changes) =>
+    hydrateRows({ playstyleIndex: 2, rows: [{ ...row, ...changes }] })[0];
+  const upgrade = hydrate({});
+  assert.equal(upgrade.name, "Aim for a T4 Lunar Totem");
+  assert.doesNotMatch(upgrade.steps.find((s) => s.flights).goal, /Equip/);
+  const owned = hydrate({ startingTotemTier: 4, equip: [["0:3:0"]] });
+  assert.equal(owned.name, "24 Chicken Heavies · 45 Corvettes");
+  assert.match(owned.steps.find((s) => s.flights).goal, /Equip T4C Totem$/);
+  assert.doesNotMatch(hydrate({ next: undefined }).name, /Totem/);
 });
 
 test("My path retunes the first two delivery targets from 48 TE and keeps the final one", () => {

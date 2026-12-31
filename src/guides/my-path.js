@@ -74,7 +74,30 @@ function farmFingerprint(farm) {
   ].join("|");
 }
 
-function hydrateRows(result) {
+function runFocus(plan, steps, startingTotemTier, next) {
+  const flights = steps.flatMap((step) => step.flights ?? []);
+  const count = (id) => flights.find(([ship]) => ship === id)?.[1];
+  const heavies = count(2);
+  const corvettes = count(5);
+  if (!heavies && !corvettes) {
+    const defihents = count(7);
+    return defihents
+      ? `${defihents} extended Defihents · Crafting ingredients`
+      : plan.name;
+  }
+
+  // Only name a Totem upgrade that the displayed run actually reaches.
+  const tier = next?.find((a) => a.id === 0)?.tier;
+  if (tier >= 3 && tier > startingTotemTier)
+    return `Aim for a T${tier} Lunar Totem`;
+  if (heavies && corvettes)
+    return `${heavies} Chicken Heavies · ${corvettes} Corvettes`;
+  return corvettes
+    ? `${corvettes} short Corvettes · Target Puzzle Cubes`
+    : `${heavies} short Chicken Heavies · Earnings artifacts`;
+}
+
+export function hydrateRows(result) {
   const template = povPaths[result.playstyleIndex] || povPaths[0];
   return result.rows.map((simRow) => {
     const plan = template.rows[simRow.templateIndex];
@@ -84,6 +107,8 @@ function hydrateRows(result) {
     const next = unpackGearSet(simRow.next);
     return {
       ...plan,
+      personalized: true,
+      name: runFocus(plan, baseSteps, simRow.startingTotemTier, next),
       ...("route" in simRow ? { route: simRow.route } : {}),
       ...("shifts" in simRow ? { shifts: simRow.shifts } : {}),
       ...("carry" in simRow ? { carry: simRow.carry } : {}),
@@ -98,20 +123,16 @@ function hydrateRows(result) {
       gear,
       next,
       launches: simRow.launches,
-      steps: equip?.length
-        ? baseSteps.map((step) =>
-            step.equip
-              ? {
-                  ...step,
-                  equip,
-                  goal:
-                    step.goal.split(" · Equip ")[0] +
-                    " · Equip " +
-                    equip.map((a) => a.code + " " + a.short).join(", "),
-                }
-              : step,
-          )
-        : baseSteps,
+      steps: baseSteps.map((step) => {
+        if (!step.equip) return step;
+        const launch = step.goal.split(" · Equip ")[0];
+        const items = equip?.map((a) => a.code + " " + a.short).join(", ");
+        return {
+          ...step,
+          equip,
+          goal: items ? launch + " · Equip " + items : launch,
+        };
+      }),
     };
   });
 }
