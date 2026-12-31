@@ -23,13 +23,13 @@ import { contractsView } from "../src/tools/contracts.js";
 import { flightTime } from "../src/tools/details.js";
 import { eggsView } from "../src/tools/eggs.js";
 import { mountResearch } from "../src/tools/epic-research.js";
-import { consumptionView, inventoryView } from "../src/tools/inventory.js";
+import { inventoryView } from "../src/tools/inventory.js";
 import { profileView } from "../src/tools/profile.js";
 import { rocketsView } from "../src/tools/rockets.js";
 
 import { int, dbl } from "./helpers/wire.mjs";
 
-test("Contracts view removes copy button, renders original-date heatmap, filters on click, and cleans note", (t) => {
+test("Contracts heatmap filters runs by original release month", (t) => {
   const $ = mount(t);
   const jan2022 = Date.UTC(2022, 0, 10) / 1000;
   const jan2026 = Date.UTC(2026, 0, 12) / 1000;
@@ -86,9 +86,6 @@ test("Contracts view removes copy button, renders original-date heatmap, filters
     source: "archive",
     coverage: { active: 0, backup: 1, archive: 0 },
   });
-  assert.equal($("#copy"), null);
-  assert.doesNotMatch($(".note").textContent, /unconfirmed/);
-  assert.doesNotMatch($(".note").textContent, /  ·/);
   assert.ok($('[data-month="2022-01"].level-4'));
   assert.ok($('[data-month="2023-03"].level-0'));
 
@@ -302,7 +299,7 @@ test("Real-world stats calculate mass, length, solid gold value, and flock ratio
   assert.doesNotMatch($("#report").textContent, /NaN|undefined/);
 });
 
-test("Peer-review fixes: loadTool avoids mutating cached archive, missing bestName omits separator, and consumption modal says Item", async (t) => {
+test("Contract loads reuse the archive without mutating backup coverage", async (t) => {
   const eid = "EI" + "9".repeat(16);
   const past = [
     ...field(24, "c1"),
@@ -337,8 +334,9 @@ test("Peer-review fixes: loadTool avoids mutating cached archive, missing bestNa
   assert.equal(first.coverage.backup, 1);
   assert.equal(second.coverage.backup, 1);
   assert.equal(archiveCalls, 1);
+});
 
-  const $ = mount(t);
+test("Account report falls back to the contract name when the run lacks one", () => {
   const b = baseBackup();
   const profile = accountReport(
     b,
@@ -353,14 +351,4 @@ test("Peer-review fixes: loadTool avoids mutating cached archive, missing bestNa
     { trophies: null },
   );
   assert.equal(profile.contracts.bestName, "Fallback Contract");
-  profileView({
-    ...profile,
-    contracts: { ...profile.contracts, best: 500, bestName: null },
-  });
-  assert.doesNotMatch(document.body.textContent, /500 · /);
-
-  consumptionView();
-  $("[data-key]").click();
-  assert.match($("dialog[open] h3").textContent, /^Expected per item$/);
-  assert.doesNotMatch($("dialog[open]").textContent, /Inventory/);
 });

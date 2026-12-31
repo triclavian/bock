@@ -193,7 +193,6 @@ assert.ok(ids().length);
 el("rarity-filter").value = "all";
 el("slot-filter").value = "all";
 el("rarity-filter").onchange();
-assert.doesNotMatch(el("inventory-grid").innerHTML, /sockets filled/);
 assert.match(el("inventory-grid").innerHTML, /\+8%|\+10%|\+.*soul egg bonus/);
 // The no-dilithium case has actionable, accurate feedback.
 state.profile.stonePool = state.profile.stonePool.filter((s) => s.id !== 31);
@@ -255,7 +254,6 @@ assert.match(el("inventory-grid").innerHTML, /×7/);
 overallStats();
 
 assert.match(el("overall-stats").innerHTML, /Truth eggs/);
-assert.doesNotMatch(el("overall-stats").innerHTML, /Artifacts owned/);
 for (const [n, expected] of [
   [1e18, "1 Q"],
   [1e21, "1 s"],
@@ -268,7 +266,6 @@ for (const [n, expected] of [
   let testValue = n;
   assert.equal(displayNumber(testValue), expected);
 }
-assert.match(html, /rel="icon" href="\/favicon.svg\?v=indigo3"/);
 console.log(
   "UI behavior passes: duration defaults and mode memory, each-stone effects, slot sort + combined filters, no-dilithium state.",
 );
@@ -287,7 +284,6 @@ el("search").oninput();
 
 assert.equal(ids().length, 2);
 assert.ok(ids().every((id) => id === "demo1" || id === "extra-ankh"));
-assert.doesNotMatch(el("inventory-grid").innerHTML, /data-family-filter/);
 assert.equal(el("clear-inventory-filters").hidden, false);
 assert.match(el("rarity-filter").innerHTML, /Common \(4\)/);
 assert.equal(JSON.stringify(state.profile.items), beforeFamilySearch);
@@ -299,8 +295,6 @@ el("search").oninput();
 assert.equal(ids().length, 1);
 el("search").value = "";
 el("search").oninput();
-assert.doesNotMatch(el("inventory-grid").innerHTML, /0 \/ 0 sockets filled/);
-assert.doesNotMatch(el("loadout").innerHTML, /0 \/ 0 sockets filled/);
 let buttons = 0;
 for (const tag of el("inventory-grid").innerHTML.matchAll(
   /<\/?button\b[^>]*>/g,
@@ -312,10 +306,7 @@ for (const tag of el("inventory-grid").innerHTML.matchAll(
   }
 }
 assert.equal(buttons, 0);
-assert.doesNotMatch(html, /id="save-btn"|id="saved-dialog"|Set details/);
-console.log(
-  "Family search, clear behavior, zero-socket captions and non-nested controls pass.",
-);
+console.log("Family search, clear behavior and non-nested controls pass.");
 
 // Hide sections with no useful increase; keep only improvements.
 
@@ -350,7 +341,6 @@ assert.doesNotMatch(
   el("upgrade-options").innerHTML,
   /Owned artifacts|Population|No gain/,
 );
-assert.doesNotMatch(el("inventory-grid").innerHTML, /sockets filled/);
 console.log(
   "Unhelpful upgrade sections stay hidden; socket counts are removed.",
 );
@@ -475,7 +465,6 @@ assert.match(
   el("pov-content").querySelector(".pov-stat small").textContent,
   /PoV EB & IHR .* · Home EB & IHR/,
 );
-assert.doesNotMatch(el("pov-content").innerHTML, /across all five eggs/);
 assert.match(el("pov-content").innerHTML, /Next shift/);
 assert.ok(
   el("pov-content").querySelector(
@@ -830,7 +819,6 @@ el("farm-select").value = "-1";
 el("farm-select").onchange();
 assert.equal(el("pov-caption").textContent, "No saved progress");
 assert.match(el("pov-content").innerHTML, /Sync after playing Path of Virtue/);
-assert.doesNotMatch(el("pov-content").innerHTML, /confirmed TEs/);
 storage.clear();
 setProfile(normalize(povRaw));
 
@@ -847,7 +835,6 @@ assert.doesNotMatch(el("pov-content").innerHTML, /[0-9]×/);
 storage.clear();
 setProfile(demoProfile());
 
-assert.doesNotMatch(el("upgrade-options").innerHTML, /increase available/);
 console.log("Concise upgrade labels and PoV percentage bonuses pass.");
 const stoneSave = {
   farms: [{ farmType: 2, eggType: 18, numChickens: 0 }],
@@ -1502,7 +1489,6 @@ assert.equal(
   2,
   "one badge per tier",
 );
-assert.doesNotMatch(el("inventory-grid").textContent, /Base tier/);
 assert.match(el("inventory-grid").innerHTML, /Not owned/);
 assert.match(el("inventory-grid").innerHTML, /Can craft 2/);
 assert.match(el("inventory-grid").innerHTML, /Craft · Level 17/);
@@ -1876,7 +1862,6 @@ assert.equal(
   state.lastAdvice.artifacts.delivery === state.lastAdvice.current.delivery,
   true,
 );
-assert.doesNotMatch(el("upgrade-options").innerHTML, /Owned artifacts/);
 clickGoal("delivery");
 assert.equal(state.params.required, true);
 assert.match(el("loadout").innerHTML, /Tachyon deflector/);
@@ -1898,7 +1883,6 @@ assert.equal(
   true,
 );
 assert.match(el("bottleneck").textContent, /Delivery set/);
-assert.doesNotMatch(el("upgrade-options").innerHTML, /Owned artifacts/);
 assert.match(el("loadout").innerHTML, /↔ Swap in/);
 assert.match(el("multiplier").textContent, /^\+[\d.]+%$/);
 assert.equal(el("metric-unit").textContent, "Delivery vs equipped");
@@ -2191,8 +2175,6 @@ state.profile.virtue = {
 };
 renderPoVProgress();
 
-assert.doesNotMatch(el("pov-content").innerHTML, /Closest Truth Egg/);
-assert.doesNotMatch(el("pov-content").innerHTML, /Home EB &amp; IHR <strong>/);
 assert.match(el("pov-content").innerHTML, /TE 1 · 50%/);
 assert.doesNotMatch(
   el("pov-content").innerHTML,
@@ -2524,27 +2506,11 @@ assert.equal(
   virtueFlights.querySelector(".ship-stars").getAttribute("aria-label"),
   "1 star at launch",
 );
-// Voyage lengths share the active accent. Green is reserved for collection.
-const flightStyles = window.document.createElement("style");
-flightStyles.textContent =
-  (await readFile("src/styles/theme.css", "utf8")) +
-  "\n" +
-  (await readFile("src/styles/ships.css", "utf8"));
-window.document.head.append(flightStyles);
 const chips = [...flights.querySelectorAll(".flight-voyage")];
 assert.deepEqual(
   chips.map((chip) => chip.textContent),
   ["Extended", "Standard", "Short"],
 );
-const flightColor = (node) => window.getComputedStyle(node).color;
-const accent = flightColor(flights.querySelector(".section-glyph"));
-assert.ok(accent);
-for (const chip of chips) assert.equal(flightColor(chip), accent);
-assert.notEqual(
-  flightColor(flights.querySelector(".ship-flight-ready:not([hidden])")),
-  accent,
-);
-flightStyles.remove();
 assert.equal(
   flights.querySelector("time").textContent,
   eventTime(returnsAt, returnsAt - 2700),

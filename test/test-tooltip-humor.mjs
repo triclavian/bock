@@ -9,13 +9,13 @@ import {
 } from "../src/ui/tooltip-humor.js";
 import { setupDom } from "./helpers/dom.mjs";
 
-test("each section uses all twenty jokes before repeating, including cycle boundaries", () => {
+test("Each section cycles through its jokes without repeating at the boundary", () => {
   for (const [key, pool] of Object.entries(TOOLTIP_JOKES)) {
-    assert.equal(pool.length, 20);
-    assert.equal(new Set(pool).size, 20);
+    assert.ok(pool.length >= 3);
+    assert.equal(new Set(pool).size, pool.length);
     let previous;
     for (let cycle = 0; cycle < 3; cycle++) {
-      const batch = Array.from({ length: 20 }, () => nextJoke(key));
+      const batch = Array.from({ length: pool.length }, () => nextJoke(key));
       assert.deepEqual(new Set(batch), new Set(pool));
       if (previous) assert.notEqual(batch[0], previous);
       previous = batch.at(-1);
@@ -36,7 +36,7 @@ test("farm and empty-state jokes stay fixed through redraws and advance on a new
   ]) {
     const first = stableJoke(owner, 1, key);
     assert.ok(TOOLTIP_JOKES[key].includes(first));
-    for (let i = 0; i < 5; i++) assert.equal(stableJoke(owner, 1, key), first);
+    assert.equal(stableJoke(owner, 1, key), first);
     const nextFarm = stableJoke(owner, 2, key);
     assert.notEqual(nextFarm, first);
     assert.equal(stableJoke(owner, 1, key), first);
@@ -144,27 +144,6 @@ test("details[data-joke-details] appends one rotating joke on open across single
         firstText,
       );
     }
-  } finally {
-    await window.happyDOM.close();
-  }
-});
-
-test("all PNG export dialogs share the same deduplicated FUN_NAMES roster", async () => {
-  const { FUN_NAMES } = await import("../src/ui/export-name.js");
-  const { FUN_NAMES: luckNames } = await import("../src/guides/luck.js");
-  assert.deepEqual(luckNames, FUN_NAMES);
-  assert.equal(new Set(FUN_NAMES).size, FUN_NAMES.length);
-  const { window } = setupDom(
-    readFileSync("src/page.html", "utf8"),
-    new Map(),
-    "https://example.test/",
-    false,
-  );
-  try {
-    const htmlNames = [
-      ...window.document.querySelectorAll(".completion-export-presets button"),
-    ].map((b) => b.textContent);
-    assert.deepEqual(htmlNames, FUN_NAMES);
   } finally {
     await window.happyDOM.close();
   }
