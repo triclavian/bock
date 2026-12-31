@@ -4,6 +4,7 @@ import { artifactClarity, applyEffect } from "./effects.js";
 import { zeroGLevel } from "./mission-capacity.js";
 import { earningsBonus, ENLIGHTENMENT_EGG } from "./shared.js";
 import { gearCode, catalogMap } from "./catalog.js";
+import { isPov, povCurve, povGrowthSinceSave } from "./pov.js";
 import { newStones } from "./stone-setting.js";
 
 // Plan one socket layout for the whole run, including the Cube and Gusset
@@ -198,8 +199,34 @@ function takeHousingStones(pool, host, pegg) {
   return best;
 }
 
+// Current equipment and claimed TE stay fixed until prestige. Send only the
+// rate segments needed by curveMinutes, never the raw farm or item IDs.
+function currentAscension(p, now) {
+  const farm = p.farms.find(isPov);
+  if (!farm || !p.virtue || farm.snapshotOnly) return null;
+  const { siloMinutes, sinceSave, nowFarm } = povGrowthSinceSave(farm, p, now);
+  if (!siloMinutes) return null;
+  const rates = (state) =>
+    povCurve(state, p).segments.map(
+      ({ duration, population, growth, lay, ship }) => ({
+        duration: Number.isFinite(duration) ? duration : null,
+        population,
+        growth,
+        lay,
+        ship,
+      }),
+    );
+  return {
+    egg: "CIHRK"[farm.eggId - 50],
+    offlineEggs: sinceSave.eggs,
+    siloMinutes,
+    stay: rates(nowFarm),
+    shift: rates({ ...farm, numChickens: 0, habPopulation: [] }),
+  };
+}
+
 // Only the inputs used by interactive guides cross the wire.
-export function guideProfile(p) {
+export function guideProfile(p, now = Date.now() / 1000) {
   const epic = Object.fromEntries(p.epic.map((r) => [r.id, Number(r.level)]));
   const farm = p.farms.find(
     (f) => f.type === 2 && f.eggId === ENLIGHTENMENT_EGG,
@@ -245,6 +272,7 @@ export function guideProfile(p) {
       ftl: Math.min(60, Math.max(0, Math.trunc(epic.afx_mission_time || 0))),
     },
     pov: {
+      current: currentAscension(p, now),
       delivered: {
         C: Math.max(0, numeric(virtueDelivered[0])),
         I: Math.max(0, numeric(virtueDelivered[1])),

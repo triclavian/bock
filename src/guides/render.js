@@ -14,7 +14,7 @@ import {
   awayMultiplier,
   formatDiamondEB,
 } from "./diamond.js";
-import { esc, displayNumber } from "../ui/display.js";
+import { esc, displayNumber, durationMinutes } from "../ui/display.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
@@ -921,6 +921,12 @@ function stopIcon(egg) {
   return `<span class="g-stop-egg" title="${name}" role="img" aria-label="${name}">${iconImg("egg_" + name.toLowerCase() + ".png")}<b>${egg}</b></span>`;
 }
 
+function lifetimeAmount(target) {
+  return target >= 1e18
+    ? Number((target / 1e18).toFixed(3)) + "Q"
+    : displayNumber(target).replace(" ", "");
+}
+
 function runStops({
   steps,
   shifts,
@@ -937,10 +943,7 @@ function runStops({
   const eggTarget = perEgg ?? Math.floor(to / 5);
   const overshoot = to - 5 * eggTarget;
   const target = POV_FACTS.thresholds[eggTarget - 1];
-  const amount =
-    target >= 1e18
-      ? Number((target / 1e18).toFixed(3)) + "Q"
-      : displayNumber(target).replace(" ", "");
+  const amount = lifetimeAmount(target);
   // Show the first tank inline, then fold identical refills into one circuit.
   const end =
     batches > 1
@@ -1014,6 +1017,30 @@ function renderPovPathPicker(paths) {
   const mine = `<tr data-my-path-picker-row><td><a href="#route-my-path" data-pov-path="route-my-path"><strong>My path</strong></a></td><td class="g-num" data-my-path-shifts>—</td><td class="g-num" data-my-path-time>—</td><td data-my-path-summary>Your connected save</td></tr>`;
   return `<div class="g-table-wrap g-path-picker"><table class="g-table"><thead><tr><th>Path</th><th>Shifts</th><th>Approx. Time</th><th>Best for</th></tr></thead><tbody>${rows}${mine}</tbody></table></div>`;
 }
+export function renderCurrentAscension({ current, claimedTE, pendingTE }) {
+  if (!current) return "";
+  const { egg, steps, shifts, days, to } = current;
+  const action = steps.length
+    ? "Prestige at " + to + " TE"
+    : pendingTE
+      ? "Prestige now"
+      : "No pending TE";
+  const stops = steps
+    .map(
+      (step) =>
+        `<li><span class="g-stop-num">${step.shift}</span>${stopIcon(step.egg)}<span>${step.shift ? "Shift to" : "Stay on"} ${virtueEggs[step.egg]} · ${durationMinutes(step.days * 1440)} · +${step.gain} TE</span><b class="g-stop-target">${lifetimeAmount(step.target)}</b></li>`,
+    )
+    .join("");
+  return `<details class="g-run" open>
+    <summary><strong>Current run</strong><span class="g-run-focus">${action}</span>
+    <span class="g-run-time">${days ? durationMinutes(days * 1440) : ""}</span><span class="g-run-shifts">${shifts} shift${shifts === 1 ? "" : "s"}</span></summary>
+    <div class="g-run-body"><div class="g-stops">
+    <div class="g-stop-heading"><strong>${virtueEggs[egg]} · ${claimedTE} claimed + ${pendingTE} pending</strong>${steps.length ? "<span>Lifetime per egg</span>" : ""}</div>
+    ${steps.length ? `<ol>${stops}</ol><div class="g-deliver"><strong>Prestige to claim ${to - claimedTE} TE</strong></div>` : ""}
+    <div class="g-fuel-note">${!steps.length && !pendingTE ? "Keep building. The path below starts after prestige." : "Uses your current build and equipped artifacts. No further upgrades or launches this run."}</div>
+    </div></div></details>`;
+}
+
 export function renderPovRuns(rows) {
   return rows
     .map((row) => {

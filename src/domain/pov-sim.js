@@ -22,6 +22,7 @@ import {
   doubleCapacityShips,
   waitToSale,
   startClockForWeekday,
+  awayClock,
   eggTE,
   teForDelivered,
   replayRow,
@@ -919,6 +920,7 @@ export function normalizePlayerDelivered(farmData) {
       earned[i] > 0 ? (POV_FACTS.thresholds[earned[i] - 1] ?? 0) : 0;
     delivered[egg] = Math.max(Number(raw[egg]) || 0, minFromEarned);
   }
+  if (pov.current) delivered[pov.current.egg] += pov.current.offlineEggs;
   const claimedTE = Math.max(0, Math.floor(Number(farmData?.te) || 0));
   const deliveredTE = teForDelivered(delivered);
   const startTE = Math.max(claimedTE, deliveredTE);
@@ -1089,6 +1091,145 @@ function chooseOpening(entries, startTE, savedR, replay) {
   ];
 }
 
+// A shift keeps the build but starts a new flock. Every stop uses the
+// equipped set and the pre-prestige bonus, including when several TE are due.
+function continuationOptions(current, delivered, style, firstGoal, limit) {
+  const curve = (rates) => ({
+    segments: rates.map((s) => ({ ...s, duration: s.duration ?? Infinity })),
+  });
+  const stay = curve(current.stay);
+  const shift = curve(current.shift);
+  const windows = [3, 8, 3][style];
+  const uptime = [0.97, 1, 0.92][style];
+  const options = new Map();
+  function stop(egg, level) {
+    const target = POV_FACTS.thresholds[level - 1];
+    if (!(target > delivered[egg])) return null;
+    const minutes = curveMinutes(
+      egg === current.egg ? stay : shift,
+      target - delivered[egg],
+    );
+    if (!Number.isFinite(minutes)) return null;
+    return { egg, target, minutes, gain: level - eggTE(delivered[egg]) };
+  }
+  function add(stops) {
+    if (!stops.length) return;
+    const balances = { ...delivered };
+    let days = 0,
+      shifts = 0;
+    const steps = stops.map(({ egg, target, minutes, gain }) => {
+      if (egg !== current.egg) shifts++;
+      // A check-in at each stop refills the silos.
+      const duration = awayClock(0, windows, current.siloMinutes, uptime).days(
+        minutes,
+      );
+      days += duration;
+      balances[egg] = target;
+      return { egg, target, gain, days: duration, shift: shifts };
+    });
+    const to = teForDelivered(balances);
+    if (to > limit || !Number.isFinite(days)) return;
+    options.set(Object.values(balances).join("|"), {
+      steps,
+      days,
+      shifts,
+      delivered: balances,
+      to,
+    });
+  }
+  const level = eggTE(delivered[current.egg]);
+  const next = stop(current.egg, level + 1);
+  if (next) add([next]);
+  const second = stop(current.egg, level + 2);
+  if (second) add([second]);
+
+  // Try the nearest milestone on another egg, with and without finishing
+  // the current egg. Then compare balanced targets across all five eggs.
+  const eggs = Object.keys(delivered);
+  const closest = eggs
+    .filter((e) => e !== current.egg)
+    .map((e) => stop(e, eggTE(delivered[e]) + 1))
+    .filter(Boolean)
+    .sort((a, b) => a.minutes - b.minutes)[0];
+  if (closest) {
+    add([closest]);
+    if (next) add([next, closest]);
+  }
+  const average = Math.floor(teForDelivered(delivered) / 5);
+  for (const goal of [
+    average + 1,
+    average + 2,
+    firstGoal,
+    Math.floor(limit / 5),
+  ]) {
+    const stops = eggs.map((e) => stop(e, goal)).filter(Boolean);
+    stops.sort(
+      (a, b) =>
+        Number(b.egg === current.egg) - Number(a.egg === current.egg) ||
+        a.minutes - b.minutes,
+    );
+    add(stops);
+  }
+  return [...options.values()];
+}
+
+// Compare the current run and immediate prestige through the same future
+// delivery target. The selected opening already includes adjusted breakpoints.
+function chooseContinuation(
+  current,
+  delivered,
+  entries,
+  style,
+  savedR,
+  replay,
+  affordable,
+) {
+  const horizon = Math.min(3, entries.length);
+  const limit = entries[Math.min(1, horizon - 1)].row.perEgg * 5;
+  const now = {
+    steps: [],
+    days: 0,
+    shifts: 0,
+    delivered,
+    to: teForDelivered(delivered),
+  };
+  const candidates = [];
+  let fastest = Infinity;
+  const options = continuationOptions(
+    current,
+    delivered,
+    style,
+    entries[0].row.perEgg,
+    limit,
+  );
+  for (const option of [now, ...options]) {
+    if (option.days > fastest + 1 || option.shifts > affordable) continue;
+    const minEggTE = Math.min(...Object.values(option.delivered).map(eggTE));
+    const remaining = entries.filter(({ row }) => row.perEgg > minEggTE);
+    const rows = remaining.map(({ row }, i) =>
+      i === 0 ? resolveFirstRowCarry(row, savedR).row : row,
+    );
+    const shifts = option.shifts + rows.reduce((n, r) => n + r.shifts, 0);
+    // Don't add optional shifts that take the route over budget.
+    if (option.shifts && shifts > affordable && shifts > candidates[0].shifts)
+      continue;
+    const completed = entries.length - remaining.length;
+    const preview = rows.slice(0, horizon - completed);
+    const score =
+      option.days +
+      (preview.length
+        ? [0, 1, 2]
+            .map((t) => replay(preview, t, false, option).totalDays)
+            .sort((a, b) => a - b)[1]
+        : 0);
+    candidates.push({ option, remaining, score, shifts });
+    fastest = Math.min(fastest, score);
+  }
+  return candidates
+    .filter((c) => c.score <= fastest + 1)
+    .sort((a, b) => a.shifts - b.shifts || a.score - b.score)[0];
+}
+
 export function simulatePersonalPath(
   templatePath,
   playstyleIndex,
@@ -1145,14 +1286,14 @@ export function simulatePersonalPath(
   );
   const trialSeed = (t) =>
     ((seedBase >>> 0) + Math.imul(t + 1, 2654435761)) >>> 0;
-  const replay = (rows, t, record = false) =>
+  const replay = (rows, t, record = false, opening = null) =>
     runCoupledTrial(templatePath, playstyleIndex, {
       craftLevel,
       priorCraftsMap: pov.craftCounts || {},
       time2x: true,
       playerProfile,
-      startClock: startClockForWeekday(dayOfWeek),
-      initialDelivered: delivered,
+      startClock: startClockForWeekday(dayOfWeek) + (opening?.days ?? 0),
+      initialDelivered: opening?.delivered ?? delivered,
       initialInventory: pov.inventory || {},
       starsMap,
       maxShip,
@@ -1173,21 +1314,54 @@ export function simulatePersonalPath(
     sliced = chooseOpening(sliced, startTE, savedR, replay);
   }
 
+  const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
+  let opening = null;
+  if (
+    pov.current &&
+    teForDelivered(delivered) === startTE &&
+    sliced.length &&
+    playerProfile.slots !== 2 &&
+    maxShip >= requiredShip
+  ) {
+    const choice = chooseContinuation(
+      pov.current,
+      delivered,
+      sliced,
+      playstyleIndex,
+      savedR,
+      replay,
+      shiftBudget(farmData.se ?? 0, priorShifts)?.affordable ?? 0,
+    );
+    opening = choice.option;
+    sliced = choice.remaining;
+  }
+  const current = opening
+    ? {
+        egg: pov.current.egg,
+        steps: opening.steps,
+        shifts: opening.shifts,
+        days: opening.days,
+        to: opening.to,
+      }
+    : null;
+
   const resolved = sliced.map((entry, i) => {
     if (i !== 0) return { ...entry, adjusted: false };
     const { row, adjusted } = resolveFirstRowCarry(entry.row, savedR);
     return { ...entry, row, adjusted };
   });
   const remainingRows = resolved.map((s) => s.row);
-  const remainingShifts = remainingRows.reduce((sum, r) => sum + r.shifts, 0);
-  const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
+  const remainingShifts = remainingRows.reduce(
+    (sum, r) => sum + r.shifts,
+    current?.shifts ?? 0,
+  );
   const seSummary = summarizeShiftRetention(
     farmData?.se ?? 0,
     priorShifts,
     remainingShifts,
   );
 
-  if (!remainingRows.length) {
+  if (!remainingRows.length && !current) {
     return {
       playstyleIndex,
       trials: 0,
@@ -1256,8 +1430,10 @@ export function simulatePersonalPath(
     };
   }
 
-  const hasFlights = requiredShip >= 0;
-  const hasExHens = requiredShip >= 9;
+  const hasFlights = remainingRows.some((r) =>
+    r.steps.some((s) => s.flights?.length),
+  );
+  const hasExHens = hasFlights && requiredShip >= 9;
   const hasTrains = remainingRows.some((r) => Boolean(r.build));
 
   const notes = [];
@@ -1270,7 +1446,7 @@ export function simulatePersonalPath(
     notes.push("Hyperloop Station not yet unlocked at home.");
   }
   const lowGeThreshold = hasFlights ? 5e6 : 1e6;
-  if (gold < lowGeThreshold) {
+  if (remainingRows.length && gold < lowGeThreshold) {
     notes.push(
       "Low GE balance — crafting and stone socketing assume sufficient GE.",
     );
@@ -1283,7 +1459,10 @@ export function simulatePersonalPath(
   const results = [];
   for (let t = 0; t < count; t++) {
     const seed = trialSeed(t);
-    const trial = replay(remainingRows, t, true);
+    const trial = remainingRows.length
+      ? replay(remainingRows, t, true, opening)
+      : { totalDays: 0, rows: [] };
+    trial.totalDays += current?.days ?? 0;
     results.push({ seed, totalDays: trial.totalDays, rows: trial.rows });
     onProgress?.(t + 1, count);
   }
@@ -1296,13 +1475,13 @@ export function simulatePersonalPath(
 
   const rows = median.rows.map((simRow, i) => {
     const prev = median.rows[i - 1];
-    const day = Math.round(simRow.day);
-    const days = day - Math.round(prev?.day ?? 0);
+    const day = Math.round(simRow.day + (current?.days ?? 0));
+    const days = day - Math.round((prev?.day ?? 0) + (current?.days ?? 0));
     const { templateIndex, row: resolvedRow, adjusted } = resolved[i];
     return {
       templateIndex,
       perEgg: resolvedRow.perEgg,
-      from: i === 0 ? startTE : prev.te,
+      from: i === 0 ? (current?.to ?? startTE) : prev.te,
       to: simRow.te,
       day,
       days,
@@ -1324,6 +1503,7 @@ export function simulatePersonalPath(
     playstyleIndex,
     trials: count,
     seed: median.seed,
+    current,
     done: false,
     unsupported: null,
     unsupportedShort: null,

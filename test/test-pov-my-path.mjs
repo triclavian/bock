@@ -8,6 +8,7 @@ import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
 import {
   DEFAULT_CALENDAR,
   replayRow,
+  researchAt,
   startClockForWeekday,
   waitToSale,
 } from "../src/domain/pov-model.js";
@@ -20,6 +21,7 @@ import {
   summarizeShiftRetention,
   simulatePersonalPath,
 } from "../src/domain/pov-sim.js";
+import { renderCurrentAscension } from "../src/guides/render.js";
 import { povPaths } from "../src/guides/content/pov-paths.js";
 import completion from "../src/data/completion-facts.json" with { type: "json" };
 import worker from "../build/worker.js";
@@ -207,6 +209,128 @@ test("guideProfile extracts PoV deliveries in C/I/H/R/K order, Virtue inventory,
   assert.equal(guide.pov.craftCounts["24:3:0"], 85);
   assert.equal(guide.pov.craftCounts["8:3:0"], 40);
   assert.ok(guide.pov.craftLevel >= 1);
+});
+
+test("active Virtue rates use the saved flock, capped offline time and an empty flock after a shift", () => {
+  const backup = {
+    game: { permitLevel: 1, epicResearch: maxEpicList },
+    artifactsDb: { inventoryItems: [item(0, 3)] },
+    virtue: {
+      eovEarned: [10, 9, 9, 9, 9],
+      eggsDelivered: [150e12, 150e12, 150e12, 149e12, 60e12],
+    },
+    farms: [
+      {
+        farmType: 2,
+        eggType: 53,
+        lastStepTime: 1000,
+        habs: Array(4).fill(10),
+        vehicles: Array(12).fill(6),
+        commonResearch: researchAt(24),
+        numChickens: 4e6,
+        habPopulation: Array(4).fill(1e6),
+        silosOwned: 5,
+      },
+    ],
+  };
+  const p = normalize(backup);
+  const saved = guideProfile(p, 1000);
+  assert.equal(saved.pov.current.egg, "R");
+  assert.equal(saved.pov.current.stay[0].population, 4e6);
+  assert.equal(saved.pov.current.shift[0].population, 0);
+  assert.equal(normalizePlayerDelivered(saved).startTE, 48);
+  const full = guideProfile(p, 1000 + saved.pov.current.siloMinutes * 60);
+  const later = guideProfile(p, 1000 + 86400);
+  assert.deepEqual(full.pov.current, later.pov.current);
+  assert.equal(normalizePlayerDelivered(later).startTE, 49);
+  assert.equal(later.pov.delivered.R, 149e12);
+});
+
+test("current run can finish 490 with the saved flock, then a paid shift, or prestige now", () => {
+  const last = POV_FACTS.thresholds.at(-1);
+  const farm = makeGuideFarm({ te: 487 });
+  farm.pov.earned = [98, 98, 97, 97, 97];
+  farm.pov.delivered = {
+    C: last,
+    I: last,
+    H: last,
+    R: last - 1e14,
+    K: last - 2e14,
+  };
+  const rate = (population) => [
+    { population, growth: 0, ship: 1e15, lay: 1e6, duration: null },
+  ];
+  farm.pov.current = {
+    egg: "R",
+    offlineEggs: 0,
+    siloMinutes: 900,
+    stay: rate(1e6),
+    shift: rate(2e6),
+  };
+  const run = () => simulatePersonalPath(povPaths[0], 0, farm, { trials: 1 });
+  const result = run();
+  assert.equal(result.pendingTE, 1);
+  assert.equal(result.startTE, 488);
+  assert.equal(result.current.to, 490);
+  assert.deepEqual(
+    result.current.steps.map((s) => s.egg),
+    ["R", "K"],
+  );
+  assert.equal(result.remainingShifts, 1);
+  assert.equal(result.seSummary.totalShifts, farm.pov.shifts + 1);
+  assert.ok(Math.abs(result.totalDays * 1440 - 200 / 0.97) < 1e-6);
+  assert.equal(result.rows.length, 0);
+  assert.equal(result.done, false);
+  const html = renderCurrentAscension(result);
+  assert.match(html, /Stay on Resilience/);
+  assert.match(html, /Shift to Kindness/);
+  assert.match(html, /Prestige to claim 3 TE/);
+  farm.se = 1;
+  assert.equal(run().current.shifts, 0);
+  farm.se = 1e21;
+  farm.pov.current.stay = rate(0);
+  farm.pov.current.shift = rate(0);
+  const immediate = run();
+  assert.equal(immediate.current.days, 0);
+  assert.equal(immediate.rows[0].from, 488);
+  assert.match(renderCurrentAscension(immediate), /Prestige now/);
+});
+
+test("continuing mid-run carries its TE, shifts and duration into the remaining path", () => {
+  const farm = makeGuideFarm({ te: 260 });
+  const rate = [
+    { duration: null, lay: 1e3, population: 1e8, ship: 1e11, growth: 0 },
+  ];
+  farm.pov.current = {
+    egg: "R",
+    stay: rate,
+    shift: rate,
+    offlineEggs: 0,
+    siloMinutes: 900,
+  };
+  for (const egg in farm.pov.delivered)
+    farm.pov.delivered[egg] = POV_FACTS.thresholds[52] - 1e12;
+  const before = structuredClone(farm);
+  const result = simulatePersonalPath(povPaths[0], 0, farm, {
+    seedBase: 1,
+    trials: 1,
+  });
+  assert.equal(result.pendingTE, 0);
+  assert.equal(result.current.to, 265);
+  assert.equal(result.rows[0].from, 265);
+  assert.equal(result.current.shifts, 4);
+  assert.equal(
+    result.remainingShifts,
+    4 +
+      result.rows.reduce(
+        (sum, row) =>
+          sum + (row.shifts ?? povPaths[0].rows[row.templateIndex].shifts),
+        0,
+      ),
+  );
+  assert.equal(result.rows.at(-1).day, Math.round(result.totalDays));
+  assert.equal(result.rows.at(-1).to, 490);
+  assert.deepEqual(farm, before);
 });
 
 test("startClockForWeekday aligns Friday 70% research sales for all days of the week", () => {
