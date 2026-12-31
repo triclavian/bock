@@ -346,6 +346,10 @@ function render(scrollTo = null) {
         farm,
         eid: uiState.farmEid,
         style: uiState.myPathStyle,
+        trials: uiState.myPathTrials,
+        onTrialsChange(next) {
+          uiState.myPathTrials = next;
+        },
         onStyleChange(next) {
           uiState.myPathStyle = next;
         },

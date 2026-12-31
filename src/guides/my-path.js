@@ -7,7 +7,7 @@ import { renderPovRuns, formatApproxSpan } from "./render.js";
 import { esc, displayNumber } from "../ui/display.js";
 
 const WORKER_URL = "/guide-data/pov-sim-worker.js";
-const TRIALS = 21;
+const RUN_COUNTS = [20, 50, 100, 250];
 
 const PLAYSTYLES = [
   {
@@ -133,14 +133,14 @@ function renderSeClause(seSummary) {
   return `<strong>Keep ${formatRetainedPct(retainedPct)}% of ${esc(seLabel)} SE</strong> (${shiftRange}).`;
 }
 
-function renderStyleControls(activeStyle) {
+function renderStyleControls(activeStyle, trials) {
   const buttons = PLAYSTYLES.map(
     (s) =>
       `<button type="button" data-my-path-style="${s.id}" aria-pressed="${s.id === activeStyle}">${esc(s.label)}</button>`,
   ).join("");
   return `<div class="g-my-path-controls">
     <div class="g-segmented" role="group" aria-label="Playstyle">${buttons}</div>
-    <span class="g-my-path-hint">Median of ${TRIALS} seeded runs from your next prestige</span>
+    <label class="g-my-path-hint">Median of <select data-my-path-runs aria-label="Simulation runs">${RUN_COUNTS.map((count) => `<option${count === trials ? " selected" : ""}>${count}</option>`).join("")}</select> runs from your next prestige</label>
   </div>`;
 }
 
@@ -152,7 +152,15 @@ export function clearMyPathCache() {
 
 export function mountMyPath(
   detailsEl,
-  { farm, eid, style = "general", onStyleChange, onToggle },
+  {
+    farm,
+    eid,
+    style = "general",
+    trials = RUN_COUNTS[0],
+    onTrialsChange,
+    onStyleChange,
+    onToggle,
+  },
 ) {
   const bodyEl = detailsEl.querySelector("#my-path-body");
   const metaEl = detailsEl.querySelector("[data-my-path-meta]");
@@ -192,14 +200,14 @@ export function mountMyPath(
     const meta = PLAYSTYLES.find((s) => s.id === activeStyle) || PLAYSTYLES[0];
     const progress = completed > 0 ? ` (${completed} / ${total})` : "";
     updateSummary("Simulating…", "…", "…", `Simulating ${meta.label}…`);
-    bodyEl.innerHTML = `${renderStyleControls(activeStyle)}
+    bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials)}
       <div class="g-path-intro" role="status">Simulating your ${esc(meta.label)} path${progress}…</div>`;
   }
 
   function renderError(message) {
     const meta = PLAYSTYLES.find((s) => s.id === activeStyle) || PLAYSTYLES[0];
     updateSummary("Simulation error", "—", "—", "Could not simulate");
-    bodyEl.innerHTML = `${renderStyleControls(activeStyle)}
+    bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials)}
       <div class="g-path-intro" role="status">${esc(message || `Could not simulate your ${meta.label} path.`)} <button type="button" class="g-clear-btn" data-my-path-retry>Retry</button></div>`;
   }
 
@@ -216,7 +224,7 @@ export function mountMyPath(
     }
     if (result.done) {
       updateSummary("0 shifts · Done", "0", "Done", "490 TE reached");
-      bodyEl.innerHTML = `${renderStyleControls(activeStyle)}
+      bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials)}
         <div class="g-path-intro">You’ve reached 490 TE (${result.seSummary.priorShifts} shifts used).</div>`;
       return;
     }
@@ -237,7 +245,7 @@ export function mountMyPath(
       ? `<ul class="g-my-path-notes">${result.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`
       : "";
     const hydrated = hydrateRows(result);
-    bodyEl.innerHTML = `${renderStyleControls(activeStyle)}
+    bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials)}
       <div class="g-path-intro">From ${esc(teLabel)} · Crafting level ${craftLevel}${esc(shipText)}. ${esc(styleMeta.cadence)} ${renderSeClause(result.seSummary)}${notesHtml}</div>
       ${renderPovRuns(hydrated)}`;
   }
@@ -248,7 +256,7 @@ export function mountMyPath(
     const seq = ++requestId;
     const dayOfWeek = new Date().getDay();
     const seedKey = `${eid || farm.name || "farm"}|${activeStyle}`;
-    const cacheKey = `${seedKey}|${dayOfWeek}|${farmFingerprint(farm)}`;
+    const cacheKey = `${seedKey}|${trials}|${dayOfWeek}|${farmFingerprint(farm)}`;
     if (!force && cache.has(cacheKey)) {
       renderResult(cache.get(cacheKey));
       return;
@@ -257,7 +265,7 @@ export function mountMyPath(
       renderError("Web Workers are unavailable in this browser.");
       return;
     }
-    renderLoading(0, TRIALS);
+    renderLoading(0, trials);
     try {
       worker = new Worker(WORKER_URL);
     } catch {
@@ -295,7 +303,7 @@ export function mountMyPath(
       playstyle: activeStyle,
       seedBase: hashSeed(seedKey),
       dayOfWeek,
-      trials: TRIALS,
+      trials,
     });
   }
 
@@ -318,10 +326,21 @@ export function mountMyPath(
     }
   }
 
+  function handleChange(event) {
+    if (!event.target.matches("[data-my-path-runs]")) return;
+    const next = Number(event.target.value);
+    if (!RUN_COUNTS.includes(next) || next === trials) return;
+    trials = next;
+    onTrialsChange?.(trials);
+    runSimulation();
+    bodyEl.querySelector("[data-my-path-runs]")?.focus({ preventScroll: true });
+  }
+
   function handleToggle() {
     onToggle?.(detailsEl.open);
   }
 
+  bodyEl.addEventListener("change", handleChange);
   bodyEl.addEventListener("click", handleClick);
   detailsEl.addEventListener("toggle", handleToggle);
 
@@ -334,6 +353,7 @@ export function mountMyPath(
   return () => {
     disposed = true;
     stopWorker();
+    bodyEl.removeEventListener("change", handleChange);
     bodyEl.removeEventListener("click", handleClick);
     detailsEl.removeEventListener("toggle", handleToggle);
   };

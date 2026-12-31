@@ -297,6 +297,45 @@ test("row slicing skips completed runs, accounts for pending TE, and handles 490
   assert.deepEqual(doneRes.rows, []);
 });
 
+test("My path folds a small opening gain into the next ascension and keeps the final one", () => {
+  const farm = makeGuideFarm({ te: 46 });
+  farm.pov.earned = [10, 10, 10, 9, 9];
+  const result = simulatePersonalPath(povPaths[0], 0, farm, {
+    seedBase: 1,
+    dayOfWeek: 4,
+    trials: 1,
+  });
+  assert.equal(result.pendingTE, 2);
+  assert.equal(result.rows[0].from, 48);
+  assert.equal(result.rows[0].templateIndex, 2);
+  assert.ok(result.rows[0].to >= 80);
+  assert.equal(result.rows.at(-1).to, 490);
+
+  const bare = simulatePersonalPath(
+    povPaths[0],
+    0,
+    { ...farm, pov: { ...farm.pov, inventory: {} } },
+    { seedBase: 1, dayOfWeek: 4, trials: 1 },
+  );
+  assert.equal(
+    bare.rows[0].templateIndex,
+    1,
+    "keep the Corvette drops when skipping would slow progress",
+  );
+  assert.equal(
+    bare.remainingShifts - result.remainingShifts,
+    povPaths[0].rows[1].shifts,
+  );
+  const last = simulatePersonalPath(
+    povPaths[0],
+    0,
+    makeGuideFarm({ te: 489, pov: { earned: [98, 98, 98, 98, 97] } }),
+    { trials: 1 },
+  );
+  assert.equal(last.rows.length, 1);
+  assert.equal(last.rows[0].to, 490);
+});
+
 test("personalized simulation is deterministic, reflects Virtue inventory & SE retention, and handles weak accounts", () => {
   const farmStrong = makeGuideFarm({
     te: 220,
@@ -667,6 +706,7 @@ test("My path UI prompts when disconnected, renders resolved fuel stops, and inv
     }
     postMessage(data) {
       workerRuns++;
+      this.trials = data.trials;
       const finish = () => {
         const idx = Math.max(0, PLAYSTYLES.indexOf(data.playstyle));
         const result = simulatePersonalPath(povPaths[idx], idx, data.farm, {
@@ -813,6 +853,24 @@ test("My path UI prompts when disconnected, renders resolved fuel stops, and inv
         .getAttribute("aria-pressed"),
       "true",
     );
+
+    const picker = () => updatedMyPath.querySelector("[data-my-path-runs]");
+    assert.equal(spawnedWorkers[0].trials, 20);
+    assert.deepEqual(
+      [...picker().options].map((o) => o.value),
+      ["20", "50", "100", "250"],
+    );
+    picker().value = "250";
+    picker().dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.equal(workerRuns, 4);
+    assert.equal(spawnedWorkers.at(-1).trials, 250);
+    await new Promise(setImmediate);
+    assert.equal(picker().querySelector("option[selected]").value, "250");
+    picker().value = "20";
+    picker().dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.equal(workerRuns, 4);
+    assert.equal(picker().querySelector("option[selected]").value, "20");
+    assert.ok(updatedMyPath.querySelector(".g-run"));
   } finally {
     await win.happyDOM.close();
   }
