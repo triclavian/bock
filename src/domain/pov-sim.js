@@ -31,7 +31,7 @@ import craftFacts from "../data/crafting-facts.json" with { type: "json" };
 import stoneFacts from "../data/stone-facts.json" with { type: "json" };
 import consumptionFacts from "../data/consumption-facts.json" with { type: "json" };
 
-export const DEFAULT_PERSONAL_TRIALS = 21;
+export const DEFAULT_PERSONAL_TRIALS = 20;
 export const PLAYSTYLES = ["general", "fast", "low-shift"];
 
 const constants = lootData.constants || DEFAULT_CONSTANTS;
@@ -1051,20 +1051,6 @@ export function simulatePersonalPath(
     normalizePlayerDelivered(farmData);
   const sliced = sliceRemainingRows(templatePath.rows, delivered, startTE);
   const savedR = Math.max(0, Number(pov.tankFuels?.R) || 0);
-  const resolved = sliced.map((entry, i) => {
-    if (i !== 0) return { ...entry, adjusted: false };
-    const { row, adjusted } = resolveFirstRowCarry(entry.row, savedR);
-    return { ...entry, row, adjusted };
-  });
-  const remainingRows = resolved.map((s) => s.row);
-  const remainingShifts = remainingRows.reduce((sum, r) => sum + r.shifts, 0);
-  const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
-  const seSummary = summarizeShiftRetention(
-    farmData?.se ?? 0,
-    priorShifts,
-    remainingShifts,
-  );
-
   const starsMap = farmData?.loot?.stars || {};
   const maxShip =
     farmData?.loot?.ship != null ? Number(farmData.loot.ship) : -1;
@@ -1089,6 +1075,67 @@ export function simulatePersonalPath(
     permit: farmData?.permit === "standard" ? "standard" : "pro",
     gold,
   };
+
+  const requiredShip = sliced.reduce(
+    (max, { row: r }) =>
+      Math.max(
+        max,
+        ...r.steps.flatMap((s) => (s.flights ?? []).map(([id]) => id)),
+      ),
+    -1,
+  );
+  const trialSeed = (t) =>
+    ((seedBase >>> 0) + Math.imul(t + 1, 2654435761)) >>> 0;
+  const replay = (rows, t, record = false) =>
+    runCoupledTrial(templatePath, playstyleIndex, {
+      craftLevel,
+      priorCraftsMap: pov.craftCounts || {},
+      time2x: true,
+      playerProfile,
+      startClock: startClockForWeekday(dayOfWeek),
+      initialDelivered: delivered,
+      initialInventory: pov.inventory || {},
+      starsMap,
+      maxShip,
+      zeroG,
+      ftl,
+      rows,
+      seed: trialSeed(t),
+      record,
+      allowHigherTier: true,
+    });
+
+  // Once past the opening few TE, compare time to the next milestone. Early
+  // ship drops can make keeping the extra ascension much faster on a weak farm.
+  if (
+    sliced.length > 1 &&
+    startTE > sliced[0].row.from + 5 &&
+    playerProfile.slots !== 2 &&
+    maxShip >= requiredShip
+  ) {
+    const [first, second] = sliced;
+    const keep = [resolveFirstRowCarry(first.row, savedR).row, second.row];
+    const skip = [resolveFirstRowCarry(second.row, savedR).row];
+    let wins = 0;
+    for (let t = 0; t < 3; t++) {
+      if (replay(skip, t).totalDays <= replay(keep, t).totalDays) wins++;
+    }
+    if (wins >= 2) sliced.shift();
+  }
+
+  const resolved = sliced.map((entry, i) => {
+    if (i !== 0) return { ...entry, adjusted: false };
+    const { row, adjusted } = resolveFirstRowCarry(entry.row, savedR);
+    return { ...entry, row, adjusted };
+  });
+  const remainingRows = resolved.map((s) => s.row);
+  const remainingShifts = remainingRows.reduce((sum, r) => sum + r.shifts, 0);
+  const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
+  const seSummary = summarizeShiftRetention(
+    farmData?.se ?? 0,
+    priorShifts,
+    remainingShifts,
+  );
 
   if (!remainingRows.length) {
     return {
@@ -1136,14 +1183,6 @@ export function simulatePersonalPath(
     };
   }
 
-  const requiredShip = remainingRows.reduce(
-    (max, r) =>
-      Math.max(
-        max,
-        ...r.steps.flatMap((s) => (s.flights ?? []).map(([id]) => id)),
-      ),
-    -1,
-  );
   if (requiredShip >= 0 && maxShip < requiredShip) {
     const neededName = lootData.ships[requiredShip]?.name ?? "required ships";
     return {
@@ -1187,31 +1226,14 @@ export function simulatePersonalPath(
     );
   }
 
-  const startClock = startClockForWeekday(dayOfWeek);
   const count = Math.max(
     1,
     Math.floor(Number(trials) || DEFAULT_PERSONAL_TRIALS),
   );
   const results = [];
   for (let t = 0; t < count; t++) {
-    const seed = ((seedBase >>> 0) + Math.imul(t + 1, 2654435761)) >>> 0;
-    const trial = runCoupledTrial(templatePath, playstyleIndex, {
-      craftLevel,
-      priorCraftsMap: pov.craftCounts || {},
-      time2x: true,
-      seed,
-      record: true,
-      playerProfile,
-      startClock,
-      initialDelivered: delivered,
-      initialInventory: pov.inventory || {},
-      starsMap,
-      maxShip,
-      zeroG,
-      ftl,
-      rows: remainingRows,
-      allowHigherTier: true,
-    });
+    const seed = trialSeed(t);
+    const trial = replay(remainingRows, t, true);
     results.push({ seed, totalDays: trial.totalDays, rows: trial.rows });
     onProgress?.(t + 1, count);
   }
