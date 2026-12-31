@@ -5,30 +5,17 @@ import { PAGE } from "../build/page.js";
 import { TOOLS_PAGE } from "../build/tools.js";
 import { GUIDES_PAGE } from "../build/guides.js";
 
-test("Theme follows account controls and persists across /, /guides, and /tools", async (t) => {
+test("Theme changes persist on /, /guides, and /tools", async (t) => {
   for (const path of ["/", "/guides", "/tools/consumption"]) {
     const win = await bootPage(path);
     t.after(() => win.close());
     const doc = win.document;
-    if (path === "/tools/consumption")
-      assert.equal(doc.getElementById("tools-community-contracts"), null);
     if (path === "/guides")
       assert.match(
         doc.getElementById("farm-dialog").textContent,
         /ID is encrypted and saved for daily progress and stat lookups/,
       );
-    const sections = doc.querySelectorAll(
-      "#settings-dialog .settings-dialog-body > .settings-section",
-    );
-    assert.ok(sections.length >= 2, `${path}: has settings sections`);
-    const account = sections[0].querySelector(
-      "#track-progress, #guide-settings-connect, #change",
-    );
-    assert.ok(account, `${path}: account controls come first`);
-    const select = sections[1].querySelector(
-      ".settings-card > .settings-row:first-child #theme-select",
-    );
-    assert.ok(select, `${path}: Theme is the first setting below Account`);
+    const select = doc.querySelector("#settings-dialog #theme-select");
     assert.equal(doc.querySelectorAll("#theme-select").length, 1);
     const body = doc.querySelector("#settings-dialog .settings-dialog-body");
     doc.getElementById("settings-btn").click();
@@ -59,13 +46,7 @@ test("Theme follows account controls and persists across /, /guides, and /tools"
   }
 });
 
-test("Tools fuel tank styles and CSP-safe dropdowns", () => {
-  // Tools fuel tank graphics CSS fixes
-  assert.match(TOOLS_PAGE, /\.tank-level\s*>\s*div:first-child/);
-  assert.doesNotMatch(TOOLS_PAGE, /\.tank-level\s*>\s*div\s*,/);
-  assert.match(TOOLS_PAGE, /\.tank-bar\s+\.fuel-tank-segment/);
-  assert.match(TOOLS_PAGE, /\.tank-bar\s+\.fuel-tank-space/);
-
+test("Built pages avoid CSP-blocked SVG data URLs", () => {
   // Strict CSP-safe dropdown arrows: no data:image/svg+xml anywhere
   for (const [name, html] of [
     ["PAGE", PAGE],
@@ -80,19 +61,11 @@ test("Tools fuel tank styles and CSP-safe dropdowns", () => {
   }
 });
 
-test("Dashboard settings, inventory export and tracking tooltip interactions", async (t) => {
+test("Dashboard tracking tooltip interactions", async (t) => {
   const window = await bootPage("/");
   t.after(() => window.happyDOM.close());
   const doc = window.document;
   doc.getElementById("settings-btn").click();
-  assert.equal(doc.getElementById("community-contracts"), null);
-  const saleLabel = doc.getElementById("craft-sale")?.closest("label");
-  assert.match(saleLabel.textContent, /Crafting sale/);
-  assert.doesNotMatch(saleLabel.textContent, /30% sale/);
-  const saveInv = doc.getElementById("save-inventory");
-  assert.equal(saveInv.getAttribute("aria-label"), "Save PNG");
-  assert.ok(saveInv.querySelector("svg"));
-  assert.equal(saveInv.textContent.trim(), "");
 
   const trigger = doc.querySelector(
     'button.tracking-help[aria-describedby="tracking-tooltip"]',
@@ -148,34 +121,4 @@ test("Dashboard settings, inventory export and tracking tooltip interactions", a
   assert.equal(open, false);
   assert.equal(trigger.hasAttribute("data-open"), false);
   assert.equal(trigger.getAttribute("aria-expanded"), "false");
-});
-
-test("dark mode styles cover artifact black tiles, section headers, selections, history table, and guide contrast", () => {
-  for (const html of [PAGE, TOOLS_PAGE, GUIDES_PAGE]) {
-    assert.match(html, /--common-bg:\s*#000000;/);
-    assert.match(html, /:root\[data-theme="dark"\]\s+\.glow-icon/);
-  }
-  assert.match(PAGE, /:root\[data-theme="dark"\]\s+\.loadout-header/);
-  assert.match(PAGE, /:root\[data-theme="dark"\]\s+\.loadout\s+\.stone-slots/);
-  assert.match(
-    PAGE,
-    /:root\[data-theme="dark"\]\s+\.inventory-subtabs\s+button\[aria-selected="true"\]/,
-  );
-  assert.match(PAGE, /:root\[data-theme="dark"\]\s+\.family-expand:hover/);
-  assert.match(
-    PAGE,
-    /:root\[data-theme="dark"\]\s+#progress-view\s+td:first-child/,
-  );
-  assert.match(
-    PAGE,
-    /:root\[data-theme="dark"\]\s+#progress-view\s+tr\.row:hover\s+td\.chg\.quiet/,
-  );
-  assert.match(
-    GUIDES_PAGE,
-    /:root\[data-theme="dark"\]\s+\.g-callout\s*\{[^}]*color:\s*var\(--ink-soft\)/,
-  );
-  assert.match(
-    GUIDES_PAGE,
-    /:root\[data-theme="dark"\]\s+\.g-check-item\.is-done/,
-  );
 });

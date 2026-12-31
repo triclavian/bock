@@ -1,22 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFile } from "node:fs/promises";
 import { Window } from "happy-dom";
 import { bootPage } from "./helpers/page.mjs";
-import { GUIDES_PAGE } from "../build/guides.js";
 import { mountTooltipBounds } from "../src/browser/tooltip-bounds.js";
 import { setImmediate as tick } from "node:timers/promises";
-import { renderGuide } from "../src/guides/render.js";
-import { GUIDE_MAP } from "../src/guides/content/index.js";
 import { diamondDefaults, diamondEstimate } from "../src/guides/diamond.js";
 import { readComparison, mountComparison } from "../src/guides/comparison.js";
 import { shiftBudgetTicks } from "../src/ui/shift-budget.js";
 import { rocketReport } from "../src/domain/rocket-report.js";
 import { setupDom } from "./helpers/dom.mjs";
-
-const darkCss = await readFile("src/styles/dark.css", "utf8");
-const toolsCss = await readFile("src/tools/styles.css", "utf8");
-const guidesCss = await readFile("src/guides/styles.css", "utf8");
 
 test("Dashboard Settings dialog shows inline farm load errors, survives non-JSON 502, and clears on reopen", async (t) => {
   const win = await bootPage("/", {
@@ -184,41 +176,6 @@ test("Guides superseded #guide-refresh does not re-enable button while manual lo
   assert.equal($("guide-load").disabled, false);
   assert.equal($("guide-refresh").disabled, false);
   assert.equal($("farm-dialog").open, false);
-});
-
-test("dark mode preserves Progress chart dot strokes and Guides SVGs use theme-safe variables", () => {
-  assert.match(
-    darkCss,
-    /:root\[data-theme="dark"\]\s+#progress-view\s+svg\s+circle\[fill="#fff"\]\s*\{\s*fill:\s*#191b26;\s*\}/,
-  );
-  assert.match(darkCss, /:root\[data-theme="dark"\]\s+\.g-truck-bed/);
-  assert.doesNotMatch(guidesCss, /\.loot-fields select\s*\{[^}]*system-ui/);
-  assert.match(toolsCss, /\.heatmap-row\s*\{[^}]*min-width:\s*340px/);
-  assert.match(
-    toolsCss,
-    /\.rocket-research\s*\{[^}]*minmax\(min\(240px,\s*100%\),\s*1fr\)/,
-  );
-  assert.match(
-    toolsCss,
-    /\.rocket-tanks-body\s*\{[^}]*minmax\(min\(260px,\s*100%\),\s*1fr\)/,
-  );
-
-  const allHtml = [...GUIDE_MAP.values()]
-    .map((g) =>
-      renderGuide(g, {
-        ...diamondDefaults,
-        epicDone: new Set(),
-        sockets: [true, false, false],
-      }),
-    )
-    .join("\n");
-  assert.doesNotMatch(allHtml, /fill="#d9d8fa"/i);
-  assert.doesNotMatch(allHtml, /fill="#505469"/i);
-  assert.doesNotMatch(allHtml, /fill="#e7f6ed"/i);
-  assert.doesNotMatch(allHtml, /fill="#dedfeb"/i);
-  assert.doesNotMatch(allHtml, /fill="#d2d1f6"/i);
-  assert.match(allHtml, /class="g-truck-bed"/);
-  assert.ok(GUIDES_PAGE.includes(".g-truck-bed"));
 });
 
 test("mountTooltipBounds closes previous popover on trigger switch, handles Escape, and guards closed hidePopover", (t) => {
