@@ -156,6 +156,18 @@ export function stepFlightDays(step, ftl = 60, maxShip = null) {
   }, 0);
 }
 
+export function stepHumilityFuel(s, maxShip = null) {
+  let hFuel = 0;
+  for (const [id, n] of s.flights) {
+    const ship = effectiveShipId(id, maxShip);
+    if (ship < 0) continue;
+    const dur = ship === id ? stepDuration(s, id) : missionDuration(ship);
+    const fm = fuelMission(ship, dur).virtue;
+    hFuel += n * (fm.find((f) => f.egg === 52)?.amount || 0);
+  }
+  return hFuel;
+}
+
 export function stepLaunchCost(step, maxShip = null) {
   return (step.flights ?? []).reduce((sum, [id, count]) => {
     const ship = effectiveShipId(id, maxShip);
@@ -762,15 +774,7 @@ export function replayRow(row, index, options = {}) {
       // fuel direct H eggs, then wear prior delivery gear while waves fly.
       gear = earningsGear;
       buy(stepLaunchCost(s, maxShip), egg, null);
-      let hFuel = 0;
-      for (const [id, n] of s.flights) {
-        const ship = effectiveShipId(id, maxShip);
-        if (ship < 0) continue;
-        const dur = ship === id ? stepDuration(s, id) : missionDuration(ship);
-        const fm = fuelMission(ship, dur).virtue;
-        hFuel += n * (fm.find((f) => f.egg === 52)?.amount || 0);
-      }
-      fuel(hFuel);
+      fuel(Math.max(0, stepHumilityFuel(s, maxShip) - (s.bankedH ?? 0)));
 
       if (row.gear && priorDeliveryGear.length) gear = priorDeliveryGear;
 

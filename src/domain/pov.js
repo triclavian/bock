@@ -210,6 +210,26 @@ function curveMinutes(curve, eggs) {
   }
   return Infinity;
 }
+export function povGrowthSinceSave(farm, p, now, away = true) {
+  const savedCurve = povCurve(farm, p, undefined, { away }),
+    age = farm.savedAt ? Math.max(0, (now - farm.savedAt) / 60) : 0;
+  const siloLevel = Math.max(
+      0,
+      (p.epic || []).find((r) => r.id === "silo_capacity")?.level || 0,
+    ),
+    siloMinutes =
+      numeric(read(farm, "silosOwned", "silos_owned")) * (60 + siloLevel * 6),
+    creditedAge = away ? Math.min(age, siloMinutes) : age;
+  const sinceSave = curveDelivery(savedCurve, creditedAge);
+  return {
+    age,
+    creditedAge,
+    siloMinutes,
+    sinceSave,
+    nowFarm: farmAfterGrowth(farm, sinceSave),
+  };
+}
+
 function povAnalysis(
   farm,
   p,
@@ -244,19 +264,10 @@ function povAnalysis(
   const locked = rows.reduce((n, e) => n + e.locked, 0),
     pending = rows.reduce((n, e) => n + e.pending, 0),
     index = farm.eggId - 50;
-  const savedCurve = povCurve(farm, p, undefined, { away }),
-    age = farm.savedAt ? Math.max(0, (now - farm.savedAt) / 60) : 0;
-  const siloLevel = Math.max(
-      0,
-      (p.epic || []).find((r) => r.id === "silo_capacity")?.level || 0,
-    ),
-    siloMinutes =
-      numeric(read(farm, "silosOwned", "silos_owned")) * (60 + siloLevel * 6),
-    creditedAge = away ? Math.min(age, siloMinutes) : age;
-  const sinceSave = curveDelivery(savedCurve, creditedAge),
-    estimatedDelivered = rows[index].delivered + sinceSave.eggs;
-  const nowFarm = farmAfterGrowth(farm, sinceSave),
-    curve = povCurve(nowFarm, p, undefined, { away }),
+  const { age, creditedAge, siloMinutes, sinceSave, nowFarm } =
+    povGrowthSinceSave(farm, p, now, away);
+  const estimatedDelivered = rows[index].delivered + sinceSave.eggs;
+  const curve = povCurve(nowFarm, p, undefined, { away }),
     stats = curve.stats;
   rows[index].estimatedDelivered = estimatedDelivered;
   rows[index].estimatedPending = Math.max(

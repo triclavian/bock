@@ -4,6 +4,8 @@ import { artifactClarity, applyEffect } from "./effects.js";
 import { zeroGLevel } from "./mission-capacity.js";
 import { earningsBonus, ENLIGHTENMENT_EGG } from "./shared.js";
 import { gearCode, catalogMap } from "./catalog.js";
+import { povIncome } from "./pov-income.js";
+import { isPov, povGrowthSinceSave } from "./pov.js";
 import { newStones } from "./stone-setting.js";
 
 // Plan one socket layout for the whole run, including the Cube and Gusset
@@ -198,8 +200,54 @@ function takeHousingStones(pool, host, pegg) {
   return best;
 }
 
+// Whitelist the build inputs needed to price upgrades. Equipment travels as
+// catalog keys, without save-specific identifiers or the full farm record.
+function currentAscension(p, now) {
+  const farm = p.farms.find(isPov);
+  if (!farm || !p.virtue || farm.snapshotOnly) return null;
+  const { creditedAge, siloMinutes, sinceSave, nowFarm } = povGrowthSinceSave(
+    farm,
+    p,
+    now,
+  );
+  if (!siloMinutes) return null;
+  const model = povIncome(farm, p);
+  const busy = p.shipFlights.filter(
+    (f) =>
+      f.virtue && !f.returned && (f.returnsAt == null || f.returnsAt > now),
+  );
+  return {
+    egg: "CIHRK"[farm.eggId - 50],
+    offlineEggs: sinceSave.eggs,
+    slots: Math.max(0, 3 - busy.length),
+    // Unknown return times keep their slots occupied.
+    slotReturns: busy
+      .filter((f) => f.returnsAt != null)
+      .map((f) => (f.returnsAt - now) / 86400),
+    capacity:
+      p.fuelTanks.virtue?.capacity ?? p.fuelTanks.normal?.capacity ?? null,
+    equipment: model.stats.equipped.map((a) => [
+      a.key,
+      ...a.stones.map((s) => s.key),
+    ]),
+    build: {
+      eggId: farm.eggId,
+      habs: farm.habs ?? [],
+      vehicles: farm.vehicles ?? [],
+      trainLength: read(farm, "trainLength", "train_length", []),
+      silosOwned: read(farm, "silosOwned", "silos_owned", 0),
+      commonResearch: read(farm, "commonResearch", "common_research", []).map(
+        ({ id, level }) => ({ id, level }),
+      ),
+      numChickens: nowFarm.numChickens,
+      habPopulation: nowFarm.habPopulation,
+      cashEarned: model.stats.cash + model.income(creditedAge, "closed"),
+    },
+  };
+}
+
 // Only the inputs used by interactive guides cross the wire.
-export function guideProfile(p) {
+export function guideProfile(p, now = Date.now() / 1000) {
   const epic = Object.fromEntries(p.epic.map((r) => [r.id, Number(r.level)]));
   const farm = p.farms.find(
     (f) => f.type === 2 && f.eggId === ENLIGHTENMENT_EGG,
@@ -245,6 +293,7 @@ export function guideProfile(p) {
       ftl: Math.min(60, Math.max(0, Math.trunc(epic.afx_mission_time || 0))),
     },
     pov: {
+      current: currentAscension(p, now),
       delivered: {
         C: Math.max(0, numeric(virtueDelivered[0])),
         I: Math.max(0, numeric(virtueDelivered[1])),

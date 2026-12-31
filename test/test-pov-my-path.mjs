@@ -4,10 +4,13 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { normalize } from "../src/domain/profile.js";
 import { guideProfile } from "../src/domain/guide-profile.js";
-import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
+import { POV_FACTS, shiftBudget, curveMinutes } from "../src/domain/pov.js";
 import {
   DEFAULT_CALENDAR,
   replayRow,
+  researchAt,
+  profile,
+  farm as maxBuild,
   startClockForWeekday,
   waitToSale,
 } from "../src/domain/pov-model.js";
@@ -16,10 +19,17 @@ import {
   hashSeed,
   normalizePlayerDelivered,
   resolveFirstRowCarry,
+  personalRows,
   sliceRemainingRows,
   summarizeShiftRetention,
   simulatePersonalPath,
 } from "../src/domain/pov-sim.js";
+import {
+  currentContext,
+  withPurchases,
+  launchOptions,
+} from "../src/domain/pov-current.js";
+import { renderCurrentAscension, renderPovRuns } from "../src/guides/render.js";
 import { povPaths } from "../src/guides/content/pov-paths.js";
 import completion from "../src/data/completion-facts.json" with { type: "json" };
 import worker from "../build/worker.js";
@@ -209,6 +219,259 @@ test("guideProfile extracts PoV deliveries in C/I/H/R/K order, Virtue inventory,
   assert.ok(guide.pov.craftLevel >= 1);
 });
 
+test("active Virtue rates use the saved flock, capped offline time and an empty flock after a shift", () => {
+  const backup = {
+    game: { permitLevel: 1, epicResearch: maxEpicList },
+    artifactsDb: { inventoryItems: [item(0, 3)] },
+    virtue: {
+      eovEarned: [10, 9, 9, 9, 9],
+      eggsDelivered: [150e12, 150e12, 150e12, 149e12, 60e12],
+    },
+    farms: [
+      {
+        farmType: 2,
+        eggType: 53,
+        lastStepTime: 1000,
+        habs: Array(4).fill(10),
+        vehicles: Array(12).fill(6),
+        commonResearch: researchAt(24),
+        numChickens: 4e6,
+        habPopulation: Array(4).fill(1e6),
+        silosOwned: 5,
+      },
+    ],
+  };
+  const p = normalize(backup);
+  const saved = guideProfile(p, 1000);
+  assert.equal(saved.pov.current.egg, "R");
+  const ctx = currentContext(saved.pov.current, profile, saved.te, 0, 6);
+  assert.equal(ctx.stay.segments[0].population, 4e6);
+  assert.equal(ctx.shift.segments[0].population, 0);
+  assert.equal(normalizePlayerDelivered(saved).startTE, 48);
+  const full = guideProfile(p, 1000 + 900 * 60);
+  const later = guideProfile(p, 1000 + 86400);
+  assert.deepEqual(full.pov.current, later.pov.current);
+  assert.equal(normalizePlayerDelivered(later).startTE, 49);
+  assert.equal(later.pov.delivered.R, 149e12);
+});
+
+function activeRun(egg = "R", build = {}) {
+  return {
+    egg,
+    offlineEggs: 0,
+    equipment: [],
+    slots: 3,
+    build: {
+      ...maxBuild,
+      eggId: 50 + "CIHRK".indexOf(egg),
+      numChickens: 4e6,
+      habPopulation: Array(4).fill(1e6),
+      silosOwned: 6,
+      cashEarned: 0,
+      ...build,
+    },
+  };
+}
+
+test("current run can finish 490 with the saved flock, then a paid shift, or prestige now", () => {
+  const last = POV_FACTS.thresholds.at(-1);
+  const farm = makeGuideFarm({ te: 487 });
+  farm.pov.earned = [98, 98, 97, 97, 97];
+  farm.pov.delivered = {
+    C: last,
+    I: last,
+    H: last,
+    R: last - 1e14,
+    K: last - 2e14,
+  };
+  farm.pov.current = activeRun();
+  const run = () => simulatePersonalPath(povPaths[0], 0, farm, { trials: 1 });
+  const result = run();
+  assert.equal(result.pendingTE, 1);
+  assert.equal(result.startTE, 488);
+  assert.equal(result.current.to, 490);
+  assert.deepEqual(
+    result.current.steps.map((s) => s.egg),
+    ["R", "K"],
+  );
+  assert.equal(result.remainingShifts, 1);
+  assert.equal(result.seSummary.totalShifts, farm.pov.shifts + 1);
+  assert.equal(
+    result.totalDays,
+    result.current.steps.reduce((n, s) => n + s.days, 0),
+  );
+  assert.equal(result.rows.length, 0);
+  assert.equal(result.done, false);
+  const html = renderCurrentAscension(result);
+  assert.match(html, /Stay on Resilience/);
+  assert.match(html, /Shift to Kindness/);
+  assert.match(html, /Prestige to claim 3 TE/);
+  farm.se = 1;
+  assert.equal(run().current.shifts, 0);
+  farm.se = 1e21;
+  farm.pov.current = activeRun("R", { vehicles: [] });
+  const immediate = run();
+  assert.equal(immediate.current.days, 0);
+  assert.equal(immediate.rows[0].from, 488);
+  assert.match(renderCurrentAscension(immediate), /Prestige now/);
+});
+
+test("continuing mid-run carries its TE, shifts and duration into the remaining path", () => {
+  const farm = makeGuideFarm({ te: 260 });
+  farm.pov.current = activeRun("R", {
+    commonResearch: researchAt(24),
+    habs: Array(4).fill(10),
+    vehicles: Array(12).fill(6),
+  });
+  for (const egg in farm.pov.delivered)
+    farm.pov.delivered[egg] = POV_FACTS.thresholds[52] - 1e12;
+  const before = structuredClone(farm);
+  const result = simulatePersonalPath(povPaths[0], 0, farm, {
+    seedBase: 1,
+    trials: 1,
+  });
+  assert.equal(result.pendingTE, 0);
+  assert.equal(result.current.to, 265);
+  assert.equal(result.rows[0].from, 265);
+  assert.equal(result.current.shifts, 4);
+  assert.equal(
+    result.remainingShifts,
+    4 +
+      result.rows.reduce(
+        (sum, row) =>
+          sum + (row.shifts ?? povPaths[0].rows[row.templateIndex].shifts),
+        0,
+      ),
+  );
+  assert.equal(result.rows.at(-1).day, Math.round(result.totalDays));
+  assert.equal(result.rows.at(-1).to, 490);
+  assert.deepEqual(farm, before);
+});
+
+test("current upgrades respect the shop, wallet, Friday price and delivery time", () => {
+  const build = {
+    commonResearch: researchAt(24),
+    cashEarned: 1e40,
+    silosOwned: 1,
+  };
+  function plan(egg, changes = {}, day = 0, goal = 1e17) {
+    const ctx = currentContext(
+      activeRun(egg, { ...build, ...changes }),
+      profile,
+      46,
+      0,
+      day,
+    );
+    const minutes = curveMinutes(ctx.stay, goal);
+    const option = {
+      days: ctx.clock(ctx.build).days(minutes),
+      steps: [{ shift: 0, egg, target: goal }],
+    };
+    const result = withPurchases(ctx, { [egg]: 0 }, option);
+    assert.ok(result.days <= option.days);
+    return result.steps[0].purchases ?? [];
+  }
+  const friday = plan("C");
+  assert.ok(friday.length && friday.every((p) => p.sale));
+  assert.ok(Math.abs(friday[0].price / plan("C", {}, 1)[0].price - 0.3) < 1e-8);
+  assert.match(
+    plan("I", { habs: Array(4).fill(10) })[0].name,
+    /Chicken Universe/,
+  );
+  assert.match(plan("K", { vehicles: [1] })[0].name, /Transporter/);
+  assert.equal(plan("R")[0].name, "Silo 3");
+  assert.deepEqual(plan("R", { cashEarned: 0 }, 0, 1e5), []);
+});
+
+test("current launches respect slots, stored fuel, tank space and R carry", () => {
+  const run = activeRun("H", { cashEarned: 1e40 });
+  const ctx = currentContext(
+    { ...run, capacity: 500e12, slots: 2 },
+    profile,
+    46,
+    0,
+    6,
+  );
+  const delivered = { C: 150e12, I: 150e12, H: 150e12, R: 60e12, K: 60e12 };
+  const ships = [{ id: 9, max: 7, target: 27 }];
+  const tank = { C: 175e12, K: 175e12, R: 140e12 };
+  const options = launchOptions(ctx, delivered, tank, ships, 490);
+  assert.deepEqual(
+    options.map((o) => o.launch.count),
+    [2, 7],
+  );
+  const delayed = launchOptions(
+    { ...ctx, slots: 0, slotReturns: [1, 1] },
+    delivered,
+    tank,
+    ships,
+    490,
+  );
+  assert.ok(delayed[0].launch.wait > 0);
+  assert.ok(
+    Math.abs(delayed[0].days - options[0].days - delayed[0].launch.wait) < 1e-8,
+  );
+  const released = launchOptions(
+    { ...ctx, slots: 0, slotReturns: [1e-10, 1e-10] },
+    delivered,
+    tank,
+    ships,
+    490,
+  );
+  assert.equal(released[0].launch.wait, 0);
+  assert.equal(released[0].days, options[0].days);
+  assert.equal(options[1].tank.C, 0);
+  assert.equal(options[1].tank.K, 0);
+  assert.equal(options[0].tank.R, 100e12);
+  assert.equal(options[1].tank.R, 0);
+  assert.equal(options[1].launch.direct, 175e12);
+  assert.equal(options[1].shifts, 0);
+  assert.ok(options[1].days > options[0].days);
+  assert.deepEqual(
+    launchOptions({ ...ctx, slots: 0 }, delivered, tank, ships, 490),
+    [],
+  );
+  assert.deepEqual(
+    launchOptions(ctx, delivered, { I: 500e12 }, ships, 490),
+    [],
+  );
+  const partial = launchOptions(
+    ctx,
+    delivered,
+    { ...tank, R: 100e12 },
+    ships,
+    490,
+  ).at(-1);
+  assert.equal(partial.steps[0].bank, 40e12);
+  assert.equal(partial.shifts, 2);
+  assert.equal(partial.delivered.R, delivered.R);
+  assert.equal(partial.tank.R, 0);
+});
+
+test("the 48 TE farm can launch before prestige and use its sampled drops", () => {
+  const farm = makeGuideFarm({ te: 46 });
+  farm.pov.earned = [10, 10, 10, 9, 9];
+  farm.pov.inventory = {};
+  farm.pov.tankFuels = { I: 225e9 };
+  farm.pov.current = activeRun("H", {
+    cashEarned: 1e27,
+    commonResearch: researchAt(24),
+    habs: Array(4).fill(12),
+    vehicles: Array(12).fill(6),
+  });
+  const result = simulatePersonalPath(povPaths[0], 0, farm, {
+    seedBase: 1,
+    trials: 1,
+  });
+  const html = renderCurrentAscension(result);
+  assert.match(html, /Cornish-Hen Corvette/);
+  assert.match(html, /Target Puzzle Cube/);
+  assert.ok(result.current.next.length);
+  assert.equal(result.current.shifts, 0);
+  assert.equal(result.rows[0].from, result.current.to);
+  assert.deepEqual(farm.pov.inventory, {});
+});
+
 test("startClockForWeekday aligns Friday 70% research sales for all days of the week", () => {
   assert.equal(startClockForWeekday(5), 0); // Friday -> sale today
   assert.equal(
@@ -305,11 +568,11 @@ test("My path checks partial openings even with 10 TE left and only skips when c
       trials: 1,
     }).rows[0];
   // Both saves need two more TE on each egg to reach the first target.
-  assert.equal(opening(40).templateIndex, 2); // bypass the 50 TE target
-  assert.equal(opening(160).templateIndex, 5); // keep the 170 TE target
+  assert.equal(opening(40).templateIndex, 2); // bypass the Corvette run
+  assert.equal(opening(160).templateIndex, 5); // keep the Gusset run
 });
 
-test("My path folds a small opening gain into the next ascension and keeps the final one", () => {
+test("My path retunes the first two delivery targets from 48 TE and keeps the final one", () => {
   const farm = makeGuideFarm({ te: 46 });
   farm.pov.earned = [10, 10, 10, 9, 9];
   const result = simulatePersonalPath(povPaths[0], 0, farm, {
@@ -320,7 +583,8 @@ test("My path folds a small opening gain into the next ascension and keeps the f
   assert.equal(result.pendingTE, 2);
   assert.equal(result.rows[0].from, 48);
   assert.equal(result.rows[0].templateIndex, 2);
-  assert.ok(result.rows[0].to >= 80);
+  assert.equal(result.rows[0].perEgg, 15);
+  assert.ok(result.rows[0].to >= 75 && result.rows[0].to < 80);
   assert.equal(result.rows.at(-1).to, 490);
 
   const bare = simulatePersonalPath(
@@ -333,6 +597,17 @@ test("My path folds a small opening gain into the next ascension and keeps the f
     bare.rows[0].templateIndex,
     1,
     "keep the Corvette drops when skipping would slow progress",
+  );
+  assert.deepEqual(
+    bare.rows.slice(0, 2).map((r) => r.perEgg),
+    [11, 17],
+  );
+  assert.equal(bare.rows[0].to, 55);
+  assert.equal(bare.rows[1].from, 55);
+  assert.equal(bare.rows[1].to, 85);
+  assert.deepEqual(
+    povPaths[0].rows.slice(1, 3).map((r) => r.perEgg),
+    [10, 16],
   );
   assert.equal(
     bare.remainingShifts - result.remainingShifts,
@@ -535,6 +810,89 @@ test("worker serves /guide-data/pov-sim-worker.js with nosniff + ETag, and bundl
   assert.equal(resultMsg.requestId, 7);
   assert.equal(resultMsg.result.rows[0].from, 260);
   assert.equal(resultMsg.result.rows.at(-1).to, 490);
+});
+
+test("uneven delivery progress trims only completed delivery stops and keeps shift numbers aligned", () => {
+  const path = povPaths[0];
+  const f = makeGuideFarm({ te: 489 });
+  f.pov.earned = [98, 98, 98, 98, 97];
+  const result = simulatePersonalPath(path, 0, f, { trials: 1 });
+  const [row] = result.rows;
+  assert.equal(row.to, 490);
+  assert.equal(row.route, "CRIKCKHK");
+  assert.equal(result.remainingShifts, path.rows.at(-1).shifts - 3);
+  assert.equal(
+    result.seSummary.totalShifts,
+    f.pov.shifts + result.remainingShifts,
+  );
+  assert.equal(row.steps.at(-2).goal, "Equip delivery set");
+  const html = renderPovRuns([
+    { ...path.rows.at(-1), ...row, gear: [], next: [], time: "test" },
+  ]);
+  const order = html.split('class="g-deliver"')[1];
+  assert.match(order, /<small>7<\/small>.*Kindness/);
+  assert.doesNotMatch(order, /<small>[689]<\/small>/);
+  const [first] = personalRows([path.rows[0]], { R: 70e9 }, {});
+  assert.equal(
+    first.steps.some((s) => s.goal === "Deliver"),
+    false,
+  );
+  const noH = renderPovRuns([
+    {
+      ...path.rows.at(-1),
+      steps: [{ egg: "K", goal: "Deliver", finish: true }],
+      shifts: 0,
+      time: "test",
+    },
+  ]);
+  assert.match(noH, /g-stop-num">0<.*Kindness.*g-stop-target/);
+  assert.doesNotMatch(noH, /<small>-1|g-deliver/);
+  const stage = path.rows[3];
+  const [early] = personalRows([stage], { K: 1e21, R: 1e21 }, { R: 140e12 });
+  assert.equal(early.steps.at(-1).fuel, "140T");
+  assert.equal(early.shifts, stage.shifts - 1);
+  assert.equal(early.steps.filter((s) => s.flights).length, stage.batches);
+});
+
+test("tank balances reduce only outstanding fuel and are spent once across ascensions", () => {
+  const template = povPaths[0].rows.slice(1, 4);
+  const stock = { I: 225e9, C: 105e12, K: 10e12, H: 1e12 };
+  const [corvettes, defihents, hens] = personalRows(template, {}, stock);
+  assert.equal(corvettes.steps.find((s) => s.banked).fuel, undefined);
+  assert.equal(corvettes.steps.at(-1).bankedH, 900e9);
+  assert.equal(defihents.steps.find((s) => s.flights).bankedH, 100e9);
+  assert.equal(
+    defihents.steps.find((s) => s.egg === "K" && s.banked).fuel,
+    "80T",
+  );
+  assert.equal(hens.steps.find((s) => s.egg === "C" && s.banked).fuel, "160T");
+  assert.equal(
+    hens.steps.filter((s) => s.egg === "C" && s.fuel === "175T").length,
+    2,
+  );
+  const [surplus] = personalRows([template[2]], {}, { R: 150e12 });
+  assert.deepEqual(
+    surplus.steps.filter((s) => s.egg === "R" && s.fuel).map((s) => s.fuel),
+    ["130T", "140T", "140T"],
+  );
+  assert.equal(stock.C, 105e12);
+  assert.equal(template[0].steps.find((s) => s.fuel).fuel, "225B");
+});
+
+test("banking the shortfall on R can save a shift on the next run", () => {
+  const f = makeGuideFarm({ te: 259 });
+  f.pov.earned = [52, 52, 52, 52, 52];
+  f.pov.current = { ...activeRun(), capacity: 500e12, slots: 0 };
+  f.pov.tankFuels = { R: 60e12 };
+  const run = () =>
+    simulatePersonalPath(povPaths[0], 0, f, { seedBase: 1, trials: 1 });
+  const result = run();
+  assert.equal(result.current.steps[0].bank, 80e12);
+  assert.equal(result.rows[0].carry, "140T");
+  f.pov.current.capacity = 100e12;
+  const limited = run();
+  assert.equal(limited.current.steps[0].bank, undefined);
+  assert.equal(limited.remainingShifts, result.remainingShifts + 1);
 });
 
 test("first remaining ascension accounts for empty, partial, and banked Virtue R fuel", () => {

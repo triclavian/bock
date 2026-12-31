@@ -14,13 +14,13 @@ import {
   awayMultiplier,
   formatDiamondEB,
 } from "./diamond.js";
-import { esc, displayNumber } from "../ui/display.js";
+import { esc, displayNumber, durationMinutes } from "../ui/display.js";
 import { reading } from "./content/reading.js";
 import { diagrams } from "./diagrams.js";
 import { assetUrl } from "../ui/asset-url.js";
 import { nextJoke } from "../ui/tooltip-jokes.js";
 import { POV_FACTS, shiftBudget } from "../domain/pov.js";
-import { formatApproxDuration } from "./content/pov-paths.js";
+import { formatApproxDuration, unpackGearSet } from "./content/pov-paths.js";
 import {
   CATEGORIES,
   GUIDES,
@@ -921,9 +921,14 @@ function stopIcon(egg) {
   return `<span class="g-stop-egg" title="${name}" role="img" aria-label="${name}">${iconImg("egg_" + name.toLowerCase() + ".png")}<b>${egg}</b></span>`;
 }
 
+function lifetimeAmount(target) {
+  return target >= 1e18
+    ? Number((target / 1e18).toFixed(3)) + "Q"
+    : displayNumber(target).replace(" ", "");
+}
+
 function runStops({
   steps,
-  shifts,
   batches,
   to,
   perEgg,
@@ -932,32 +937,46 @@ function runStops({
   carry,
   carryNote,
 }) {
-  const bank = steps.at(-1).fuel;
-  const late = Boolean(build || gear);
+  const bank = steps.at(-1)?.fuel;
   const eggTarget = perEgg ?? Math.floor(to / 5);
   const overshoot = to - 5 * eggTarget;
   const target = POV_FACTS.thresholds[eggTarget - 1];
-  const amount =
-    target >= 1e18
-      ? Number((target / 1e18).toFixed(3)) + "Q"
-      : displayNumber(target).replace(" ", "");
+  const amount = lifetimeAmount(target);
   // Show the first tank inline, then fold identical refills into one circuit.
-  const end =
-    batches > 1
-      ? steps.findIndex((s) => s.egg === "H")
-      : steps.findLastIndex((s) => s.egg === "H");
+  const lastH = steps.findLastIndex((s) => s.egg === "H");
+  const firstH = steps.findIndex((s) => s.egg === "H");
+  // Without a Humility stop, show each target inline with its setup step.
+  const late = lastH >= 0 && Boolean(build || gear);
+  const fold =
+    firstH >= 0 &&
+    batches > 1 &&
+    !steps.slice(firstH + 1, lastH + 1).some((s) => s.banked || s.bankedH);
+  const end = lastH < 0 ? steps.length - 1 : fold ? firstH : lastH;
   const setup = steps
     .slice(0, end + 1)
-    .map(({ egg, goal, finish, fuel }, i) => {
-      const label =
-        egg === "C" && goal
-          ? goal.replace(/ (\d+|max)(?=,|$)/g, "\u00a0$1")
-          : goal;
-      return `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${esc(label)}${goal && fuel ? " · " : ""}${fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : ""}</span>${!late && finish ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`;
-    })
+    .map(
+      ({ egg, goal, finish, fuel, banked, bankedH, deliveredAlready }, i) => {
+        const label =
+          egg === "C" && goal
+            ? goal.replace(/ (\d+|max)(?=,|$)/g, "\u00a0$1")
+            : goal;
+        const parts = [
+          esc(label),
+          banked || bankedH
+            ? "Use " +
+              lifetimeAmount(banked || bankedH) +
+              " " +
+              egg +
+              " in tank"
+            : "",
+          fuel ? `<span class="g-bank">Bank ${esc(fuel)}</span>` : "",
+        ];
+        return `<li><span class="g-stop-num">${i}</span>${stopIcon(egg)}<span>${parts.filter(Boolean).join(" · ")}</span>${!late && finish && !deliveredAlready ? `<b class="g-stop-target">${amount}</b>` : ""}</li>`;
+      },
+    )
     .join("");
   let refill = "";
-  if (batches > 1) {
+  if (fold) {
     const circuit = steps
       .slice(end + 1, end + 5)
       .map(
@@ -965,13 +984,14 @@ function runStops({
           `<span>${stopIcon(egg)}${esc(fuel || goal.replace(/^Send /, ""))}</span>`,
       )
       .join("");
-    refill = `<div class="g-refill"><strong>Refill ×${batches - 1} · shifts ${end + 1}–${shifts - 4}</strong><div>${circuit}</div></div>`;
+    refill = `<div class="g-refill"><strong>Refill ×${batches - 1} · shifts ${end + 1}–${lastH}</strong><div>${circuit}</div></div>`;
   }
   const order = steps
-    .slice(-5)
-    .map(
-      ({ egg }, i) =>
-        `<span><small>${shifts - 4 + i}</small>${stopIcon(egg)}</span>`,
+    .slice(lastH < 0 ? steps.length : lastH)
+    .flatMap(({ egg, deliveredAlready }, i) =>
+      deliveredAlready
+        ? []
+        : [`<span><small>${lastH + i}</small>${stopIcon(egg)}</span>`],
     )
     .join(" → ");
   const deliverLabel = overshoot
@@ -987,9 +1007,9 @@ function runStops({
  <ol start="0">${setup}</ol>
  ${refill}
  ${carryLine ? `<div class="g-fuel-note">${esc(carryLine)}</div>` : ""}
- ${!late && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot while funding or flying.</div>` : ""}
- ${late ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
- ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige.</div>` : ""}
+ ${!late && overshoot ? `<div class="g-fuel-note">Includes +${overshoot} TE overshoot.</div>` : ""}
+ ${late && order ? `<div class="g-deliver"><strong>${deliverLabel}</strong><div>${order}</div></div>` : ""}
+ ${bank ? `<div class="g-fuel-note">Bank ${esc(bank)} R before prestige${steps.at(-1).deliveredAlready ? " on shift " + (steps.length - 1) : ""}.</div>` : ""}
  </div>`;
 }
 function formatApproxYears(days) {
@@ -1014,6 +1034,40 @@ function renderPovPathPicker(paths) {
   const mine = `<tr data-my-path-picker-row><td><a href="#route-my-path" data-pov-path="route-my-path"><strong>My path</strong></a></td><td class="g-num" data-my-path-shifts>—</td><td class="g-num" data-my-path-time>—</td><td data-my-path-summary>Your connected save</td></tr>`;
   return `<div class="g-table-wrap g-path-picker"><table class="g-table"><thead><tr><th>Path</th><th>Shifts</th><th>Approx. Time</th><th>Best for</th></tr></thead><tbody>${rows}${mine}</tbody></table></div>`;
 }
+export function renderCurrentAscension({ current, claimedTE, pendingTE }) {
+  if (!current) return "";
+  const { egg, steps, shifts, days, to } = current;
+  const action = steps.length
+    ? "Prestige at " + to + " TE"
+    : pendingTE
+      ? "Prestige now"
+      : "No pending TE";
+  const stops = steps
+    .map((step) => {
+      const verb = step.shift ? "Shift to" : "Stay on";
+      const purchases = (step.purchases ?? [])
+        .map(
+          (item) =>
+            `<div class="g-fuel-note">${item.delay ? "Earn for " + durationMinutes(item.delay * 1440) + ", then buy" : "Buy"} ${esc(item.name)} · ${displayNumber(item.price)} gems${item.sale ? " · Friday sale" : ""}</div>`,
+        )
+        .join("");
+      const ship = step.launch;
+      const launch = ship
+        ? `<div class="g-fuel-note">${ship.wait ? "Wait " + durationMinutes(ship.wait * 1440) + " for a slot. " : ""}Send ${ship.count} × ${ship.duration === "epic" ? "extended" : "short"} ${esc(ship.name)}${ship.targetName ? " · Target " + esc(ship.targetName) : ""} · Up to ${Math.min(ship.count, ship.slots)} at once · ${displayNumber(ship.price)} gems${ship.direct ? " · Fuel " + lifetimeAmount(ship.direct) + " H" : ""}. Collect before prestige.</div>`
+        : "";
+      return `<li><span class="g-stop-num">${step.shift}</span>${stopIcon(step.egg)}<span>${verb} ${virtueEggs[step.egg]} · ${durationMinutes(step.days * 1440)}${step.gain ? " · +" + step.gain + " TE" : ""}${step.bank ? " · Bank " + lifetimeAmount(step.bank) + " " + step.egg : ""}${purchases}${launch}</span>${step.target ? `<b class="g-stop-target">${lifetimeAmount(step.target)}</b>` : ""}</li>`;
+    })
+    .join("");
+  return `<details class="g-run" open>
+    <summary><strong>Current run</strong><span class="g-run-focus">${action}</span>
+    <span class="g-run-time">${days ? durationMinutes(days * 1440) : ""}</span><span class="g-run-shifts">${shifts} shift${shifts === 1 ? "" : "s"}</span></summary>
+    <div class="g-run-body"><div class="g-stops">
+    <div class="g-stop-heading"><strong>${virtueEggs[egg]} · ${claimedTE} claimed + ${pendingTE} pending</strong>${steps.some((s) => s.target) ? "<span>Lifetime per egg</span>" : ""}</div>
+    ${steps.length ? `<ol>${stops}</ol><div class="g-deliver"><strong>Prestige to claim ${to - claimedTE} TE</strong></div>` : ""}
+    <div class="g-fuel-note">${!steps.length && !pendingTE ? "Keep building. The path below starts after prestige." : "Uses your equipped artifacts for this run."}</div>
+    </div>${current.next ? runGear("After collecting · example", unpackGearSet(current.next)) : ""}</div></details>`;
+}
+
 export function renderPovRuns(rows) {
   return rows
     .map((row) => {

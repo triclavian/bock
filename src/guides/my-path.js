@@ -3,7 +3,11 @@ import {
   unpackGearSet,
   formatApproxDuration,
 } from "./content/pov-paths.js";
-import { renderPovRuns, formatApproxSpan } from "./render.js";
+import {
+  renderCurrentAscension,
+  renderPovRuns,
+  formatApproxSpan,
+} from "./render.js";
 import { esc, displayNumber } from "../ui/display.js";
 
 const WORKER_URL = "/guide-data/pov-sim-worker.js";
@@ -59,13 +63,14 @@ function farmFingerprint(farm) {
     pov.shifts ?? 0,
     pov.craftLevel ?? 1,
     pov.gold ?? 0,
-    pov.tankFuels?.R ?? 0,
+    JSON.stringify(pov.tankFuels),
     d.C ?? 0,
     d.I ?? 0,
     d.H ?? 0,
     d.R ?? 0,
     d.K ?? 0,
-    Object.keys(pov.inventory || {}).length,
+    JSON.stringify(pov.current),
+    JSON.stringify(pov.inventory),
   ].join("|");
 }
 
@@ -83,6 +88,7 @@ function hydrateRows(result) {
       ...("shifts" in simRow ? { shifts: simRow.shifts } : {}),
       ...("carry" in simRow ? { carry: simRow.carry } : {}),
       ...(simRow.carryNote ? { carryNote: simRow.carryNote } : {}),
+      perEgg: simRow.perEgg,
       from: simRow.from,
       to: simRow.to,
       day: simRow.day,
@@ -133,14 +139,14 @@ function renderSeClause(seSummary) {
   return `<strong>Keep ${formatRetainedPct(retainedPct)}% of ${esc(seLabel)} SE</strong> (${shiftRange}).`;
 }
 
-function renderStyleControls(activeStyle, trials) {
+function renderStyleControls(activeStyle, trials, current = false) {
   const buttons = PLAYSTYLES.map(
     (s) =>
       `<button type="button" data-my-path-style="${s.id}" aria-pressed="${s.id === activeStyle}">${esc(s.label)}</button>`,
   ).join("");
   return `<div class="g-my-path-controls">
     <div class="g-segmented" role="group" aria-label="Playstyle">${buttons}</div>
-    <label class="g-my-path-hint">Median of <select data-my-path-runs aria-label="Simulation runs">${RUN_COUNTS.map((count) => `<option${count === trials ? " selected" : ""}>${count}</option>`).join("")}</select> runs from your next prestige</label>
+    <label class="g-my-path-hint">Median of <select data-my-path-runs aria-label="Simulation runs">${RUN_COUNTS.map((count) => `<option${count === trials ? " selected" : ""}>${count}</option>`).join("")}</select> runs${current ? "" : " from your next prestige"}</label>
   </div>`;
 }
 
@@ -200,7 +206,7 @@ export function mountMyPath(
     const meta = PLAYSTYLES.find((s) => s.id === activeStyle) || PLAYSTYLES[0];
     const progress = completed > 0 ? ` (${completed} / ${total})` : "";
     updateSummary("Simulating…", "…", "…", `Simulating ${meta.label}…`);
-    bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials)}
+    bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials, farm?.pov?.current)}
       <div class="g-path-intro" role="status">Simulating your ${esc(meta.label)} path${progress}…</div>`;
   }
 
@@ -225,7 +231,7 @@ export function mountMyPath(
     if (result.done) {
       updateSummary("0 shifts · Done", "0", "Done", "490 TE reached");
       bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials)}
-        <div class="g-path-intro">You’ve reached 490 TE (${result.seSummary.priorShifts} shifts used).</div>`;
+        <div class="g-path-intro">${result.pendingTE ? "Prestige to claim your final TE and reach 490 TE" : "You’ve reached 490 TE"} (${result.seSummary.priorShifts} shifts used).</div>`;
       return;
     }
     const span = formatApproxSpan(result.totalDays);
@@ -237,7 +243,7 @@ export function mountMyPath(
     );
     const { craftLevel, henStars } = result.accountSummary;
     const teLabel =
-      result.pendingTE > 0
+      result.pendingTE > 0 && !result.current
         ? `${result.startTE} TE (${result.claimedTE} claimed + ${result.pendingTE} pending)`
         : `${result.startTE} TE`;
     const shipText = henStars != null ? ` · ${henStars}-star Henerprise` : "";
@@ -245,8 +251,9 @@ export function mountMyPath(
       ? `<ul class="g-my-path-notes">${result.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`
       : "";
     const hydrated = hydrateRows(result);
-    bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials)}
+    bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials, result.current)}
       <div class="g-path-intro">From ${esc(teLabel)} · Crafting level ${craftLevel}${esc(shipText)}. ${esc(styleMeta.cadence)} ${renderSeClause(result.seSummary)}${notesHtml}</div>
+      ${renderCurrentAscension(result)}
       ${renderPovRuns(hydrated)}`;
   }
 
