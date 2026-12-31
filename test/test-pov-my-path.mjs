@@ -305,11 +305,11 @@ test("My path checks partial openings even with 10 TE left and only skips when c
       trials: 1,
     }).rows[0];
   // Both saves need two more TE on each egg to reach the first target.
-  assert.equal(opening(40).templateIndex, 2); // bypass the 50 TE target
-  assert.equal(opening(160).templateIndex, 5); // keep the 170 TE target
+  assert.equal(opening(40).templateIndex, 2); // bypass the Corvette run
+  assert.equal(opening(160).templateIndex, 5); // keep the Gusset run
 });
 
-test("My path folds a small opening gain into the next ascension and keeps the final one", () => {
+test("My path retunes the first two delivery targets from 48 TE and keeps the final one", () => {
   const farm = makeGuideFarm({ te: 46 });
   farm.pov.earned = [10, 10, 10, 9, 9];
   const result = simulatePersonalPath(povPaths[0], 0, farm, {
@@ -320,7 +320,8 @@ test("My path folds a small opening gain into the next ascension and keeps the f
   assert.equal(result.pendingTE, 2);
   assert.equal(result.rows[0].from, 48);
   assert.equal(result.rows[0].templateIndex, 2);
-  assert.ok(result.rows[0].to >= 80);
+  assert.equal(result.rows[0].perEgg, 15);
+  assert.ok(result.rows[0].to >= 75 && result.rows[0].to < 80);
   assert.equal(result.rows.at(-1).to, 490);
 
   const bare = simulatePersonalPath(
@@ -333,6 +334,17 @@ test("My path folds a small opening gain into the next ascension and keeps the f
     bare.rows[0].templateIndex,
     1,
     "keep the Corvette drops when skipping would slow progress",
+  );
+  assert.deepEqual(
+    bare.rows.slice(0, 2).map((r) => r.perEgg),
+    [11, 17],
+  );
+  assert.equal(bare.rows[0].to, 55);
+  assert.equal(bare.rows[1].from, 55);
+  assert.equal(bare.rows[1].to, 85);
+  assert.deepEqual(
+    povPaths[0].rows.slice(1, 3).map((r) => r.perEgg),
+    [10, 16],
   );
   assert.equal(
     bare.remainingShifts - result.remainingShifts,

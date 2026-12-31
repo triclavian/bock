@@ -1030,6 +1030,65 @@ export function resolveFirstRowCarry(row, savedR = 0) {
   };
 }
 
+// Compare through a common delivery target, keeping the guide's builds and
+// flights intact. A per-egg step moves the nominal breakpoint by five TE.
+// Funding and flights can still push the actual claim above that minimum.
+function chooseOpening(entries, startTE, savedR, replay) {
+  const [first, second, third] = entries;
+  const a = first.row.perEgg;
+  const b = second.row.perEgg;
+  const candidates = [];
+  function consider(x, y) {
+    if (x !== null && (x >= y || (x !== a && x * 5 < startTE + 5))) return;
+    if (third ? y >= third.row.perEgg : y !== b) return;
+    if (y * 5 <= startTE) return;
+    const rows = [
+      ...(x === null ? [] : [{ ...first.row, perEgg: x }]),
+      { ...second.row, perEgg: y },
+    ];
+    rows[0] = resolveFirstRowCarry(rows[0], savedR).row;
+    if (third) rows.push(third.row);
+    const days = [0, 1, 2]
+      .map((t) => replay(rows, t).totalDays)
+      .sort((l, r) => l - r)[1];
+    candidates.push({ x, y, days });
+  }
+
+  // Bound the work independently of the requested number of full trials.
+  consider(a, b);
+  consider(a - 1, b);
+  consider(a + 1, b);
+  const middle = Math.round((startTE / 5 + b) / 2);
+  if (Math.abs(middle - a) > 1) consider(middle, b);
+  consider(null, b);
+  if (third) {
+    consider(a, b - 1);
+    consider(a, b + 1);
+    consider(a + 1, b + 1);
+    consider(null, b - 1);
+    consider(null, b + 1);
+  }
+
+  // Within a day, prefer fewer shifts, then avoid a tiny opening gain.
+  const cutoff = Math.min(...candidates.map((c) => c.days)) + 1;
+  const competitive = candidates
+    .filter((c) => c.days <= cutoff)
+    .sort((l, r) => l.days - r.days);
+  const { x, y } =
+    competitive.find((c) => c.x === null) ??
+    competitive.find((c) => c.x * 5 >= startTE + 5) ??
+    competitive[0];
+  const retarget = (entry, perEgg) => ({
+    ...entry,
+    row: { ...entry.row, perEgg },
+  });
+  return [
+    ...(x === null ? [] : [retarget(first, x)]),
+    retarget(second, y),
+    ...entries.slice(2),
+  ];
+}
+
 export function simulatePersonalPath(
   templatePath,
   playstyleIndex,
@@ -1049,7 +1108,7 @@ export function simulatePersonalPath(
   );
   const { delivered, claimedTE, pendingTE, startTE } =
     normalizePlayerDelivered(farmData);
-  const sliced = sliceRemainingRows(templatePath.rows, delivered, startTE);
+  let sliced = sliceRemainingRows(templatePath.rows, delivered, startTE);
   const savedR = Math.max(0, Number(pov.tankFuels?.R) || 0);
   const starsMap = farmData?.loot?.stars || {};
   const maxShip =
@@ -1105,22 +1164,13 @@ export function simulatePersonalPath(
       allowHigherTier: true,
     });
 
-  // Once past the opening few TE, compare time to the next milestone. Early
-  // ship drops can make keeping the extra ascension much faster on a weak farm.
   if (
     sliced.length > 1 &&
-    startTE > sliced[0].row.from + 5 &&
+    startTE > sliced[0].row.from &&
     playerProfile.slots !== 2 &&
     maxShip >= requiredShip
   ) {
-    const [first, second] = sliced;
-    const keep = [resolveFirstRowCarry(first.row, savedR).row, second.row];
-    const skip = [resolveFirstRowCarry(second.row, savedR).row];
-    let wins = 0;
-    for (let t = 0; t < 3; t++) {
-      if (replay(skip, t).totalDays <= replay(keep, t).totalDays) wins++;
-    }
-    if (wins >= 2) sliced.shift();
+    sliced = chooseOpening(sliced, startTE, savedR, replay);
   }
 
   const resolved = sliced.map((entry, i) => {
@@ -1251,6 +1301,7 @@ export function simulatePersonalPath(
     const { templateIndex, row: resolvedRow, adjusted } = resolved[i];
     return {
       templateIndex,
+      perEgg: resolvedRow.perEgg,
       from: i === 0 ? startTE : prev.te,
       to: simRow.te,
       day,

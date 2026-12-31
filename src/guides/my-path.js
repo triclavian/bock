@@ -83,6 +83,7 @@ function hydrateRows(result) {
       ...("shifts" in simRow ? { shifts: simRow.shifts } : {}),
       ...("carry" in simRow ? { carry: simRow.carry } : {}),
       ...(simRow.carryNote ? { carryNote: simRow.carryNote } : {}),
+      perEgg: simRow.perEgg,
       from: simRow.from,
       to: simRow.to,
       day: simRow.day,
