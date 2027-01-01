@@ -1,6 +1,7 @@
 import { mountShiftBudget } from "../ui/shift-budget.js";
 import { mountFuelPlanner } from "../ui/fuel-planner.js";
 import { mountGrowthPlanner } from "../ui/growth-planner.js";
+import { mountRebuildPath } from "../ui/rebuild-path.js";
 import { mountEnlightenmentPlanner } from "../ui/enlightenment-planner.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { mountUnitsHelp } from "../ui/units-help.js";
@@ -69,6 +70,15 @@ mountCommunityStats();
 const openShiftBudget = mountShiftBudget($("shift-budget-dialog"));
 const openFuelPlanner = mountFuelPlanner($("fuel-planner-dialog"));
 const openGrowthPlanner = mountGrowthPlanner($("growth-planner-dialog"));
+const openRebuildPath = mountRebuildPath(
+  $("rebuild-path-dialog"),
+  (seconds) => {
+    setState({ prestigeRebuild: seconds });
+    renderPrestigeEstimate();
+    rememberView();
+    toast("Rebuild time set to " + seconds + "s");
+  },
+);
 const enlightenmentPlanner = mountEnlightenmentPlanner(
   $("enlightenment-planner"),
   $("enlightenment-trophy-dialog"),
@@ -128,6 +138,10 @@ function toast(msg) {
   toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 3000);
 }
 $("prestige-estimate").onclick = (e) => {
+  if (e.target.closest("[data-open-rebuild-path]")) {
+    openRebuildPath(state.params, state.result?.items || []);
+    return;
+  }
   if (!e.target.matches("[data-prestige-auto]")) return;
   setState({ prestigeRebuild: null });
   renderPrestigeEstimate();

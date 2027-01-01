@@ -152,6 +152,7 @@ export function renderPrestigeEstimate() {
       ${[1, 2, 3, 4].map((n) => `<option value="${n}"${n === state.prestigeEvent ? " selected" : ""}>${n}×</option>`).join("")}
     </select></label></div>
     ${prestigeSummary(rows, multi)}
+    ${multi ? '<div class="prestige-path-row"><button type="button" class="rebuild-path-open" data-open-rebuild-path aria-haspopup="dialog" aria-controls="rebuild-path-dialog">Rebuild path to Universe</button></div>' : ""}
     <details${open ? " open" : ""}><summary>${title} · ${clock(timer)}</summary>
       <div class="prestige-controls">${duration}
       ${multi ? rebuildControl(p) : ""}

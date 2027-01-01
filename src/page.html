@@ -971,6 +971,39 @@
       <div id="shift-budget-content"></div>
     </dialog>
     <dialog
+      id="rebuild-path-dialog"
+      class="rebuild-path-dialog"
+      aria-labelledby="rebuild-path-title"
+    >
+      <div class="shift-budget-heading">
+        <div>
+          <h2 id="rebuild-path-title">Multistige rebuild path</h2>
+        </div>
+        <button
+          type="button"
+          data-close-rebuild-path
+          aria-label="Close rebuild path"
+          autofocus
+        >
+          ×
+        </button>
+      </div>
+      <div class="rebuild-path-bar">
+        <label>
+          Buying pace
+          <select id="rebuild-path-speed"></select>
+        </label>
+        <span id="rebuild-path-eb" class="rebuild-path-eb"></span>
+        <button
+          type="button"
+          id="rebuild-path-apply"
+          class="rebuild-path-apply"
+          hidden
+        ></button>
+      </div>
+      <div id="rebuild-path-body" aria-live="polite" aria-atomic="true"></div>
+    </dialog>
+    <dialog
       id="settings-dialog"
       class="settings-dialog"
       aria-labelledby="settings-title"
