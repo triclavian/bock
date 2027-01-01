@@ -104,15 +104,38 @@ function toInvMap(inv) {
 
 const getCount = (inv, k) => inv.get(k) || 0;
 
-function bestTierRarity(inv, id) {
-  for (let level = 3; level >= 0; level--) {
-    for (let rarity = 3; rarity >= 0; rarity--) {
+// Deficit in [0, 1] for an artifact variant against targetLevel (3 = T4, 2 = T3) and T4L/T3L.
+function variantDeficit(level, rarity, targetLevel = 3) {
+  if (level >= targetLevel) {
+    if (rarity === 3) return 0.0;
+    if (rarity === 2) return 0.35;
+    if (rarity === 1) return 0.65;
+    return 0.85;
+  }
+  if (level === targetLevel - 1 && rarity >= 2) return 0.8;
+  return 1.0;
+}
+
+function bestPieceDeficit(inv, id, targetLevel = 3) {
+  let best = 1.0;
+  for (let level = 0; level <= 3; level++) {
+    for (let rarity = 0; rarity <= 3; rarity++) {
       if (getCount(inv, `${id}:${level}:${rarity}`) > 0) {
-        return { level, rarity };
+        const def = variantDeficit(level, rarity, targetLevel);
+        if (def < best) best = def;
       }
     }
   }
-  return null;
+  return best;
+}
+
+function hasAtLeast(inv, id, minLevel, minRarity) {
+  for (let level = minLevel; level <= 3; level++) {
+    for (let rarity = minRarity; rarity <= 3; rarity++) {
+      if (getCount(inv, `${id}:${level}:${rarity}`) > 0) return true;
+    }
+  }
+  return false;
 }
 
 function stoneT4Equivalent(inv, fragKey, t2Key, t3Key, t4Key) {
@@ -124,26 +147,16 @@ function stoneT4Equivalent(inv, fragKey, t2Key, t3Key, t4Key) {
   return getCount(inv, t4Key) + Math.floor(t3Total / t3PerT4);
 }
 
-// Deficit in [0, 1] for an artifact family against targetLevel (3 = T4, 2 = T3) and T4L/T3L.
-function pieceDeficit(owned, targetLevel = 3) {
-  if (!owned) return 1.0;
-  if (owned.level >= targetLevel) {
-    if (owned.rarity === 3) return 0.0;
-    if (owned.rarity === 2) return 0.35;
-    if (owned.rarity === 1) return 0.65;
-    return 0.85;
-  }
-  if (owned.level === targetLevel - 1 && owned.rarity >= 2) return 0.8;
-  return 1.0;
-}
-
 function holderDeficit(inv) {
   let bestSlots = 0;
   for (const id of HOLDER_IDS) {
-    const owned = bestTierRarity(inv, id);
-    if (!owned) continue;
-    const item = catalogMap.get(`${id}:${owned.level}:${owned.rarity}`);
-    if (item && item.slots > bestSlots) bestSlots = item.slots;
+    for (let level = 0; level <= 3; level++) {
+      for (let rarity = 0; rarity <= 3; rarity++) {
+        if (getCount(inv, `${id}:${level}:${rarity}`) <= 0) continue;
+        const item = catalogMap.get(`${id}:${level}:${rarity}`);
+        if (item && item.slots > bestSlots) bestSlots = item.slots;
+      }
+    }
   }
   if (bestSlots >= 3) return 0.0;
   if (bestSlots === 2) return 0.4;
@@ -165,11 +178,10 @@ export function assessInventoryNeeds(
   const priorities = [];
 
   for (const core of DELIVERY_CORES) {
-    const owned = bestTierRarity(inv, core.id);
-    const def = pieceDeficit(owned, 3);
+    const def = bestPieceDeficit(inv, core.id, 3);
     totalDeficit += def * core.weight;
     if (def > 0) {
-      missingDelivery.push({ ...core, deficit: def, owned });
+      missingDelivery.push({ ...core, deficit: def });
       priorities.push(core.label);
     }
   }
@@ -179,8 +191,7 @@ export function assessInventoryNeeds(
   if (hDef > 0) priorities.push("3-slot legendary");
 
   for (const core of EARNINGS_CORES) {
-    const owned = bestTierRarity(inv, core.id);
-    const def = pieceDeficit(owned, core.targetLevel);
+    const def = bestPieceDeficit(inv, core.id, core.targetLevel);
     totalDeficit += def * core.weight;
     if (def > 0 && priorities.length < 4) {
       priorities.push(core.label);
@@ -264,14 +275,7 @@ export function buildCraftTargets(rawInv) {
   const inv = toInvMap(rawInv);
   const targets = [];
   const pushMissing = (id, level, minRarity) => {
-    const owned = bestTierRarity(inv, id);
-    if (
-      owned &&
-      (owned.level > level ||
-        (owned.level === level && owned.rarity >= minRarity))
-    ) {
-      return;
-    }
+    if (hasAtLeast(inv, id, level, minRarity)) return;
     targets.push([id, level, minRarity]);
   };
 
@@ -634,8 +638,8 @@ export function planCustomPost80({
     totalBatches = 0;
   }
 
-  const effEarnings = baseEarnings?.length ? baseEarnings : ENDGAME_EARNINGS;
-  const effDelivery = baseDelivery?.length ? baseDelivery : ENDGAME_DELIVERY;
+  const effEarnings = baseEarnings ?? [];
+  const effDelivery = baseDelivery ?? [];
 
   const endDeliveryRate = (state) =>
     tune(state, ENDGAME_DELIVERY, playerProfile).rate;
@@ -735,16 +739,9 @@ export function planCustomPost80({
         const flights = add * singleBatchFlightDays;
         const opts = getOptions(trains, add);
 
-        // Candidate destination perEgg values: dense near fromPerEgg, stride 2-3 farther out, always include 98.
+        // Candidate destination perEgg values: dense near fromPerEgg, stride 2 farther out, always include 98.
         const targets = [];
         for (let toP = fromPerEgg + 1; toP <= 98; toP++) {
-          if (
-            toP === 98 &&
-            nextBatches < totalBatches &&
-            prev.shifts < affordableShifts
-          ) {
-            continue;
-          }
           if (
             toP <= fromPerEgg + 10 ||
             toP === 98 ||
@@ -797,7 +794,16 @@ export function planCustomPost80({
 
             const dest = dp.get(toPerEgg);
             const existing = dest.get(nextBatches);
-            if (existing && cost >= existing.cost) continue;
+            if (existing) {
+              const candAffordable = totalShifts <= affordableShifts;
+              const existingAffordable = existing.shifts <= affordableShifts;
+              if (existingAffordable && !candAffordable) continue;
+              if (
+                existingAffordable === candAffordable &&
+                cost >= existing.cost
+              )
+                continue;
+            }
 
             dest.set(nextBatches, {
               cost,
@@ -821,12 +827,20 @@ export function planCustomPost80({
     }
   }
 
-  // Pick best arrival at 98 (490 TE): prefer completing all planned batches if affordable.
+  // Pick best arrival at 98 (490 TE): prefer completing all planned batches when
+  // within shift budget; otherwise prefer any affordable finish over an over-budget one.
   const finals = dp.get(98);
-  let best = finals.get(totalBatches);
-  if (!best) {
-    best = [...finals.values()].sort((a, b) => a.cost - b.cost)[0];
-  }
+  const allFinals = [...finals.values()];
+  const affordableFinals = allFinals.filter(
+    (c) => c.shifts <= affordableShifts,
+  );
+  const fullBatches = finals.get(totalBatches);
+  let best =
+    fullBatches && fullBatches.shifts <= affordableShifts
+      ? fullBatches
+      : (affordableFinals.length ? affordableFinals : allFinals).sort(
+          (a, b) => a.cost - b.cost,
+        )[0];
   if (!best) {
     // Fallback single delivery row to 490 TE.
     best = {

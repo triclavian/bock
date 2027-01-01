@@ -5,13 +5,18 @@ import {
   replayRow,
   researchLabel,
   buildPlayerProfile,
+  farm as maxFarm,
 } from "../src/domain/pov-model.js";
 import {
   assessInventoryNeeds,
   exhenBatchSpec,
   planCustomPost80,
 } from "../src/domain/pov-planner.js";
-import { simulatePersonalPath } from "../src/domain/pov-sim.js";
+import {
+  simulatePersonalPath,
+  buildBestEarnings,
+  buildBestDelivery,
+} from "../src/domain/pov-sim.js";
 import { fuelMission } from "../src/domain/fuel-planner.js";
 import { povPaths } from "../src/guides/content/pov-paths.js";
 import { hydrateRows } from "../src/guides/my-path.js";
@@ -265,4 +270,107 @@ test("custom DP rows pass replayRow solvency, exact research labels, playstyle s
   const html = renderPovRuns(hydrated);
   assert.match(html, /Craft toward/);
   assert.match(html, /→ 490 TE/);
+});
+
+test("bare inventory with 50T tank does not inherit endgame research/delivery performance", () => {
+  const bareFarm = makeFarm({ te: 180, tank: 50e12, inventory: {} });
+  const fullFarm = makeFarm({ te: 180, tank: 50e12, inventory: FULL_T4L_INV });
+  const playerProfile = buildPlayerProfile(bareFarm.pov, "pro", maxBuffs);
+  const fullInv = new Map(Object.entries(FULL_T4L_INV));
+
+  const barePlan = planCustomPost80({
+    startTE: 180,
+    delivered: bareFarm.pov.delivered,
+    playstyleIndex: 0,
+    playerProfile,
+    inv: {},
+    baseEarnings: [],
+    baseDelivery: [],
+    tank: 50e12,
+    fuels: {},
+    ftl: 60,
+    maxShip: 10,
+    craftLevel: 25,
+    affordableShifts: 200,
+  });
+  const fullPlan = planCustomPost80({
+    startTE: 180,
+    delivered: fullFarm.pov.delivered,
+    playstyleIndex: 0,
+    playerProfile,
+    inv: fullInv,
+    baseEarnings: buildBestEarnings(fullInv, playerProfile),
+    baseDelivery: buildBestDelivery(fullInv, maxFarm, playerProfile),
+    tank: 50e12,
+    fuels: {},
+    ftl: 60,
+    maxShip: 10,
+    craftLevel: 25,
+    affordableShifts: 200,
+  });
+
+  assert.equal(barePlan.totalBatches, 0);
+  assert.equal(fullPlan.totalBatches, 0);
+  assert.ok(
+    barePlan.rows[0].build.ceiling < fullPlan.rows[0].build.ceiling,
+    `expected bare ceiling (${barePlan.rows[0].build.ceiling}) < full T4L ceiling (${fullPlan.rows[0].build.ceiling})`,
+  );
+});
+
+test("tight shift budget selects an affordable delivery-only finish instead of an over-budget full-batch route", () => {
+  const farm220 = makeFarm({ te: 220, tank: 500e12, inventory: {} });
+  const playerProfile = buildPlayerProfile(farm220.pov, "pro", maxBuffs);
+  // 10 shifts covers a single direct delivery-only finish, but not the full ExHen batch schedule.
+  const tightPlan = planCustomPost80({
+    startTE: 220,
+    delivered: farm220.pov.delivered,
+    playstyleIndex: 0,
+    playerProfile,
+    inv: {},
+    baseEarnings: [],
+    baseDelivery: [],
+    tank: 500e12,
+    fuels: {},
+    ftl: 60,
+    maxShip: 10,
+    craftLevel: 25,
+    affordableShifts: 10,
+  });
+
+  assert.ok(tightPlan.totalBatches > 0);
+  const totalShifts = tightPlan.rows.reduce((n, r) => n + r.shifts, 0);
+  assert.ok(
+    totalShifts <= 10,
+    `expected affordable finish (<= 10 shifts), got ${totalShifts} shifts`,
+  );
+  assert.equal(tightPlan.rows.at(-1).to, 490);
+});
+
+test("owning a higher-tier common artifact never hides a lower-tier legendary or slotted variant", () => {
+  // Adding a T4 common Ankh (12:3:0) to a complete T4L+T3L inventory must keep deficit at 0.
+  const withT4CAnkh = { ...FULL_T4L_INV, "12:3:0": 1 };
+  const needsComplete = assessInventoryNeeds(withT4CAnkh, 0, 25);
+  assert.equal(needsComplete.totalDeficit, 0);
+  assert.equal(needsComplete.exhenShips, 0);
+  assert.deepEqual(needsComplete.priorities, []);
+
+  // Owning only a T4 common Ankh without T3L Ankh must still craft toward T3L Ankh.
+  const onlyT4CAnkh = { ...FULL_T4L_INV, "12:3:0": 1 };
+  delete onlyT4CAnkh["12:2:3"];
+  const needsAnkh = assessInventoryNeeds(onlyT4CAnkh, 0, 25);
+  assert.ok(
+    needsAnkh.craftTargets.some(
+      ([id, lvl, r]) => id === 12 && lvl === 2 && r === 3,
+    ),
+    "T4C Ankh should not satisfy the T3L Ankh craft target",
+  );
+
+  // Adding a T4C Brooch (0 slots) must not hide a T3E Brooch (2 slots).
+  const t3eHolder = { ...FULL_T4L_INV, "21:2:2": 1 };
+  delete t3eHolder["21:3:3"];
+  const withT4CHolder = { ...t3eHolder, "21:3:0": 1 };
+  assert.equal(
+    assessInventoryNeeds(withT4CHolder, 0, 25).totalDeficit,
+    assessInventoryNeeds(t3eHolder, 0, 25).totalDeficit,
+  );
 });
