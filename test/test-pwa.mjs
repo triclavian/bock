@@ -530,7 +530,7 @@ test("Settings home-screen install row stays hidden by default, prompts on befor
       <button id="btn" hidden>Install</button>
     </div>`;
 
-  // 1. Chromium beforeinstallprompt flow
+  // 1. Chromium beforeinstallprompt: dismissal hides row and consumes event; fresh event recovers
   const { window: chromeWin } = setupDom(html);
   const row = chromeWin.document.getElementById("row");
   const btn = chromeWin.document.getElementById("btn");
@@ -538,22 +538,47 @@ test("Settings home-screen install row stays hidden by default, prompts on befor
   mountInstallApp(row, btn, sub, chromeWin);
   assert.equal(row.hidden, true);
 
-  let prompted = false;
-  const installEvent = new chromeWin.Event("beforeinstallprompt", {
+  let firstPrompts = 0;
+  const dismissedEvent = new chromeWin.Event("beforeinstallprompt", {
     cancelable: true,
   });
-  installEvent.prompt = async () => {
-    prompted = true;
+  dismissedEvent.prompt = async () => {
+    firstPrompts++;
+    if (firstPrompts > 1) throw Error("prompt() called twice on one event");
   };
-  installEvent.userChoice = Promise.resolve({ outcome: "accepted" });
-  chromeWin.dispatchEvent(installEvent);
-  assert.equal(installEvent.defaultPrevented, true);
+  dismissedEvent.userChoice = Promise.resolve({ outcome: "dismissed" });
+  chromeWin.dispatchEvent(dismissedEvent);
+  assert.equal(dismissedEvent.defaultPrevented, true);
   assert.equal(row.hidden, false);
   assert.equal(btn.hidden, false);
 
   btn.click();
   await new Promise(setImmediate);
-  assert.equal(prompted, true);
+  assert.equal(firstPrompts, 1);
+  assert.equal(row.hidden, true);
+  assert.equal(btn.hidden, true);
+
+  // Extra click must not call prompt() again on the consumed event
+  btn.click();
+  await new Promise(setImmediate);
+  assert.equal(firstPrompts, 1);
+
+  // A fresh beforeinstallprompt re-enables the row and accepts cleanly
+  let secondPrompts = 0;
+  const acceptedEvent = new chromeWin.Event("beforeinstallprompt", {
+    cancelable: true,
+  });
+  acceptedEvent.prompt = async () => {
+    secondPrompts++;
+  };
+  acceptedEvent.userChoice = Promise.resolve({ outcome: "accepted" });
+  chromeWin.dispatchEvent(acceptedEvent);
+  assert.equal(row.hidden, false);
+  assert.equal(btn.hidden, false);
+
+  btn.click();
+  await new Promise(setImmediate);
+  assert.equal(secondPrompts, 1);
   assert.equal(row.hidden, true);
 
   // 2. iOS Safari shows Share -> Add to Home Screen hint without a fake button

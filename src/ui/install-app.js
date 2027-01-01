@@ -45,13 +45,10 @@ export function mountInstallApp(
     if (!deferredPrompt) return;
     const promptEvent = deferredPrompt;
     deferredPrompt = null;
+    row.hidden = true;
+    button.hidden = true;
     await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    if (choice?.outcome === "accepted") {
-      row.hidden = true;
-    } else {
-      deferredPrompt = promptEvent;
-    }
+    await promptEvent.userChoice;
   });
 
   win.addEventListener("appinstalled", () => {
