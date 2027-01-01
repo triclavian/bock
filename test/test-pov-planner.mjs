@@ -374,3 +374,99 @@ test("owning a higher-tier common artifact never hides a lower-tier legendary or
     assessInventoryNeeds(t3eHolder, 0, 25).totalDeficit,
   );
 });
+
+test("0 TE farms project early Defihent drops into post-80 planning instead of stalling with empty gear", () => {
+  const zeroFarm = makeFarm({ te: 0, inventory: {}, craftLevel: 23 });
+  const res = simulatePersonalPath(povPaths[0], 0, zeroFarm, {
+    seedBase: 1,
+    dayOfWeek: 4,
+    trials: 2,
+  });
+  assert.equal(res.rows[0].from, 0);
+  assert.equal(res.rows.at(-1).to, 490);
+  // The first custom post-80 row must already launch ExHens using projected post-Defihent gear.
+  const firstCustom = res.rows.find((r) => r.custom);
+  assert.ok(firstCustom);
+  assert.ok(
+    firstCustom.batches > 0,
+    `expected first post-80 row to launch ExHens, got batches=${firstCustom.batches}`,
+  );
+  assert.ok(
+    firstCustom.build.ceiling > 33,
+    `expected post-80 ceiling > 33 after Defihent projection, got ${firstCustom.build.ceiling}`,
+  );
+});
+
+test("Low-shift 25 TE save with a T3 Totem uses a Corvette-only opening instead of repeating Chicken Heavies", () => {
+  const low25 = makeFarm({
+    te: 25,
+    inventory: { "0:2:0": 1, "6:1:0": 1, "12:0:0": 1, "23:1:0": 1 },
+    craftLevel: 23,
+  });
+  const res = simulatePersonalPath(povPaths[2], 2, low25, {
+    seedBase: 1,
+    dayOfWeek: 4,
+    trials: 2,
+  });
+  const [first] = res.rows;
+  assert.equal(first.earlyStage, "corvettes");
+  assert.equal(
+    first.steps.some((s) => s.flights?.some(([id]) => id === 2)),
+    false,
+    "should not repeat Chicken Heavies",
+  );
+  assert.equal(
+    first.steps.some((s) => s.flights?.some(([id]) => id === 5)),
+    true,
+    "should launch Corvettes",
+  );
+  const [hydrated] = hydrateRows(res);
+  assert.match(hydrated.name, /Totem|Corvettes/);
+  assert.equal(res.rows.at(-1).to, 490);
+});
+
+test("60 TE farms keep Defihents with starter gear and skip straight to ExHens with strong gear", () => {
+  const starter60 = makeFarm({
+    te: 60,
+    inventory: {
+      "0:3:0": 1,
+      "6:1:0": 1,
+      "12:1:0": 1,
+      "23:1:2": 1,
+      "33:0:0": 2,
+    },
+    craftLevel: 23,
+  });
+  const strong60 = makeFarm({
+    te: 60,
+    inventory: {
+      "0:3:3": 1,
+      "6:3:2": 1,
+      "12:2:3": 1,
+      "23:3:2": 1,
+      "33:2:0": 8,
+      "24:3:2": 1,
+      "27:3:1": 1,
+      "8:3:2": 1,
+      "21:3:2": 1,
+      "36:1:0": 6,
+      "1:1:0": 6,
+    },
+    craftLevel: 23,
+  });
+  const starterRes = simulatePersonalPath(povPaths[0], 0, starter60, {
+    seedBase: 1,
+    dayOfWeek: 4,
+    trials: 2,
+  });
+  const strongRes = simulatePersonalPath(povPaths[0], 0, strong60, {
+    seedBase: 1,
+    dayOfWeek: 4,
+    trials: 2,
+  });
+
+  assert.equal(starterRes.rows[0].templateIndex, 2); // keeps Defihents
+  assert.equal(strongRes.rows[0].custom, true); // skips Defihents straight to custom ExHens
+  assert.ok(strongRes.rows[0].batches > 0);
+  assert.ok(strongRes.remainingShifts < starterRes.remainingShifts);
+});

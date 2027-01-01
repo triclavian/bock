@@ -33,7 +33,11 @@ import {
   teForDelivered,
   replayRow,
 } from "./pov-model.js";
-import { planCustomPost80 } from "./pov-planner.js";
+import {
+  planCustomPost80,
+  buildCorvetteOnlyRow,
+  playstyleShiftPenalty,
+} from "./pov-planner.js";
 import lootData from "../data/guide-loot.json" with { type: "json" };
 import craftFacts from "../data/crafting-facts.json" with { type: "json" };
 import stoneFacts from "../data/stone-facts.json" with { type: "json" };
@@ -692,6 +696,7 @@ export function runCoupledTrial(
     ftl = null,
     rows: customRows = null,
     allowHigherTier = false,
+    returnFinalState = false,
   },
 ) {
   const rng = makeRng(seed);
@@ -888,7 +893,7 @@ export function runCoupledTrial(
             equip = packSet(currentEarnings);
           return { earningsGear: currentEarnings };
         }
-        if (s.finish && (row.gear || row.custom)) {
+        if (s.finish && (row.gear || (row.custom && row.build))) {
           currentDelivery = buildBestDelivery(inv, snap, playerProfile);
           deliveryMetThisRow = meetsDelivery(
             currentDelivery,
@@ -901,7 +906,11 @@ export function runCoupledTrial(
         return null;
       },
       onBeforeFinish(s) {
-        if (s.egg === "H" && !s.flights && (row.gear || row.custom)) {
+        if (
+          s.egg === "H" &&
+          !s.flights &&
+          (row.gear || (row.custom && row.build))
+        ) {
           currentDelivery = buildBestDelivery(inv, snap, playerProfile);
           deliveryMetThisRow = meetsDelivery(
             currentDelivery,
@@ -918,7 +927,7 @@ export function runCoupledTrial(
     clock = res.clock;
     delivered = res.delivered;
     const trackNext = Boolean(row.next || (row.custom && row.to < 490));
-    const trackGear = Boolean(row.gear || row.custom);
+    const trackGear = Boolean(row.gear || (row.custom && row.build));
     if (trackNext) {
       currentEarnings = buildBestEarnings(inv, playerProfile);
       earningsMetThisRow = meetsEarnings(currentEarnings, row.next);
@@ -948,6 +957,15 @@ export function runCoupledTrial(
     stageMet,
     rows,
     ...(launchGear && { launchGear }),
+    ...(returnFinalState && {
+      finalDelivered: delivered,
+      finalTE: teForDelivered(delivered),
+      finalInventory: new Map(inv),
+      finalEarnings: inv.size ? buildBestEarnings(inv, playerProfile) : [],
+      finalDelivery: inv.size
+        ? buildBestDelivery(inv, farm, playerProfile)
+        : [],
+    }),
   };
 }
 
@@ -1134,64 +1152,286 @@ export function personalRows(rows, delivered, tank) {
   });
 }
 
-// Compare through a common delivery target, keeping the guide's builds and
-// flights intact. A per-egg step moves the nominal breakpoint by five TE.
-// Funding and flights can still push the actual claim above that minimum.
-function chooseOpening(entries, startTE, delivered, tank, replay) {
-  const [first, second, third] = entries;
-  const a = first.row.perEgg;
-  const b = second.row.perEgg;
-  const candidates = [];
-  function consider(x, y) {
-    if (x !== null && (x >= y || (x !== a && x * 5 < startTE + 5))) return;
-    if (third ? y >= third.row.perEgg : y !== b) return;
-    if (y * 5 <= startTE) return;
-    const rows = [
-      ...(x === null ? [] : [{ ...first.row, perEgg: x }]),
-      { ...second.row, perEgg: y },
+// Compute tank fuel left over after running a sequence of early rows.
+function remainingTankAfter(rows, tank) {
+  const stock = { ...tank };
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    if (index === 0 && row.carry) {
+      stock.R = Math.max(0, (stock.R ?? 0) - parseFuelAmount(row.carry));
+    }
+    for (const step of row.steps) {
+      const { egg } = step;
+      if (step.fuel && stock[egg] > 0) {
+        stock[egg] = Math.max(0, stock[egg] - parseFuelAmount(step.fuel));
+      }
+      if (step.flights && stock.H > 0) {
+        stock.H = Math.max(0, stock.H - stepHumilityFuel(step));
+      }
+    }
+  }
+  return stock;
+}
+
+// Optimize < 80 TE paths by:
+// 1. Generating candidate early-stage sequences (full template, Low-shift Corvette-only
+//    without repeating Chicken Heavies, skipping redundant early ship runs when owned gear
+//    or starting TE allows, and skipping Defihents straight into custom ExHens when faster).
+// 2. Projecting each early sequence through coupled drop/craft replay so the post-80 DP
+//    sees the actual post-early inventory, earnings gear, delivery gear, TE, and tank.
+// 3. Comparing structural finalists head-to-head via coupled replay.
+function planUnder80({
+  earlyEntries,
+  startTE,
+  delivered,
+  invMap,
+  fuels,
+  playstyleIndex,
+  playerProfile,
+  tank,
+  ftl,
+  maxShip,
+  craftLevel,
+  affordableShifts,
+  replay,
+  opening = null,
+}) {
+  const shiftPenalty = playstyleShiftPenalty(playstyleIndex);
+  const totemTier = bestOwned(invMap, 0, (a) => a.tier)?.tier ?? 0;
+  const hasDeliveryCore = Boolean(
+    bestOwned(invMap, 24, (a) => a.tier) &&
+    bestOwned(invMap, 27, (a) => a.tier) &&
+    bestOwned(invMap, 8, (a) => a.tier),
+  );
+  const first = earlyEntries[0];
+  const families = [];
+  const addFamily = (key, entries) => {
+    families.push({ key, entries });
+  };
+
+  addFamily("full", earlyEntries);
+
+  // Low-shift row 0 combines 24 Heavies + 45 Corvettes; if the player already
+  // has >= 15 TE or a T3+ Totem, also consider a Corvette-only opening.
+  const firstHasHeavies = first.row.steps.some((s) =>
+    s.flights?.some(([id]) => id === 2),
+  );
+  const firstHasCorvettes = first.row.steps.some((s) =>
+    s.flights?.some(([id]) => id === 5),
+  );
+  if (
+    playstyleIndex === 2 &&
+    firstHasHeavies &&
+    firstHasCorvettes &&
+    (startTE >= 15 || totemTier >= 3)
+  ) {
+    addFamily("corvette-only", [
+      {
+        row: buildCorvetteOnlyRow(startTE, first.row.perEgg),
+        templateIndex: null,
+      },
+      ...earlyEntries.slice(1),
+    ]);
+  }
+
+  // Skip first early stage (Heavies or Corvettes) when partway through or gear is owned.
+  if (
+    earlyEntries.length >= 2 &&
+    (startTE > first.row.from ||
+      (first.row.perEgg === 4 && totemTier >= 3) ||
+      (first.row.perEgg === 10 && totemTier >= 4))
+  ) {
+    addFamily("skip-1", earlyEntries.slice(1));
+  }
+
+  // Skip both Heavies and Corvettes straight to Defihents when a T4+ Totem is owned.
+  if (earlyEntries.length >= 3 && totemTier >= 4) {
+    addFamily("skip-2", earlyEntries.slice(2));
+  }
+
+  // Skip Defihents straight into custom post-early DP when >= 50 TE (or >= 40 TE
+  // with strong earnings + delivery gear already owned).
+  if (startTE >= 50 || (startTE >= 40 && totemTier >= 4 && hasDeliveryCore)) {
+    addFamily("skip-all", []);
+  }
+
+  const optionsCache = new Map();
+  const baseEarnings = invMap.size
+    ? buildBestEarnings(invMap, playerProfile)
+    : [];
+  const baseDelivery = invMap.size
+    ? buildBestDelivery(invMap, farm, playerProfile)
+    : [];
+
+  function evaluateSequence(entries, projSeeds = [0]) {
+    const resolvedEarly = personalRows(
+      entries.map((e) => e.row),
+      delivered,
+      fuels,
+    );
+    const earlyShifts = resolvedEarly.reduce((n, r) => n + r.shifts, 0);
+    let earlyDays = 0;
+    let afterDelivered = delivered;
+    let afterTE = startTE;
+    let afterInv = invMap;
+    let afterEarnings = baseEarnings;
+    let afterDelivery = baseDelivery;
+    let afterFuels = fuels;
+
+    if (resolvedEarly.length > 0) {
+      const projs = projSeeds
+        .map((t) => replay(resolvedEarly, t, false, opening, true))
+        .sort((a, b) => a.totalDays - b.totalDays);
+      const med = projs[Math.floor(projs.length / 2)];
+      earlyDays = med.totalDays;
+      afterDelivered = med.finalDelivered;
+      afterTE = med.finalTE;
+      afterInv = med.finalInventory;
+      afterEarnings = med.finalEarnings;
+      afterDelivery = med.finalDelivery;
+      afterFuels = remainingTankAfter(resolvedEarly, fuels);
+    }
+
+    const postPlan = planCustomPost80({
+      startTE: afterTE,
+      delivered: afterDelivered,
+      playstyleIndex,
+      playerProfile,
+      inv: afterInv,
+      baseEarnings: afterEarnings,
+      baseDelivery: afterDelivery,
+      tank,
+      fuels: afterFuels,
+      ftl,
+      maxShip,
+      craftLevel,
+      affordableShifts: Math.max(0, affordableShifts - earlyShifts),
+      optionsCache,
+    });
+    const combinedEntries = [
+      ...entries,
+      ...postPlan.rows.map((row) => ({ row, templateIndex: null })),
     ];
-
-    if (third) rows.push(third.row);
-    const resolved = personalRows(rows, delivered, tank);
-    const days = [0, 1, 2]
-      .map((t) => replay(resolved, t).totalDays)
-      .sort((l, r) => l - r)[1];
-    candidates.push({ x, y, days });
+    const resolvedFull = personalRows(
+      combinedEntries.map((e) => e.row),
+      delivered,
+      fuels,
+    );
+    const totalShifts = resolvedFull.reduce((n, r) => n + r.shifts, 0);
+    const estDays = earlyDays + postPlan.estimatedDays;
+    return {
+      entries: combinedEntries,
+      resolvedFull,
+      postPlan,
+      totalShifts,
+      estDays,
+      estScore: estDays + shiftPenalty * totalShifts,
+    };
   }
 
-  // Bound the work independently of the requested number of full trials.
-  consider(a, b);
-  consider(a - 1, b);
-  consider(a + 1, b);
-  const middle = Math.round((startTE / 5 + b) / 2);
-  if (Math.abs(middle - a) > 1) consider(middle, b);
-  consider(null, b);
-  if (third) {
-    consider(a, b - 1);
-    consider(a, b + 1);
-    consider(a + 1, b + 1);
-    consider(null, b - 1);
-    consider(null, b + 1);
+  // Tune perEgg on the first early row within each structural family.
+  const finalists = [];
+  for (const fam of families) {
+    if (!fam.entries.length) {
+      finalists.push(evaluateSequence([]));
+      continue;
+    }
+    const [head, second] = fam.entries;
+    const basePerEgg = head.row.perEgg;
+    const perEggSet = new Set([basePerEgg]);
+    if (startTE > head.row.from || basePerEgg === 16) {
+      for (const delta of [-1, 1]) {
+        const p = basePerEgg + delta;
+        if (p * 5 > startTE && (!second || p < second.row.perEgg) && p < 98) {
+          perEggSet.add(p);
+        }
+      }
+      if (basePerEgg === 16 && startTE >= 65) {
+        perEggSet.add(18);
+      }
+    }
+    let bestInFamily = null;
+    for (const p of perEggSet) {
+      const seq =
+        p === basePerEgg
+          ? fam.entries
+          : [
+              { ...head, row: { ...head.row, perEgg: p, to: p * 5 } },
+              ...fam.entries.slice(1),
+            ];
+      // Use 3-seed median projection when there is only one candidate (e.g. 0 TE);
+      // use shared seed 0 across perEgg tweaks for fast apples-to-apples comparison.
+      const cand = evaluateSequence(
+        seq,
+        families.length === 1 && perEggSet.size === 1 ? [0, 1, 2] : [0],
+      );
+      const candAff = cand.totalShifts <= affordableShifts;
+      const bestAff = bestInFamily
+        ? bestInFamily.totalShifts <= affordableShifts
+        : false;
+      if (
+        !bestInFamily ||
+        (candAff && !bestAff) ||
+        (candAff === bestAff && cand.estScore < bestInFamily.estScore)
+      ) {
+        bestInFamily = cand;
+      }
+    }
+    finalists.push(bestInFamily);
   }
 
-  // Within a day, prefer fewer shifts, then avoid a tiny opening gain.
-  const cutoff = Math.min(...candidates.map((c) => c.days)) + 1;
-  const competitive = candidates
-    .filter((c) => c.days <= cutoff)
-    .sort((l, r) => l.days - r.days);
-  const { x, y } =
-    competitive.find((c) => c.x === null) ??
-    competitive.find((c) => c.x * 5 >= startTE + 5) ??
-    competitive[0];
-  const retarget = (entry, perEgg) => ({
-    ...entry,
-    row: { ...entry.row, perEgg },
+  if (finalists.length === 1) return finalists[0];
+
+  // Compare structural finalists through a common horizon (>= 80 TE) using
+  // 3-seed median coupled replay plus deterministic DP remainder, so skipping
+  // early stages is never distorted by late-game ExHen RNG variance.
+  const scored = finalists.map((f) => {
+    const horizonIdx = f.resolvedFull.findIndex((r) => r.perEgg >= 16);
+    const prefix =
+      horizonIdx >= 0
+        ? f.resolvedFull.slice(0, horizonIdx + 1)
+        : f.resolvedFull;
+    const prefixShifts = prefix.reduce((n, r) => n + r.shifts, 0);
+    const projs = [0, 1, 2]
+      .map((t) => replay(prefix, t, false, opening, true))
+      .sort((a, b) => a.totalDays - b.totalDays);
+    const med = projs[1];
+    let tailDays = 0;
+    let tailShifts = 0;
+    if (prefix.length < f.resolvedFull.length) {
+      const tailPlan = planCustomPost80({
+        startTE: med.finalTE,
+        delivered: med.finalDelivered,
+        playstyleIndex,
+        playerProfile,
+        inv: med.finalInventory,
+        baseEarnings: med.finalEarnings,
+        baseDelivery: med.finalDelivery,
+        tank,
+        fuels: remainingTankAfter(prefix, fuels),
+        ftl,
+        maxShip,
+        craftLevel,
+        affordableShifts: Math.max(0, affordableShifts - prefixShifts),
+        optionsCache,
+      });
+      tailDays = tailPlan.estimatedDays;
+      tailShifts = tailPlan.estimatedShifts;
+    }
+    const estTotalDays = med.totalDays + tailDays;
+    const totalShifts = prefixShifts + tailShifts;
+    return {
+      ...f,
+      estTotalDays,
+      totalShifts,
+      affordable: totalShifts <= affordableShifts,
+      score: estTotalDays + shiftPenalty * totalShifts,
+    };
   });
-  return [
-    ...(x === null ? [] : [retarget(first, x)]),
-    retarget(second, y),
-    ...entries.slice(2),
-  ];
+  const affordable = scored.filter((c) => c.affordable);
+  const pool = affordable.length ? affordable : scored;
+  pool.sort((a, b) => a.score - b.score || a.totalShifts - b.totalShifts);
+  return pool[0];
 }
 
 // A shift keeps the build but starts a new flock. Every stop uses the
@@ -1432,71 +1672,15 @@ export function simulatePersonalPath(
   const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
   const affordableShifts =
     shiftBudget(farmData?.se ?? 0, priorShifts)?.affordable ?? 0;
-
-  let customPlan = null;
-  if (playerProfile.slots !== 2 && sliced.length > 0) {
-    const earlyEntries = sliced.filter((e) => e.row.perEgg <= 16);
-    const hasPost80 = sliced.some((e) => e.row.perEgg > 16);
-    if (hasPost80) {
-      const invMap = new Map();
-      for (const [k, qty] of Object.entries(pov.inventory || {})) {
-        const n = Math.floor(Number(qty) || 0);
-        if (n > 0) invMap.set(k, n);
-      }
-      const baseEarnings = invMap.size
-        ? buildBestEarnings(invMap, playerProfile)
-        : [];
-      const baseDelivery = invMap.size
-        ? buildBestDelivery(invMap, farm, playerProfile)
-        : [];
-      const d16 = POV_FACTS.thresholds[15];
-      const planDelivered = earlyEntries.length
-        ? {
-            C: Math.max(delivered.C, d16),
-            I: Math.max(delivered.I, d16),
-            H: Math.max(delivered.H, d16),
-            R: Math.max(delivered.R, d16),
-            K: Math.max(delivered.K, d16),
-          }
-        : delivered;
-      const planStartTE = earlyEntries.length ? Math.max(80, startTE) : startTE;
-      const earlyShifts = earlyEntries.reduce((n, e) => n + e.row.shifts, 0);
-      customPlan = planCustomPost80({
-        startTE: planStartTE,
-        delivered: planDelivered,
-        playstyleIndex,
-        playerProfile,
-        inv: invMap,
-        baseEarnings,
-        baseDelivery,
-        tank,
-        fuels: earlyEntries.length ? {} : fuels,
-        ftl,
-        maxShip,
-        craftLevel,
-        affordableShifts: Math.max(0, affordableShifts - earlyShifts),
-      });
-      sliced = [
-        ...earlyEntries,
-        ...customPlan.rows.map((row) => ({ row, templateIndex: null })),
-      ];
-    }
-  }
-
-  let requiredShip = sliced.reduce(
-    (max, { row: r }) =>
-      Math.max(
-        max,
-        ...r.steps.flatMap((s) => (s.flights ?? []).map(([id]) => id)),
-      ),
-    -1,
-  );
-  if (customPlan?.needs?.exhenShips > 0 && maxShip < 9) {
-    requiredShip = Math.max(requiredShip, 9);
-  }
   const trialSeed = (t) =>
     ((seedBase >>> 0) + Math.imul(t + 1, 2654435761)) >>> 0;
-  const replay = (rows, t, record = false, opening = null) =>
+  const replay = (
+    rows,
+    t,
+    record = false,
+    opening = null,
+    returnFinalState = false,
+  ) =>
     runCoupledTrial(templatePath, playstyleIndex, {
       craftLevel,
       priorCraftsMap: pov.craftCounts || {},
@@ -1514,17 +1698,84 @@ export function simulatePersonalPath(
       seed: trialSeed(t),
       record,
       allowHigherTier: true,
+      returnFinalState,
     });
 
   const firstStage = sliced[0]?.row;
-  if (
-    sliced.length > 1 &&
-    sliced[0].templateIndex != null &&
-    startTE > sliced[0].row.from &&
-    playerProfile.slots !== 2 &&
-    maxShip >= requiredShip
-  ) {
-    sliced = chooseOpening(sliced, startTE, delivered, fuels, replay);
+  const invMap = new Map();
+  for (const [k, qty] of Object.entries(pov.inventory || {})) {
+    const n = Math.floor(Number(qty) || 0);
+    if (n > 0) invMap.set(k, n);
+  }
+
+  let customPlan = null;
+  if (playerProfile.slots !== 2 && sliced.length > 0) {
+    const earlyEntries = sliced.filter((e) => e.row.perEgg <= 16);
+    const hasPost80 = sliced.some((e) => e.row.perEgg > 16);
+    if (earlyEntries.length > 0 && hasPost80) {
+      const earlyRequiredShip = earlyEntries.reduce(
+        (max, { row: r }) =>
+          Math.max(
+            max,
+            ...r.steps.flatMap((s) => (s.flights ?? []).map(([id]) => id)),
+          ),
+        -1,
+      );
+      if (maxShip >= earlyRequiredShip) {
+        const under80 = planUnder80({
+          earlyEntries,
+          startTE,
+          delivered,
+          invMap,
+          fuels,
+          playstyleIndex,
+          playerProfile,
+          tank,
+          ftl,
+          maxShip,
+          craftLevel,
+          affordableShifts,
+          replay,
+        });
+        sliced = under80.entries;
+        customPlan = under80.postPlan;
+      }
+    } else if (hasPost80) {
+      const baseEarnings = invMap.size
+        ? buildBestEarnings(invMap, playerProfile)
+        : [];
+      const baseDelivery = invMap.size
+        ? buildBestDelivery(invMap, farm, playerProfile)
+        : [];
+      customPlan = planCustomPost80({
+        startTE,
+        delivered,
+        playstyleIndex,
+        playerProfile,
+        inv: invMap,
+        baseEarnings,
+        baseDelivery,
+        tank,
+        fuels,
+        ftl,
+        maxShip,
+        craftLevel,
+        affordableShifts,
+      });
+      sliced = customPlan.rows.map((row) => ({ row, templateIndex: null }));
+    }
+  }
+
+  let requiredShip = sliced.reduce(
+    (max, { row: r }) =>
+      Math.max(
+        max,
+        ...r.steps.flatMap((s) => (s.flights ?? []).map(([id]) => id)),
+      ),
+    -1,
+  );
+  if (customPlan?.needs?.exhenShips > 0 && maxShip < 9) {
+    requiredShip = Math.max(requiredShip, 9);
   }
 
   let opening = null;
@@ -1568,8 +1819,64 @@ export function simulatePersonalPath(
       affordableShifts,
     );
     opening = choice.option;
-
     sliced = choice.remaining;
+
+    // Re-plan the remaining path when the active run launches ships or adds >= 5 TE.
+    if (sliced.length && (opening.launch || opening.to >= startTE + 5)) {
+      const postState = opening.launch
+        ? replay([], 0, false, opening, true)
+        : null;
+      const postInv = postState?.finalInventory ?? invMap;
+      const postEarnings =
+        postState?.finalEarnings ??
+        (postInv.size ? buildBestEarnings(postInv, playerProfile) : []);
+      const postDelivery =
+        postState?.finalDelivery ??
+        (postInv.size ? buildBestDelivery(postInv, farm, playerProfile) : []);
+      const postDelivered = opening.delivered;
+      const postTank = opening.tank ?? fuels;
+      const postAffordable = Math.max(0, affordableShifts - opening.shifts);
+      const remEarly = sliced.filter(
+        (e) => e.row.perEgg <= 16 && (!e.row.custom || e.row.earlyStage),
+      );
+      if (remEarly.length > 0) {
+        const replanned = planUnder80({
+          earlyEntries: remEarly,
+          startTE: opening.to,
+          delivered: postDelivered,
+          invMap: postInv,
+          fuels: postTank,
+          playstyleIndex,
+          playerProfile,
+          tank,
+          ftl,
+          maxShip,
+          craftLevel,
+          affordableShifts: postAffordable,
+          replay,
+          opening,
+        });
+        sliced = replanned.entries;
+        customPlan = replanned.postPlan;
+      } else {
+        customPlan = planCustomPost80({
+          startTE: opening.to,
+          delivered: postDelivered,
+          playstyleIndex,
+          playerProfile,
+          inv: postInv,
+          baseEarnings: postEarnings,
+          baseDelivery: postDelivery,
+          tank,
+          fuels: postTank,
+          ftl,
+          maxShip,
+          craftLevel,
+          affordableShifts: postAffordable,
+        });
+        sliced = customPlan.rows.map((row) => ({ row, templateIndex: null }));
+      }
+    }
   }
   const current = opening
     ? {
@@ -1729,6 +2036,7 @@ export function simulatePersonalPath(
       templateIndex,
       ...(isCustom && {
         custom: true,
+        ...(resolvedRow.earlyStage && { earlyStage: resolvedRow.earlyStage }),
         name: resolvedRow.name,
         build: resolvedRow.build,
         batches: resolvedRow.batches,
