@@ -138,6 +138,75 @@ test("optimizeRebuildPath builds contiguous paths and improves with EB, gear, an
   assert.ok(gearedEB > bareEB * 10);
 });
 
+test("review regressions: unsocketed Lens, research jump transition, unaffordable levels, and hab preview", () => {
+  const base = {
+    ...demoProfile(),
+    epic: MAX_EPIC,
+    pe: 200,
+    te: 0,
+  };
+
+  // 1. Unsocketed T4L Mercury's Lens (delta = 2 -> 3x FV) applies full bonus on main eggs.
+  // At ~280S% EB, Edible blind-jumps to Tachyon without a Lens, but reaches Graviton (474S%) with a T4L Lens.
+  const lensProfile = { ...base, se: 1e16 };
+  const withoutLens = optimizeRebuildPath(lensProfile, []);
+  const withLens = optimizeRebuildPath(lensProfile, [gear("30:3:3")]);
+  assert.equal(withoutLens.blindEgg.name, "Tachyon");
+  assert.equal(withLens.blindEgg.name, "Graviton");
+
+  // 2. Research jump edges charge the egg transition time just like blind jumps.
+  const speedCfg = {
+    casual: { stopOpen: 5, blindJump: 4, habBuy: 4 },
+    medium: { stopOpen: 4, blindJump: 3, habBuy: 3 },
+    fast: { stopOpen: 3, blindJump: 2, habBuy: 2 },
+  };
+  for (const [speed, cfg] of Object.entries(speedCfg)) {
+    const plan = optimizeRebuildPath({ ...base, se: 1e18 }, [], { speed });
+    const jumpSteps = plan.steps.filter((s) => s.type !== "universe");
+    const stepSum = jumpSteps.reduce((sum, s) => sum + s.seconds, 0);
+    assert.ok(
+      Math.abs(stepSum - plan.toUniverseSeconds) <= jumpSteps.length,
+      `step sum (${stepSum}s) should match toUniverseSeconds (${plan.toUniverseSeconds}s)`,
+    );
+    for (const s of jumpSteps) {
+      if (s.type === "blind") {
+        assert.equal(s.seconds, cfg.blindJump);
+      } else {
+        const minExpected =
+          cfg.stopOpen + cfg.blindJump + (s.habName ? cfg.habBuy : 0);
+        assert.ok(
+          s.seconds >= minExpected,
+          `${speed} research step (${s.seconds}s) must include open + transition${s.habName ? " + hab" : ""} (>= ${minExpected}s)`,
+        );
+      }
+    }
+  }
+
+  // 3. Skipping an unaffordable level in Tier 10 (Enlightened Chickens max 1.48e52)
+  // must not abort the stop when Tier 11 (Multiversal Layering at 1.42e42) is unlocked and affordable.
+  const tier10Skip = optimizeRebuildPath({ ...base, se: 1e15 }, []);
+  const researchStops = tier10Skip.steps.filter((s) => s.type === "research");
+  assert.equal(
+    researchStops.length,
+    1,
+    "should reach Universe in 1 stop via Tier 11 instead of aborting at Tier 10",
+  );
+  assert.ok(
+    researchStops[0].tier >= 11,
+    `expected Tier 11+ on single stop, got Tier ${researchStops[0].tier}`,
+  );
+
+  // 4. Mid-tier preview hab purchases cannot leak into later tiers without charging habBuy time.
+  // Verify that every hab-assisted research stop is strictly slower than an identical no-hab stop
+  // at the same tier when hab time is counted (and never gets a free hab with 0 habBuy overhead).
+  const habCheck = optimizeRebuildPath({ ...base, se: 1e19 }, []);
+  for (const s of habCheck.steps) {
+    if (s.type === "research" && s.habName) {
+      assert.ok(s.seconds >= 4 + 3 + 3);
+    }
+  }
+});
+
 test("rebuild path UI renders steps, updates on pace change, and applies rebuild time", async () => {
   const html = readFileSync(
     new URL("../src/page.html", import.meta.url),

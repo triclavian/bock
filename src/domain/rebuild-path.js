@@ -1,5 +1,4 @@
 import shop from "../data/pov-shop-facts.json" with { type: "json" };
-import { artifactClarity } from "./effects.js";
 import { factors } from "./engine.js";
 import { FARM_FACTS } from "./farm.js";
 import { prestigePresets } from "./prestige.js";
@@ -124,7 +123,7 @@ const KEY_MILESTONES = new Set([
   "usde_prime",
   "even_bigger_eggs",
   "graviton_coating",
-  "multiversal_layering",
+  "multi_layering",
   "timeline_splicing",
 ]);
 
@@ -241,7 +240,7 @@ export function effectiveRebuildEB(profile, items = []) {
 
 function lensMultiplier(items = []) {
   const lens = items.find((a) => a.id === 30);
-  return lens ? 1 + lens.delta * artifactClarity(lens) : 1;
+  return lens ? 1 + lens.delta : 1;
 }
 
 function highestUpgradeable(fromIndex, fv) {
@@ -395,7 +394,6 @@ function simulateEggStop(egg, ctx, buyHab) {
 
     let tierBought = 0;
     let maxItemBought = 0;
-    let allAffordable = true;
 
     for (const r of ordered) {
       // On intermediate jump eggs, don't sit through 250 MLI or 500 Matter
@@ -421,7 +419,6 @@ function simulateEggStop(egg, ctx, buyHab) {
             cash = Math.max(0, cash - price);
             bought++;
           } else {
-            allAffordable = false;
             break;
           }
         }
@@ -441,14 +438,19 @@ function simulateEggStop(egg, ctx, buyHab) {
           const prevElapsed = elapsed;
           const prevPop = population;
           const prevCash = cash;
+          const prevHabId = habId;
+          const prevHabBought = habBought;
           elapsed += midDt;
           earn(researchStats(levels, epic), midDt);
           maybeBuyHab();
           recordMilestone(t, r.name);
-          // Restore before finishing the rest of the tier so we don't double-count dt.
+          // Restore before finishing the rest of the tier so we don't double-count dt
+          // or leak a preview habitat upgrade into subsequent tiers.
           elapsed = prevElapsed;
           population = prevPop;
           cash = prevCash;
+          habId = prevHabId;
+          habBought = prevHabBought;
         }
       }
     }
@@ -461,8 +463,6 @@ function simulateEggStop(egg, ctx, buyHab) {
     earn(researchStats(levels, epic), dt);
     maybeBuyHab();
     recordMilestone(t, null);
-
-    if (!allAffordable && t >= 4) break;
   }
 
   return milestones;
@@ -565,15 +565,16 @@ export function optimizeRebuildPath(
       for (const m of milestones) {
         const bestTarget = highestUpgradeable(i, m.fv);
         if (bestTarget <= i) continue;
-        // Consider jumping directly to the highest egg unlocked at this milestone.
-        const t = dist[i] + m.elapsed;
+        // Charge the egg upgrade transition on research jumps just like blind jumps.
+        const edgeSeconds = m.elapsed + speedConfig.blindJump;
+        const t = dist[i] + edgeSeconds;
         if (t < dist[bestTarget]) {
           dist[bestTarget] = t;
           prev[bestTarget] = {
             from: i,
             to: bestTarget,
             type: "research",
-            seconds: m.elapsed,
+            seconds: edgeSeconds,
             tier: m.tier,
             note: m.note,
             levels: m.levels,
