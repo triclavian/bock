@@ -54,11 +54,18 @@ export function createSession({
   let trackingPreferenceSeq = 0;
   let newFarmChoice = true;
   let activeTrackingId = null;
+  let pausedHistoryId = null;
   $("track-progress").checked = true;
+  function syncPausedHistory(id = normalizePlayerId($("eid").value)) {
+    const row = $("paused-history-row");
+    if (row) row.hidden = !id || pausedHistoryId !== id;
+  }
   async function readTrackingChoice() {
     const id = normalizePlayerId($("eid").value),
       seq = ++trackingPreferenceSeq;
     activeTrackingId = null;
+    pausedHistoryId = null;
+    syncPausedHistory(id);
     $("track-progress").checked =
       pendingChoices.get(id) ?? trackingChoice(id) ?? newFarmChoice;
     if (
@@ -82,7 +89,9 @@ export function createSession({
         typeof data.enabled === "boolean"
       ) {
         activeTrackingId = data.enabled ? id : null;
+        pausedHistoryId = !data.enabled && data.hasHistory ? id : null;
         $("track-progress").checked = data.enabled;
+        syncPausedHistory(id);
       }
     } catch {}
   }
@@ -97,6 +106,47 @@ export function createSession({
       dialog.onclose = () => resolve(dialog.returnValue === "delete");
       dialog.showModal();
     });
+  }
+  if ($("delete-paused-history")) {
+    $("delete-paused-history").onclick = async () => {
+      const id = normalizePlayerId($("eid").value);
+      if (!validPlayerId(id) || pausedHistoryId !== id) return;
+      if (
+        !(await confirmHistoryDeletion(id)) ||
+        normalizePlayerId($("eid").value) !== id
+      )
+        return;
+      trackingPreferenceSeq++;
+      pendingChoices.delete(id);
+      $("track-progress").disabled = true;
+      $("delete-paused-history").disabled = true;
+      try {
+        const res = await fetch("/api/tracking", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ eid: id, enabled: false }),
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {}
+        if (!res.ok || !data)
+          throw Error(data?.error || "Could not delete saved history.");
+        pausedHistoryId = null;
+        rememberTrackingChoice(id, false);
+        if (normalizePlayerId($("eid").value) === id) {
+          $("track-progress").checked = false;
+          syncPausedHistory(id);
+        }
+        ProgressView.invalidate(id);
+        toast("Saved history deleted");
+      } catch (error) {
+        showMessage(error.message);
+      } finally {
+        $("track-progress").disabled = false;
+        $("delete-paused-history").disabled = false;
+      }
+    };
   }
   $("track-progress").onchange = async () => {
     const id = normalizePlayerId($("eid").value),
@@ -144,9 +194,13 @@ export function createSession({
       if (!res.ok || !data)
         throw Error(data?.error || "Could not update progress tracking.");
       if (activeTrackingId === id && !data.enabled) activeTrackingId = null;
+      if (pausedHistoryId === id && (data.enabled || !data.hasHistory))
+        pausedHistoryId = null;
       rememberTrackingChoice(id, data.enabled);
-      if (normalizePlayerId($("eid").value) === id)
+      if (normalizePlayerId($("eid").value) === id) {
         $("track-progress").checked = data.enabled;
+        syncPausedHistory(id);
+      }
       ProgressView.invalidate(id);
     } catch (error) {
       trackingChoices.delete(id);

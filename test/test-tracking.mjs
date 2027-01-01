@@ -288,7 +288,10 @@ assert.equal(result.failures[0].removedInvalid, false);
 assert.equal(result.failures[0].pausedMissing, true);
 assert.equal(result.failures[0].retryAt, null);
 assert.equal(result.pending, 0);
-assert.equal((await t.trackingSettings(db, invalid)).enabled, false);
+const pausedSettings = await t.trackingSettings(db, invalid);
+assert.equal(pausedSettings.enabled, false);
+assert.equal(pausedSettings.known, true);
+assert.equal(pausedSettings.hasHistory, true);
 assert.equal(
   sql
     .prepare(

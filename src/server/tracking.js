@@ -19,12 +19,20 @@ function trackingDay(time = Date.now() / 1000) {
 async function trackingSettings(db, eid) {
   if (!db) return { enabled: false, available: false };
   const row = await db
-    .prepare("SELECT tracking_enabled FROM player_accounts WHERE eid=?")
+    .prepare(
+      `SELECT tracking_enabled,
+        (last_collected_at IS NOT NULL
+          OR EXISTS (SELECT 1 FROM progress_snapshots WHERE account_id=player_accounts.id)) AS has_history
+       FROM player_accounts WHERE eid=?`,
+    )
     .bind(eid)
     .first();
+  const enabled = !!row?.tracking_enabled;
+  const hasHistory = !!row?.has_history;
   return {
-    enabled: !!row?.tracking_enabled,
-    known: !!row?.tracking_enabled,
+    enabled,
+    known: enabled || hasHistory,
+    hasHistory,
     available: true,
   };
 }
@@ -33,7 +41,7 @@ async function setTracking(db, eid, enabled, community = false) {
   if (!enabled) {
     // The account foreign key cascades to all saved progress atomically.
     await db.prepare("DELETE FROM player_accounts WHERE eid=?").bind(eid).run();
-    return { enabled: false, known: false, available: true };
+    return { enabled: false, known: false, hasHistory: false, available: true };
   }
   const now = Math.floor(Date.now() / 1000);
   await db
