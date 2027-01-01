@@ -18,6 +18,7 @@ export function createSession({
   showMessage,
   toast,
   onAccountsChange,
+  onAutoLoadError,
 }) {
   const trackingChoices = new Map();
   // A remembered "on" is not a new opt-in: the database record may be deleted.
@@ -313,8 +314,10 @@ export function createSession({
             " artifacts",
         );
     } catch (err) {
-      if (seq === requestSeq && err.name !== "AbortError")
+      if (seq === requestSeq && err.name !== "AbortError") {
         showMessage(err.message);
+        if (auto) onAutoLoadError?.(err.message);
+      }
     } finally {
       if (seq === requestSeq) {
         $("refresh-btn").disabled = false;
@@ -328,8 +331,10 @@ export function createSession({
     if (!$("load-btn").disabled)
       $("load-btn").textContent = loadFarmButtonLabel($("eid").value);
   }
+  let lastAttemptedEid = null;
   $("refresh-btn").onclick = () => {
-    if (state.profile.sourceEid) void loadProfile(state.profile.sourceEid);
+    const target = state.profile.sourceEid || lastAttemptedEid;
+    if (target) void loadProfile(target);
   };
   $("connect-form").onsubmit = (e) => {
     e.preventDefault();
@@ -342,20 +347,29 @@ export function createSession({
     void readTrackingChoice();
   };
 
-  function restoreAccount() {
+  function startupPlayerId() {
     let startupId = bookmarkedPlayerId();
     if (!startupId) {
       try {
-        startupId = localStorage.getItem(ACTIVE_EID_KEY);
+        startupId = normalizePlayerId(localStorage.getItem(ACTIVE_EID_KEY));
       } catch {}
     }
-    if (validPlayerId(startupId)) {
+    return validPlayerId(startupId) ? startupId : null;
+  }
+
+  function restoreAccount() {
+    const startupId = startupPlayerId();
+    if (startupId) {
+      lastAttemptedEid = startupId;
       $("eid").value = startupId;
+      $("refresh-btn").classList.remove("hidden");
       void loadProfile(startupId, { auto: true });
     }
     syncLoadButton();
+    return startupId;
   }
   return {
+    startupPlayerId,
     restoreAccount,
     switchAccount: (id) => loadProfile(id, { switchAccount: true }),
     syncLoadButton,

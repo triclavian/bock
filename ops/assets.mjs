@@ -16,6 +16,14 @@ const headers = `/*
   Cache-Control: public, max-age=86400
 /favicon.svg
   Cache-Control: public, max-age=86400
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400
+/icon-192.png
+  Cache-Control: public, max-age=86400
+/icon-512.png
+  Cache-Control: public, max-age=86400
+/icon-maskable-512.png
+  Cache-Control: public, max-age=86400
 /guide-data/*
   Cache-Control: public, max-age=3600`;
 
@@ -30,7 +38,7 @@ export function staticAssets(dir) {
     const path = join(file.parentPath, file.name);
     const url = "/" + relative(dir, path).replaceAll("\\", "/");
     if (
-      !/^\/(assets\/[\w-]+\.(png|webp)|guide-data\/[\w-]+\.pdf|favicon\.svg)$/.test(
+      !/^\/(assets\/[\w-]+\.(png|webp)|guide-data\/[\w-]+\.pdf|favicon\.svg|apple-touch-icon\.png|icon-(?:192|512|maskable-512)\.png)$/.test(
         url,
       )
     )

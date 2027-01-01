@@ -13,6 +13,12 @@ import {
   GUIDES_ETAG,
   GUIDES_SLUGS,
 } from "../../build/guides.js";
+import {
+  MANIFEST_JSON,
+  MANIFEST_ETAG,
+  SW_SCRIPT,
+  SW_ETAG,
+} from "../../build/pwa.js";
 import { cachedResponse } from "./http-cache.js";
 import {
   loadProgress,
@@ -351,6 +357,20 @@ export default {
       if (!isSameOrigin(req)) return json({ error: "Invalid origin." }, 403);
       return handler(req, env, url, ctx);
     }
+    if (url.pathname === "/manifest.webmanifest")
+      return cachedResponse(req, MANIFEST_JSON, {
+        "content-type": "application/manifest+json; charset=utf-8",
+        "cache-control": "public, max-age=3600",
+        "x-content-type-options": "nosniff",
+        etag: MANIFEST_ETAG,
+      });
+    if (url.pathname === "/sw.js")
+      return cachedResponse(req, SW_SCRIPT, {
+        "content-type": "text/javascript; charset=utf-8",
+        "cache-control": "no-cache",
+        "x-content-type-options": "nosniff",
+        etag: SW_ETAG,
+      });
     if (url.pathname === "/guide-data/ship-loot.json")
       return cachedResponse(req, GUIDE_LOOT, {
         "content-type": "application/json",

@@ -33,6 +33,13 @@ test("static paths expose original bytes with the correct media types and versio
       assert.deepEqual(manifest[url.replace(/\.webp$/, ".png")], manifest[url]);
   }
   check("/favicon.svg", "image/svg+xml", readFileSync("src/favicon.svg"));
+  for (const icon of [
+    "apple-touch-icon.png",
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+  ])
+    check("/" + icon, "image/png", readFileSync("src/icons/" + icon));
   for (const name of ["legendary-luck", "contract-score"])
     check(
       "/guide-data/" + name + ".pdf",
