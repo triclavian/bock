@@ -87,22 +87,22 @@ A single calendar starts on Thursday. Friday research sales take 70% off. Hab an
 
 Each route sends 24 short Chicken Heavies, 45 short Cube-targeted Corvettes and 30 extended Defihents. A full extended Henerprise batch uses 175T Curiosity, 175T Kindness and 140T Resilience from the tank, with Humility fueled directly. General sends 84 Henerprises, Fast 98 and Low-shift 49. From the late Curiosity stops onward, spend on delivery upgrades and large egg-value multipliers, cap other research at 1% of the main ceiling and buy cheaper prerequisites to unlock tiers.
 
-Regenerate [the guide summaries](../src/data/pov-route-summaries.json) with `node scripts/sim-pov-paths.mjs --guide-summaries --trials 200 --seed 973500`. Each route uses the same starting seeds through 973699. The My path worker uses the same route templates, then adapts purchases, launches, breakpoints and equipment to the connected farm.
+Regenerate [the guide summaries](../src/data/pov-route-summaries.json) with `node scripts/sim-pov-paths.mjs --guide-summaries --trials 200 --seed 973500`. Each route uses the same starting seeds through 973699. To regenerate the [four-page report](reports/pov-routes.html), serve the repository root over HTTP, open the HTML in Chromium and print to PDF with background graphics and no browser headers or footers. The charts read the published checkpoint days. The My path worker uses the same route templates, then adapts purchases, launches, breakpoints and equipment to the connected farm.
 
-#### How much does gear matter?
+#### How much do artifacts matter?
 
-Run `node scripts/plan-pov.mjs` for a controlled comparison. Hold the original opening through 80 TE at 51 days, then search five-TE intervals, quarter-power research ceilings and all delivery stone splits. The first five ship groups total 70 ExHens. The rapid scenarios use a one-day rebuild minimum. They overlap up to one egg’s delivery time with flights, assuming the target gear for the whole egg. The guide’s stop-by-stop check above uses the previous gear until landing.
+Run `node scripts/plan-pov.mjs` for a controlled comparison. Hold the original opening through 80 TE at 51 days, then search five-TE intervals, quarter-power research ceilings and all delivery stone splits. The first five ship groups total 70 ExHens. The rapid scenarios use a one-day rebuild minimum. They overlap up to one egg’s delivery time with flights, assuming the target artifacts for the whole egg. The guide’s stop-by-stop check above uses the previous artifacts until landing.
 
 | Scenario                                 | Runs | Shifts | Days to 490 TE | Starting 1s SE left |
 | ---------------------------------------- | ---: | -----: | -------------: | ------------------: |
-| Original checkpoints, retuned builds     |   12 |    152 |          1,506 |              39.12% |
-| Retimed checkpoints, same run count      |   12 |    158 |          1,452 |              33.42% |
-| Weekly rebuilds                          |   14 |    181 |          1,430 |              15.07% |
-| Rapid with epic delivery pieces          |   19 |    237 |          1,401 |               0.35% |
-| Rapid with both T4L sets after 70 ExHens |   19 |    237 |          1,155 |               0.35% |
-| Rapid with both T4L sets at 80 TE        |   16 |    178 |          1,085 |              17.04% |
+| Original checkpoints, retuned builds     |   12 |    152 |          1,466 |              39.12% |
+| Retimed checkpoints, same run count      |   12 |    158 |          1,401 |              33.42% |
+| Weekly rebuilds                          |   14 |    181 |          1,382 |              15.07% |
+| Rapid with epic delivery pieces          |   18 |    224 |          1,353 |               1.12% |
+| Rapid with both T4L sets after 70 ExHens |   18 |    227 |          1,118 |               0.87% |
+| Rapid with both T4L sets at 80 TE        |   15 |    168 |          1,048 |              24.60% |
 
-The two 19-run scenarios differ by **246 days**, about eight months. The last scenario goes below three years by granting both sets at 80 TE and skipping all later ship farming. These are conditional times. For scale, Bock’s [loot model](../src/domain/guide-loot.js) gives a 2.9% chance of a T4L Metronome from 69 untargeted eight-star ExHens at max Zero-G, or 5.7% if all target Metronomes. That excludes crafting and Double Capacity. The worked routes above acquire their equipment from simulated ship returns and crafts.
+Granting both Legendary sets after 70 ExHens saves about **236 days** at 18 ascensions and costs three more shifts. The last scenario goes below three years by granting both sets at 80 TE and skipping all later ship farming. These are conditional times. For scale, Bock’s [loot model](../src/domain/guide-loot.js) gives a 2.9% chance of a T4L Metronome from 69 untargeted eight-star ExHens at max Zero-G, or 5.7% if all target Metronomes. That excludes crafting and Double Capacity. The worked routes above acquire their equipment from simulated ship returns and crafts.
 
 #### How much do extra ascensions and shifts buy?
 
@@ -110,13 +110,13 @@ Run `node scripts/explore-pov.mjs` to regroup the original ship batches freely, 
 
 | Rebuild minimum thereafter | Early trains | Runs | Shifts |  Days | Starting 1s SE left |
 | -------------------------- | ------------ | ---: | -----: | ----: | ------------------: |
-| 7 days                     | No           |   12 |    163 | 1,406 |              28.88% |
-| 7 days                     | Yes          |   12 |    181 | 1,384 |              15.07% |
-| 1 day                      | No           |   18 |    232 | 1,383 |               0.56% |
-| 1 day                      | Yes          |   12 |    184 | 1,364 |              13.23% |
-| 1 day                      | Yes          |   18 |    262 | 1,361 |               0.02% |
+| 7 days                     | No           |   12 |    163 | 1,359 |              28.88% |
+| 7 days                     | Yes          |   12 |    181 | 1,337 |              15.07% |
+| 1 day                      | No           |   15 |    193 | 1,337 |               8.61% |
+| 1 day                      | Yes          |   12 |    181 | 1,318 |              15.07% |
+| 1 day                      | Yes          |   16 |    232 | 1,315 |               0.56% |
 
-With early trains and rapid rebuilds, six more ascensions save about four days for 78 more shifts. The published Fast route keeps 11 runs and puts the emphasis on better gear.
+With early trains and rapid rebuilds, four more ascensions save about four days for 51 more shifts. The published Fast route keeps 11 ascensions and puts the emphasis on better artifacts.
 
 ## Loadout recommendations
 

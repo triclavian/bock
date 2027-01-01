@@ -262,7 +262,7 @@ export const endgameRefGuides = [
             items: [
               {
                 lead: "Keep earning.",
-                text: "Use a Light, Necklace, Lunar Totem and Chalice offline. On Standard, keep your two strongest earners until housing is funded. Switch to growth gear once you can pay for the remaining upgrades.",
+                text: "Use a Light, Necklace, Lunar Totem and Chalice offline. On Standard, keep your two strongest earners until housing is funded. Switch to your growth artifacts once you can pay for the remaining upgrades.",
               },
               {
                 lead: "Time big purchases.",

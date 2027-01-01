@@ -364,13 +364,13 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "General reaches about 20 TE in its first week and 80 TE in about 11 weeks. Low-shift combines the first two runs to save shifts.",
+            text: "General reaches about 20 TE in its first week and 80 TE in about 11 weeks. Low-shift combines the first two ascensions to save shifts.",
           },
           {
             type: "p",
             text: "Aim for the listed lifetime deliveries on all five eggs, then prestige. You may claim a few extra TE from deliveries during setup. Times are medians of 200 replays per route. The example sets show common artifacts among the middle finishers. See the",
             link: [
-              "simulation report (PDF)",
+              "route strategy report (PDF)",
               "/guide-data/pov-route-methods.pdf",
             ],
           },
@@ -386,7 +386,7 @@ export const povGuides = [
           },
           {
             type: "p",
-            text: "Assumes Pro Permit, max epic research and colleggtibles, GE for crafting, Friday research sales (plus hab/vehicle sales on longer runs), and a 500T tank from 50 TE. If your drops or events differ, replan with",
+            text: "Assumes Pro Permit, max epic research and colleggtibles, GE for crafting, Friday research sales (plus hab and vehicle sales on longer ascensions), and a 500T tank from 50 TE. If your drops or events differ, replan with",
             link: ascension,
           },
         ],
@@ -410,7 +410,7 @@ export const povGuides = [
               },
               {
                 lead: "Carry 140T Resilience through prestige.",
-                text: "Bank it on your last R, then fill C and K next run to launch 7 extended Henerprises on H with zero extra shifts.",
+                text: "Bank it on your last R, then fill C and K next ascension to launch 7 extended Henerprises on H with zero extra shifts.",
               },
               {
                 lead: "Time long stays for 2× Capacity.",

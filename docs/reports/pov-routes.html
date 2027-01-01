@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Path of Virtue · Choosing a route to 490 TE</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        10.4pt/1.38 Inter,
+        Arial,
+        sans-serif;
+      color: #191e36;
+    }
+    section {
+      width: 210mm;
+      height: 297mm;
+      padding: 14mm 17mm 19mm;
+      position: relative;
+      break-after: page;
+    }
+    section:last-of-type {
+      break-after: auto;
+    }
+    header,
+    footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #576080;
+    }
+    header {
+      border-bottom: 1px solid #daddea;
+      padding-bottom: 3mm;
+      margin-bottom: 6mm;
+    }
+    header b,
+    a {
+      color: #5654d7;
+    }
+    footer {
+      position: absolute;
+      bottom: 10mm;
+      left: 17mm;
+      right: 17mm;
+      border-top: 1px solid #daddea;
+      padding-top: 3mm;
+    }
+    h1 {
+      font-size: 23pt;
+      line-height: 1.1;
+      letter-spacing: -0.045em;
+      margin: 0 0 3mm;
+    }
+    h2 {
+      font-size: 14pt;
+      letter-spacing: -0.025em;
+      margin: 5mm 0 2mm;
+      line-height: 1.2;
+    }
+    p {
+      margin: 1.5mm 0 2.5mm;
+    }
+    .lead {
+      font-size: 11.3pt;
+    }
+    .note,
+    figcaption {
+      font-size: 9pt;
+      color: #49516c;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 10pt;
+      margin: 2mm 0;
+    }
+    th,
+    td {
+      text-align: left;
+      padding: 1.65mm 2mm;
+      border-bottom: 1px solid #d9ddea;
+      vertical-align: top;
+    }
+    thead th {
+      font-size: 8pt;
+      letter-spacing: 0.035em;
+      text-transform: uppercase;
+      background: #f1f2fa;
+      color: #49516c;
+    }
+    td strong {
+      white-space: nowrap;
+    }
+    aside {
+      background: #f2f1fb;
+      border-left: 3px solid #5654d7;
+      border-radius: 3px;
+      padding: 3mm 4mm;
+      margin-top: 4mm;
+    }
+    aside p:last-child {
+      margin-bottom: 0;
+    }
+    figure {
+      margin: 2mm 0;
+    }
+    figure svg {
+      display: block;
+      width: 100%;
+      font:
+        12px Inter,
+        Arial,
+        sans-serif;
+      fill: #37405d;
+    }
+    a {
+      text-underline-offset: 2px;
+    }
+    .links {
+      display: flex;
+      gap: 5mm;
+      margin: 3mm 0;
+      font-size: 9.5pt;
+      font-weight: 600;
+    }
+    .bars {
+      font-size: 9.5pt;
+      display: grid;
+      grid-template-columns: 43% 1fr auto;
+      gap: 1.1mm 2mm;
+      align-items: center;
+    }
+    .bars i {
+      height: 3mm;
+      width: var(--bar);
+      background: #5654d7;
+      display: block;
+    }
+  </style>
+  <section>
+    <header>
+      <b>BOCK / PATH OF VIRTUE</b><span>31 DEC 2026 / ROUTE REPORT</span>
+    </header>
+    <h1>How long does the Path of Virtue take?</h1>
+    <p class="lead">
+      General reaches 490 Eggs of Truth (TE) in 1,398 median days. Fast finishes
+      243 days sooner for 22 more shifts, with higher crafting odds and more
+      daily play. Low-shift keeps nearly 90% of starting Soul Eggs (SE).
+    </p>
+    <h2>Time, shifts and Soul Eggs</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Route</th>
+          <th>Ascensions</th>
+          <th>Shifts</th>
+          <th>Median days</th>
+          <th>Middle 50%</th>
+          <th>SE left</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>General</th>
+          <td>10</td>
+          <td>133</td>
+          <td>1,398</td>
+          <td>1,360–1,450</td>
+          <td>
+            57.7%
+            <tr>
+              <th>Fast</th>
+              <td>11</td>
+              <td>155</td>
+              <td>1,155</td>
+              <td>1,132–1,188</td>
+              <td>
+                36.2%
+                <tr>
+                  <th>Low-shift</th>
+                  <td>7</td>
+                  <td>88</td>
+                  <td>1,661</td>
+                  <td>1,611–1,719</td>
+                  <td>89.7%</td>
+                </tr>
+              </td>
+            </tr>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">
+      All 600 replays reached 490 TE. SE left assumes one sextillion starting SE
+      and zero prior shifts.
+    </p>
+    <h2>Where the time goes, in days</h2>
+    <figure>
+      <svg
+        id="phases"
+        viewBox="0 0 650 112"
+        role="img"
+        aria-label="Days before 80 TE, between 80 TE and the final ascension, and in the final ascension"
+      ></svg>
+    </figure>
+    <h2>When the TE come in</h2>
+    <figure>
+      <svg
+        id="timeline"
+        viewBox="0 0 650 185"
+        role="img"
+        aria-label="Planned TE landmarks by median elapsed day for General, Fast and Low-shift"
+      ></svg>
+      <figcaption>
+        Each dot marks an ascension. The final dot marks completion at 490 TE.
+      </figcaption>
+    </figure>
+    <aside>
+      <strong
+        >The final ascension takes roughly a third of the whole path.</strong
+      >
+      <p>
+        80 TE takes about 2–4 months. From 305–315 TE, the last push takes 443
+        days on Fast (38%), 484 on General (35%) and 549 on Low-shift (33%).
+      </p>
+    </aside>
+  </section>
+  <section>
+    <header>
+      <b>BOCK / PATH OF VIRTUE</b><span>31 DEC 2026 / ROUTE REPORT</span>
+    </header>
+    <h1>Which decisions save the most time?</h1>
+    <p class="lead">
+      Better artifacts can buy months. Moving a TE claim or an early craft can
+      buy weeks at the same shift cost. An extra ascension pays off only if its
+      earnings bonus covers another rebuild.
+    </p>
+    <h2>Compare the size of the gain</h2>
+    <div class="bars">
+      <span>Fast route over General</span><i style="--bar: 100%"></i
+      ><b>243 days</b> <span>Legendary sets after 70 ExHens</span
+      ><i style="--bar: 97%"></i><b>≈236 days</b>
+      <span>General · earlier crafts and TE claims</span
+      ><i style="--bar: 18.1%"></i><b>44 days</b>
+      <span>Low-shift · earlier TE claims</span><i style="--bar: 11.1%"></i
+      ><b>27 days</b> <span>Fast · earlier ship targets and crafts</span
+      ><i style="--bar: 4.9%"></i><b>12 days</b>
+    </div>
+    <p>
+      <b>Artifact quality.</b> In the rapid-rebuild comparison, Epic delivery
+      pieces finish in 1,353 days. Granting Legendary delivery and earnings sets
+      after 70 extended Henerprises (ExHens) cuts that to 1,118. Both plans use
+      18 ascensions, with 224 and 227 shifts respectively.
+    </p>
+    <p>
+      <b>Timing.</b> General, Low-shift and Fast gained 44, 27 and 12 median
+      days against their previous routes, each at zero extra shifts. Fast’s
+      243-day lead over General also includes heavier play, more flights and
+      better starting craft odds.
+    </p>
+    <h2>What does another ascension buy?</h2>
+    <p class="note">
+      Changes are relative to each published route. SE differences are
+      percentage points of the starting balance.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Route change</th>
+          <th>Shift change</th>
+          <th>SE left</th>
+          <th>Time to 490 TE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Fast · cut to 9</th>
+          <td>−11</td>
+          <td>47.0% (+10.8)</td>
+          <td>
+            20 days longer
+            <tr>
+              <th>Fast · add 1–3</th>
+              <td>+20 to +43</td>
+              <td>19.2% to 6.6%</td>
+              <td>
+                2–11 days longer
+                <tr>
+                  <th>General · cut to 8</th>
+                  <td>−12</td>
+                  <td>68.5% (+10.8)</td>
+                  <td>
+                    38 days longer
+                    <tr>
+                      <th>General · add 1, send ships earlier</th>
+                      <td>+20</td>
+                      <td>38.2% (−19.5)</td>
+                      <td>40 days sooner</td>
+                    </tr>
+                  </td>
+                </tr>
+              </td>
+            </tr>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <aside>
+      <strong>Spend shifts where the route still gets faster.</strong>
+      <p>
+        Fast reaches 490 TE in less time at 11 ascensions than at 12–14. General
+        can gain 40 days with an 11th and earlier ships, but a 12th is slower.
+        If SE matters more, cutting two ascensions keeps another 10.8 points on
+        either route.
+      </p>
+    </aside>
+  </section>
+  <section>
+    <header>
+      <b>BOCK / PATH OF VIRTUE</b><span>31 DEC 2026 / ROUTE REPORT</span>
+    </header>
+    <h1>Let your drops choose the next target</h1>
+    <p class="lead">
+      The middle half of finishes spans 56 days on Fast, 90 on General and 108
+      on Low-shift. What matters is when a drop first raises the number of eggs
+      your farm can actually deliver.
+    </p>
+    <h2>Which drops show up in the faster finishes?</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>General finishers</th>
+          <th>T4L Metronome</th>
+          <th>T4L Compass</th>
+          <th>T4L Gusset</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Fastest 50 of 200</th>
+          <td>19 of 50</td>
+          <td>28 of 50</td>
+          <td>
+            32 of 50
+            <tr>
+              <th>Slowest 50 of 200</th>
+              <td>1 of 50</td>
+              <td>9 of 50</td>
+              <td>15 of 50</td>
+            </tr>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">
+      Counts show a Legendary equipped at one or more recorded checkpoints.
+      Drops, crafts and event timing vary together.
+    </p>
+    <p>
+      <b>The T4 Lunar Totem pays off earlier.</b> Away earnings fund the next
+      research and train purchases. All 100 finishers in these two groups
+      equipped a Rare-or-better T4 Totem. The median first checkpoint showing
+      one was day 78 in the faster group and day 94 in the slower group.
+    </p>
+    <h2>What to send from Humility</h2>
+    <p>
+      Open with 24 untargeted short Chicken Heavies, 45 short Corvettes
+      targeting Puzzle Cubes and 30 untargeted extended Defihents. After 80 TE,
+      each tank sends seven ExHens. Read each row left to right by ascension.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Route / ExHens</th>
+          <th>Tanks and targets in launch order</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>General · 84</th>
+          <td>
+            Geode / Metronome / Geode → 3 Metronome → 2 Gusset → 2 Compass → 1
+            Metronome → 1 Compass
+            <tr>
+              <th>Fast · 98</th>
+              <td>
+                4 Metronome → 3 Compass → 2 Gusset → 2 Geode → 1 Metronome → 1
+                Geode → 1 untargeted
+                <tr>
+                  <th>Low-shift · 49</th>
+                  <td>
+                    2 Geode → 1 Gusset → 2 Metronome → 1 Compass → 1 Compass
+                  </td>
+                </tr>
+              </td>
+            </tr>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Tau Ceti Geodes supply crafting ingredients. An early Quantum Metronome
+      raises laying across the ascensions ahead. Carry 140T Resilience through
+      ascension, then bank 175T each of Curiosity and Kindness and fuel Humility
+      live. That avoids a separate Resilience stop.
+    </p>
+    <aside>
+      <strong>Another tank or the next ascension?</strong>
+      <p>
+        Check eggs delivered per hour: use the lower of laying and shipping.
+        Target a Compass when shipping is full, a Metronome when laying is low,
+        or a Gusset if full habs limit the flock. Divide eggs left by that rate.
+        If you’ll hit the landmark before the tank returns, ascend on schedule.
+        Stay only if the likely upgrade saves more time than the extra wait.
+      </p>
+    </aside>
+  </section>
+  <section>
+    <header>
+      <b>BOCK / PATH OF VIRTUE</b><span>31 DEC 2026 / ROUTE REPORT</span>
+    </header>
+    <h1>Where should you ascend next?</h1>
+    <p class="lead">
+      Aim for the same lifetime delivery milestone on each of the five eggs.
+      Deliveries during setup and flights can push the actual claim a few TE
+      above the rounded landmark.
+    </p>
+    <h2>Delivery landmarks after 80 TE</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Route</th>
+          <th>TE at ascension</th>
+          <th>Final ascension starts</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>General</th>
+          <td>105 · 125 · 160 · 205 · 265 · 315 · 490</td>
+          <td>
+            Day 914
+            <tr>
+              <th>Fast</th>
+              <td>100 · 125 · 145 · 180 · 220 · 265 · 305 · 490</td>
+              <td>
+                Day 712
+                <tr>
+                  <th>Low-shift</th>
+                  <td>115 · 170 · 245 · 310 · 490</td>
+                  <td>Day 1,112</td>
+                </tr>
+              </td>
+            </tr>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <h2>What the three routes assume</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Route</th>
+          <th>Craft level / prior¹</th>
+          <th>Active h/day</th>
+          <th>Check-ins/day</th>
+          <th>Uptime</th>
+          <th>ExHens</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>General</th>
+          <td>23 / 75</td>
+          <td>3</td>
+          <td>3</td>
+          <td>97%</td>
+          <td>
+            84
+            <tr>
+              <th>Fast</th>
+              <td>30 / 350</td>
+              <td>20</td>
+              <td>8</td>
+              <td>100%</td>
+              <td>
+                98
+                <tr>
+                  <th>Low-shift</th>
+                  <td>23 / 75</td>
+                  <td>1</td>
+                  <td>3</td>
+                  <td>92%</td>
+                  <td>49</td>
+                </tr>
+              </td>
+            </tr>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">
+      ¹ Prior crafts per item. All assume a Pro Permit, max epic research and
+      colleggtibles, doubled earnings, enough Golden Eggs for crafts and
+      sockets, a 500T tank from 50 TE, a 4-star Corvette and an 8-star
+      Henerprise.
+    </p>
+    <h2>How to read the estimates</h2>
+    <p>
+      Each route starts empty at zero TE on Thursday. Each of 200 replays
+      follows the same visits with varying sale timing, ship returns and crafts.
+      The clock includes funding, flock growth and deliveries. Each guide
+      checkpoint shows an observed set with common tiers and rarities among the
+      middle 100 finishes. Common socket layouts break ties.
+    </p>
+    <div class="links">
+      <a
+        href="https://github.com/triclavian/bock/blob/main/docs/calculations.md#pov-shift-plans"
+        >Replay method and commands</a
+      ><a
+        href="https://github.com/triclavian/bock/blob/main/src/data/pov-route-summaries.json"
+        >Published checkpoint sets</a
+      >
+    </div>
+    <aside>
+      <strong>Already partway through, or using a smaller tank?</strong>
+      <p>
+        Lower crafting level and fewer ship stars can delay an upgrade. A 100T
+        tank changes how many ships you can fuel per visit. Open
+        <a
+          href="https://bock.triclavian.workers.dev/guides/pov-routes#route-my-path"
+          >My Path</a
+        >
+        to plan from your actual inventory, deliveries and current ascension.
+      </p>
+    </aside>
+  </section>
+  <script>
+    // Print this source from the repository root served over HTTP so the timeline
+    // can read the same checkpoint days as the public guide.
+    const series = [
+      {
+        name: "General",
+        color: "#5654d7",
+        te: [20, 50, 80, 105, 125, 160, 205, 265, 315, 490],
+      },
+      {
+        name: "Fast",
+        color: "#191e36",
+        te: [20, 50, 80, 100, 125, 145, 180, 220, 265, 305, 490],
+      },
+      {
+        name: "Low-shift",
+        color: "#576080",
+        te: [55, 80, 115, 170, 245, 310, 490],
+      },
+    ];
+    document.querySelectorAll("section").forEach((section, i) => {
+      section.insertAdjacentHTML(
+        "beforeend",
+        "<footer><span>THE BOCK STOPS HERE / EGG, INC.</span><span>" +
+          (i + 1) +
+          " / 4</span></footer>",
+      );
+    });
+    function add(svg, tag, attrs, text) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [attr, value] of Object.entries(attrs))
+        el.setAttribute(attr, value);
+      if (text !== undefined) el.textContent = text;
+      svg.append(el);
+    }
+    async function plot() {
+      const response = await fetch("../../src/data/pov-route-summaries.json");
+      const data = await response.json();
+      const timeline = document.querySelector("#timeline"),
+        phases = document.querySelector("#phases");
+      const x = (d) => 48 + (d * 575) / 1700,
+        y = (te) => 147 - (te * 114) / 490;
+      for (const t of [0, 100, 200, 300, 400, 490]) {
+        add(timeline, "line", {
+          x1: 48,
+          x2: 623,
+          y1: y(t),
+          y2: y(t),
+          stroke: "#d9ddea",
+        });
+        add(timeline, "text", { x: 37, y: y(t) + 4, "text-anchor": "end" }, t);
+      }
+      for (const d of [0, 400, 800, 1200, 1600])
+        add(
+          timeline,
+          "text",
+          { x: x(d), y: 165, "text-anchor": "middle" },
+          d.toLocaleString("en-US"),
+        );
+      add(timeline, "text", { x: 8, y: 17 }, "TE");
+      add(timeline, "text", { x: 300, y: 182 }, "Elapsed days");
+      const fills = ["#c9cfdf", "#8987ec", "#4946ba"];
+      ["Opening to 80 TE", "Ships and midgame", "Final ascension"].forEach(
+        (title, i) => {
+          add(phases, "rect", {
+            x: 72 + i * 175,
+            y: 1,
+            width: 14,
+            height: 10,
+            fill: fills[i],
+          });
+          add(phases, "text", { x: 91 + i * 175, y: 11 }, title);
+        },
+      );
+      series.forEach(({ name, color, te }, i) => {
+        const days = data[i].rows.map((r) => r.day);
+        const pts = [[0, 0], ...days.map((day, k) => [day, te[k]])];
+        const dash = ["", "7 3", "2 3"][i];
+        add(timeline, "polyline", {
+          points: pts.map(([d, t]) => x(d) + "," + y(t)).join(" "),
+          stroke: color,
+          "stroke-dasharray": dash,
+          fill: "none",
+          "stroke-width": 2,
+        });
+        pts
+          .slice(1)
+          .forEach(([d, t]) =>
+            add(timeline, "circle", {
+              cx: x(d),
+              cy: y(t),
+              r: 2.4,
+              fill: color,
+            }),
+          );
+        add(timeline, "line", {
+          x1: 280 + i * 115,
+          x2: 299 + i * 115,
+          y1: 13,
+          y2: 13,
+          stroke: color,
+          "stroke-dasharray": dash,
+          "stroke-width": 2,
+        });
+        add(timeline, "text", { x: 305 + i * 115, y: 17 }, name);
+        const opening = days[te.indexOf(80)],
+          finalStart = days.at(-2),
+          end = days.at(-1);
+        let left = 74;
+        add(
+          phases,
+          "text",
+          { x: 67, y: 40 + i * 28, "text-anchor": "end" },
+          name,
+        );
+        [opening, finalStart - opening, end - finalStart].forEach(
+          (duration, j) => {
+            const width = (duration * 552) / 1700,
+              top = 25 + i * 28;
+            add(phases, "rect", {
+              x: left,
+              y: top,
+              width,
+              height: 21,
+              fill: fills[j],
+            });
+            add(
+              phases,
+              "text",
+              {
+                x: left + width / 2,
+                y: top + 15,
+                "text-anchor": "middle",
+                fill: j === 2 ? "white" : "#191e36",
+                "font-size": 11,
+              },
+              Math.round(duration),
+            );
+            left += width;
+          },
+        );
+      });
+    }
+    plot().catch((error) => {
+      document
+        .getElementById("timeline")
+        .replaceWith("Could not load checkpoint data: " + error.message);
+    });
+  </script>
+</html>
