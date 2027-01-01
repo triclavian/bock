@@ -21,16 +21,20 @@ function shipFlightTip(
     const { stars, max, next, maximum } = milestones;
     rows.push(tipRow("Unlocked stars", `${stars}/${max}★`));
     if (next && maximum) {
+      const slots = milestones.slots ?? 1;
       const goal = (label, { level, flights, flightSeconds }) =>
         tipRow(
           `${label} (${level}★)`,
           `${count(flights)} ${flights === 1 ? "flight" : "flights"}` +
             (flightSeconds === null
               ? ""
-              : " · " + durationMinutes(flightSeconds / 60)),
+              : " · " +
+                (flightSeconds === 0
+                  ? "Now"
+                  : durationMinutes(flightSeconds / 60))),
         );
       rows.push(
-        '<span class="craft-tip-section"><span class="craft-tip-heading">Same voyage · total flight time</span>' +
+        `<span class="craft-tip-section"><span class="craft-tip-heading">Same voyage · ${slots === 1 ? "1 ship at a time" : `${slots} ships at once`}</span>` +
           goal("Next star", next) +
           goal("Max stars", maximum) +
           "</span>",

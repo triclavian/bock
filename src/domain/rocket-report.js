@@ -149,10 +149,11 @@ export function starForecast(ship, voyage, slots, ftl) {
     { points: ship.points, level: ship.stars.stars },
     voyage,
     seconds,
+    slots,
   );
-  const estimate = ({ flights }) => ({
+  const estimate = ({ flights, flightSeconds }) => ({
     flights,
-    wait: Math.floor((flights - 1) / slots) * seconds,
+    wait: flightSeconds,
   });
   return {
     required: facts.requirements[ship.stars.stars],

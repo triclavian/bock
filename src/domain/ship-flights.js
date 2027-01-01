@@ -35,7 +35,8 @@ export function targetName(mission) {
     : "Unknown artifact";
 }
 
-export function starMilestones(ship, saved, voyage, duration) {
+// Stars are awarded at launch. The first batch can leave immediately.
+export function starMilestones(ship, saved, voyage, duration, slots = 1) {
   if (!ship || !saved) return null;
   const { stars, max } = shipStarProgress(ship, saved);
   if (stars === max) return { stars, max };
@@ -55,14 +56,24 @@ export function starMilestones(ship, saved, voyage, duration) {
       level,
       flights,
       flightSeconds:
-        Number.isFinite(duration) && duration > 0 ? flights * duration : null,
+        Number.isFinite(duration) && duration > 0
+          ? Math.floor((flights - 1) / slots) * duration
+          : null,
     };
   };
-  return { stars, max, next: estimate(stars + 1), maximum: estimate(max) };
+  return {
+    stars,
+    max,
+    slots,
+    next: estimate(stars + 1),
+    maximum: estimate(max),
+  };
 }
 
 export function savedShipFlights(db, savedAt, game) {
   const zeroG = zeroGLevel(game);
+  const slots =
+    Number(game?.permitLevel ?? game?.permit_level ?? 0) > 0 ? 3 : 1;
   const progress = completionShipProgress(db, true) || [];
   return read(db, "missionInfos", "mission_infos", [])
     .filter(({ status }) => [10, 15, "EXPLORING", "RETURNED"].includes(status))
@@ -130,7 +141,7 @@ export function savedShipFlights(db, savedAt, game) {
           Number.isInteger(mission.capacity) && mission.capacity > 0
             ? mission.capacity
             : null,
-        milestones: starMilestones(ship, saved, voyage, duration),
+        milestones: starMilestones(ship, saved, voyage, duration, slots),
       };
     })
     .sort((a, b) => (a.returnsAt ?? Infinity) - (b.returnsAt ?? Infinity));
