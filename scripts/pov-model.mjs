@@ -34,10 +34,10 @@ export {
 // Keep the study's ten fills and five gear milestones independent of how
 // the live Fast path distributes its flights across ascensions.
 export function fastStudyRows() {
-  const [general, fast] = povPaths.map((p) => p.rows);
+  const fast = povPaths[1].rows;
   const tank = fast.find((r) => r.from === 80).steps.find((s) => s.flights);
-  const developed = general.find((r) => r.from === 80).next;
-  const late = general.find((r) => r.to === 170).next;
+  const developed = earningsSet("T4R", "T4R", "T4R", "T4R");
+  const late = earningsSet("T4E", "T4E", "T4R", "T4R");
   // Hold the original epic endgame fixed for comparisons with legendary gear.
   const final = {
     gear: deliverySet("T4E", "T4E", "T4E", "T4L", 4, 7),
@@ -64,7 +64,7 @@ export function fastStudyRows() {
       days: 42,
       shifts: 13,
     },
-    group(1, general.find((r) => r.from === 80).gear, developed),
+    group(1, deliverySet("T3E", "T3R", "T2E", "T4E", 3, 7), developed),
     group(2, deliverySet("T3E", "T4C", "T2E", "T4E", 3, 5), developed),
     group(3, deliverySet("T3E", "T4R", "T2E", "T4E", 3, 5), late),
     group(2, deliverySet("T3E", "T4R", "T4E", "T4L", 4, 8), final.next),

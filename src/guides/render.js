@@ -950,6 +950,12 @@ function runStops({
   const fold =
     firstH >= 0 &&
     batches > 1 &&
+    new Set(
+      steps
+        .slice(firstH + 1, lastH + 1)
+        .filter((s) => s.flights)
+        .map((s) => s.goal),
+    ).size === 1 &&
     !steps.slice(firstH + 1, lastH + 1).some((s) => s.banked || s.bankedH);
   const end = lastH < 0 ? steps.length - 1 : fold ? firstH : lastH;
   const setup = steps
@@ -1020,10 +1026,6 @@ export function formatApproxSpan(days) {
   if (days < 335) return formatApproxDuration(Math.max(1, Math.round(days)));
   return formatApproxYears(days);
 }
-function pluralTarget(target) {
-  if (!target || target === "Untargeted") return target;
-  return target.endsWith("s") ? target + "es" : target + "s";
-}
 function renderPovPathPicker(paths) {
   const rows = paths
     .map(
@@ -1072,12 +1074,7 @@ export function renderPovRuns(rows) {
   return rows
     .map((row) => {
       const { from, to, time, shifts, name, gear, next } = row;
-      const example = row.personalized ? " · example" : "";
-      const launches = row.launches
-        ?.map(
-          (batch, i) => `Tank ${i + 1} · ${esc(pluralTarget(batch.target))}`,
-        )
-        .join("<br>");
+      const example = " · example";
       return `<details class="g-run">
       <summary>
         <strong>${from} → ${to} TE</strong>
@@ -1087,7 +1084,7 @@ export function renderPovRuns(rows) {
       </summary>
       <div class="g-run-body">
         ${runStops(row)}
-        ${launches ? `<div class="g-fuel-note">${launches}</div>` : ""}
+        ${row.priorities?.length ? `<div class="g-fuel-note"><strong>Craft toward</strong> ${esc(row.priorities.join(", "))} as ingredients allow.</div>` : ""}
         ${row.equip?.length ? runGear("After the Chicken Heavies" + example, row.equip) : ""}
         ${gear?.length ? runGear("Equip on last H" + example, gear) : ""}
         ${next?.length ? runGear("Next run · " + to + " TE" + example, next) : ""}

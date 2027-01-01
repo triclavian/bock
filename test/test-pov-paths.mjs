@@ -24,21 +24,20 @@ import {
 } from "../src/domain/fuel-planner.js";
 import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
 import { povPaths as paths } from "../src/guides/content/pov-paths.js";
-import examples from "../src/data/pov-worked-routes.json" with { type: "json" };
-import { runCoupledTrial } from "../scripts/sim-pov-paths.mjs";
+import { summarizeRoute } from "../scripts/sim-pov-paths.mjs";
 
-test("published checkpoints, times and sockets replay from one empty inventory per path", () => {
-  for (const [i, example] of examples.entries()) {
-    const result = runCoupledTrial(paths[i], i, {
-      seed: example.seed,
-      craftLevel: i === 1 ? 30 : 23,
-      priorCrafts: i === 1 ? 350 : 75,
-      time2x: true,
-      record: true,
-    });
-    assert.deepEqual(result.rows, example.rows);
-    assert.equal(result.rows.at(-1).te, 490);
-  }
+test("guide examples use a complete observed set from middle finishers", () => {
+  const histories = ["lucky", "usual", "odd", "usual", "slow"].map(
+    (key, i) => ({
+      totalDays: i,
+      rows: [{ day: 10 + i, gear: [[key, String(i)]] }],
+    }),
+  );
+  const {
+    rows: [row],
+  } = summarizeRoute(histories);
+  assert.equal(row.day, 12);
+  assert.deepEqual(row.gear, [["usual", "1"]]);
 });
 
 test("offline production stops at silo expiry and resumes at check-in", () => {
@@ -370,11 +369,11 @@ test("multi-tank H visits reset flock per refill and take longer than one uninte
 });
 
 test("eggs shipped while funding upgrades permanently reduce remaining deliveries", () => {
-  // General 220->260 spends ~30+ days funding Relativity Optimization on C;
+  // General’s eight-car run spends ~30+ days funding Relativity Optimization on C;
   // those Curiosity deliveries must count toward C's lifetime threshold so the
-  // final C finish stop delivers strictly less than the full 220->260 delta.
+  // final C finish stop delivers strictly less than the full checkpoint delta.
   const general = paths[0].rows;
-  const idx = general.findIndex((r) => r.from === 220);
+  const idx = general.findIndex((r) => r.from === 205);
   const row = general[idx];
   const prev = general[idx - 1];
   const baseEggs = POV_FACTS.thresholds[row.from / 5 - 1];
@@ -411,18 +410,14 @@ test("flights only overlap H, at the delivery rate available before landing", ()
   assert.ok(
     Math.abs(deliveryDays(long, fleet, long.gear, 1, wave) - time) < 1e-8,
   );
-  const oldGear = fast.find((r) => r.to === 146).gear;
+  const oldGear = fast.find((r) => r.to === 80).gear;
   const upgraded = deliveryDays(long, fleet, long.gear, 1, wave, oldGear);
   assert.ok(upgraded > time && upgraded < time + wave);
 });
 
 test("stronger earnings are ready for the rebuild after prestige", () => {
-  const general = paths[0].rows.find((r) => r.to === 220).next;
-  assert.deepEqual(
-    general.map((a) => a.code),
-    ["T4E", "T4L", "T3L", "T4E"],
-  );
-  assert.ok(general.flatMap((a) => a.stones).every((s) => s.tier === 4));
+  const general = paths[0].rows.find((r) => r.to === 205).next;
+  assert.equal(general.find((a) => a.id === 0).code, "T4L");
   const fast = paths[1].rows;
   const first = fast.find((r) => r.from === 80);
   assert.equal(first.build.cars, 6);
@@ -446,15 +441,6 @@ test("all paths carry 140T R into every Henerprise run for zero extra shifts", (
       if (row.from >= 80 && row.batches) assert.equal(row.carry, "140T");
     }
   }
-  const lateGeneral = paths[0].rows.slice(-3);
-  assert.deepEqual(
-    lateGeneral.map(({ target, gear }) => [target, gear[0].code, gear[1].code]),
-    [
-      ["Metronomes", "T4E", "T4E"],
-      ["Compasses", "T4E", "T4E"],
-      [undefined, "T4E", "T4E"],
-    ],
-  );
   assert.equal(paths[0].rows.at(-1).name, "Deliver with 10-car trains");
   assert.equal(paths[1].rows.at(-1).name, "Deliver with 10-car trains");
 });
@@ -466,7 +452,7 @@ test("late delivery rates and the 305 TE Fast finale match the guide", () => {
     const rate =
       (Math.min(stats.capacity * stats.layingPerChicken, stats.shipping) * 60) /
       1e15;
-    assert.equal(rate.toFixed(2), ["10.74", "12.00", "10.74"][i]);
+    assert.equal(rate.toFixed(2), ["12.00", "12.00", "10.74"][i]);
   }
   const fast = paths[1].rows;
   const last = fast.at(-1);

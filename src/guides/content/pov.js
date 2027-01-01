@@ -1,7 +1,7 @@
 import { povPaths, unpackGearSet, formatApproxDuration } from "./pov-paths.js";
 import { ascension } from "./reading.js";
 
-import examples from "../../data/pov-worked-routes.json" with { type: "json" };
+import examples from "../../data/pov-route-summaries.json" with { type: "json" };
 
 const workedPaths = povPaths.map((path, index) => {
   const example = examples[index];
@@ -10,20 +10,32 @@ const workedPaths = povPaths.map((path, index) => {
     rows: path.rows.map((plan, i) => {
       const row = example.rows[i];
       const previous = example.rows[i - 1];
+      const to = plan.perEgg * 5;
       const day = Math.round(row.day);
       const days = day - Math.round(previous?.day ?? 0);
       const equip = unpackGearSet(row.equip);
+      const prior = path.rows[i - 1];
+      const priorities = plan.build
+        ? [
+            ...(plan.next ?? []).filter(
+              (a) => !prior?.next?.some((b) => b.key === a.key),
+            ),
+            ...(plan.gear ?? []).filter(
+              (a) => a.id !== 21 && !prior?.gear?.some((b) => b.key === a.key),
+            ),
+          ].map((a) => a.code + " " + a.short)
+        : [];
       return {
         ...plan,
-        from: previous?.te ?? 0,
-        to: row.te,
+        priorities,
+        from: i ? path.rows[i - 1].perEgg * 5 : 0,
+        to,
         day,
         days,
         time: formatApproxDuration(days),
         equip,
         gear: unpackGearSet(row.gear),
         next: unpackGearSet(row.next),
-        launches: row.launches,
         steps: equip
           ? plan.steps.map((step) =>
               step.equip
@@ -352,11 +364,11 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Your first run takes about a week (~20 TE), and 80 TE takes ~2 months—you don’t need to plan all 490 TE upfront.",
+            text: "General reaches about 20 TE in its first week and 80 TE in about 11 weeks. Low-shift combines the first two runs to save shifts.",
           },
           {
             type: "p",
-            text: "Of 100 simulated runs from 0 to 490 TE per route, the guide shows the median finisher. Prestige once all five eggs hit their lifetime delivery target. For the assumptions and finish-time ranges, see the",
+            text: "Aim for the listed lifetime deliveries on all five eggs, then prestige. You may claim a few extra TE from deliveries during setup. Times are medians of 200 replays per route. The example sets show common artifacts among the middle finishers. See the",
             link: [
               "simulation report (PDF)",
               "/guide-data/pov-route-methods.pdf",

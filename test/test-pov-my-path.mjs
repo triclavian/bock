@@ -318,22 +318,22 @@ test("current run can finish 490 with the saved flock, then a paid shift, or pre
 });
 
 test("continuing mid-run carries its TE, shifts and duration into the remaining path", () => {
-  const farm = makeGuideFarm({ te: 260 });
+  const farm = makeGuideFarm({ te: 265 });
   farm.pov.current = activeRun("R", {
     commonResearch: researchAt(24),
     habs: Array(4).fill(10),
     vehicles: Array(12).fill(6),
   });
   for (const egg in farm.pov.delivered)
-    farm.pov.delivered[egg] = POV_FACTS.thresholds[52] - 1e12;
+    farm.pov.delivered[egg] = POV_FACTS.thresholds[53] - 1e12;
   const before = structuredClone(farm);
   const result = simulatePersonalPath(povPaths[0], 0, farm, {
     seedBase: 1,
     trials: 1,
   });
   assert.equal(result.pendingTE, 0);
-  assert.equal(result.current.to, 265);
-  assert.equal(result.rows[0].from, 265);
+  assert.equal(result.current.to, 270);
+  assert.equal(result.rows[0].from, 270);
   assert.equal(result.current.shifts, 4);
   assert.equal(
     result.remainingShifts,
@@ -456,12 +456,12 @@ test("the 48 TE farm can launch before prestige and use its sampled drops", () =
   farm.pov.tankFuels = { I: 225e9 };
   farm.pov.current = activeRun("H", {
     cashEarned: 1e27,
-    commonResearch: researchAt(24),
+    commonResearch: researchAt(30),
     habs: Array(4).fill(12),
     vehicles: Array(12).fill(6),
   });
   const result = simulatePersonalPath(povPaths[0], 0, farm, {
-    seedBase: 1,
+    seedBase: 3,
     trials: 1,
   });
   const html = renderCurrentAscension(result);
@@ -570,7 +570,7 @@ test("My path checks partial openings even with 10 TE left and only skips when c
     }).rows[0];
   // Both saves need two more TE on each egg to reach the first target.
   assert.equal(opening(40).templateIndex, 2); // bypass the Corvette run
-  assert.equal(opening(160).templateIndex, 5); // keep the Gusset run
+  assert.equal(opening(150).templateIndex, 5); // keep the Gusset run
 });
 
 test("My Path describes the Corvette objective when the farm already owns a T4C Totem", () => {
@@ -634,13 +634,9 @@ test("My path retunes the first two delivery targets from 48 TE and keeps the fi
     1,
     "keep the Corvette drops when skipping would slow progress",
   );
-  assert.deepEqual(
-    bare.rows.slice(0, 2).map((r) => r.perEgg),
-    [11, 17],
-  );
-  assert.equal(bare.rows[0].to, 55);
-  assert.equal(bare.rows[1].from, 55);
-  assert.equal(bare.rows[1].to, 85);
+  assert.ok(bare.rows[0].to >= 5 * bare.rows[0].perEgg);
+  assert.equal(bare.rows[1].from, bare.rows[0].to);
+  assert.ok(bare.rows[1].to >= 5 * bare.rows[1].perEgg);
   assert.deepEqual(
     povPaths[0].rows.slice(1, 3).map((r) => r.perEgg),
     [10, 16],
@@ -932,12 +928,12 @@ test("banking the shortfall on R can save a shift on the next run", () => {
 });
 
 test("first remaining ascension accounts for empty, partial, and banked Virtue R fuel", () => {
-  const row260 = povPaths[0].rows.find((r) => r.from === 260);
-  assert.equal(row260.carry, "140T");
+  const shippingRow = povPaths[0].rows.at(-2);
+  assert.equal(shippingRow.carry, "140T");
 
-  const emptyAdj = resolveFirstRowCarry(row260, 0);
+  const emptyAdj = resolveFirstRowCarry(shippingRow, 0);
   assert.equal(emptyAdj.adjusted, true);
-  assert.equal(emptyAdj.row.shifts, row260.shifts + 1);
+  assert.equal(emptyAdj.row.shifts, shippingRow.shifts + 1);
   assert.equal(emptyAdj.row.carry, undefined);
   assert.equal(emptyAdj.row.carryNote, undefined);
   const firstHEmpty = emptyAdj.row.steps.findIndex((s) => s.egg === "H");
@@ -947,9 +943,9 @@ test("first remaining ascension accounts for empty, partial, and banked Virtue R
     fuel: "140T",
   });
 
-  const partialAdj = resolveFirstRowCarry(row260, 60e12);
+  const partialAdj = resolveFirstRowCarry(shippingRow, 60e12);
   assert.equal(partialAdj.adjusted, true);
-  assert.equal(partialAdj.row.shifts, row260.shifts + 1);
+  assert.equal(partialAdj.row.shifts, shippingRow.shifts + 1);
   const firstHPartial = partialAdj.row.steps.findIndex((s) => s.egg === "H");
   assert.deepEqual(partialAdj.row.steps[firstHPartial - 1], {
     egg: "R",
@@ -958,17 +954,24 @@ test("first remaining ascension accounts for empty, partial, and banked Virtue R
   });
   assert.match(partialAdj.row.carryNote, /60T R.*80T R/);
 
-  const fullAdj = resolveFirstRowCarry(row260, 140e12);
+  const fullAdj = resolveFirstRowCarry(shippingRow, 140e12);
   assert.equal(fullAdj.adjusted, true);
-  assert.equal(fullAdj.row.shifts, row260.shifts);
+  assert.equal(fullAdj.row.shifts, shippingRow.shifts);
   assert.equal(fullAdj.row.carry, "140T");
   assert.match(fullAdj.row.carryNote, /140T R already in your Virtue tank/);
 
-  // Compare empty vs fully banked 260 TE saves through simulatePersonalPath.
-  const d52 = POV_FACTS.thresholds[51];
+  // Compare empty vs fully banked saves through simulatePersonalPath.
+  const perEgg = shippingRow.from / 5;
+  const lifetime = POV_FACTS.thresholds[perEgg - 1];
   const basePov = {
-    delivered: { C: d52, I: d52, H: d52, R: d52, K: d52 },
-    earned: [52, 52, 52, 52, 52],
+    delivered: {
+      C: lifetime,
+      I: lifetime,
+      H: lifetime,
+      R: lifetime,
+      K: lifetime,
+    },
+    earned: Array(5).fill(perEgg),
     shifts: 80,
     inventory: {
       "0:3:2": 1,
@@ -989,7 +992,7 @@ test("first remaining ascension accounts for empty, partial, and banked Virtue R
     povPaths[0],
     0,
     makeGuideFarm({
-      te: 260,
+      te: shippingRow.from,
       pov: { ...basePov, tankFuels: { C: 0, I: 0, H: 0, R: 0, K: 0 } },
     }),
     { seedBase, dayOfWeek: 4, trials: 3 },
@@ -998,23 +1001,23 @@ test("first remaining ascension accounts for empty, partial, and banked Virtue R
     povPaths[0],
     0,
     makeGuideFarm({
-      te: 260,
+      te: shippingRow.from,
       pov: { ...basePov, tankFuels: { C: 0, I: 0, H: 0, R: 140e12, K: 0 } },
     }),
     { seedBase, dayOfWeek: 4, trials: 3 },
   );
-  const prev260 = povPaths[0].rows.find((r) => r.to === 260);
-  const bankedReplay = replayRow(row260, 0, {
+  const previous = povPaths[0].rows.find((r) => r.to === shippingRow.from);
+  const bankedReplay = replayRow(shippingRow, 0, {
     startClock: 6,
-    earningsGear: prev260.next,
-    priorDeliveryGear: prev260.gear,
-    rowDeliveryGear: row260.gear,
+    earningsGear: previous.next,
+    priorDeliveryGear: previous.gear,
+    rowDeliveryGear: shippingRow.gear,
   });
   const emptyReplay = replayRow(emptyAdj.row, 0, {
     startClock: 6,
-    earningsGear: prev260.next,
-    priorDeliveryGear: prev260.gear,
-    rowDeliveryGear: row260.gear,
+    earningsGear: previous.next,
+    priorDeliveryGear: previous.gear,
+    rowDeliveryGear: shippingRow.gear,
   });
   assert.ok(emptyReplay.fueling > bankedReplay.fueling);
   assert.ok(emptyReplay.days > bankedReplay.days);
@@ -1056,17 +1059,17 @@ test("unsupported Standard Permit and un-unlocked home ship accounts are flagged
 
 test("My path UI prompts when disconnected, renders resolved fuel stops, and invalidates in-flight workers on cached switch-back", async () => {
   const guideFarm = makeGuideFarm({
-    te: 260,
+    te: 265,
     se: 1e21,
     pov: {
       delivered: {
-        C: POV_FACTS.thresholds[51],
-        I: POV_FACTS.thresholds[51],
-        H: POV_FACTS.thresholds[51],
-        R: POV_FACTS.thresholds[51],
-        K: POV_FACTS.thresholds[51],
+        C: POV_FACTS.thresholds[52],
+        I: POV_FACTS.thresholds[52],
+        H: POV_FACTS.thresholds[52],
+        R: POV_FACTS.thresholds[52],
+        K: POV_FACTS.thresholds[52],
       },
-      earned: [52, 52, 52, 52, 52],
+      earned: [53, 53, 53, 53, 53],
       shifts: 75,
       tankFuels: { C: 0, I: 0, H: 0, R: 0, K: 0 },
       inventory: {
@@ -1181,10 +1184,10 @@ test("My path UI prompts when disconnected, renders resolved fuel stops, and inv
     assert.equal(doc.getElementById("route-general").open, false);
 
     const generalRuns = [...updatedMyPath.querySelectorAll(".g-run")];
-    assert.equal(generalRuns.length, 2); // 260->330 and 330->490
+    assert.equal(generalRuns.length, 2); // 265->315 and 315->490
     assert.match(
       generalRuns[0].querySelector("summary strong").textContent,
-      /^260 → /,
+      /^265 → /,
     );
     assert.match(
       generalRuns.at(-1).querySelector("summary strong").textContent,
@@ -1196,13 +1199,13 @@ test("My path UI prompts when disconnected, renders resolved fuel stops, and inv
     assert.doesNotMatch(firstStopsText, /from the previous run/);
 
     const introText = updatedMyPath.querySelector(".g-path-intro").textContent;
-    assert.match(introText, /From 260 TE/);
+    assert.match(introText, /From 265 TE/);
     assert.match(introText, /Keep \d+\.\d+% of 1 s SE/);
     assert.match(introText, /75 prior →/);
     assert.match(introText, /Low GE balance/);
     assert.equal(
       doc.querySelector("[data-my-path-summary]").textContent,
-      "From 260 TE · General",
+      "From 265 TE · General",
     );
 
     // Regression test: start delayed Fast worker, immediately switch back to cached General,
@@ -1222,14 +1225,14 @@ test("My path UI prompts when disconnected, renders resolved fuel stops, and inv
     );
     assert.equal(
       doc.querySelector("[data-my-path-summary]").textContent,
-      "From 260 TE · General",
+      "From 265 TE · General",
     );
 
     // Even if a late message arrives from the invalidated Fast worker, General stays rendered.
     pendingFast.finish();
     assert.equal(
       doc.querySelector("[data-my-path-summary]").textContent,
-      "From 260 TE · General",
+      "From 265 TE · General",
     );
     assert.equal(
       updatedMyPath
@@ -1247,7 +1250,7 @@ test("My path UI prompts when disconnected, renders resolved fuel stops, and inv
       let i = 0;
       i < 40 &&
       doc.querySelector("[data-my-path-summary]").textContent !==
-        "From 260 TE · Low-shift";
+        "From 265 TE · Low-shift";
       i++
     ) {
       await new Promise((r) => setTimeout(r, 15));

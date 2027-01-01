@@ -162,7 +162,11 @@ function durToIdx(dur) {
   return dur === "epic" ? 2 : dur === "long" ? 1 : 0;
 }
 
-function targetIdsForRow(row) {
+function missionTarget(step, id, row, batchIndex = 0) {
+  if ("targetId" in step) return step.targetId;
+  // Comparison files from older guides encoded targets only in display labels.
+  if (id === 5) return /target (?:puzzle )?cubes/i.test(step.goal) ? 23 : null;
+  if (id !== 9) return null;
   const t = (row.target || "").toLowerCase();
   const ids = [];
   if (t.includes("geode")) ids.push(18);
@@ -171,7 +175,7 @@ function targetIdsForRow(row) {
   if (t.includes("gusset")) ids.push(8);
   if (t.includes("ankh")) ids.push(12);
   if (t.includes("gold")) ids.push(17);
-  return ids.length ? ids : [null];
+  return ids.length ? ids[batchIndex % ids.length] : null;
 }
 
 const getC = (inv, k) => inv.get(k) || 0;
@@ -792,7 +796,6 @@ export function runCoupledTrial(
         ? (bestOwned(inv, 0, (a) => a.tier)?.tier ?? 0)
         : null;
     const snap = rowSnapshot(row.build) ?? farm;
-    const targets = targetIdsForRow(row);
     let exhenBatchIdx = 0;
     let equip;
     const launches = [];
@@ -851,11 +854,9 @@ export function runCoupledTrial(
           if (ship < 0) continue;
           const dur = ship === id ? stepDuration(s, id) : missionDuration(ship);
           const dIdx = durToIdx(dur);
-          let target = null;
-          if (ship === 5 && s.goal?.toLowerCase().includes("target cubes"))
-            target = 23;
+          const target = missionTarget(s, id, row, exhenBatchIdx);
           if (id === 9) {
-            target = targets[exhenBatchIdx++ % targets.length];
+            exhenBatchIdx++;
             if (record)
               launches.push({
                 target:
@@ -1466,17 +1467,18 @@ export function simulatePersonalPath(
   ) {
     const ships = new Map();
     for (const stage of [firstStage, sliced[0].row]) {
-      for (const [id, max] of stage.steps.flatMap((s) => s.flights ?? [])) {
-        if (ships.has(id)) continue;
-        const target =
-          id === 5 ? 23 : id === 9 ? targetIdsForRow(stage)[0] : null;
-        ships.set(id, {
-          id,
-          max,
-          target,
-          stage,
-          targetName: lootData.artifacts.find((a) => a.id === target)?.name,
-        });
+      for (const step of stage.steps) {
+        for (const [id, max] of step.flights ?? []) {
+          if (ships.has(id)) continue;
+          const target = missionTarget(step, id, stage);
+          ships.set(id, {
+            id,
+            max,
+            target,
+            stage,
+            targetName: lootData.artifacts.find((a) => a.id === target)?.name,
+          });
+        }
       }
     }
     const context = currentContext(

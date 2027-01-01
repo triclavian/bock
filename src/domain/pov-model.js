@@ -527,6 +527,23 @@ export function replayRow(row, index, options = {}) {
         cash -= price;
         return;
       }
+      if (fullCache && sale && fullCache.dayCash > 0) {
+        // Whole sale cycles preserve the event phase and the daily activity pattern.
+        // Only skip days on which even the discounted price is out of reach.
+        const cycles =
+          Math.floor(
+            (basePrice * sale.discount - cash) /
+              (fullCache.dayCash * sale.period),
+          ) - 1;
+        if (cycles > 0) {
+          const days = cycles * sale.period;
+          cash += days * fullCache.dayCash;
+          delivered[egg] += days * fullCache.dayEggs;
+          clock += days;
+          funding += days;
+          continue;
+        }
+      }
       if (fullCache && !discount && fullCache.dayCash > 0) {
         const untilSale = sale ? waitToSale(clock, sale) : Infinity;
         const maxBySale = Number.isFinite(untilSale)
