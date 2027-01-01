@@ -793,7 +793,8 @@ export function replayRow(row, index, options = {}) {
       buy(stepLaunchCost(s, maxShip), egg, null);
       fuel(Math.max(0, stepHumilityFuel(s, maxShip) - (s.bankedH ?? 0)));
 
-      if (row.gear && priorDeliveryGear.length) gear = priorDeliveryGear;
+      if ((row.gear || row.custom) && priorDeliveryGear.length)
+        gear = priorDeliveryGear;
 
       const launchMeta = onFlightLaunch?.(s, ctx);
       const waveDays = stepFlightDays(s, ftl, maxShip);
