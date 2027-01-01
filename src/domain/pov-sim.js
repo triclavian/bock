@@ -33,6 +33,7 @@ import {
   teForDelivered,
   replayRow,
 } from "./pov-model.js";
+import { planCustomPost80 } from "./pov-planner.js";
 import lootData from "../data/guide-loot.json" with { type: "json" };
 import craftFacts from "../data/crafting-facts.json" with { type: "json" };
 import stoneFacts from "../data/stone-facts.json" with { type: "json" };
@@ -636,6 +637,15 @@ function craftForStage(inv, row, craftMult, prevMap, rng, allowHigherTier) {
       for (const a of s.equip) targets.push([a.id, a.level, a.rarity]);
     }
   }
+  if (row.craftTargets?.length) {
+    for (const [id, lvl, minR] of row.craftTargets) {
+      if (id === 21 && minR === 3) {
+        if (getC(inv, "21:3:3") || getC(inv, "3:3:3") || getC(inv, "9:3:3"))
+          continue;
+      }
+      targets.push([id, lvl, minR]);
+    }
+  }
   for (const [id, lvl, minR] of targets) {
     craftUntil(
       inv,
@@ -878,7 +888,7 @@ export function runCoupledTrial(
             equip = packSet(currentEarnings);
           return { earningsGear: currentEarnings };
         }
-        if (s.finish && row.gear) {
+        if (s.finish && (row.gear || row.custom)) {
           currentDelivery = buildBestDelivery(inv, snap, playerProfile);
           deliveryMetThisRow = meetsDelivery(
             currentDelivery,
@@ -891,7 +901,7 @@ export function runCoupledTrial(
         return null;
       },
       onBeforeFinish(s) {
-        if (s.egg === "H" && !s.flights && row.gear) {
+        if (s.egg === "H" && !s.flights && (row.gear || row.custom)) {
           currentDelivery = buildBestDelivery(inv, snap, playerProfile);
           deliveryMetThisRow = meetsDelivery(
             currentDelivery,
@@ -907,7 +917,9 @@ export function runCoupledTrial(
 
     clock = res.clock;
     delivered = res.delivered;
-    if (row.next) {
+    const trackNext = Boolean(row.next || (row.custom && row.to < 490));
+    const trackGear = Boolean(row.gear || row.custom);
+    if (trackNext) {
       currentEarnings = buildBestEarnings(inv, playerProfile);
       earningsMetThisRow = meetsEarnings(currentEarnings, row.next);
     }
@@ -918,9 +930,9 @@ export function runCoupledTrial(
         ...(startingTotemTier !== null && { startingTotemTier }),
         ...(equip?.length && { equip }),
         ...(launches?.length && { launches }),
-        ...(row.gear &&
+        ...(trackGear &&
           currentDelivery.length && { gear: packSet(currentDelivery) }),
-        ...(row.next &&
+        ...(trackNext &&
           currentEarnings.length && { next: packSet(currentEarnings) }),
       });
     stageMet.push({
@@ -1417,7 +1429,61 @@ export function simulatePersonalPath(
     gold,
   };
 
-  const requiredShip = sliced.reduce(
+  const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
+  const affordableShifts =
+    shiftBudget(farmData?.se ?? 0, priorShifts)?.affordable ?? 0;
+
+  let customPlan = null;
+  if (playerProfile.slots !== 2 && sliced.length > 0) {
+    const earlyEntries = sliced.filter((e) => e.row.perEgg <= 16);
+    const hasPost80 = sliced.some((e) => e.row.perEgg > 16);
+    if (hasPost80) {
+      const invMap = new Map();
+      for (const [k, qty] of Object.entries(pov.inventory || {})) {
+        const n = Math.floor(Number(qty) || 0);
+        if (n > 0) invMap.set(k, n);
+      }
+      const baseEarnings = invMap.size
+        ? buildBestEarnings(invMap, playerProfile)
+        : [];
+      const baseDelivery = invMap.size
+        ? buildBestDelivery(invMap, farm, playerProfile)
+        : [];
+      const d16 = POV_FACTS.thresholds[15];
+      const planDelivered = earlyEntries.length
+        ? {
+            C: Math.max(delivered.C, d16),
+            I: Math.max(delivered.I, d16),
+            H: Math.max(delivered.H, d16),
+            R: Math.max(delivered.R, d16),
+            K: Math.max(delivered.K, d16),
+          }
+        : delivered;
+      const planStartTE = earlyEntries.length ? Math.max(80, startTE) : startTE;
+      const earlyShifts = earlyEntries.reduce((n, e) => n + e.row.shifts, 0);
+      customPlan = planCustomPost80({
+        startTE: planStartTE,
+        delivered: planDelivered,
+        playstyleIndex,
+        playerProfile,
+        inv: invMap,
+        baseEarnings,
+        baseDelivery,
+        tank,
+        fuels: earlyEntries.length ? {} : fuels,
+        ftl,
+        maxShip,
+        craftLevel,
+        affordableShifts: Math.max(0, affordableShifts - earlyShifts),
+      });
+      sliced = [
+        ...earlyEntries,
+        ...customPlan.rows.map((row) => ({ row, templateIndex: null })),
+      ];
+    }
+  }
+
+  let requiredShip = sliced.reduce(
     (max, { row: r }) =>
       Math.max(
         max,
@@ -1425,6 +1491,9 @@ export function simulatePersonalPath(
       ),
     -1,
   );
+  if (customPlan?.needs?.exhenShips > 0 && maxShip < 9) {
+    requiredShip = Math.max(requiredShip, 9);
+  }
   const trialSeed = (t) =>
     ((seedBase >>> 0) + Math.imul(t + 1, 2654435761)) >>> 0;
   const replay = (rows, t, record = false, opening = null) =>
@@ -1450,6 +1519,7 @@ export function simulatePersonalPath(
   const firstStage = sliced[0]?.row;
   if (
     sliced.length > 1 &&
+    sliced[0].templateIndex != null &&
     startTE > sliced[0].row.from &&
     playerProfile.slots !== 2 &&
     maxShip >= requiredShip
@@ -1457,7 +1527,6 @@ export function simulatePersonalPath(
     sliced = chooseOpening(sliced, startTE, delivered, fuels, replay);
   }
 
-  const priorShifts = Math.max(0, Math.floor(Number(pov.shifts) || 0));
   let opening = null;
   if (
     pov.current &&
@@ -1496,7 +1565,7 @@ export function simulatePersonalPath(
       ships.values(),
       fuels,
       replay,
-      shiftBudget(farmData.se ?? 0, priorShifts)?.affordable ?? 0,
+      affordableShifts,
     );
     opening = choice.option;
 
@@ -1599,13 +1668,16 @@ export function simulatePersonalPath(
   const hasFlights = remainingRows.some((r) =>
     r.steps.some((s) => s.flights?.length),
   );
-  const hasExHens = hasFlights && requiredShip >= 9;
   const hasTrains = remainingRows.some((r) => Boolean(r.build));
 
   const notes = [];
-  if (hasExHens && tank != null && tank < 500e12) {
+  if (
+    customPlan?.needs?.exhenShips > 0 &&
+    tank != null &&
+    !customPlan.batchSpec.fitsTank
+  ) {
     notes.push(
-      `${Math.round(tank / 1e12)}T fuel tank — ExHen stops assume a 500T tank.`,
+      `${Math.round(tank / 1e12)}T fuel tank — need at least 70T to fuel extended Henerprises.`,
     );
   }
   if (hasTrains && !playerProfile.hyperloop) {
@@ -1651,9 +1723,19 @@ export function simulatePersonalPath(
     const days = day - Math.round((prev?.day ?? 0) + (current?.days ?? 0));
     const { templateIndex, row } = sliced[i];
     const resolvedRow = remainingRows[i];
-    const adjusted = resolvedRow !== row;
+    const isCustom = Boolean(resolvedRow.custom);
+    const adjusted = isCustom || resolvedRow !== row;
     return {
       templateIndex,
+      ...(isCustom && {
+        custom: true,
+        name: resolvedRow.name,
+        build: resolvedRow.build,
+        batches: resolvedRow.batches,
+        ...(resolvedRow.priorities?.length && {
+          priorities: resolvedRow.priorities,
+        }),
+      }),
       perEgg: resolvedRow.perEgg,
       startingTotemTier: simRow.startingTotemTier,
       from: i === 0 ? (current?.to ?? startTE) : prev.te,

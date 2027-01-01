@@ -106,15 +106,24 @@ function runFocus(plan, steps, startingTotemTier, next) {
 export function hydrateRows(result) {
   const template = povPaths[result.playstyleIndex] || povPaths[0];
   return result.rows.map((simRow) => {
-    const plan = template.rows[simRow.templateIndex];
+    const plan =
+      simRow.templateIndex != null ? template.rows[simRow.templateIndex] : null;
     const baseSteps = simRow.steps ?? plan.steps;
     const equip = unpackGearSet(simRow.equip);
     const gear = unpackGearSet(simRow.gear);
     const next = unpackGearSet(simRow.next);
     return {
-      ...plan,
+      ...(plan || {}),
+      ...(simRow.custom && {
+        custom: true,
+        build: simRow.build,
+        batches: simRow.batches,
+        ...(simRow.priorities?.length ? { priorities: simRow.priorities } : {}),
+      }),
       personalized: true,
-      name: runFocus(plan, baseSteps, simRow.startingTotemTier, next),
+      name: simRow.custom
+        ? simRow.name
+        : runFocus(plan, baseSteps, simRow.startingTotemTier, next),
       ...("route" in simRow ? { route: simRow.route } : {}),
       ...("shifts" in simRow ? { shifts: simRow.shifts } : {}),
       ...("carry" in simRow ? { carry: simRow.carry } : {}),
