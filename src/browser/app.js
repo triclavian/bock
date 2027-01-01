@@ -5,7 +5,10 @@ import { mountEnlightenmentPlanner } from "../ui/enlightenment-planner.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { mountUnitsHelp } from "../ui/units-help.js";
 import { mountSiteNav } from "../ui/site-nav.js";
-import { mountAccountSwitcher } from "../ui/saved-accounts.js";
+import {
+  mountAccountSwitcher,
+  readSavedAccounts,
+} from "../ui/saved-accounts.js";
 import { refreshJoke, setJokeTip, stableJoke } from "../ui/tooltip-humor.js";
 import { stoneSettingPlan } from "../domain/stone-setting.js";
 import { POV_DRONE_RULES, povDroneEstimate } from "../domain/drones.js";
@@ -173,7 +176,10 @@ $("prestige-calibration").onchange = () => {
   if (!$("prestige-calibration").checkValidity())
     $("prestige-calibration").reportValidity();
 };
+let pendingStartupProfile = false;
 function setProfile(p) {
+  pendingStartupProfile = false;
+  $("dashboard-view").classList.remove("is-pending-profile");
   withRestoringView(() => {
     p = { ...p, farms: [...(p.farms || [])] };
     if (!p.farms.some(isPov))
@@ -835,6 +841,12 @@ session = createSession({
   showMessage,
   toast,
   onAccountsChange: () => accountSwitcher?.render(),
+  onLoadStart: () => {
+    if (pendingStartupProfile) ProgressView.setPending();
+  },
+  onLoadError: (msg) => {
+    if (pendingStartupProfile) ProgressView.setLoadError(msg);
+  },
 });
 accountSwitcher = mountAccountSwitcher({
   trigger: $("connect-toggle"),
@@ -865,9 +877,23 @@ $("find-id").onclick = () => {
   $("help").showModal();
 };
 $("close-help").onclick = () => $("help").close();
-setProfile(state.profile);
+const startupId = session.startupPlayerId();
+if (startupId) {
+  pendingStartupProfile = true;
+  $("dashboard-view").classList.add("is-pending-profile");
+  const savedName = readSavedAccounts().find((a) => a.eid === startupId)?.name;
+  $("profile-name").textContent = savedName || "Loading…";
+  if ($("connect-toggle"))
+    $("connect-toggle").title = savedName
+      ? "Switch Egg ID (" + savedName + ")"
+      : "Loading Egg ID";
+  ProgressView.setPending();
+} else {
+  setProfile(state.profile);
+}
 accountSwitcher.render();
 setInterval(() => {
+  if (pendingStartupProfile) return;
   updateSaveAge();
   renderContractProgress(chosenFarm());
   if (isPov(chosenFarm())) renderPoV(chosenFarm());

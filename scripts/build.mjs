@@ -43,7 +43,7 @@ export const assetVersions = (assets) =>
       contentVersion(Buffer.from(data, "base64")),
     ]),
   );
-export function pageWithScript(template, script, { workerSelf = false } = {}) {
+export function pageWithScript(template, script, { workerSelf = true } = {}) {
   if (/<\/script|<!--|[\u2028\u2029]/i.test(script))
     throw Error("Unsafe inline script output");
   const PAGE = template.replace("__APP__", () => script);
@@ -78,7 +78,7 @@ async function buildPage(
   template,
   output,
   styles,
-  faviconVersion,
+  { faviconVersion, appleTouchIconVersion },
   cspOptions,
 ) {
   const bundle = await build({
@@ -93,6 +93,10 @@ async function buildPage(
     .replace(
       /\/favicon\.svg(?:\?v=[^"\s]+)?/,
       `/favicon.svg?v=${faviconVersion}`,
+    )
+    .replace(
+      /\/apple-touch-icon\.png(?:\?v=[^"\s]+)?/,
+      `/apple-touch-icon.png?v=${appleTouchIconVersion}`,
     );
   const { PAGE, CSP } = pageWithScript(html, script, cspOptions);
   await writeFile(path.join(root, "build", output), script);
@@ -131,6 +135,21 @@ export async function buildSite() {
   const favicon = await readSource("favicon.svg");
   await writeFile(path.join(staticDir, "favicon.svg"), favicon);
   const faviconVersion = contentVersion(favicon);
+  const iconVersions = {};
+  for (const icon of [
+    "apple-touch-icon.png",
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+  ]) {
+    const bytes = await readFile(path.join(root, "src/icons", icon));
+    await writeFile(path.join(staticDir, icon), bytes);
+    iconVersions[icon] = contentVersion(bytes);
+  }
+  const pageVersions = {
+    faviconVersion,
+    appleTouchIconVersion: iconVersions["apple-touch-icon.png"],
+  };
   const styles = new Map(
     await Promise.all(
       stylesheets.map(async (file) => [
@@ -149,7 +168,7 @@ export async function buildSite() {
     "page.html",
     "browser.js",
     [...styles.values()],
-    faviconVersion,
+    pageVersions,
   );
   await writeModule("page.js", {
     ...page,
@@ -171,7 +190,7 @@ export async function buildSite() {
       await readSource("tools/styles.css"),
       ...sharedEnd,
     ],
-    faviconVersion,
+    pageVersions,
   );
   await writeModule("tools.js", {
     TOOLS_PAGE: tools.PAGE,
@@ -189,8 +208,7 @@ export async function buildSite() {
       await readSource("guides/styles.css"),
       ...sharedEnd,
     ],
-    faviconVersion,
-    { workerSelf: true },
+    pageVersions,
   );
   const povWorkerBundle = await build({
     ...common,
@@ -212,6 +230,95 @@ export async function buildSite() {
     GUIDES_ETAG: guides.PAGE_ETAG,
     GUIDES_SLUGS: GUIDE_SLUGS,
   });
+
+  const manifestJson = JSON.stringify({
+    id: "/",
+    name: "The Bock Stops Here",
+    short_name: "Bock",
+    description: "Egg, Inc. farm stats, artifact sets, and guides.",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    background_color: "#f6f6fa",
+    theme_color: "#5654d7",
+    icons: [
+      {
+        src: `/icon-192.png?v=${iconVersions["icon-192.png"]}`,
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: `/icon-512.png?v=${iconVersions["icon-512.png"]}`,
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: `/icon-maskable-512.png?v=${iconVersions["icon-maskable-512.png"]}`,
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+      {
+        src: `/favicon.svg?v=${faviconVersion}`,
+        sizes: "any",
+        type: "image/svg+xml",
+        purpose: "any",
+      },
+    ],
+    shortcuts: [
+      {
+        name: "Dashboard",
+        short_name: "Dashboard",
+        url: "/?tab=dashboard",
+      },
+      {
+        name: "Progress",
+        short_name: "Progress",
+        url: "/?tab=progress",
+      },
+      {
+        name: "Guides",
+        short_name: "Guides",
+        url: "/guides",
+      },
+    ],
+  });
+  const swCacheVersion = contentVersion(
+    guides.PAGE + loot + povWorker + faviconVersion + manifestJson,
+  );
+  await writeModule("sw-config.js", {
+    SW_CACHE_NAME: `bock-guides-${swCacheVersion}`,
+    SW_PRECACHE: [
+      "/guides",
+      "/guide-data/ship-loot.json",
+      "/guide-data/pov-sim-worker.js",
+      "/manifest.webmanifest",
+      `/favicon.svg?v=${faviconVersion}`,
+      `/apple-touch-icon.png?v=${iconVersions["apple-touch-icon.png"]}`,
+      `/icon-192.png?v=${iconVersions["icon-192.png"]}`,
+      `/icon-512.png?v=${iconVersions["icon-512.png"]}`,
+    ],
+    GUIDE_SLUGS,
+  });
+  const swBundle = await build({
+    ...common,
+    entryPoints: ["src/sw.js"],
+    format: "iife",
+    minify: true,
+    write: false,
+  });
+  const swScript = swBundle.outputFiles[0].text;
+  await writeFile(path.join(root, "build/sw.js"), swScript);
+  await writeModule("pwa.js", {
+    MANIFEST_JSON: manifestJson,
+    MANIFEST_ETAG: `"${contentVersion(manifestJson)}"`,
+    SW_SCRIPT: swScript,
+    SW_ETAG: `"${contentVersion(swScript)}"`,
+    APPLE_TOUCH_ICON_VERSION: iconVersions["apple-touch-icon.png"],
+  });
+
   await build({
     ...common,
     entryPoints: ["src/server/worker.js"],

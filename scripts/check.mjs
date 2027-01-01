@@ -19,7 +19,13 @@ async function run(command, args) {
 
 async function checkSite() {
   await buildSite();
-  for (const file of ["browser", "guides-browser", "tools-browser", "worker"]) {
+  for (const file of [
+    "browser",
+    "guides-browser",
+    "tools-browser",
+    "sw",
+    "worker",
+  ]) {
     await run(process.execPath, ["--check", `build/${file}.js`]);
   }
   const suites = readdirSync("test")

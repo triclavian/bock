@@ -18,6 +18,8 @@ export function createSession({
   showMessage,
   toast,
   onAccountsChange,
+  onLoadStart,
+  onLoadError,
 }) {
   const trackingChoices = new Map();
   // A remembered "on" is not a new opt-in: the database record may be deleted.
@@ -214,7 +216,8 @@ export function createSession({
     }
   };
   let requestSeq = 0,
-    loadController;
+    loadController,
+    lastAttemptedEid = null;
   function bookmarkedPlayerId() {
     // Fragments stay out of the page request; query links work too.
     for (const params of [
@@ -249,6 +252,8 @@ export function createSession({
     const seq = ++requestSeq;
     loadController?.abort();
     loadController = new AbortController();
+    lastAttemptedEid = id;
+    onLoadStart?.();
     $("refresh-btn").disabled = true;
     $("track-progress").disabled = true;
     $("load-btn").disabled = true;
@@ -313,8 +318,10 @@ export function createSession({
             " artifacts",
         );
     } catch (err) {
-      if (seq === requestSeq && err.name !== "AbortError")
+      if (seq === requestSeq && err.name !== "AbortError") {
         showMessage(err.message);
+        onLoadError?.(err.message);
+      }
     } finally {
       if (seq === requestSeq) {
         $("refresh-btn").disabled = false;
@@ -329,7 +336,8 @@ export function createSession({
       $("load-btn").textContent = loadFarmButtonLabel($("eid").value);
   }
   $("refresh-btn").onclick = () => {
-    if (state.profile.sourceEid) void loadProfile(state.profile.sourceEid);
+    const target = state.profile.sourceEid || lastAttemptedEid;
+    if (target) void loadProfile(target);
   };
   $("connect-form").onsubmit = (e) => {
     e.preventDefault();
@@ -342,20 +350,29 @@ export function createSession({
     void readTrackingChoice();
   };
 
-  function restoreAccount() {
+  function startupPlayerId() {
     let startupId = bookmarkedPlayerId();
     if (!startupId) {
       try {
-        startupId = localStorage.getItem(ACTIVE_EID_KEY);
+        startupId = normalizePlayerId(localStorage.getItem(ACTIVE_EID_KEY));
       } catch {}
     }
-    if (validPlayerId(startupId)) {
+    return validPlayerId(startupId) ? startupId : null;
+  }
+
+  function restoreAccount() {
+    const startupId = startupPlayerId();
+    if (startupId) {
+      lastAttemptedEid = startupId;
       $("eid").value = startupId;
+      $("refresh-btn").classList.remove("hidden");
       void loadProfile(startupId, { auto: true });
     }
     syncLoadButton();
+    return startupId;
   }
   return {
+    startupPlayerId,
     restoreAccount,
     switchAccount: (id) => loadProfile(id, { switchAccount: true }),
     syncLoadButton,

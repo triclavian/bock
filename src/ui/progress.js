@@ -1006,11 +1006,13 @@ const ProgressView = (() => {
   let loadController;
   let account = null,
     demo = false,
+    pending = false,
+    pendingError = "",
     sparseHistory = false,
     sequence = 0,
     loaded = false;
   function updateAdvice() {
-    $("advice").hidden = !account || !!account.demo !== demo;
+    $("advice").hidden = pending || !account || !!account.demo !== demo;
     $("advice-status").textContent = "";
     $("advice-text").value =
       !$("advice").hidden && $("advice").open
@@ -1048,6 +1050,16 @@ const ProgressView = (() => {
       display(progressDemo());
       loaded = true;
       updateAdvice();
+      return;
+    }
+    if (pending) {
+      SNAPS = [];
+      $("coverage").textContent = "";
+      $("range").replaceChildren();
+      $("export").disabled = true;
+      $("content").hidden = true;
+      $("empty").hidden = false;
+      $("empty").textContent = pendingError || "Loading progress…";
       return;
     }
     if (!account?.sourceEid) {
@@ -1149,7 +1161,29 @@ const ProgressView = (() => {
       ++sequence;
       if (!root.hidden) void load();
     },
+    setPending() {
+      pending = true;
+      pendingError = "";
+      demo = false;
+      sparseHistory = false;
+      loaded = false;
+      updateDemoButton();
+      updateAdvice();
+      ++sequence;
+      if (!root.hidden) void load();
+    },
+    setLoadError(message) {
+      if (!pending) return;
+      pendingError = message || "Could not load your farm.";
+      if (!demo && !root.hidden) {
+        $("empty").textContent = pendingError;
+        $("content").hidden = true;
+        $("empty").hidden = false;
+      }
+    },
     setAccount(p) {
+      pending = false;
+      pendingError = "";
       account = p;
       jokeContext = {};
       demo = !!p.demo;

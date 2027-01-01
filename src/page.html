@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <meta
       name="description"
       content="Egg, Inc. farm stats and artifact sets."
@@ -10,6 +13,10 @@
     <title>The Bock Stops Here</title>
     <meta name="theme-color" content="#5654d7" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bock" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script>
       try {
         var p = localStorage.getItem("bock-theme");
@@ -27,6 +34,8 @@
       } catch {}
     </script>
     <link rel="icon" href="/favicon.svg?v=indigo3" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

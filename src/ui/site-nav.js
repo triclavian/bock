@@ -207,6 +207,13 @@ export function mountSiteNav({
     }
   }
 
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.serviceWorker?.register === "function"
+  ) {
+    Promise.resolve(navigator.serviceWorker.register("/sw.js")).catch(() => {});
+  }
+
   return {
     openSettings,
     openDonate,
