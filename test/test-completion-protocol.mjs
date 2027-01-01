@@ -72,6 +72,7 @@ assert.deepEqual(p.shipFlights, [
     milestones: {
       stars: 1,
       max: 2,
+      slots: 1,
       next: { level: 2, flights: 4, flightSeconds: null },
       maximum: { level: 2, flights: 4, flightSeconds: null },
     },
@@ -91,11 +92,29 @@ assert.deepEqual(p.shipFlights, [
     milestones: {
       stars: 1,
       max: 2,
-      next: { level: 2, flights: 6, flightSeconds: 43200 },
-      maximum: { level: 2, flights: 6, flightSeconds: 43200 },
+      slots: 1,
+      next: { level: 2, flights: 6, flightSeconds: 36000 },
+      maximum: { level: 2, flights: 6, flightSeconds: 36000 },
     },
   },
 ]);
+const proBackup = decodeBackup(
+  new Uint8Array(
+    field(1, [
+      ...double(3, 1800000000),
+      ...field(7, [...game, ...v(8, 1)]),
+      ...field(15, db),
+    ]),
+  ),
+);
+const proFlight = normalize(proBackup).shipFlights[1];
+assert.deepEqual(proFlight.milestones, {
+  stars: 1,
+  max: 2,
+  slots: 3,
+  next: { level: 2, flights: 6, flightSeconds: 7200 },
+  maximum: { level: 2, flights: 6, flightSeconds: 7200 },
+});
 const returnedBackup = decodeBackup(
   new Uint8Array(
     field(1, [

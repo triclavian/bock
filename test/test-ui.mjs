@@ -2427,6 +2427,7 @@ setProfile({
       milestones: {
         stars: 3,
         max: 8,
+        slots: 3,
         next: { level: 4, flights: 10, flightSeconds: 10 * 86400 },
         maximum: { level: 8, flights: 400, flightSeconds: 400 * 86400 },
       },
@@ -2437,6 +2438,13 @@ setProfile({
       virtue: true,
       launchStars: 1,
       returnsAt: null,
+      milestones: {
+        stars: 1,
+        max: 6,
+        slots: 1,
+        next: { level: 2, flights: 1, flightSeconds: 0 },
+        maximum: { level: 6, flights: 10, flightSeconds: 9 * 3600 },
+      },
     },
     {
       name: "Cornish-Hen Corvette",
@@ -2493,8 +2501,16 @@ assert.match(shipTip.textContent, /Stars at launch2★/);
 assert.match(shipTip.textContent, /Loot slots at launch100/);
 assert.match(shipTip.textContent, /Current Zero-G \(Epic\)10\/10/);
 assert.match(shipTip.textContent, /Regular slots at current Zero-G159/);
+assert.match(shipTip.textContent, /Same voyage · 3 ships at once/);
 assert.match(shipTip.textContent, /Next star \(4★\)10 flights · 10d/);
 assert.match(shipTip.textContent, /Max stars \(8★\)400 flights · 1 year/);
+const voyeggerTip = el(
+  virtueFlights
+    .querySelector(".ship-flight-details")
+    .getAttribute("aria-describedby"),
+);
+assert.match(voyeggerTip.textContent, /Same voyage · 1 ship at a time/);
+assert.match(voyeggerTip.textContent, /Next star \(2★\)1 flight · Now/);
 const countdown = flights.querySelector("[data-ship-return]");
 updateShipCountdowns(returnsAt - 2700);
 assert.equal(countdown.textContent, "45m left");
