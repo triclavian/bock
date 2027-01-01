@@ -5,6 +5,7 @@ import { mountRebuildPath } from "../ui/rebuild-path.js";
 import { mountEnlightenmentPlanner } from "../ui/enlightenment-planner.js";
 import { mountCommunityStats } from "../ui/community-stats.js";
 import { mountUnitsHelp } from "../ui/units-help.js";
+import { mountInstallApp } from "../ui/install-app.js";
 import { mountSiteNav } from "../ui/site-nav.js";
 import {
   mountAccountSwitcher,
@@ -66,6 +67,11 @@ import { droneSummaryHtml } from "../ui/drones.js";
 import { createSession } from "./session.js";
 
 mountUnitsHelp($("units-help"));
+mountInstallApp(
+  $("install-app-row"),
+  $("install-app-btn"),
+  $("install-app-sub"),
+);
 mountCommunityStats();
 const openShiftBudget = mountShiftBudget($("shift-budget-dialog"));
 const openFuelPlanner = mountFuelPlanner($("fuel-planner-dialog"));

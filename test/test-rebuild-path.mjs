@@ -5,11 +5,13 @@ import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
 import { catalogMap } from "../src/domain/catalog.js";
 import { demoProfile } from "../src/domain/engine.js";
 import {
+  BUYING_SPEEDS,
   MAIN_EGGS,
   effectiveRebuildEB,
   optimizeRebuildPath,
   rebuildFarmValue,
 } from "../src/domain/rebuild-path.js";
+import { prestigeRebuildSeconds } from "../src/domain/prestige.js";
 import { mountRebuildPath, rebuildPathHtml } from "../src/ui/rebuild-path.js";
 import { setupDom } from "./helpers/dom.mjs";
 
@@ -155,12 +157,7 @@ test("review regressions: unsocketed Lens, research jump transition, unaffordabl
   assert.equal(withLens.blindEgg.name, "Graviton");
 
   // 2. Research jump edges charge the egg transition time just like blind jumps.
-  const speedCfg = {
-    casual: { stopOpen: 5, blindJump: 4, habBuy: 4 },
-    medium: { stopOpen: 4, blindJump: 3, habBuy: 3 },
-    fast: { stopOpen: 3, blindJump: 2, habBuy: 2 },
-  };
-  for (const [speed, cfg] of Object.entries(speedCfg)) {
+  for (const [speed, cfg] of Object.entries(BUYING_SPEEDS)) {
     const plan = optimizeRebuildPath({ ...base, se: 1e18 }, [], { speed });
     const jumpSteps = plan.steps.filter((s) => s.type !== "universe");
     const stepSum = jumpSteps.reduce((sum, s) => sum + s.seconds, 0);
@@ -197,13 +194,37 @@ test("review regressions: unsocketed Lens, research jump transition, unaffordabl
   );
 
   // 4. Mid-tier preview hab purchases cannot leak into later tiers without charging habBuy time.
-  // Verify that every hab-assisted research stop is strictly slower than an identical no-hab stop
-  // at the same tier when hab time is counted (and never gets a free hab with 0 habBuy overhead).
   const habCheck = optimizeRebuildPath({ ...base, se: 1e19 }, []);
   for (const s of habCheck.steps) {
     if (s.type === "research" && s.habName) {
-      assert.ok(s.seconds >= 4 + 3 + 3);
+      assert.ok(
+        s.seconds >=
+          BUYING_SPEEDS.medium.stopOpen +
+            BUYING_SPEEDS.medium.blindJump +
+            BUYING_SPEEDS.medium.habBuy,
+      );
     }
+  }
+
+  // 5. Default prestigeRebuildSeconds lookup table stays calibrated to Medium optimizeRebuildPath.
+  const bareBase = {
+    ...demoProfile(),
+    epic: MAX_EPIC,
+    pe: 0,
+    te: 0,
+    soulBase: 1,
+    prophecyBase: 0.1,
+  };
+  for (const exp of [17, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36]) {
+    const eb = 10 ** exp;
+    const plan = optimizeRebuildPath({ ...bareBase, se: eb / 100 }, [], {
+      speed: "medium",
+    });
+    const lookup = prestigeRebuildSeconds(eb);
+    assert.ok(
+      Math.abs(lookup - plan.totalSeconds) <= 5,
+      `1e${exp}%: lookup ${lookup}s vs optimizer ${plan.totalSeconds}s`,
+    );
   }
 });
 

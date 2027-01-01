@@ -521,3 +521,68 @@ test("first-time visitors without a remembered Egg ID still see demo data immedi
   assert.notEqual($("overall-stats").innerHTML, "");
   assert.equal($("profile-name").textContent, "Connect ID");
 });
+
+test("Settings home-screen install row stays hidden by default, prompts on beforeinstallprompt, and shows iOS Safari hint", async () => {
+  const { mountInstallApp } = await import("../src/ui/install-app.js");
+  const html = `
+    <div id="row" hidden>
+      <span id="sub"></span>
+      <button id="btn" hidden>Install</button>
+    </div>`;
+
+  // 1. Chromium beforeinstallprompt flow
+  const { window: chromeWin } = setupDom(html);
+  const row = chromeWin.document.getElementById("row");
+  const btn = chromeWin.document.getElementById("btn");
+  const sub = chromeWin.document.getElementById("sub");
+  mountInstallApp(row, btn, sub, chromeWin);
+  assert.equal(row.hidden, true);
+
+  let prompted = false;
+  const installEvent = new chromeWin.Event("beforeinstallprompt", {
+    cancelable: true,
+  });
+  installEvent.prompt = async () => {
+    prompted = true;
+  };
+  installEvent.userChoice = Promise.resolve({ outcome: "accepted" });
+  chromeWin.dispatchEvent(installEvent);
+  assert.equal(installEvent.defaultPrevented, true);
+  assert.equal(row.hidden, false);
+  assert.equal(btn.hidden, false);
+
+  btn.click();
+  await new Promise(setImmediate);
+  assert.equal(prompted, true);
+  assert.equal(row.hidden, true);
+
+  // 2. iOS Safari shows Share -> Add to Home Screen hint without a fake button
+  const { window: iosWin } = setupDom(html);
+  Object.defineProperty(iosWin.navigator, "userAgent", {
+    value:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    configurable: true,
+  });
+  const iosRow = iosWin.document.getElementById("row");
+  const iosBtn = iosWin.document.getElementById("btn");
+  const iosSub = iosWin.document.getElementById("sub");
+  mountInstallApp(iosRow, iosBtn, iosSub, iosWin);
+  assert.equal(iosRow.hidden, false);
+  assert.equal(iosBtn.hidden, true);
+  assert.match(iosSub.textContent, /Add to Home Screen/);
+
+  // 3. Standalone mode keeps the row hidden even on iOS
+  const { window: standaloneWin } = setupDom(html);
+  Object.defineProperty(standaloneWin.navigator, "standalone", {
+    value: true,
+    configurable: true,
+  });
+  const sRow = standaloneWin.document.getElementById("row");
+  mountInstallApp(
+    sRow,
+    standaloneWin.document.getElementById("btn"),
+    standaloneWin.document.getElementById("sub"),
+    standaloneWin,
+  );
+  assert.equal(sRow.hidden, true);
+});
