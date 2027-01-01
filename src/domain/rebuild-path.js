@@ -58,39 +58,42 @@ export const MAIN_EGGS = [
   { id: 18, name: "Universe", value: 1e14, discover: 6.4e59, upgrade: 4e60 },
 ];
 
+// Buying pace presets include realistic Egg, Inc. UI fade/load delays between
+// eggs (blindJump), hatching + opening research on a stop (stopOpen), buying a
+// hab (habBuy), and Universe hab/Hyperloop setup (universeChrome).
 export const BUYING_SPEEDS = {
   casual: {
     id: "casual",
     label: "Casual",
-    singleRate: 20,
-    multiRate: 28,
-    tierScroll: 0.7,
-    blindJump: 4,
-    stopOpen: 5,
-    habBuy: 4,
-    universeChrome: 11,
+    singleRate: 16,
+    multiRate: 22,
+    tierScroll: 1.0,
+    blindJump: 9,
+    stopOpen: 11,
+    habBuy: 7,
+    universeChrome: 24,
   },
   medium: {
     id: "medium",
     label: "Medium",
-    singleRate: 28,
-    multiRate: 48,
-    tierScroll: 0.5,
-    blindJump: 3,
-    stopOpen: 4,
-    habBuy: 3,
-    universeChrome: 8,
+    singleRate: 22,
+    multiRate: 36,
+    tierScroll: 0.8,
+    blindJump: 7,
+    stopOpen: 8,
+    habBuy: 5,
+    universeChrome: 16,
   },
   fast: {
     id: "fast",
     label: "Fast",
-    singleRate: 34,
-    multiRate: 72,
-    tierScroll: 0.35,
-    blindJump: 2,
-    stopOpen: 3,
-    habBuy: 2,
-    universeChrome: 5,
+    singleRate: 30,
+    multiRate: 58,
+    tierScroll: 0.45,
+    blindJump: 4,
+    stopOpen: 5,
+    habBuy: 3,
+    universeChrome: 10,
   },
 };
 

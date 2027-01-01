@@ -249,21 +249,21 @@ test("preload integrates production and applies prestige bonuses after the curve
 test("automatic rebuild estimates fall with base EB and fewer research stops", () => {
   assert.deepEqual(
     [1, 1e17, 1e18, 1e21, 1e22, 1e24, 1e30, 1e36].map(prestigeRebuildSeconds),
-    [300, 220, 180, 160, 120, 105, 60, 60],
+    [350, 350, 295, 230, 220, 205, 170, 150],
   );
   const p = { ...base, pe: 0, soulBase: 1, multistige: true };
   const low = prestigeEstimates(p, []);
   const high = prestigeEstimates({ ...p, se: 1e28 }, []);
-  assert.equal(low[1].legSeconds, 190);
-  assert.equal(high[1].legSeconds, 270);
-  assert.equal(low.length, 3);
-  assert.equal(high.length, 10);
+  assert.equal(low[1].legSeconds, 125);
+  assert.equal(high[1].legSeconds, 215);
+  assert.equal(low.length, 2);
+  assert.equal(high.length, 4);
   assert.equal(prestigeEstimates(p, [], { rebuild: 0 })[2].legSeconds, 200);
   assert.equal(prestigeEstimates(p, [], { rebuild: 0 }).length, 30);
   assert.equal(
     prestigeEstimates({ ...p, se: 1e28 }, [], { seconds: 1511, swap: 5 })
       .length,
-    25,
+    9,
   );
 });
 

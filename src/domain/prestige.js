@@ -68,12 +68,40 @@ export function soulEggsFromEarnings(earnings) {
   return eggs;
 }
 
-// Heuristic for one return to a fully researched Universe farm. Use starting
-// base EB so all splits share one editable pace, independent of prestige gear.
+// Default return-to-Universe rebuild times (seconds) by log10(base EB%),
+// calibrated from optimizeRebuildPath at Medium pace with realistic egg fade
+// and menu transitions. Uses starting base EB so all splits share one pace,
+// independent of prestige gear.
+const REBUILD_TIME_TABLE = [
+  [17, 350],
+  [18, 295],
+  [19, 250],
+  [20, 240],
+  [21, 230],
+  [22, 220],
+  [24, 205],
+  [26, 185],
+  [28, 170],
+  [30, 170],
+  [32, 160],
+  [34, 155],
+  [36, 150],
+];
+
 export function prestigeRebuildSeconds(ebPercent) {
-  const stops = ebPercent < 1e18 ? 3 : ebPercent < 1e22 ? 2 : 1;
-  const research = Math.max(0, 30 - Math.log10(Math.max(1, ebPercent))) * 7.5;
-  return Math.min(300, 60 + 30 * (stops - 1) + 5 * Math.round(research / 5));
+  const logEB = Math.log10(Math.max(1, ebPercent));
+  if (logEB <= REBUILD_TIME_TABLE[0][0]) return REBUILD_TIME_TABLE[0][1];
+  const last = REBUILD_TIME_TABLE[REBUILD_TIME_TABLE.length - 1];
+  if (logEB >= last[0]) return last[1];
+  for (let i = 1; i < REBUILD_TIME_TABLE.length; i++) {
+    const [x0, y0] = REBUILD_TIME_TABLE[i - 1];
+    const [x1, y1] = REBUILD_TIME_TABLE[i];
+    if (logEB <= x1) {
+      const t = (logEB - x0) / (x1 - x0);
+      return 5 * Math.round((y0 + t * (y1 - y0)) / 5);
+    }
+  }
+  return last[1];
 }
 
 export const DEFAULT_RUNNING_PERCENT = 90;
