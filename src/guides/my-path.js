@@ -60,6 +60,12 @@ function farmFingerprint(farm) {
     farm?.permit ?? "pro",
     farm?.tank ?? "",
     farm?.loot?.ship ?? "",
+    JSON.stringify(farm?.loot?.stars),
+    JSON.stringify(farm?.buffs),
+    JSON.stringify(pov.epic),
+    JSON.stringify(pov.earned),
+    pov.hyperloop,
+    JSON.stringify(pov.craftCounts),
     pov.shifts ?? 0,
     pov.craftLevel ?? 1,
     pov.gold ?? 0,
@@ -122,7 +128,6 @@ export function hydrateRows(result) {
       equip,
       gear,
       next,
-      launches: simRow.launches,
       steps: baseSteps.map((step) => {
         if (!step.equip) return step;
         const launch = step.goal.split(" · Equip ")[0];

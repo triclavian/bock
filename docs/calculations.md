@@ -71,15 +71,15 @@ All rows passed. Rates allow 1e-10 relative error. Capacities and prices require
 
 ### PoV shift plans
 
-Each [guide route](../src/guides/content/pov-paths.js) starts with an empty Virtue inventory. The displayed elapsed time, TE, artifact rarities, socketed stones and Henerprise batches come from one continuous replay. We ran 100 seeded histories for each route and selected the middle finisher (index 50 after sorting by elapsed time). Every history reached 98 TE on each of the five eggs.
+Each [guide route](../src/guides/content/pov-paths.js) starts with an empty Virtue inventory. The guide rounds checkpoints to the balanced target across the five eggs. Deliveries during purchases and flights can earn extra TE. Stage dates are medians across 200 complete replays per route. Among the middle 50% of finishers, each stage shows an observed artifact set with the most common item tiers and rarities, using socket layouts to break ties. Different stages can represent different replays.
 
-| Route     | Shifts | P25 / median / P75 (days) | Worked seed | Starting 1s SE left |
-| --------- | -----: | ------------------------: | ----------: | ------------------: |
-| General   |    133 |     1,411 / 1,437 / 1,469 |      640033 |               57.7% |
-| Fast      |    155 |     1,157 / 1,180 / 1,209 |      650093 |               36.2% |
-| Low-shift |     88 |     1,622 / 1,673 / 1,710 |      660039 |               89.7% |
+| Route     | Shifts | P25 / median / P75 (days) | Starting 1s SE left |
+| --------- | -----: | ------------------------: | ------------------: |
+| General   |    133 |     1,360 / 1,398 / 1,450 |               57.7% |
+| Fast      |    155 |     1,132 / 1,155 / 1,188 |               36.2% |
+| Low-shift |     88 |     1,611 / 1,661 / 1,719 |               89.7% |
 
-Fast targets **1,180 days**. Its example claimed 220 TE on day 520 and 305 on day 735 before delivering straight to 490 TE. Of the 100 Fast histories, 67 finished in under 1,200 days.
+With the same 200 seeds and shift counts, the updated routes reduced median completion time by **44 days on General, 12 on Fast and 27 on Low-shift**. General moves its crafting goals earlier and retimes prestiges. Fast moves crafting and ship targets earlier. Low-shift changes only its prestige targets. All 600 replays reached 490 TE, and 166 of the 200 Fast replays finished before day 1,200.
 
 The model uses max-star ships, including a 4-star Corvette and an 8-star Henerprise, a Pro Permit, max epic research and colleggtibles, doubled earnings and enough GE for crafts and sockets. General and Low-shift use level 23 crafting and 75 prior crafts per item. Fast uses level 30 and 350 prior crafts per item. General allows three active hours per day, Low-shift one and Fast twenty. The first two check in three times per day and catch half the drones during active play. Fast checks in eight times, catches all modeled drones during active play and relaunches immediately. Delivery uptime is 97%, 92% and 100% for General, Low-shift and Fast respectively.
 
@@ -87,7 +87,7 @@ A single calendar starts on Thursday. Friday research sales take 70% off. Hab an
 
 Each route sends 24 short Chicken Heavies, 45 short Cube-targeted Corvettes and 30 extended Defihents. A full extended Henerprise batch uses 175T Curiosity, 175T Kindness and 140T Resilience from the tank, with Humility fueled directly. General sends 84 Henerprises, Fast 98 and Low-shift 49. From the late Curiosity stops onward, spend on delivery upgrades and large egg-value multipliers, cap other research at 1% of the main ceiling and buy cheaper prerequisites to unlock tiers.
 
-Reproduce the distribution with `node scripts/sim-pov-paths.mjs --trials 100 --seed 640000`. Add `--worked-examples` to generate [the guide histories](../src/data/pov-worked-routes.json). The offline tests replay each published seed and compare every checkpoint, equipped item, stone and timed batch.
+Regenerate [the guide summaries](../src/data/pov-route-summaries.json) with `node scripts/sim-pov-paths.mjs --guide-summaries --trials 200 --seed 973500`. Each route uses the same starting seeds through 973699. The My path worker uses the same route templates, then adapts purchases, launches, breakpoints and equipment to the connected farm.
 
 #### How much does gear matter?
 

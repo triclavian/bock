@@ -131,11 +131,9 @@ const first = earnings("T3C", "T2C", "T1C", "T2C");
 const starter = earnings("T4C", "T2C", "T2C", "T2E", 2);
 const fastStarter = earnings("T4C", "T2R", "T2R", "T2E", 2);
 const defihent = earnings("T4R", "T3E", "T3R", "T3R");
-const fastDefihent = earnings("T4E", "T4E", "T3R", "T3R");
 const initialSet = deliverySet("T2R", "T3C", "T2E", "T3E", 3, 5);
 const commonSet = (q) => deliverySet("T3E", "T3R", "T2E", "T4E", 3, q);
 const midSet = (q) => deliverySet("T3E", "T4R", "T4E", "T4E", 4, q);
-const generalSet = (q) => deliverySet("T3E", "T4R", "T4E", "T4L", 4, q);
 const epicMetro = (q) => deliverySet("T4E", "T4R", "T4E", "T4L", 4, q);
 const epicSet = (q) => deliverySet("T4E", "T4E", "T4E", "T4L", 4, q);
 const fastMidSet = (q) => deliverySet("T4E", "T4L", "T4E", "T4L", 4, q);
@@ -168,116 +166,45 @@ function carryFuel(run, target) {
 const general = [
   stage(21, first),
   stage(51, starter),
-  stage(80, defihent, dark(33, 5, 16), initialSet),
+  stage(80, fastEarlyEpic, dark(33, 5, 16), midSet(7)),
   carryFuel(
-    stage(104, developed, sixCars, commonSet(7), 3),
+    stage(105, epicTotem, sixCars, epicSet(7), 3),
     "Geodes & Metronomes",
   ),
   carryFuel(
     stage(
-      121,
-      late,
+      125,
+      legendaryTotem,
       selective(
         38.5,
         9,
         "Dark Containment 14, Timeline Diversion 11, Graviton Coupling 1",
         6,
       ),
-      commonSet(6),
+      fastMidSet(6),
       3,
     ),
     "Metronomes",
   ),
   carryFuel(
     stage(
-      170,
-      late,
+      160,
+      legendaryTotem,
       selective(
         40.25,
         9,
         "Dark Containment 17, Timeline Diversion 18, Graviton Coupling 1",
         6,
       ),
-      generalSet(5),
+      fastMidSet(5),
       2,
     ),
     "Gussets",
   ),
   carryFuel(
     stage(
-      220,
-      epicTotem,
-      selective(
-        43.75,
-        9,
-        "Dark Containment 23, Timeline Diversion 33, Wormhole Dampening 7, Graviton Coupling 2",
-        7,
-      ),
-      epicMetro(4),
-      2,
-    ),
-    "Compasses",
-  ),
-  carryFuel(
-    stage(
-      260,
-      epicTotem,
-      selective(
-        49,
-        9,
-        "Dark Containment max, Timeline Diversion max, Wormhole Dampening 19, Graviton Coupling 3, Hyper Portalling 5, Relativity Optimization 4",
-        8,
-      ),
-      epicSet(6),
-    ),
-    "Metronomes",
-  ),
-  carryFuel(
-    stage(
-      330,
-      epicTotem,
-      selective(
-        51.75,
-        9,
-        "Dark Containment max, Timeline Diversion max, Wormhole Dampening max, Graviton Coupling 4, Hyper Portalling 14, Relativity Optimization 7",
-        9,
-      ),
-      epicSet(3),
-    ),
-    "Compasses",
-  ),
-  stage(490, null, fullFleet, epicSet(0)),
-];
-// Spread launches across runs to overlap more H deliveries and carry free R
-// fuel into every ExHen run. Buy trains during research and skip silo-only R stops.
-const fastStages = [
-  stage(20, first),
-  stage(51, fastStarter),
-  stage(80, fastDefihent, dark(33, 5, 16), initialSet),
-  carryFuel(stage(103, fastEarlyEpic, sixCars, midSet(6), 4), "Geodes"),
-  carryFuel(
-    stage(
-      127,
-      epicTotem,
-      selective(
-        39.75,
-        9,
-        "Dark Containment 16, Timeline Diversion 16, Graviton Coupling 1",
-        6,
-      ),
-      epicSet(6),
-      3,
-    ),
-    "Metronomes",
-  ),
-  carryFuel(
-    stage(146, legendaryTotem, sevenCars, fastMidSet(4), 2),
-    "Compasses",
-  ),
-  carryFuel(
-    stage(
-      180,
-      legendaryTotem,
+      205,
+      legendary,
       selective(
         43.75,
         9,
@@ -287,7 +214,75 @@ const fastStages = [
       mixedSet(4),
       2,
     ),
-    "Gussets",
+    "Compasses",
+  ),
+  carryFuel(
+    stage(
+      265,
+      legendary,
+      selective(
+        49,
+        9,
+        "Dark Containment max, Timeline Diversion max, Wormhole Dampening 19, Graviton Coupling 3, Hyper Portalling 5, Relativity Optimization 4",
+        8,
+      ),
+      maxSet(7),
+    ),
+    "Metronomes",
+  ),
+  carryFuel(
+    stage(
+      315,
+      legendary,
+      selective(
+        51.75,
+        9,
+        "Dark Containment max, Timeline Diversion max, Wormhole Dampening max, Graviton Coupling 4, Hyper Portalling 14, Relativity Optimization 7",
+        9,
+      ),
+      maxSet(4),
+    ),
+    "Compasses",
+  ),
+  stage(490, null, fullFleet, maxSet(1)),
+];
+// Spread launches across runs to overlap more H deliveries and carry free R
+// fuel into every ExHen run. Buy trains during research and skip silo-only R stops.
+const fastStages = [
+  stage(20, first),
+  stage(51, fastStarter),
+  stage(80, fastEarlyEpic, dark(33, 5, 16), midSet(7)),
+  carryFuel(stage(103, epicTotem, sixCars, epicSet(7), 4), "Metronomes"),
+  carryFuel(
+    stage(
+      127,
+      legendaryTotem,
+      selective(
+        39.75,
+        9,
+        "Dark Containment 16, Timeline Diversion 16, Graviton Coupling 1",
+        6,
+      ),
+      fastMidSet(5),
+      3,
+    ),
+    "Compasses",
+  ),
+  carryFuel(stage(146, legendaryTotem, sevenCars, mixedSet(4), 2), "Gussets"),
+  carryFuel(
+    stage(
+      180,
+      legendary,
+      selective(
+        43.75,
+        9,
+        "Dark Containment 23, Timeline Diversion 33, Wormhole Dampening 7, Graviton Coupling 2",
+        7,
+      ),
+      mixedSet(4),
+      2,
+    ),
+    "Geodes",
   ),
   carryFuel(
     stage(
@@ -301,9 +296,9 @@ const fastStages = [
       ),
       mixedSet(3),
     ),
-    "Geodes",
+    "Metronomes",
   ),
-  carryFuel(stage(265, legendary, nineCars, mixedSet(4)), "Metronomes"),
+  carryFuel(stage(265, legendary, nineCars, maxSet(5)), "Geodes"),
   carryFuel(
     stage(
       305,
@@ -316,7 +311,7 @@ const fastStages = [
       ),
       maxSet(4),
     ),
-    "Geodes",
+    "Untargeted",
   ),
   stage(490, null, fullFleet, maxSet(1)),
 ];
@@ -324,10 +319,10 @@ const lowEarnings = earnings("T4E", "T4E", "T3L", "T4E", 4);
 const low = [
   stage(54, starter),
   stage(80, defihent, dark(33, 5, 16), initialSet),
-  carryFuel(stage(125, developed, sixCars, commonSet(7), 2), "Geodes"),
+  carryFuel(stage(115, developed, sixCars, commonSet(7), 2), "Geodes"),
   carryFuel(
     stage(
-      180,
+      170,
       late,
       selective(
         40.25,
@@ -342,7 +337,7 @@ const low = [
   ),
   carryFuel(
     stage(
-      250,
+      245,
       lowEarnings,
       selective(
         44.5,
@@ -357,7 +352,7 @@ const low = [
   ),
   carryFuel(
     stage(
-      330,
+      310,
       lowEarnings,
       selective(
         51,
@@ -376,9 +371,16 @@ const low = [
 // against the exact Virtue fuel recipes in test-pov-paths. H is fueled live.
 const shipNames = {
   2: "short Chicken Heavies",
-  5: "short Corvettes (target Cubes)",
+  5: "short Corvettes (target Puzzle Cubes)",
   7: "extended Defihents",
   9: "extended Henerprises",
+};
+
+const shipTargets = {
+  Geodes: [18, "Tau Ceti Geode"],
+  Metronomes: [24, "Quantum Metronome"],
+  Compasses: [27, "Interstellar Compass"],
+  Gussets: [8, "Gusset"],
 };
 
 // Home unlocks let us pick ingredient runs by fuel and gem budget.
@@ -393,11 +395,15 @@ function firstTank(prevPerEgg, batches) {
   return batches ? refill : { bank: {}, flights: [] };
 }
 
-function stops({ from, perEgg, build, batches, carry }, stages, nextRun) {
+function stops(
+  { from, perEgg, build, batches, carry, target },
+  stages,
+  nextRun,
+) {
   const slow = stages === low;
   const fast = stages === fastStages;
   const prevPerEgg = Math.floor(from / 5);
-  const direct = from >= (fast ? 250 : 170);
+  const direct = from >= (fast ? 250 : slow ? 170 : 160);
   const skipSilos = fast;
   const steps = [];
   const stop = (egg, goal, fuel) => {
@@ -407,17 +413,29 @@ function stops({ from, perEgg, build, batches, carry }, stages, nextRun) {
   };
   const tank = firstTank(prevPerEgg, batches);
   const { bank } = tank;
+  const targets = target?.split(" & ") ?? [];
+  let launchIndex = 0;
   function launch({ flights }, equip) {
     const note = equip
       ? " · Equip " + equip.map((a) => "T" + a.tier + " " + a.short).join(", ")
       : "";
+    const id = flights[0][0];
+    const focus =
+      id === 9 ? shipTargets[targets[launchIndex++ % targets.length]] : null;
     const goal =
       "Send " +
-      flights.map(([id, count]) => count + " " + shipNames[id]).join(" → ") +
+      flights
+        .map(([ship, count]) => count + " " + shipNames[ship])
+        .join(" → ") +
+      (id === 9 ? (focus ? " · Target " + focus[1] : " · Untargeted") : "") +
       note;
-    steps.push(
-      equip ? { egg: "H", goal, flights, equip } : { egg: "H", goal, flights },
-    );
+    steps.push({
+      egg: "H",
+      goal,
+      flights,
+      targetId: id === 5 ? 23 : (focus?.[0] ?? null),
+      ...(equip && { equip }),
+    });
   }
   const firstPass = (research, habs, vehicles) => {
     stop("C", research);
@@ -465,7 +483,7 @@ function stops({ from, perEgg, build, batches, carry }, stages, nextRun) {
     const fleet = ({ trains, cars }, fuel) =>
       stop("K", trains + " trains × " + cars + " cars", fuel);
     // Buy the same six-car fleet on the preceding K when income allows.
-    const earlySix = !fast && from >= 120 && !direct;
+    const earlySix = !fast && from >= (slow ? 115 : 120) && !direct;
     if (prevPerEgg === 10) {
       firstPass(towerResearch, "4 Towers", "10 Mega Semis");
       stop("C", checkpoint(27, 7, "Neural Linking", 5));

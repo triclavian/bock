@@ -11,6 +11,8 @@ export { runCoupledTrial };
 
 function pct(arr, q) {
   const sorted = [...arr].sort((a, b) => a - b);
+  if (q === 0.5 && sorted.length % 2 === 0)
+    return (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
 }
 
@@ -38,7 +40,7 @@ function evaluateSuite(label, paths, trials, baseSeed) {
     for (let t = 0; t < trials; t++) {
       const res = runCoupledTrial(p, idx, {
         ...cfg,
-        seed: baseSeed + idx * 10000 + t,
+        seed: baseSeed + t,
       });
       days.push(res.totalDays);
       res.stageMet.forEach((m, i) => {
@@ -70,14 +72,90 @@ function evaluateSuite(label, paths, trials, baseSeed) {
   return summary;
 }
 
+// Pick an observed, equipable set. Favor common artifact tiers and rarities,
+// breaking ties with the frequency of the complete socket layout.
+function representativeSet(sets) {
+  if (!sets.length) return undefined;
+  const artifacts = new Map();
+  const layouts = new Map();
+  const layout = ([key, ...stones]) => [key, ...stones.sort()].join("/");
+  for (const set of sets) {
+    for (const piece of set) {
+      artifacts.set(piece[0], (artifacts.get(piece[0]) ?? 0) + 1);
+      const key = layout(piece);
+      layouts.set(key, (layouts.get(key) ?? 0) + 1);
+    }
+  }
+  let best;
+  let bestPieces = -1;
+  let bestLayout = -1;
+  for (const set of sets) {
+    const pieces = set.reduce((n, p) => n + artifacts.get(p[0]), 0);
+    const sockets = set.reduce((n, p) => n + layouts.get(layout(p)), 0);
+    if (
+      pieces > bestPieces ||
+      (pieces === bestPieces && sockets > bestLayout)
+    ) {
+      best = set;
+      bestPieces = pieces;
+      bestLayout = sockets;
+    }
+  }
+  return best;
+}
+
+export function summarizeRoute(results) {
+  const sorted = [...results].sort((a, b) => a.totalDays - b.totalDays);
+  const middle = sorted.slice(
+    Math.floor(sorted.length / 4),
+    Math.max(1, Math.ceil((sorted.length * 3) / 4)),
+  );
+  return {
+    rows: sorted[0].rows.map((_, i) => {
+      const sample = middle.map((r) => r.rows[i]);
+      const days = sorted.map((r) => r.rows[i].day).sort((a, b) => a - b);
+      const median =
+        (days[Math.floor((days.length - 1) / 2)] +
+          days[Math.floor(days.length / 2)]) /
+        2;
+      return {
+        day: Number(median.toFixed(2)),
+        ...Object.fromEntries(
+          ["equip", "gear", "next"]
+            .map((key) => [
+              key,
+              representativeSet(sample.map((r) => r[key]).filter(Boolean)),
+            ])
+            .filter(([, set]) => set),
+        ),
+      };
+    }),
+  };
+}
+
+function guideSummaries(trials, baseSeed) {
+  return currentPaths.map((route, i) =>
+    summarizeRoute(
+      Array.from({ length: trials }, (_, offset) =>
+        runCoupledTrial(route, i, {
+          ...configs[i],
+          seed: baseSeed + offset,
+          record: true,
+        }),
+      ),
+    ),
+  );
+}
+
 function workedExamples(trials, baseSeed) {
   return currentPaths.map((route, i) => {
     const results = Array.from({ length: trials }, (_, offset) => {
-      const seed = baseSeed + 10000 * i + offset;
+      const seed = baseSeed + offset;
       const { totalDays, rows } = runCoupledTrial(route, i, {
         ...configs[i],
         seed,
         record: true,
+        recordLaunches: true,
       });
       return { seed, totalDays, rows };
     }).sort((a, b) => a.totalDays - b.totalDays);
@@ -96,6 +174,8 @@ async function main(args) {
   const compareIdx = args.indexOf("--compare");
   if (args.includes("--worked-examples")) {
     console.log(JSON.stringify(workedExamples(trialsArg, seedArg), null, 2));
+  } else if (args.includes("--guide-summaries")) {
+    console.log(JSON.stringify(guideSummaries(trialsArg, seedArg), null, 2));
   } else if (compareIdx >= 0) {
     const { povPaths: otherPaths } = await import(args[compareIdx + 1]);
     const oldSum = evaluateSuite("BASELINE", otherPaths, trialsArg, seedArg);

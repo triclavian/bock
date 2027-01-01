@@ -366,7 +366,16 @@ test("guides site renders overview, filters categories, navigates, searches, and
     );
     assert.match(
       paths[0].textContent,
-      /Bank 140T R before prestige.*220 → 260 TE.*Use 140T R from the previous run/s,
+      /Bank 140T R before prestige.*205 → 265 TE.*Use 140T R from the previous run/s,
+    );
+
+    const firstExHens = paths[0].querySelectorAll(".g-run")[3];
+    const launches = [...firstExHens.querySelectorAll(".g-stops li")].filter(
+      (step) => step.textContent.includes("extended Henerprises"),
+    );
+    assert.deepEqual(
+      launches.map((step) => step.textContent.split("Target ")[1]),
+      ["Tau Ceti Geode", "Quantum Metronome", "Tau Ceti Geode"],
     );
 
     // Search for 400 TE roadmap finds PoV Quick Routes
