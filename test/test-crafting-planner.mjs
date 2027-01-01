@@ -12,6 +12,12 @@ import {
   craftingRarityOdds,
   craftingPlanCost,
 } from "../src/domain/crafting.js";
+import {
+  formatPct,
+  goalPresets,
+  initialTargets,
+  ownedCount,
+} from "../src/tools/crafting-presets.js";
 import costs from "../src/data/crafting-costs.json" with { type: "json" };
 
 const metro = "24:3:0",
@@ -451,4 +457,30 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     Number(el("workflow").querySelector(`[data-cap="${xpKey}"]`).value),
     beforeXpCount,
   );
+});
+
+test("crafting presets prioritize unowned legendaries and format extreme odds", () => {
+  const home = goalPresets(false);
+  const virtue = goalPresets(true);
+  assert.ok(home.Contracts.includes(metro));
+  assert.ok(virtue.Delivery.includes(metro));
+  assert.equal(home["Missing T4Ls"][0], "8:3:0");
+  const farmData = { owned: ["8:3:3", "24:3:0"] };
+  assert.equal(ownedCount(farmData, "8:3:0", 3), 1);
+  assert.equal(ownedCount(farmData, metro, 3), 0);
+  assert.deepEqual(initialTargets("Contracts", home.Contracts, farmData), [
+    "24:3:0",
+    "27:3:0",
+    "26:3:0",
+    "8:3:0",
+  ]);
+  assert.ok(
+    !initialTargets("Missing T4Ls", home["Missing T4Ls"], farmData).includes(
+      "8:3:0",
+    ),
+  );
+  assert.equal(formatPct(0), "0.00%");
+  assert.equal(formatPct(0.00001), "&lt;0.01%");
+  assert.equal(formatPct(0.99999), "&gt;99.99%");
+  assert.equal(formatPct(0.1234), "12.34%");
 });
