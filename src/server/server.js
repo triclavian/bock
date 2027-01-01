@@ -28,6 +28,7 @@ import {
   finishTracking,
   cancelTracking,
   removeUnverifiedTracking,
+  pauseMissingTracking,
   markTrackingCollected,
 } from "./tracking.js";
 import { projectChart } from "./chart.js";
@@ -220,8 +221,10 @@ async function handleProfile(req, env) {
       });
     } catch (error) {
       if (enrollmentToken) await cancelTracking(env.DB, eid, enrollmentToken);
-      if (error.code === "PLAYER_NOT_FOUND" && error.playerId === eid)
-        await removeUnverifiedTracking(env?.DB, eid);
+      if (error.code === "PLAYER_NOT_FOUND" && error.playerId === eid) {
+        const removed = await removeUnverifiedTracking(env?.DB, eid);
+        if (!removed) await pauseMissingTracking(env?.DB, eid);
+      }
       throw error;
     }
     let progressHistory = { status: "disabled" };

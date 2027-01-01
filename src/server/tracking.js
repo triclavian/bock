@@ -61,12 +61,22 @@ async function touchTracking(db, eid, community) {
 }
 export async function clearExpiredEnrollments(db) {
   if (!db) return;
+  const now = Math.floor(Date.now() / 1000);
   await db
     .prepare(
       `DELETE FROM player_accounts WHERE tracking_enabled=0
-    AND lease_token LIKE 'enroll:%' AND lease_until<=?`,
+    AND lease_token LIKE 'enroll:%' AND lease_until<=?
+    AND last_collected_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM progress_snapshots WHERE account_id=player_accounts.id)`,
     )
-    .bind(Math.floor(Date.now() / 1000))
+    .bind(now)
+    .run();
+  await db
+    .prepare(
+      `UPDATE player_accounts SET lease_token=NULL,lease_until=0
+    WHERE tracking_enabled=0 AND lease_token LIKE 'enroll:%' AND lease_until<=?`,
+    )
+    .bind(now)
     .run();
 }
 // Reserve only explicit opt-ins while validating their game ID. Deleting the
@@ -104,12 +114,23 @@ async function finishTracking(db, eid, token) {
   return result.meta.changes > 0;
 }
 async function cancelTracking(db, eid, token) {
-  await db
+  const result = await db
     .prepare(
-      "DELETE FROM player_accounts WHERE eid=? AND tracking_enabled=0 AND lease_token=?",
+      `DELETE FROM player_accounts WHERE eid=? AND tracking_enabled=0 AND lease_token=?
+    AND last_collected_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM progress_snapshots WHERE account_id=player_accounts.id)`,
     )
     .bind(eid, token)
     .run();
+  if (!result.meta.changes) {
+    await db
+      .prepare(
+        `UPDATE player_accounts SET lease_token=NULL,lease_until=0
+      WHERE eid=? AND tracking_enabled=0 AND lease_token=?`,
+      )
+      .bind(eid, token)
+      .run();
+  }
 }
 async function markTrackingCollected(
   db,
@@ -177,6 +198,20 @@ async function removeUnverifiedTracking(db, eid, token = null) {
     AND NOT EXISTS (SELECT 1 FROM progress_snapshots WHERE account_id=player_accounts.id)`,
     )
     .bind(eid, token, token)
+    .run();
+  return result.meta.changes > 0;
+}
+async function pauseMissingTracking(db, eid, token = null) {
+  if (!db) return false;
+  // Preserve history while stopping nightly retries for a deleted game account.
+  const now = Math.floor(Date.now() / 1000);
+  const result = await db
+    .prepare(
+      `UPDATE player_accounts SET tracking_enabled=0,updated_at=?,
+    next_attempt_at=0,lease_until=0,lease_token=NULL
+    WHERE eid=? AND tracking_enabled=1 AND (? IS NULL OR lease_token=?)`,
+    )
+    .bind(now, eid, token, token)
     .run();
   return result.meta.changes > 0;
 }
@@ -318,26 +353,35 @@ async function refreshDailyProgress(
       });
     } catch (error) {
       failed++;
-      const removedInvalid =
-        error.code === "PLAYER_NOT_FOUND" && error.playerId === account.eid
-          ? await removeUnverifiedTracking(db, account.eid, token)
+      const missingPlayer =
+        error.code === "PLAYER_NOT_FOUND" && error.playerId === account.eid;
+      const removedInvalid = missingPlayer
+        ? await removeUnverifiedTracking(db, account.eid, token)
+        : false;
+      const pausedMissing =
+        missingPlayer && !removedInvalid
+          ? await pauseMissingTracking(db, account.eid, token)
           : false;
+      const retired = removedInvalid || pausedMissing;
       const failure = {
         eid: "EI…" + account.eid.slice(-4),
         code: error.code || "COLLECTION_FAILED",
         message: "Collection failed. See server logs for details.",
         removedInvalid,
-        retryAt: removedInvalid ? null : now + 3600,
+        pausedMissing,
+        retryAt: retired ? null : now + 3600,
       };
       failures.push(failure);
       console.error("Daily progress collection failed", failure.code);
-      await db
-        .prepare(
-          `UPDATE player_accounts SET next_attempt_at=?,lease_until=0,lease_token=NULL
-        WHERE eid=? AND lease_token=?`,
-        )
-        .bind(now + 3600, account.eid, token)
-        .run();
+      if (!retired) {
+        await db
+          .prepare(
+            `UPDATE player_accounts SET next_attempt_at=?,lease_until=0,lease_token=NULL
+          WHERE eid=? AND lease_token=?`,
+          )
+          .bind(now + 3600, account.eid, token)
+          .run();
+      }
     }
   }
   return {
@@ -360,6 +404,7 @@ export {
   cancelTracking,
   markTrackingCollected,
   removeUnverifiedTracking,
+  pauseMissingTracking,
   trackingStatus,
   refreshDailyProgress,
 };

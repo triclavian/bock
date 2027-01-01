@@ -282,6 +282,55 @@ assert.equal(
   false,
   "existing progress history is never discarded",
 );
+result = await t.refreshDailyProgress(db);
+assert.equal(result.failed, 1);
+assert.equal(result.failures[0].removedInvalid, false);
+assert.equal(result.failures[0].pausedMissing, true);
+assert.equal(result.failures[0].retryAt, null);
+assert.equal(result.pending, 0);
+assert.equal((await t.trackingSettings(db, invalid)).enabled, false);
+assert.equal(
+  sql
+    .prepare(
+      "SELECT COUNT(*) AS n FROM progress_snapshots WHERE account_id=(SELECT id FROM player_accounts WHERE eid=?)",
+    )
+    .get(invalid).n,
+  1,
+  "pausing a missing account keeps its saved history",
+);
+assert.equal(
+  (await t.refreshDailyProgress(db)).processed,
+  0,
+  "paused missing account is not retried",
+);
+// Failed or expired re-enrollment attempts must not delete preserved history.
+const retryEnrollToken = await t.beginTracking(db, invalid, false);
+await t.cancelTracking(db, invalid, retryEnrollToken);
+assert.equal(
+  sql
+    .prepare(
+      "SELECT COUNT(*) AS n FROM progress_snapshots WHERE account_id=(SELECT id FROM player_accounts WHERE eid=?)",
+    )
+    .get(invalid).n,
+  1,
+  "canceling re-enrollment preserves prior history",
+);
+const expiredReenroll = await t.beginTracking(db, invalid, false);
+now += 301000;
+await t.clearExpiredEnrollments(db);
+assert.equal(await t.finishTracking(db, invalid, expiredReenroll), false);
+assert.equal(
+  sql
+    .prepare(
+      "SELECT COUNT(*) AS n FROM progress_snapshots WHERE account_id=(SELECT id FROM player_accounts WHERE eid=?)",
+    )
+    .get(invalid).n,
+  1,
+  "expiring re-enrollment preserves prior history",
+);
+const resumeToken = await t.beginTracking(db, invalid, false);
+assert.equal(await t.finishTracking(db, invalid, resumeToken), true);
+assert.equal((await t.trackingSettings(db, invalid)).enabled, true);
 await t.setTracking(db, invalid, false);
 lookupError = null;
 

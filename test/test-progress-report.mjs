@@ -13,10 +13,12 @@ assert.ok((await progressReport(query, winter)).failed);
 db.exec(`INSERT INTO player_accounts VALUES
 (1,0,'2026-12-23',unixepoch('2026-12-24 03:00'),0),
 (0,0,NULL,NULL,0),
+(0,0,'2026-12-20',unixepoch('2026-12-21 03:00'),0),
 (1,unixepoch('2026-12-24 05:00'),NULL,NULL,0)`);
 const healthy = await progressReport(query, winter);
 assert.equal(healthy.failed, false);
 assert.match(healthy.summary, /Central \| 1/);
+assert.match(healthy.summary, /Paused \(missing in game\) \| 1/);
 db.exec(`INSERT INTO player_accounts VALUES
 (1,0,'2026-12-24',0,0),
 (1,0,'2026-12-22',0,33),

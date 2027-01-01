@@ -17,8 +17,12 @@ export const collector = {
       includeStatus: false,
       cleanup: false,
     });
+    const deferred =
+      result.failed > 0 &&
+      (!result.failures?.length ||
+        result.failures.some((failure) => failure.retryAt != null));
     return new Response(null, {
-      status: result.failed ? 503 : result.processed ? 200 : 204,
+      status: deferred ? 503 : result.processed ? 200 : 204,
     });
   },
 };
