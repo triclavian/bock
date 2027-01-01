@@ -209,10 +209,10 @@ test("/sw.js is served with no-cache, ETag, and caches /guides offline while byp
   assert.equal(store.has("unrelated-cache"), true);
   assert.equal(store.has(SW_CACHE_NAME), true);
 
-  async function dispatchFetch(url, method = "GET") {
+  async function dispatchFetch(url, method = "GET", headers = {}) {
     let responsePromise = null;
     listeners.get("fetch")({
-      request: new Request(url, { method }),
+      request: new Request(url, { method, headers }),
       respondWith(p) {
         responsePromise = p;
       },
@@ -220,8 +220,8 @@ test("/sw.js is served with no-cache, ETag, and caches /guides offline while byp
     return responsePromise ? await responsePromise : null;
   }
 
-  // 3. API, dashboard, tools, sw.js, unknown guide slugs, POST, and cross-origin are bypassed
-  for (const [url, method] of [
+  // 3. API, dashboard, tools, sw.js, unknown guide slugs, POST, cross-origin, and Range requests are bypassed
+  for (const [url, method, headers] of [
     ["https://example.test/api/profile", "POST"],
     ["https://example.test/api/tracking?eid=EI0000000000000000", "GET"],
     ["https://example.test/", "GET"],
@@ -229,9 +229,14 @@ test("/sw.js is served with no-cache, ETag, and caches /guides offline while byp
     ["https://example.test/sw.js", "GET"],
     ["https://example.test/guides/nonexistent-slug", "GET"],
     ["https://fonts.googleapis.com/css2?family=Google+Sans+Flex", "GET"],
+    [
+      "https://example.test/guide-data/pov-route-methods.pdf",
+      "GET",
+      { range: "bytes=0-1023" },
+    ],
   ]) {
     assert.equal(
-      await dispatchFetch(url, method),
+      await dispatchFetch(url, method, headers),
       null,
       `SW must not intercept ${method} ${url}`,
     );
@@ -270,6 +275,24 @@ test("/sw.js is served with no-cache, ETag, and caches /guides offline while byp
   );
   assert.equal(asset2.status, 200);
   assert.equal(fetchCalls, 1);
+
+  // 6. Cache write failures never turn a successful online response into 503 Offline
+  online = true;
+  const originalOpen = sandbox.caches.open;
+  sandbox.caches.open = async (name) => {
+    const cache = await originalOpen(name);
+    return {
+      ...cache,
+      async put() {
+        throw new TypeError("QuotaExceededError");
+      },
+    };
+  };
+  const pdfRes = await dispatchFetch(
+    "https://example.test/guide-data/pov-route-methods.pdf",
+  );
+  assert.equal(pdfRes.status, 200);
+  assert.equal(await pdfRes.text(), "ok:/guide-data/pov-route-methods.pdf");
 });
 
 test("startup with a remembered Egg ID does not flash demo data on Dashboard or Progress", async (t) => {
@@ -402,15 +425,89 @@ test("failed startup load keeps demo hidden, shows error on Progress, and lets R
   assert.equal($("refresh-btn").classList.contains("hidden"), false);
   assert.equal($("refresh-btn").disabled, false);
 
-  // Clicking Refresh retries the startup EID and reveals the real dashboard
+  // Clicking Refresh clears the old Progress error while retrying, updates on a second failure,
+  // and reveals the dashboard when a subsequent retry succeeds
+  let rejectSecond;
+  const prevFetch = window.fetch;
+  window.fetch = (url, options) => {
+    if (url === "/api/profile" && attempts === 1) {
+      attempts++;
+      return new Promise((_, reject) => {
+        rejectSecond = reject;
+      });
+    }
+    return prevFetch(url, options);
+  };
   $("refresh-btn").click();
+  assert.equal($("progress-empty").textContent, "Loading progress…");
+  rejectSecond(Error("Egg, Inc. timed out"));
   await new Promise(setImmediate);
   assert.equal(attempts, 2);
+  assert.equal($("progress-empty").textContent, "Egg, Inc. timed out");
+  assert.equal(
+    $("dashboard-view").classList.contains("is-pending-profile"),
+    true,
+  );
+
+  $("refresh-btn").click();
+  await new Promise(setImmediate);
+  assert.equal(attempts, 3);
   assert.equal(
     $("dashboard-view").classList.contains("is-pending-profile"),
     false,
   );
   assert.equal($("profile-name").textContent, "Recovered farm");
+});
+
+test("account switch superseding a pending startup load surfaces its failure on Progress", async (t) => {
+  const html = readFileSync("src/page.html", "utf8");
+  const dashboard = readFileSync("build/browser.js", "utf8");
+  const eidA = "EI0000000000000000";
+  const eidB = "EI0000000000000001";
+
+  const { window } = setupDom(
+    html,
+    new Map([
+      ["egg-forge-eid", eidA],
+      [
+        "egg-forge-accounts",
+        JSON.stringify([
+          { eid: eidA, name: "Farm A" },
+          { eid: eidB, name: "Farm B" },
+        ]),
+      ],
+      ["bock-section", "progress"],
+    ]),
+    "https://example.test/",
+    false,
+  );
+  t.after(() => window.close());
+  window.fetch = (url, options) => {
+    if (url === "/api/profile") {
+      const body = JSON.parse(options.body);
+      if (body.eid === eidA) return new Promise(() => {});
+      return Promise.reject(Error("Switch failed"));
+    }
+    return Promise.resolve({ ok: true, json: async () => ({ snapshots: [] }) });
+  };
+  window.eval(dashboard);
+
+  const $ = (id) => window.document.getElementById(id);
+  assert.equal($("progress-empty").textContent, "Loading progress…");
+
+  // Open profile menu and switch to Farm B while Farm A's startup fetch is still in flight
+  $("connect-toggle").click();
+  const switchBtn = [...$("profile-menu").querySelectorAll("button")].find(
+    (b) => b.textContent.includes("Farm B"),
+  );
+  assert.ok(switchBtn, "saved Farm B switch button should exist");
+  switchBtn.click();
+  await new Promise(setImmediate);
+  assert.equal($("progress-empty").textContent, "Switch failed");
+  assert.equal(
+    $("dashboard-view").classList.contains("is-pending-profile"),
+    true,
+  );
 });
 
 test("first-time visitors without a remembered Egg ID still see demo data immediately", async (t) => {

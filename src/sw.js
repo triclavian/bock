@@ -33,14 +33,28 @@ function isGuideStaticData(pathname) {
   );
 }
 
+async function safePut(cache, key, response) {
+  if (response.status !== 200) return;
+  try {
+    await cache.put(key, response.clone());
+  } catch {
+    // Ignore storage/quota errors so successful network responses still pass through.
+  }
+}
+
 async function networkFirst(request, cacheKey = request) {
-  const cache = await caches.open(SW_CACHE_NAME);
+  let cache = null;
+  try {
+    cache = await caches.open(SW_CACHE_NAME);
+  } catch {
+    // Continue to network even if Cache Storage is unavailable.
+  }
   try {
     const response = await fetch(request);
-    if (response.ok) await cache.put(cacheKey, response.clone());
+    if (cache) await safePut(cache, cacheKey, response);
     return response;
   } catch {
-    const cached = await cache.match(cacheKey);
+    const cached = cache ? await cache.match(cacheKey).catch(() => null) : null;
     if (cached) return cached;
     return new Response("Offline", {
       status: 503,
@@ -50,11 +64,16 @@ async function networkFirst(request, cacheKey = request) {
 }
 
 async function cacheFirst(request) {
-  const cache = await caches.open(SW_CACHE_NAME);
-  const cached = await cache.match(request);
-  if (cached) return cached;
+  let cache = null;
+  try {
+    cache = await caches.open(SW_CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  } catch {
+    // Fall through to network when Cache Storage is unavailable.
+  }
   const response = await fetch(request);
-  if (response.ok) await cache.put(request, response.clone());
+  if (cache) await safePut(cache, request, response);
   return response;
 }
 
@@ -86,6 +105,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (event.request.headers.has("range")) return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;

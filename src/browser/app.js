@@ -841,7 +841,10 @@ session = createSession({
   showMessage,
   toast,
   onAccountsChange: () => accountSwitcher?.render(),
-  onAutoLoadError: (msg) => {
+  onLoadStart: () => {
+    if (pendingStartupProfile) ProgressView.setPending();
+  },
+  onLoadError: (msg) => {
     if (pendingStartupProfile) ProgressView.setLoadError(msg);
   },
 });

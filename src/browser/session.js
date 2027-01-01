@@ -18,7 +18,8 @@ export function createSession({
   showMessage,
   toast,
   onAccountsChange,
-  onAutoLoadError,
+  onLoadStart,
+  onLoadError,
 }) {
   const trackingChoices = new Map();
   // A remembered "on" is not a new opt-in: the database record may be deleted.
@@ -215,7 +216,8 @@ export function createSession({
     }
   };
   let requestSeq = 0,
-    loadController;
+    loadController,
+    lastAttemptedEid = null;
   function bookmarkedPlayerId() {
     // Fragments stay out of the page request; query links work too.
     for (const params of [
@@ -250,6 +252,8 @@ export function createSession({
     const seq = ++requestSeq;
     loadController?.abort();
     loadController = new AbortController();
+    lastAttemptedEid = id;
+    onLoadStart?.();
     $("refresh-btn").disabled = true;
     $("track-progress").disabled = true;
     $("load-btn").disabled = true;
@@ -316,7 +320,7 @@ export function createSession({
     } catch (err) {
       if (seq === requestSeq && err.name !== "AbortError") {
         showMessage(err.message);
-        if (auto) onAutoLoadError?.(err.message);
+        onLoadError?.(err.message);
       }
     } finally {
       if (seq === requestSeq) {
@@ -331,7 +335,6 @@ export function createSession({
     if (!$("load-btn").disabled)
       $("load-btn").textContent = loadFarmButtonLabel($("eid").value);
   }
-  let lastAttemptedEid = null;
   $("refresh-btn").onclick = () => {
     const target = state.profile.sourceEid || lastAttemptedEid;
     if (target) void loadProfile(target);
