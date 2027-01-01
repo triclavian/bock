@@ -114,11 +114,12 @@ export function summarizeRoute(results) {
     rows: sorted[0].rows.map((_, i) => {
       const sample = middle.map((r) => r.rows[i]);
       const days = sorted.map((r) => r.rows[i].day).sort((a, b) => a - b);
+      const median =
+        (days[Math.floor((days.length - 1) / 2)] +
+          days[Math.floor(days.length / 2)]) /
+        2;
       return {
-        day:
-          (days[Math.floor((days.length - 1) / 2)] +
-            days[Math.floor(days.length / 2)]) /
-          2,
+        day: Number(median.toFixed(2)),
         ...Object.fromEntries(
           ["equip", "gear", "next"]
             .map((key) => [
@@ -149,11 +150,12 @@ function guideSummaries(trials, baseSeed) {
 function workedExamples(trials, baseSeed) {
   return currentPaths.map((route, i) => {
     const results = Array.from({ length: trials }, (_, offset) => {
-      const seed = baseSeed + 10000 * i + offset;
+      const seed = baseSeed + offset;
       const { totalDays, rows } = runCoupledTrial(route, i, {
         ...configs[i],
         seed,
         record: true,
+        recordLaunches: true,
       });
       return { seed, totalDays, rows };
     }).sort((a, b) => a.totalDays - b.totalDays);

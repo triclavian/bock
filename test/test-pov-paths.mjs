@@ -323,6 +323,17 @@ test("selective research snapshots are strictly monotone across price ceilings",
   }
 });
 
+test("multi-cycle research funding preserves Friday timing and accumulated deliveries", () => {
+  // The interval-by-interval replay buys the final upgrade on Friday (day 336).
+  const replay = replayRow(
+    { from: 0, to: 20, perEgg: 4, steps: [{ egg: "C", ceiling: 20 }] },
+    0,
+    { startClock: 6 },
+  );
+  assert.equal(replay.clock, 336);
+  assert.ok(Math.abs(replay.delivered.C - 67002955045) < 1);
+});
+
 test("calendar clock enforces Thursday/Friday opening alignment on General 0→20", () => {
   const opening = paths[0].rows[0];
   const thu = replayRow(opening, 0, { startClock: 6 });

@@ -670,6 +670,7 @@ export function runCoupledTrial(
     time2x = true,
     seed,
     record = false,
+    recordLaunches = false,
     playerProfile = profile,
     startClock = 6,
     initialDelivered = null,
@@ -798,7 +799,7 @@ export function runCoupledTrial(
     const snap = rowSnapshot(row.build) ?? farm;
     let exhenBatchIdx = 0;
     let equip;
-    const launches = [];
+    const launches = recordLaunches ? [] : null;
     let deliveryMetThisRow = true;
     let earningsMetThisRow = true;
 
@@ -857,7 +858,7 @@ export function runCoupledTrial(
           const target = missionTarget(s, id, row, exhenBatchIdx);
           if (id === 9) {
             exhenBatchIdx++;
-            if (record)
+            if (launches)
               launches.push({
                 target:
                   lootData.artifacts.find((a) => a.id === target)?.name ??
@@ -916,7 +917,7 @@ export function runCoupledTrial(
         te: res.claimedTE,
         ...(startingTotemTier !== null && { startingTotemTier }),
         ...(equip?.length && { equip }),
-        ...(launches.length && { launches }),
+        ...(launches?.length && { launches }),
         ...(row.gear &&
           currentDelivery.length && { gear: packSet(currentDelivery) }),
         ...(row.next &&
@@ -1667,7 +1668,6 @@ export function simulatePersonalPath(
         carryNote: resolvedRow.carryNote,
       }),
       ...(simRow.equip && { equip: simRow.equip }),
-      ...(simRow.launches && { launches: simRow.launches }),
       ...(simRow.gear && { gear: simRow.gear }),
       ...(simRow.next && { next: simRow.next }),
     };

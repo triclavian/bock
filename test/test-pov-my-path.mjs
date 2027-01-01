@@ -634,6 +634,11 @@ test("My path retunes the first two delivery targets from 48 TE and keeps the fi
     1,
     "keep the Corvette drops when skipping would slow progress",
   );
+  // With an empty inventory the guide targets win this comparison.
+  assert.deepEqual(
+    bare.rows.slice(0, 2).map((row) => row.perEgg),
+    [10, 16],
+  );
   assert.ok(bare.rows[0].to >= 5 * bare.rows[0].perEgg);
   assert.equal(bare.rows[1].from, bare.rows[0].to);
   assert.ok(bare.rows[1].to >= 5 * bare.rows[1].perEgg);

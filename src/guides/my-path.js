@@ -128,7 +128,6 @@ export function hydrateRows(result) {
       equip,
       gear,
       next,
-      launches: simRow.launches,
       steps: baseSteps.map((step) => {
         if (!step.equip) return step;
         const launch = step.goal.split(" · Equip ")[0];
