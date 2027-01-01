@@ -714,6 +714,10 @@ body.drawer-open {
   background: var(--panel);
 }
 
+.settings-row[hidden] {
+  display: none;
+}
+
 .settings-row + .settings-row {
   border-top: 1px solid var(--line);
 }

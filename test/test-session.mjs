@@ -554,4 +554,66 @@ assert.equal(
 await cross.el("connect-form").onsubmit({ preventDefault() {} });
 assert.equal(JSON.parse(cross.calls.at(-1).body).trackProgress, true);
 
+// A paused missing-in-game farm with saved history can be deleted from a fresh browser without a game lookup.
+const pausedStorage = new Map(),
+  pausedMissingId = "EI0000000000000044",
+  paused = bootDashboard(pausedStorage, async (url, options) => {
+    if (url === "/api/tracking") {
+      const body = JSON.parse(options.body);
+      if (body.readOnly)
+        return {
+          ok: true,
+          json: async () => ({
+            enabled: false,
+            known: true,
+            hasHistory: true,
+            available: true,
+          }),
+        };
+      return {
+        ok: true,
+        json: async () => ({
+          enabled: false,
+          known: false,
+          hasHistory: false,
+          available: true,
+        }),
+      };
+    }
+    return {
+      ok: false,
+      status: 404,
+      json: async () => ({
+        error: "No player found for this Egg ID.",
+        code: "PLAYER_NOT_FOUND",
+      }),
+    };
+  });
+paused.el("eid").value = pausedMissingId;
+paused.el("eid").oninput();
+await new Promise(setImmediate);
+assert.equal(paused.el("track-progress").checked, false);
+assert.equal(paused.el("paused-history-row").hidden, false);
+let pausedDelete = paused.el("delete-paused-history").onclick();
+assert.equal(paused.el("delete-history-dialog").open, true);
+assert.equal(paused.el("delete-history-id").textContent, pausedMissingId);
+paused.el("delete-history-dialog").close("cancel");
+await pausedDelete;
+assert.equal(paused.calls.length, 1);
+assert.equal(paused.el("paused-history-row").hidden, false);
+pausedDelete = paused.el("delete-paused-history").onclick();
+paused.el("delete-history-dialog").close("delete");
+await pausedDelete;
+assert.equal(paused.calls.length, 2);
+assert.equal(paused.calls[1].url, "/api/tracking");
+assert.deepEqual(JSON.parse(paused.calls[1].body), {
+  eid: pausedMissingId,
+  enabled: false,
+});
+assert.equal(paused.el("paused-history-row").hidden, true);
+assert.equal(
+  pausedStorage.get("egg-forge-tracking:" + pausedMissingId),
+  "false",
+);
+
 await Promise.all(windows.map((w) => w.happyDOM.close()));

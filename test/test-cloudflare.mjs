@@ -82,4 +82,36 @@ assert.equal(
   ).status,
   404,
 );
+// A definitive missing-player response retires the account without deferring.
+const missingEid = "EI0000000000000042";
+sql
+  .prepare(
+    "INSERT INTO player_accounts(eid,tracking_enabled,created_at,updated_at,last_collected_at,last_collected_day) VALUES (?,1,0,0,100,'2020-01-01')",
+  )
+  .run(missingEid);
+const missingMsg = Buffer.from(
+  "user does not exist with user id " + missingEid,
+);
+const originalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async () =>
+    new Response(
+      Buffer.concat([
+        Buffer.from([42, missingMsg.length]),
+        missingMsg,
+      ]).toString("base64"),
+    );
+  const res = await collector.fetch(new Request(url, { method: "POST" }), {
+    DB: db,
+  });
+  assert.equal(res.status, 200);
+  assert.equal(
+    sql
+      .prepare("SELECT tracking_enabled FROM player_accounts WHERE eid=?")
+      .get(missingEid).tracking_enabled,
+    0,
+  );
+} finally {
+  globalThis.fetch = originalFetch;
+}
 sql.close();

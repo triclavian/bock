@@ -37,6 +37,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
     connectedId = null,
     checkedId = null,
     enabled = null,
+    hasHistory = false,
     request = 0,
     preferenceRequest = 0,
     attempted = false,
@@ -44,7 +45,11 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
     pendingPreference;
   const current = () => normalizePlayerId(input.value);
   function syncSaveButton() {
-    if (!save.disabled) save.textContent = loadFarmButtonLabel(input.value);
+    if (!save.disabled)
+      save.textContent =
+        !enabled && hasHistory && !track.checked && remove.checked
+          ? "Delete history"
+          : loadFarmButtonLabel(input.value);
   }
   function setLabel(text) {
     if (nameEl) nameEl.textContent = text;
@@ -62,16 +67,19 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
   }
   function confirm() {
     const wasHidden = warning.hidden;
-    warning.hidden = !(enabled && !track.checked);
+    const deleting = Boolean((enabled || hasHistory) && !track.checked);
+    warning.hidden = !deleting;
     remove.checked = false;
-    remove.required = !warning.hidden;
+    remove.required = Boolean(enabled && !track.checked);
     if (wasHidden && !warning.hidden) refreshJoke(warning, "deleteHistory");
+    syncSaveButton();
   }
   async function preference() {
     const eid = current(),
       seq = ++preferenceRequest;
     checkedId = null;
     enabled = null;
+    hasHistory = false;
     track.disabled = validPlayerId(eid);
     track.checked = newFarmChoice;
     error.textContent = "";
@@ -91,6 +99,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
       if (!res.ok || !pref?.available) throw Error();
       checkedId = eid;
       enabled = pref.enabled;
+      hasHistory = Boolean(pref.hasHistory);
       track.disabled = false;
       // A remembered preference must never revive tracking deleted elsewhere.
       const fresh =
@@ -114,7 +123,11 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
     save.disabled = value;
     if (refreshBtn) refreshBtn.disabled = value;
     track.disabled = value || checkedId !== current();
-    save.textContent = value ? "Loading…" : loadFarmButtonLabel(input.value);
+    save.textContent = value
+      ? "Loading…"
+      : !enabled && hasHistory && !track.checked && remove.checked
+        ? "Delete history"
+        : loadFarmButtonLabel(input.value);
   }
   async function load(
     eid,
@@ -128,6 +141,15 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
       !switchAccount &&
       checkedId === eid &&
       track.checked !== enabled;
+    const deletePaused =
+      !auto &&
+      !refresh &&
+      !switchAccount &&
+      checkedId === eid &&
+      !enabled &&
+      hasHistory &&
+      !track.checked &&
+      remove.checked;
     if (change && !track.checked && !remove.checked) return;
     if (refresh) {
       if (refreshBtn) refreshBtn.disabled = true;
@@ -136,6 +158,30 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
       busy(true);
     } else setLabel("Loading…");
     try {
+      if (deletePaused) {
+        const res = await fetch("/api/tracking", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ eid, enabled: false }),
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {}
+        if (seq !== request) return;
+        if (!res.ok || !data)
+          throw Error(data?.error || "Could not delete saved history.");
+        enabled = false;
+        hasHistory = false;
+        try {
+          localStorage.setItem("egg-forge-tracking:" + eid, "false");
+        } catch {}
+        confirm();
+        if (dialog.open) dialog.close();
+        if (get("settings-dialog")?.open) get("settings-dialog").close();
+        toast("Saved history deleted");
+        return;
+      }
       const res = await fetch("/api/profile", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -267,6 +313,7 @@ export function guideConnection(onFarm, toast, { onOpenMenu } = {}) {
     if (!validPlayerId(current())) newFarmChoice = track.checked;
     confirm();
   };
+  remove.onchange = () => syncSaveButton();
   get("guide-cancel").onclick = () => dialog.close();
   dialog.oncancel = (e) => {
     if (save.disabled) e.preventDefault();

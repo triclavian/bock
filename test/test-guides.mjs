@@ -1462,6 +1462,71 @@ test("new guide IDs default to tracking on manual submit only, with a non-destru
   }
 });
 
+test("paused guide IDs with saved history can be deleted from a fresh browser without a game lookup", async () => {
+  const win = await bootPage("/guides/enlightenment-diamond#trophy-times");
+  try {
+    const get = (id) => win.document.getElementById(id);
+    const id = "EI" + "4".repeat(16),
+      requests = [];
+    win.fetch = async (url, opts) => {
+      const body = JSON.parse(opts.body);
+      requests.push({ url, body });
+      if (url === "/api/tracking") {
+        if (body.readOnly)
+          return {
+            ok: true,
+            json: async () => ({
+              enabled: false,
+              known: true,
+              hasHistory: true,
+              available: true,
+            }),
+          };
+        return {
+          ok: true,
+          json: async () => ({
+            enabled: false,
+            known: false,
+            hasHistory: false,
+            available: true,
+          }),
+        };
+      }
+      return {
+        ok: false,
+        status: 404,
+        json: async () => ({
+          error: "No player found for this Egg ID.",
+          code: "PLAYER_NOT_FOUND",
+        }),
+      };
+    };
+    get("guide-connect").click();
+    get("guide-eid").value = id;
+    get("guide-eid").dispatchEvent(new win.Event("input", { bubbles: true }));
+    await new Promise(setImmediate);
+    assert.equal(get("guide-track").checked, false);
+    assert.equal(get("guide-confirm").hidden, false);
+    assert.equal(get("guide-delete").required, false);
+    get("guide-delete").click();
+    assert.equal(get("guide-load").textContent, "Delete history");
+    get("guide-load").click();
+    await new Promise(setImmediate);
+    assert.deepEqual(requests.at(-1), {
+      url: "/api/tracking",
+      body: { eid: id, enabled: false },
+    });
+    assert.equal(
+      requests.some((r) => r.url === "/api/profile"),
+      false,
+    );
+    assert.equal(get("farm-dialog").open, false);
+    assert.equal(win.localStorage.getItem("egg-forge-tracking:" + id), "false");
+  } finally {
+    win.close();
+  }
+});
+
 test("invalid growth fields keep the EB target and pause estimates through gear changes", async () => {
   const win = await bootPage("/guides/enlightenment-diamond#trophy-times");
   try {
