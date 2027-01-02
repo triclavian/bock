@@ -110,17 +110,29 @@ test("preloads fill habs, fresh legs grow, and lunar uses away earnings", () => 
 });
 
 test("ten-minute presets respect permit limits and boost the right families", () => {
+  const slotCount = (combo) => {
+    const feedSlots = combo.feed
+      ? combo.feed >= 50
+        ? combo.feed / 50
+        : combo.feed / 10
+      : 0;
+    const beaconSlots = combo.beacon
+      ? combo.beacon >= 50
+        ? combo.beacon / 50
+        : combo.beacon >= 10
+          ? combo.beacon / 10
+          : combo.beacon / 2
+      : 0;
+    return (
+      feedSlots + Number(!!combo.prism) + Number(!!combo.soul) + beaconSlots
+    );
+  };
   for (const multi of [false, true]) {
     const free = prestigePresets(2, multi);
     const pro = prestigePresets(4, multi);
-    assert.equal(Object.keys(free).length, 2);
+    assert.equal(Object.keys(free).length, 3);
     for (const [key, combo] of Object.entries(pro)) {
-      const count =
-        (combo.feed || 0) / 50 +
-        Number(!!combo.prism) +
-        Number(!!combo.soul) +
-        (combo.beacon === 20 ? 2 : (combo.beacon || 0) / 50);
-      assert.equal(count, key in free ? 2 : 5);
+      assert.equal(slotCount(combo), key in free ? 2 : 5);
       assert.equal(!!combo.prism, multi);
       if (key in free) assert.deepEqual(combo, free[key]);
     }
@@ -128,14 +140,28 @@ test("ten-minute presets respect permit limits and boost the right families", ()
     assert.equal(pro.extraFeed.beacon, 50);
     assert.equal(pro.double.beacon, 100);
     assert.equal(pro.budget.beacon, 20);
+    assert.equal(pro.singleBudget.beacon, 10);
   }
-  const { double, extraFeed } = prestigePresets(4, false);
-  const payout = (boosts) =>
-    prestigeEstimates({ ...base, prestigeBoosts: boosts }, [])[0].gain;
-  // Three feeds and one beacon produce 1.5 × 0.5² of the virtual earnings.
+  const preload = prestigePresets(4, false);
+  const { double, triple, extraFeed } = preload;
+  assert.deepEqual(triple, { feed: 50, soul: 500, beacon: 150 });
+  assert.equal("beaconSoul" in preload, false);
+  const payout = (boosts, items = []) =>
+    prestigeEstimates({ ...base, prestigeBoosts: boosts }, items)[0].gain;
+  // One feed and three beacons produce 0.5 × 1.5² = 1.125 of double beacon's virtual earnings.
+  near(payout(triple), payout({ ...double, feed: double.feed * 1.125 }));
+  assert.ok(payout(triple) > payout(double));
+  // Three feeds and one beacon produce 1.5 × 0.5² of double beacon's virtual earnings.
   near(payout(extraFeed), payout({ ...double, feed: double.feed * 0.375 }));
   const free = prestigePresets(2, false);
-  near(payout(free.feedSoul), payout(free.beaconSoul));
+  assert.equal(Object.keys(free)[0], "feedSoul");
+  assert.equal("beaconSoul" in free, false);
+  // Feed + Soul ties Boost + Soul without a Monocle and strictly beats it with one.
+  const monocle = [gear("28:3:0")];
+  near(payout(free.feedSoul), payout({ soul: 500, beacon: 50 }));
+  assert.ok(
+    payout(free.feedSoul, monocle) > payout({ soul: 500, beacon: 50 }, monocle),
+  );
 });
 
 test("prestige picks persist per profile, permit and strategy without stale gear", async () => {
@@ -145,43 +171,60 @@ test("prestige picks persist per profile, permit and strategy without stale gear
     const profile = { ...demoProfile(), sourceEid: "boost-fixture" };
     const doc = window.document;
     const preset = () => doc.querySelector("[data-prestige-preset]");
+    const selectedPreset = () =>
+      preset().querySelector("option[selected]")?.value ?? preset().value;
     const change = (el, v) => {
       el.value = v;
       el.dispatchEvent(new window.Event("change", { bubbles: true }));
     };
+    const assertNamedOptions = () => {
+      for (const opt of preset().options) {
+        assert.ok(
+          opt.textContent && opt.textContent !== "undefined",
+          opt.value,
+        );
+      }
+    };
     setProfile(profile);
     selectGoal("prestige");
+    assertNamedOptions();
     const collect = () => doc.querySelector(".preload-stats b").textContent;
     const original = collect();
-    change(preset(), "extraFeed");
+    change(preset(), "triple");
     assert.notEqual(collect(), original);
+    assert.equal(state.params.prestigeBoosts.beacon, 150);
+    change(preset(), "extraFeed");
     assert.equal(state.params.prestigeBoosts.feed, 150);
     const multi = doc.getElementById("multistige");
     multi.click();
-    assert.equal(preset().value, "double");
+    assertNamedOptions();
+    assert.equal(selectedPreset(), "double");
     change(preset(), "budget");
     change(doc.querySelector("[data-prestige-rebuild]"), "75");
     change(doc.querySelector("[data-prestige-running]"), "85");
     doc.querySelector('[data-multistige="false"]').click();
-    assert.equal(preset().value, "extraFeed");
+    assert.equal(selectedPreset(), "extraFeed");
     change(doc.getElementById("slots"), "2");
-    assert.equal(preset().options.length, 2);
-    assert.equal(state.params.feedBoost, false);
-    change(preset(), "feedSoul");
+    assertNamedOptions();
+    assert.equal(preset().options.length, 3);
+    assert.equal(selectedPreset(), "feedSoul");
+    assert.equal(state.params.feedBoost, true);
+    change(preset(), "smallSoul");
+    assert.equal(state.params.prestigeBoosts.soul, 50);
     assert.equal(state.params.feedBoost, true);
     change(doc.getElementById("slots"), "4");
-    assert.equal(preset().value, "extraFeed");
+    assert.equal(selectedPreset(), "extraFeed");
     setProfile({ ...profile, sourceEid: "another-fixture" });
     selectGoal("prestige");
-    assert.equal(preset().value, "double");
+    assert.equal(selectedPreset(), "double");
     assert.equal(state.prestigeRebuild, null);
     assert.equal(state.prestigeRunning, 90);
     setProfile(profile);
     assert.equal(state.prestigeRebuild, 75);
     assert.equal(state.prestigeRunning, 85);
-    assert.equal(preset().value, "extraFeed");
+    assert.equal(selectedPreset(), "extraFeed");
     multi.click();
-    assert.equal(preset().querySelector("option[selected]").value, "budget");
+    assert.equal(selectedPreset(), "budget");
     assert.equal(state.params.prestigeBoosts.beacon, 20);
   } finally {
     await window.happyDOM.close();

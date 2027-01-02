@@ -10,15 +10,55 @@ import {
 
 const names = {
   double: "Pro · Double beacon",
+  triple: "Pro · Triple beacon",
   extraFeed: "Pro · Extra feed",
-  budget: "Pro · Budget",
-  beaconSoul: "F2P · Boost + Soul",
+  tripleBudget: "Pro · 3× 10× beacon",
+  budget: "Pro · 2× 10× beacon",
+  singleBudget: "Pro · 1× 10× beacon",
+  miniBeacon: "Pro · 3× 2× beacon",
+  smallPrismBudget: "Pro · 100× Prism · 2× 10×",
+  smallPrismSingle: "Pro · 100× Prism · 1× 10×",
   feedSoul: "F2P · Feed + Soul",
+  smallSoul: "F2P · Feed + 50× Soul",
+  starterPreload: "F2P · 10× Feed + 50× Soul",
   prismSoul: "F2P · Prism + Soul",
   smallPrism: "F2P · 100× Prism + Soul",
+  starterMulti: "F2P · 100× Prism + 50× Soul",
   none: "No boosts",
   feed: "Bird Feed only",
 };
+
+const BOOST_TIERS = {
+  feed: [
+    [50, "jimbos_orange"],
+    [10, "jimbos_purple"],
+    [3, "jimbos_blue"],
+  ],
+  prism: [
+    [1000, "tachyon_prism_orange"],
+    [100, "tachyon_prism_purple"],
+    [10, "tachyon_prism_blue"],
+  ],
+  soul: [
+    [500, "soul_beacon_orange"],
+    [50, "soul_beacon_purple"],
+    [5, "soul_beacon_blue"],
+  ],
+  beacon: [
+    [50, "boost_beacon_orange"],
+    [10, "boost_beacon_purple"],
+    [5, "boost_beacon_blue_big"],
+    [2, "boost_beacon_blue"],
+  ],
+};
+
+function boostTier(family, total) {
+  const tiers = BOOST_TIERS[family];
+  const match =
+    tiers.find(([unit]) => total >= unit && total % unit === 0) ||
+    tiers[tiers.length - 1];
+  return [match[1], Math.max(1, Math.round(total / match[0]))];
+}
 
 function clock(seconds) {
   const whole = Math.round(seconds);
@@ -27,22 +67,14 @@ function clock(seconds) {
 
 export function prestigeRecipe({ feed, prism, soul, beacon }) {
   return [
-    [feed, "Bird Feed", "jimbos_orange", feed / 50],
-    [
-      prism,
-      "Tachyon Prism",
-      prism === 100 ? "tachyon_prism_purple" : "tachyon_prism_orange",
-    ],
-    [soul, "Soul Beacon", "soul_beacon_orange"],
-    [
-      beacon,
-      "Boost Beacon",
-      beacon === 20 ? "boost_beacon_purple" : "boost_beacon_orange",
-      beacon === 20 ? 2 : beacon / 50,
-    ],
+    ["feed", feed, "Bird Feed"],
+    ["prism", prism, "Tachyon Prism"],
+    ["soul", soul, "Soul Beacon"],
+    ["beacon", beacon, "Boost Beacon"],
   ]
-    .filter(([n]) => n)
-    .map(([n, name, icon, count = 1]) => {
+    .filter(([, n]) => n)
+    .map(([family, n, name]) => {
+      const [icon, count] = boostTier(family, n);
       const src = assetUrl("/assets/b_icon_" + icon + ".png");
       const image = `<img alt="${name}" src="${src}" width="22" height="22">`;
       return `<span title="${n}× ${name}">${image.repeat(count)}${n}×</span>`;

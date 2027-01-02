@@ -25,31 +25,57 @@ export function calibrationMultiplier(value) {
 
 // Each preset fits one 10-minute timer. Add like boosts, then apply
 // Boost Beacons to each active family. Pro players can use two-boost sets too.
-const soul = 500,
+const feed = 50,
+  smallFeed = 10,
+  soul = 500,
+  smallSoul = 50,
   beacon = FARM_FACTS.boosts.boost_beacon_orange.value,
   budget = FARM_FACTS.boosts.boost_beacon_purple.value,
-  prism = FARM_FACTS.boosts.tachyon_prism_orange.value;
+  smallBeacon = FARM_FACTS.boosts.boost_beacon_blue.value,
+  prism = FARM_FACTS.boosts.tachyon_prism_orange.value,
+  smallPrism = FARM_FACTS.boosts.tachyon_prism_purple_v2.value;
 
 export function prestigePresets(slots, multi, context = "auto") {
   const presets = {};
   if (context === "0") presets.none = {};
-  if (context === "1") presets.feed = { feed: 50 };
-  if (context === "2" && slots === 2) presets.feedSoul = { feed: 50, soul };
+  if (context === "1") presets.feed = { feed };
+  if (context === "2" && slots === 2) presets.feedSoul = { feed, soul };
   if (slots !== 2) {
-    const base = multi ? { feed: 50, prism, soul } : { feed: 100, soul };
-    presets.double = { ...base, beacon: 2 * beacon };
-    presets.extraFeed = { ...base, feed: base.feed + 50, beacon };
-    presets.budget = { ...base, beacon: 2 * budget };
+    if (multi) {
+      presets.double = { feed, prism, soul, beacon: 2 * beacon };
+      presets.extraFeed = { feed: 2 * feed, prism, soul, beacon };
+      presets.budget = { feed, prism, soul, beacon: 2 * budget };
+      presets.singleBudget = { feed: 2 * feed, prism, soul, beacon: budget };
+      presets.smallPrismBudget = {
+        feed,
+        prism: smallPrism,
+        soul,
+        beacon: 2 * budget,
+      };
+      presets.smallPrismSingle = {
+        feed: 2 * feed,
+        prism: smallPrism,
+        soul,
+        beacon: budget,
+      };
+    } else {
+      presets.double = { feed: 2 * feed, soul, beacon: 2 * beacon };
+      presets.triple = { feed, soul, beacon: 3 * beacon };
+      presets.extraFeed = { feed: 3 * feed, soul, beacon };
+      presets.tripleBudget = { feed, soul, beacon: 3 * budget };
+      presets.budget = { feed: 2 * feed, soul, beacon: 2 * budget };
+      presets.singleBudget = { feed: 3 * feed, soul, beacon: budget };
+      presets.miniBeacon = { feed, soul, beacon: 3 * smallBeacon };
+    }
   }
   if (multi) {
     presets.prismSoul = { prism, soul };
-    presets.smallPrism = {
-      prism: FARM_FACTS.boosts.tachyon_prism_purple_v2.value,
-      soul,
-    };
+    presets.smallPrism = { prism: smallPrism, soul };
+    presets.starterMulti = { prism: smallPrism, soul: smallSoul };
   } else {
-    presets.beaconSoul = { soul, beacon };
-    presets.feedSoul = { feed: 50, soul };
+    presets.feedSoul = { feed, soul };
+    presets.smallSoul = { feed, soul: smallSoul };
+    presets.starterPreload = { feed: smallFeed, soul: smallSoul };
   }
   return presets;
 }
