@@ -371,7 +371,7 @@ const low = [
 // against the exact Virtue fuel recipes in test-pov-paths. H is fueled live.
 const shipNames = {
   2: "short Chicken Heavies",
-  5: "short Corvettes (target Puzzle Cubes)",
+  5: "short Corvettes · Target Puzzle Cubes",
   7: "extended Defihents",
   9: "extended Henerprises",
 };
@@ -554,7 +554,7 @@ function path(id, title, bestFor, text, stages, planner) {
       0,
     );
     const name = batches
-      ? `${build.cars}-car trains · ${exhens} ExHens (${target})`
+      ? `${build.cars}-car trains · ${exhens} ExHens${target && target !== "Untargeted" ? ` · ${target}` : ""}`
       : from === 0 && perEgg === 10
         ? "Craft T3 & T4 Lunar Totems"
         : perEgg <= 10
@@ -589,22 +589,22 @@ export const povPaths = [
     "route-general",
     "General route",
     "Best for most players",
-    "Crafting level 23, 75 prior crafts/item, 4-star Corvette, 8-star Henerprise. 3 check-ins/day, up to 3 active hours for early drones and gifts.",
+    "Crafting level 23, 75 prior crafts/item, 4★ Corvette, 8★ Henerprise. 3 check-ins/day, up to 3 active hours for early drones and gifts.",
     general,
   ),
   path(
     "route-fast",
     "Fast route",
     "Heavy active play & high crafting level",
-    "Crafting level 30, 350 prior crafts/item, 4-star Corvette, 8-star Henerprise. 8 check-ins/day, immediate relaunches, heavy active play (up to 20 hours/day).",
+    "Crafting level 30, 350 prior crafts/item, 4★ Corvette, 8★ Henerprise. 8 check-ins/day, immediate relaunches, up to 20 active hours/day.",
     fastStages,
     ascension,
   ),
   path(
     "route-low-shift",
     "Low-shift route",
-    "Keeping most Soul Eggs (~90%)",
-    "Crafting level 23, 75 prior crafts/item, 4-star Corvette, 8-star Henerprise. 3 check-ins/day, 1 active hour for early drones and gifts.",
+    "Keeping ~90% of Soul Eggs",
+    "Crafting level 23, 75 prior crafts/item, 4★ Corvette, 8★ Henerprise. 3 check-ins/day, 1 active hour for early drones and gifts.",
     low,
   ),
 ];

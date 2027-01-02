@@ -87,7 +87,7 @@ test("the 100 T tank aims for seven missions while warning about its unbuffered 
   assert.equal(plan.total, 100e12);
   const html = fuelPlanHtml(plan, 15);
   assert.match(html, /7 missions/);
-  assert.match(html, /Rounding may leave you short of the last mission/);
+  assert.match(html, /rounding may leave the last mission short/);
   assert.match(html, /No buffer/);
   assert.doesNotMatch(html, /allow 6|safe slider/);
 });
@@ -223,7 +223,7 @@ test("planner dialog defaults from the saved farm, recalculates controls and iso
     assert.match(el("fuel-plan-result").textContent, /25 missions/);
     assert.match(
       el("fuel-plan-result").textContent,
-      /Rounding may leave you short of the last mission/,
+      /rounding may leave the last mission short/,
     );
     change("fuel-plan-ship", "9");
     assert.match(el("fuel-plan-result").textContent, /50 missions/);
@@ -350,7 +350,7 @@ test("planner dialog defaults from the saved farm, recalculates controls and iso
       { eggId: 19 },
     );
     assert.equal(el("fuel-plan-capacity").value, "");
-    assert.match(el("fuel-plan-result").textContent, /Choose your tank size/);
+    assert.match(el("fuel-plan-result").textContent, /Choose a tank size/);
   } finally {
     await window.happyDOM.close();
   }

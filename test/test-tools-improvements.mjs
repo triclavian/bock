@@ -163,7 +163,7 @@ test("Boosts are ordered by category/tier with GE totals, no missing labels, and
   const boostText = $(".boost-grid").textContent;
   assert.match(boostText, /Bird Feed.*Warming Bulbs/);
   assert.match(boostText, /200 GE/);
-  assert.match(document.body.textContent, /Boosts \(shop value\)230/);
+  assert.match(document.body.textContent, /Boosts · shop value230/);
   assert.equal($(".boost-grid .unknown-reward"), null);
 });
 
@@ -183,7 +183,7 @@ test("Epic Research displays GE spent in both the calculator header and Golden E
   profileView(accountReport(b, [], {}, [], { trophies: null }));
   assert.match(
     document.body.textContent,
-    /Epic Research \(full price\)16,672,479/,
+    /Epic Research · full price16,672,479/,
   );
 });
 

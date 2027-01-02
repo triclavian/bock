@@ -32,12 +32,12 @@ document
   ?.setAttribute("aria-current", "page");
 $("title").textContent = {
   profile: "Profile",
-  contracts: "Past contracts",
-  rockets: "Rockets tracker",
+  contracts: "Contracts",
+  rockets: "Rockets",
   inventory: "Inventory",
   crafting: "Crafting planner",
   "eggs-laid": "Eggs laid",
-  consumption: "Consumption sheet",
+  consumption: "Consumption",
   links: "Links",
 }[tool];
 document.title = $("title").textContent + " · The Bock Stops Here";
@@ -75,7 +75,7 @@ function syncAccountUi(farmName) {
   $("name").textContent = farmName || "Connect ID";
   if ($("settings-farm-name"))
     $("settings-farm-name").textContent = isStaticTool
-      ? "Not needed for this page"
+      ? "Not needed"
       : farmName || "Not connected";
   if ($("change")) {
     $("change").hidden = isStaticTool;
@@ -106,7 +106,7 @@ async function load(eid, { manual = false } = {}) {
       body: JSON.stringify({ eid, tool }),
     });
     const data = await res.json().catch(() => null);
-    if (!data) throw Error("Could not load farm. Please retry.");
+    if (!data) throw Error("Could not load farm. Try again.");
     if (!res.ok) throw Error(data.error || "Could not load farm.");
     $("report").inert = false;
     if (current && current !== eid) researchPlan = undefined;

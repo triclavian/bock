@@ -74,9 +74,9 @@ function milestone(row, now) {
 
 function guideComparison(plan) {
   const ratio = plan.actualEB / (plan.eb * 1e21);
-  if (ratio === 1) return "at Guide target";
-  if (ratio < 1) return displayNumber(ratio * 100) + "% of Guide";
-  return displayNumber(ratio).replace(" ", "") + "× above Guide";
+  if (ratio === 1) return "at guide target";
+  if (ratio < 1) return displayNumber(ratio * 100) + "% of guide";
+  return displayNumber(ratio).replace(" ", "") + "× above guide";
 }
 
 export function progressHtml(model, plan, now) {
@@ -110,7 +110,7 @@ export function progressHtml(model, plan, now) {
           ? "Room for Diamond"
           : plan.ready
             ? "Diamond looks achievable"
-            : "Below Guide target";
+            : "Below guide target";
     detail = `<ol>${rows.map((row) => milestone(row, now)).join("")}</ol>
  <div class="enlightenment-check">${gearBadge(plan.gusset)}<div class="goal-summary diamond-summary"><div class="housing-status"><b>${status}</b>
  <span>${esc(plan.gear)} · Wormhole Dampening ${plan.wd}</span>
@@ -120,7 +120,7 @@ export function progressHtml(model, plan, now) {
   const gap = target - model.growthCapacity;
   if (nah && gap > 0 && pop < target)
     detail += `<div class="enlightenment-gap">${goal} needs ${displayNumber(gap)} more hab space</div>`;
-  return `<div class="enlightenment-goal"><b>${goal} · ${displayNumber(pop)} / ${nah ? (target / 1e9).toFixed(2) + "B" : "10B"}</b>
+  return `<div class="enlightenment-goal"><b>${goal} · ${displayNumber(pop).replace(" ", "")} / ${nah ? (target / 1e9).toFixed(2) + "B" : "10B"}</b>
  <progress aria-label="${goal} population" max="100" value="${percent}"></progress>
  <b>${Math.floor(percent)}%</b></div>${detail}`;
 }

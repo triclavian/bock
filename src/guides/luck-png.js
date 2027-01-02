@@ -337,7 +337,7 @@ export async function downloadLuck(summary, playerName = "", minimum = 10) {
     ctx.drawImage(images[icons.indexOf(h.icon)], pad + 19, hy + 19, 50, 50);
     label(
       h.title.toUpperCase() +
-        (h.percentile ? "  ·  " + h.percentile + " percentile" : ""),
+        (h.percentile ? " · " + h.percentile + " percentile" : ""),
       pad + 88,
       hy + 25,
       14,

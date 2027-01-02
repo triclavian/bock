@@ -71,7 +71,7 @@ test("TE inversion accounts for researched and equipped EB bonuses and reported 
   const { window } = setupDom('<div id="tip"></div>');
   const tip = window.document.getElementById("tip");
   tip.innerHTML = memberEarningsDetails({ ...fixture(20), te: 99 }, []);
-  assert.match(tip.textContent, /Truth eggs \(calc\.\)20/);
+  assert.match(tip.textContent, /Est\. Truth eggs20/);
   assert.doesNotMatch(tip.textContent, /99/);
 });
 

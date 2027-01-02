@@ -36,7 +36,7 @@ export function mountInstallApp(
   win.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredPrompt = event;
-    sub.textContent = "Open from your home screen";
+    sub.textContent = "";
     button.hidden = false;
     row.hidden = false;
   });

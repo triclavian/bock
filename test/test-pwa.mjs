@@ -345,7 +345,7 @@ test("startup with a remembered Egg ID does not flash demo data on Dashboard or 
   );
   assert.equal($("overall-stats").innerHTML, "");
   assert.equal($("profile-name").textContent, "Real farmer");
-  assert.match($("message").textContent, /Loading your remembered farm/);
+  assert.match($("message").textContent, /Loading saved farm/);
 
   // Switching to Progress while still loading shows loading state, never demo charts
   $("tab-progress").click();

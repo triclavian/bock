@@ -1465,6 +1465,13 @@ button.yield-line .item small {
   margin: 10px 0 2px;
 }
 
+.compact-label {
+  display: none;
+}
+[data-loot] button {
+  margin-left: 8px;
+}
+
 @media (max-width: 560px) {
   .inventory-actions .inventory-link {
     display: inline-flex;
@@ -1473,6 +1480,9 @@ button.yield-line .item small {
   }
   .wide-label {
     display: none;
+  }
+  .compact-label {
+    display: inline;
   }
   .inventory-bar {
     gap: 4px 8px;

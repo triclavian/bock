@@ -2,11 +2,11 @@ export const endgameRefGuides = [
   {
     slug: "trophies",
     category: "endgame",
-    title: "Normal Trophies (Universe → Edible)",
+    title: "Normal Trophies",
     shortTitle: "Normal Trophies",
     lead: "After Challenges, reaching population milestones earns trophies, with Diamond at 10 billion chickens.",
     summary:
-      "Always work backwards from Universe down to Edible — and grab 19 Prophecy Eggs!",
+      "Work backwards from Universe down to Edible for 19 Prophecy Eggs.",
     icon: "icon_trophy_diamond.png",
     keywords: [
       "trophies",
@@ -25,10 +25,7 @@ export const endgameRefGuides = [
       "prophecy eggs",
     ],
     tldr: [
-      [
-        "Order",
-        "Start at Universe (easiest) and work down to Edible (hardest).",
-      ],
+      ["Order", "Start at Universe and work down to Edible."],
       [
         "10B hurdle",
         "Check that your hab capacity reaches 10B before boosting.",
@@ -38,7 +35,7 @@ export const endgameRefGuides = [
     sections: [
       {
         id: "backwards-order",
-        title: "Diamond Trophy Reward Tiers (Easiest → Hardest)",
+        title: "Diamond Trophy Reward Tiers",
         icon: "icon_trophy_gold.png",
         blocks: [
           { type: "diagram", name: "trophies" },
@@ -78,7 +75,7 @@ export const endgameRefGuides = [
             items: [
               {
                 lead: "The 10B hab hurdle:",
-                text: "4 Chicken Universes hold 7.56B chickens before Wormhole Dampening. To reach 10B, buy Wormhole Dampening levels or equip a shiny Gusset (or both).",
+                text: "4 Chicken Universes hold 7.56B chickens before Wormhole Dampening. Reach 10B with Wormhole Dampening levels, a shiny Gusset, or both.",
               },
               {
                 lead: "Sweeping multiple trophies cheaply:",
@@ -227,7 +224,7 @@ export const endgameRefGuides = [
     tldr: [
       [
         "Target",
-        "10B chickens on Enlightenment (+10 PE) — plan for 50–70 days.",
+        "10B chickens on Enlightenment · +10 PE · plan for 50–70 days.",
       ],
       [
         "Readiness",
@@ -235,7 +232,7 @@ export const endgameRefGuides = [
       ],
       [
         "Prep",
-        "Fill your Fuel Tank first and finish BEFORE Egg Day (July 14).",
+        "Fill your Fuel Tank first and finish before Egg Day (July 14).",
       ],
     ],
     sections: [
@@ -247,7 +244,7 @@ export const endgameRefGuides = [
           { type: "end-checker" },
           {
             type: "p",
-            text: "P.E.G.G. can save entire levels of habitat research. Wood and Chocolate multiply away earnings by 2× and 3×, or 6× together. The target estimates the starting EB to buy four Chicken Universes and the required Wormhole Dampening before habs fill. It assumes a Friday start, 70% off research on Fridays, full silos and 2× video.",
+            text: "P.E.G.G. can save entire levels of habitat research. Wood and Chocolate multiply away earnings by 2× and 3×, or 6× together. The target estimates the starting EB to buy four Chicken Universes and the required Wormhole Dampening before habs fill. It assumes a Friday start, 70% off research on Fridays, full silos, and 2× video.",
           },
         ],
       },
@@ -261,24 +258,24 @@ export const endgameRefGuides = [
             type: "bullets",
             items: [
               {
-                lead: "Keep earning.",
-                text: "Use a Light, Necklace, Lunar Totem and Chalice offline. On Standard, keep your two strongest earners until housing is funded. Switch to growth gear once you can pay for the remaining upgrades.",
+                lead: "Keep earning:",
+                text: "Use a Light, Necklace, Lunar Totem, and Chalice offline. On Standard, keep your two strongest earners until housing is funded. Switch to growth gear once you can pay for the remaining upgrades.",
               },
               {
-                lead: "Time big purchases.",
+                lead: "Time big purchases:",
                 text: "Buy cheap earnings and hatchery upgrades as you go. Save expensive research for the 70% Friday sale. Equip your Puzzle Cube to buy, then switch back.",
               },
               {
-                lead: "Near capacity.",
+                lead: "Near capacity:",
                 text: "Watch the population counter and equip your Clarity-powered Gusset just before habs fill.",
               },
               {
-                lead: "Fill your Fuel Tank FIRST:",
+                lead: "Fill your Fuel Tank first:",
                 text: "A 500T tank holds 25 Extended Henliner launches at 20T each. Once that fuel runs out, refilling means leaving Enlightenment and losing your trophy progress. Plan for a break from ships.",
               },
               {
-                lead: "Finish before Egg Day (July 14):",
-                text: "Check your finish date in Bock so you don't get stuck on Enlightenment during the biggest prestige event of the year.",
+                lead: "Finish before Egg Day:",
+                text: "Check your finish date in Bock so you don’t get stuck on Enlightenment during the biggest prestige event of the year.",
               },
             ],
           },
@@ -291,27 +288,27 @@ export const endgameRefGuides = [
         blocks: [
           {
             type: "table",
-            headers: ["Acronym", "Name", "What It Requires"],
+            headers: ["Acronym", "Name", "Requirement"],
             rows: [
               [
                 "NAH",
                 "Nobel Prize in Animal Husbandry",
-                "Max Enlightenment habs with a T4L Gusset, 3× T4 Clarity and max WD (19.845B without PEGG, 20.83725B with max PEGG).",
+                "Max Enlightenment habs with a T4L Gusset, 3× T4 Clarity, and max WD — 19.85B without P.E.G.G., 20.84B with max P.E.G.G.",
               ],
               [
                 "ACRE",
                 "All Common Research on Enlightenment",
-                "Buying every common research tier on Enlightenment (huge EB + Lunar/Earnings set).",
+                "Buy every common research tier on Enlightenment.",
               ],
               [
                 "ASC",
                 "All-Stars Club",
-                "Maxing star levels on all 11 spaceships (purely cosmetic).",
+                "Max star levels on all 11 spaceships.",
               ],
               [
                 "FED",
                 "Full Egg Dedication",
-                "Max habs on Edible through Universe with a T4L Gusset (14.175B each without PEGG, 14.88375B with max PEGG), plus NAH.",
+                "Max habs on Edible through Universe with a T4L Gusset — 14.18B each without P.E.G.G., 14.88B with max P.E.G.G. — plus NAH.",
               ],
             ],
           },
@@ -324,9 +321,8 @@ export const endgameRefGuides = [
     category: "endgame",
     title: "Top 10 Beginner Mistakes FAQ",
     shortTitle: "Top 10 Mistakes",
-    lead: "These early decisions affect how quickly you can grow, prestige and build your artifact sets.",
-    summary:
-      "The ten classic Egg, Inc. traps from r/EggsInc — dodge all of these and save months!",
+    lead: "These early decisions affect how quickly you can grow, prestige, and build your artifact sets.",
+    summary: "Ten common Egg, Inc. traps and how to avoid them.",
     icon: "egg_pumpkin.png",
     keywords: [
       "mistakes",

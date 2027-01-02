@@ -185,10 +185,10 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
           outlet.innerHTML = lootGrid(stacks);
           return;
         }
-        outlet.textContent = "No loot record for this flight. ";
+        outlet.textContent = "No loot record for this flight.";
       } catch {
         if (!outlet.isConnected) return;
-        outlet.textContent = "Couldn’t load returned items. ";
+        outlet.textContent = "Could not load returned items.";
       }
       const retry = document.createElement("button");
       retry.textContent = "Retry";
@@ -209,7 +209,7 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
       .sort()
       .map((x) => `<option>${esc(x)}</option>`)
       .join("");
-  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Individual missions</h2><select id="mission-order" aria-label="Mission order"><option>Newest first</option><option>Oldest first</option><option>Most loot slots</option><option>Longest duration</option></select><button id="reset-missions">Reset</button></div>
+  log.innerHTML = `<div class="bar"><h2 tabindex="-1" id="log-title">Missions</h2><select id="mission-order" aria-label="Mission order"><option>Newest first</option><option>Oldest first</option><option>Most loot slots</option><option>Longest duration</option></select><button id="reset-missions">Reset</button></div>
   <div class="filters">
     <select id="ship-filter" aria-label="Ship">${options("ships", ordered.map(name))}</select>
     <select id="farm-filter" aria-label="Farm">${options("farms", ordered.map(farm))}</select>
@@ -252,13 +252,16 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
       number(finished.filter((m) => targetName(m)).length) + " targeted",
     ];
     if (unknownTargets)
-      finishedParts.push(number(unknownTargets) + " targets unknown");
+      finishedParts.push(
+        number(unknownTargets) +
+          (unknownTargets === 1 ? " target unknown" : " targets unknown"),
+      );
     if (finished.length) {
       finishedParts.push(
         finished.every((m) => m.capacity != null)
           ? number(finished.reduce((n, m) => n + m.capacity, 0)) +
               " total slots"
-          : "Loot slots unavailable",
+          : "loot slots unavailable",
       );
       if (finished.every((m) => m.durationSeconds > 0)) {
         const finishedSeconds = finished.reduce(
@@ -282,8 +285,8 @@ export function mountMissions({ missions, ships, savedAt, flights }, loadLoot) {
           (m) => `
       <button class="mission line" data-mission="${m.missionIndex}" aria-haspopup="dialog">
         <span class="ship-name">${shipImage(name(m), 32)}<span><b>${esc(name(m))}</b><small>${esc(timestamp(launchDate(m)) || "Launch date unavailable")}</small></span></span>
-        <span>${esc(voyage(m))}<small>${esc(farm(m))} · ${completed(m) ? '<b class="inventory-link">View loot</b>' : esc(status(m))}</small></span>
-        <span>${esc(targetLabel(m))}<small>Loot slots · ${number(m.capacity)}</small></span>
+        <span>${esc(voyage(m))}<small>${esc(farm(m))} · ${completed(m) ? '<b class="inventory-link">Loot ›</b>' : esc(status(m))}</small></span>
+        <span>${esc(targetLabel(m))}<small>${number(m.capacity)} slots</small></span>
       </button>`,
         )
         .join("") || '<p class="empty">No matching missions.</p>';

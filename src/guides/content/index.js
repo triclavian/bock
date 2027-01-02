@@ -208,7 +208,7 @@ export function epicChecklist(permit = "pro") {
           note: "Extend the 2× bonus to 8 hours per ad. With ads disabled, the free bonus lasts 1 hour.",
         },
       ],
-      milestone: pro && "Fuel Tank · 100T (1,000,000 GE)",
+      milestone: pro && "Fuel Tank · 100T · 1,000,000 GE",
       advice:
         "An Extended Henerprise takes 10T of fuel at home. This upgrade lets you stock several launches at once.",
     },
@@ -229,7 +229,7 @@ export function epicChecklist(permit = "pro") {
         },
         {
           id: "afx_mission_capacity",
-          name: "Zero-g Quantum Containment",
+          name: "Zero-G Quantum Containment",
           icon: "r_icon_afx_mission_capacity.png",
           note: "Bring back up to 50% more artifacts per mission.",
         },
@@ -245,43 +245,43 @@ export const BOOST_COMBOS = {
   prestige: {
     pro: [
       {
-        name: "Standard Preloaded Prestige (5 boosts)",
+        name: "Preloaded prestige",
         note: "Best all-around Saturday combo once habs are ~95% full.",
         items: [
           {
             icon: "b_icon_jimbos_orange.png",
-            name: "2× 50x Bird Feed",
+            name: "2× 50× Bird Feed",
             sub: "10m",
           },
           {
             icon: "b_icon_soul_beacon_orange.png",
-            name: "1× 500x Soul Beacon",
+            name: "1× 500× Soul Beacon",
             sub: "10m",
           },
           {
             icon: "b_icon_boost_beacon_orange.png",
-            name: "2× 50x Boost Beacon",
+            name: "2× 50× Boost Beacon",
             sub: "10m",
           },
         ],
       },
       {
-        name: "Budget Preloaded Prestige (Saves GE)",
-        note: "Much cheaper than 2× 50x Boost Beacons, still strong SE.",
+        name: "Budget preloaded prestige",
+        note: "Cheaper than 2× 50× Boost Beacons, still strong SE.",
         items: [
           {
             icon: "b_icon_jimbos_orange.png",
-            name: "2× 50x Bird Feed",
+            name: "2× 50× Bird Feed",
             sub: "10m",
           },
           {
             icon: "b_icon_soul_beacon_orange.png",
-            name: "1× 500x Soul Beacon",
+            name: "1× 500× Soul Beacon",
             sub: "10m",
           },
           {
             icon: "b_icon_boost_beacon_purple.png",
-            name: "2× 10x Boost Beacon",
+            name: "2× 10× Boost Beacon",
             sub: "10m",
           },
         ],
@@ -289,49 +289,49 @@ export const BOOST_COMBOS = {
     ],
     standard: [
       {
-        name: "Standard Permit Top SE Prestige (2 boosts)",
-        note: "Fill habs first, leave room to run chickens, then pop both!",
+        name: "Top SE prestige",
+        note: "Fill habs first, leave room to run chickens, then pop both.",
         items: [
           {
             icon: "b_icon_soul_beacon_orange.png",
-            name: "1× 500x Soul Beacon",
+            name: "1× 500× Soul Beacon",
             sub: "10m",
           },
           {
             icon: "b_icon_boost_beacon_orange.png",
-            name: "1× 50x Boost Beacon",
+            name: "1× 50× Boost Beacon",
             sub: "10m",
           },
         ],
       },
       {
-        name: "Standard Permit Budget Prestige (2 boosts)",
-        note: "Much cheaper GE alternative — still great Saturday gains!",
+        name: "Budget prestige",
+        note: "Cheaper GE alternative with strong Saturday gains.",
         items: [
           {
             icon: "b_icon_jimbos_orange.png",
-            name: "1× 50x Bird Feed",
+            name: "1× 50× Bird Feed",
             sub: "10m",
           },
           {
             icon: "b_icon_soul_beacon_orange.png",
-            name: "1× 500x Soul Beacon",
+            name: "1× 500× Soul Beacon",
             sub: "10m",
           },
         ],
       },
       {
-        name: "Standard Permit Pre-Fill (Before Prestiging)",
-        note: "Close the app during the prism so Internal Hatchery Calm runs 3x!",
+        name: "Pre-fill",
+        note: "Close the app during the prism so Internal Hatchery Calm runs 3×.",
         items: [
           {
             icon: "b_icon_tachyon_prism_orange_big.png",
-            name: "1× 1000x Prism",
+            name: "1× 1000× Prism",
             sub: "10m",
           },
           {
             icon: "b_icon_boost_beacon_purple.png",
-            name: "1× 10x Boost Beacon",
+            name: "1× 10× Boost Beacon",
             sub: "10m",
           },
         ],
@@ -341,27 +341,27 @@ export const BOOST_COMBOS = {
   timed: {
     pro: [
       {
-        name: "Multistige / Lunarstige All-in-One (5 boosts)",
-        note: "Use once you reach Universe in ~2 min (or offline with Lunar Set!).",
+        name: "Multistige / Lunarstige",
+        note: "Use once you reach Universe in ~2m, or offline with a Lunar set.",
         items: [
           {
             icon: "b_icon_jimbos_orange.png",
-            name: "1× 50x Bird Feed",
+            name: "1× 50× Bird Feed",
             sub: "10m",
           },
           {
             icon: "b_icon_tachyon_prism_orange_big.png",
-            name: "1× 1000x Prism",
+            name: "1× 1000× Prism",
             sub: "10m",
           },
           {
             icon: "b_icon_soul_beacon_orange.png",
-            name: "1× 500x Soul Beacon",
+            name: "1× 500× Soul Beacon",
             sub: "10m",
           },
           {
             icon: "b_icon_boost_beacon_orange.png",
-            name: "2× 50x Boost Beacon",
+            name: "2× 50× Boost Beacon",
             sub: "10m",
           },
         ],
@@ -369,17 +369,17 @@ export const BOOST_COMBOS = {
     ],
     standard: [
       {
-        name: "Growth + Soul Eggs (2 boosts)",
+        name: "Growth + Soul Eggs",
         note: "Without Boost Beacons, growth is slower. If rebuilding takes too long, prefill and do a single prestige.",
         items: [
           {
             icon: "b_icon_tachyon_prism_orange_big.png",
-            name: "1× 1000x Prism",
+            name: "1× 1000× Prism",
             sub: "10m",
           },
           {
             icon: "b_icon_soul_beacon_orange.png",
-            name: "1× 500x Soul Beacon",
+            name: "1× 500× Soul Beacon",
             sub: "10m",
           },
         ],
@@ -389,44 +389,44 @@ export const BOOST_COMBOS = {
   contract: {
     pro: [
       {
-        name: "Opening Freebie (0 Tokens)",
+        name: "Opening freebie",
         note: "Start immediately on every contract while earning tokens.",
         items: [
           {
             icon: "b_icon_tachyon_prism_blue.png",
-            name: "5× 10x Prism",
+            name: "5× 10× Prism",
             sub: "4h · 0 tokens",
           },
         ],
       },
       {
-        name: "Fast Full-Habs (8 Tokens)",
-        note: "Equip Chalice + Monocle + Life Stones, pop, and close the app!",
+        name: "Fast full habs · 8 tokens",
+        note: "Equip Chalice + Monocle + Life Stones, pop both, and close the app.",
         items: [
           {
             icon: "b_icon_tachyon_prism_orange_big.png",
-            name: "1× 1000x Prism",
+            name: "1× 1000× Prism",
             sub: "10m · 4 tokens",
           },
           {
             icon: "b_icon_boost_beacon_purple.png",
-            name: "1× 10x Boost Beacon",
+            name: "1× 10× Boost Beacon",
             sub: "10m · 4 tokens",
           },
         ],
       },
       {
-        name: "Low-Token Full-Habs (4–6 Tokens)",
-        note: "With a good Chalice + Dilithium set, 1000x (1h) fills habs for just 4 tokens.",
+        name: "Low-token full habs · 4–6 tokens",
+        note: "With a good Chalice + Dilithium set, a 1000× 1h Prism fills habs for 4 tokens.",
         items: [
           {
             icon: "b_icon_tachyon_prism_orange.png",
-            name: "1× 1000x Prism",
+            name: "1× 1000× Prism",
             sub: "1h · 4 tokens",
           },
           {
             icon: "b_icon_tachyon_prism_purple.png",
-            name: "Optional 100x Prism",
+            name: "Optional 100× Prism",
             sub: "20m · 2 tokens",
           },
         ],
@@ -434,39 +434,39 @@ export const BOOST_COMBOS = {
     ],
     standard: [
       {
-        name: "Opening Freebie (0 Tokens)",
-        note: "Run 2 free 10x Prisms right away while earning tokens.",
+        name: "Opening freebie",
+        note: "Run 2 free 10× Prisms right away while earning tokens.",
         items: [
           {
             icon: "b_icon_tachyon_prism_blue.png",
-            name: "2× 10x Prism",
+            name: "2× 10× Prism",
             sub: "4h · 0 tokens",
           },
         ],
       },
       {
-        name: "Fast Full-Habs (8 Tokens)",
-        note: "Equip Chalice + Monocle (or Gusset), pop both, and close app for 3x Calm!",
+        name: "Fast full habs · 8 tokens",
+        note: "Equip Chalice + Monocle or Gusset, pop both, and close the app for 3× Calm.",
         items: [
           {
             icon: "b_icon_tachyon_prism_orange_big.png",
-            name: "1× 1000x Prism",
+            name: "1× 1000× Prism",
             sub: "10m · 4 tokens",
           },
           {
             icon: "b_icon_boost_beacon_purple.png",
-            name: "1× 10x Boost Beacon",
+            name: "1× 10× Boost Beacon",
             sub: "10m · 4 tokens",
           },
         ],
       },
       {
-        name: "Budget Full-Habs (4 Tokens)",
-        note: "Great when tokens are slow — just stay offline during the 1-hour prism.",
+        name: "Budget full habs · 4 tokens",
+        note: "Great when tokens are slow — stay offline during the 1h prism.",
         items: [
           {
             icon: "b_icon_tachyon_prism_orange.png",
-            name: "1× 1000x Prism",
+            name: "1× 1000× Prism",
             sub: "1h · 4 tokens",
           },
         ],

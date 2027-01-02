@@ -576,10 +576,10 @@ export async function downloadCompletionPng(profile, options = {}) {
   } else {
     let rx = W - M;
     if (data.enDiamond) {
-      const w = 152;
+      const w = 88;
       rx -= w;
       box(rx, 117, w, 32, 16, "rgba(123,223,176,0.16)");
-      label("EnD Diamond ✓", rx + w / 2, 138, 14.5, "#86ebba", 600, "center");
+      label("EnD ✓", rx + w / 2, 138, 14.5, "#86ebba", 600, "center");
       rx -= 10;
     }
     const pillW = 142;
@@ -821,7 +821,7 @@ export async function downloadCompletionPng(profile, options = {}) {
       label(v.name, cx + 42, cy + 22, 13.5, ink, 700, "left", cW - 50);
       const countTxt =
         v.pending > 0
-          ? `${v.earned}/${v.cap} +${v.pending}`
+          ? `${v.earned} / ${v.cap} +${v.pending}`
           : `${v.earned} / ${v.cap}`;
       label(
         countTxt,

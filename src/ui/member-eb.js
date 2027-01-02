@@ -8,7 +8,7 @@ function memberEarningsDetails(member, items = null) {
   return `<span class="craft-tip-title">Earnings bonus</span><strong class="member-rate-total">${count(member.eb)}${Number.isFinite(member.eb) ? "%" : ""}</strong>${[
     ["soul", "Soul eggs", member.se],
     ["prophecy", "Prophecy eggs", member.pe],
-    ...(truth === null ? [] : [["truth", "Truth eggs (calc.)", truth]]),
+    ...(truth === null ? [] : [["truth", "Est. Truth eggs", truth]]),
   ]
     .map(
       ([key, label, value]) =>

@@ -2,7 +2,7 @@ import { COMPLETION_FACTS } from "../domain/completion.js";
 import { assetUrl } from "./asset-url.js";
 import { $, durationMinutes, esc, eventTime, statIcon } from "./display.js";
 
-const count = (n) => n.toLocaleString();
+const count = (n) => n.toLocaleString("en-US");
 const tipRow = (label, value) =>
   `<span class="craft-tip-row"><span>${esc(label)}</span><b>${esc(value)}</b></span>`;
 
@@ -14,9 +14,9 @@ function shipFlightTip(
     tipRow("Stars at launch", launchStars == null ? "—" : launchStars + "★"),
     tipRow("Loot slots at launch", artifacts == null ? "—" : count(artifacts)),
   ];
-  if (zeroG != null) rows.push(tipRow("Current Zero-G (Epic)", zeroG + "/10"));
+  if (zeroG != null) rows.push(tipRow("Zero-G level", zeroG + "/10"));
   if (normalCapacity != null && normalCapacity !== artifacts)
-    rows.push(tipRow("Regular slots at current Zero-G", count(normalCapacity)));
+    rows.push(tipRow("Normal slots", count(normalCapacity)));
   if (milestones) {
     const { stars, max, next, maximum } = milestones;
     rows.push(tipRow("Unlocked stars", `${stars}/${max}★`));
@@ -24,7 +24,7 @@ function shipFlightTip(
       const slots = milestones.slots ?? 1;
       const goal = (label, { level, flights, flightSeconds }) =>
         tipRow(
-          `${label} (${level}★)`,
+          `${label} · ${level}★`,
           `${count(flights)} ${flights === 1 ? "flight" : "flights"}` +
             (flightSeconds === null
               ? ""
@@ -34,7 +34,7 @@ function shipFlightTip(
                   : durationMinutes(flightSeconds / 60))),
         );
       rows.push(
-        `<span class="craft-tip-section"><span class="craft-tip-heading">Same voyage · ${slots === 1 ? "1 ship at a time" : `${slots} ships at once`}</span>` +
+        `<span class="craft-tip-section"><span class="craft-tip-heading">Same voyage · ${slots === 1 ? "1 ship" : `${slots} ships`}</span>` +
           goal("Next star", next) +
           goal("Max stars", maximum) +
           "</span>",

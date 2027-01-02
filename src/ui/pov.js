@@ -117,7 +117,7 @@ function povTargets(a) {
     const percent = Math.min(100, (100 * (t.target - t.remaining)) / t.target);
     const needsSilo = a.away && !a.siloMinutes;
     const clock = needsSilo ? "" : povClock(t.minutes, now);
-    return `<div class="pov-target${i === 0 ? " is-next" : ""}"><div class="pov-target-progress"><b>TE ${t.te}</b><small>${displayNumber(t.target)} eggs</small><div class="pov-progress"><span style="width:${percent}%"></span></div><small>${displayNumber(t.remaining)} to go</small></div><div class="pov-target-time"><b>${needsSilo ? "Needs a silo" : durationMinutes(t.minutes)}</b>${clock ? `<small>${esc(clock)}</small>` : ""}</div><div class="pov-target-claim"><small>On prestige</small><b>+${displayNumber(count)} TEs</b><span>PoV EB & IHR ${bonusPercent(1.1 ** count)} · Home EB & IHR ${bonusPercent(1.01 ** count)}</span></div></div>`;
+    return `<div class="pov-target${i === 0 ? " is-next" : ""}"><div class="pov-target-progress"><b>TE ${t.te}</b><small>${displayNumber(t.target)} eggs</small><div class="pov-progress"><span style="width:${percent}%"></span></div><small>${displayNumber(t.remaining)} to go</small></div><div class="pov-target-time"><b>${needsSilo ? "Needs silo" : durationMinutes(t.minutes)}</b>${clock ? `<small>${esc(clock)}</small>` : ""}</div><div class="pov-target-claim"><small>On prestige</small><b>+${displayNumber(count)} TE</b><span>PoV EB &amp; IHR ${bonusPercent(1.1 ** count)} · Home EB &amp; IHR ${bonusPercent(1.01 ** count)}</span></div></div>`;
   });
   return (
     '<section class="pov-targets"><div class="pov-target-heading"><h3>Truth Egg forecast</h3>' +

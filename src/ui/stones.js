@@ -115,7 +115,7 @@ function renderStones() {
                   : '<span class="fragment-symbol" aria-hidden="true">◆</span>') +
                 '</span><div><div class="stone-tier-title">' +
                 esc(t.label) +
-                " <span>× " +
+                " <span>×" +
                 displayNumber(owned) +
                 (!f.material && t.tier > 1 && owned
                   ? " (" + displayNumber(c.free) + " free)"

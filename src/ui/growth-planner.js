@@ -49,7 +49,7 @@ export function growthResultsHtml(rows) {
     return '<p class="growth-plan-note">Load a farm with saved habitats and artifacts.</p>';
   const usesTokens = rows.some((row) => row.usesTokens);
   return (
-    `<table class="growth-comparison${usesTokens ? " growth-with-tokens" : ""}" aria-label="Boost mixes, Golden Egg cost${usesTokens ? ", tokens" : ""} and total chickens"><colgroup><col class="growth-tachyon-col"><col class="growth-boost-col"><col class="growth-cost-col">${usesTokens ? '<col class="growth-token-col">' : ""}<col class="growth-total-col"></colgroup><thead><tr><th scope="col">Tachyon</th><th scope="col">Boost</th><th scope="col" class="growth-plan-cost" title="Regular shop cost for the Tachyons and Boost, before bulk discounts.">GE</th>${usesTokens ? '<th scope="col" class="growth-plan-tokens" title="Boost tokens needed to start this run.">Tokens</th>' : ""}<th scope="col">Population</th></tr></thead><tbody>` +
+    `<table class="growth-comparison${usesTokens ? " growth-with-tokens" : ""}" aria-label="Boost mixes, Golden Egg cost${usesTokens ? ", tokens," : ""} and total chickens"><colgroup><col class="growth-tachyon-col"><col class="growth-boost-col"><col class="growth-cost-col">${usesTokens ? '<col class="growth-token-col">' : ""}<col class="growth-total-col"></colgroup><thead><tr><th scope="col">Tachyon</th><th scope="col">Boost</th><th scope="col" class="growth-plan-cost" title="Regular shop price before bulk discounts">GE</th>${usesTokens ? '<th scope="col" class="growth-plan-tokens">Tokens</th>' : ""}<th scope="col">Population</th></tr></thead><tbody>` +
     rows
       .map((row) => {
         const full = row.population >= row.capacity * (1 - 1e-8);
@@ -57,7 +57,7 @@ export function growthResultsHtml(rows) {
           row.goldenEggs >= 1000
             ? displayNumber(row.goldenEggs / 1000) + "k"
             : displayNumber(row.goldenEggs);
-        return `<tr data-growth-row="${esc(row.id)}"><td>${boostHtml(row, "prism")}</td><td>${boostHtml(row, "beacon")}</td><td class="growth-plan-cost" title="${esc(displayNumber(row.goldenEggs))} GE at regular shop prices">${esc(cost)}</td>${usesTokens ? `<td class="growth-plan-tokens">${row.tokens}</td>` : ""}<td class="growth-plan-total${full ? " growth-plan-full" : ""}" title="${esc(displayNumber(row.population))} total chickens, including ${esc(displayNumber(row.gained))} new chickens"><b>${esc(displayNumber(row.population))}</b>${full ? '<small class="growth-full-label">Habs full</small>' : ""}</td></tr>`;
+        return `<tr data-growth-row="${esc(row.id)}"><td>${boostHtml(row, "prism")}</td><td>${boostHtml(row, "beacon")}</td><td class="growth-plan-cost" title="${esc(displayNumber(row.goldenEggs))} GE at regular shop prices">${esc(cost)}</td>${usesTokens ? `<td class="growth-plan-tokens">${row.tokens}</td>` : ""}<td class="growth-plan-total${full ? " growth-plan-full" : ""}" title="+${esc(displayNumber(row.gained))} new chickens"><b>${esc(displayNumber(row.population))}</b>${full ? '<small class="growth-full-label">Habs full</small>' : ""}</td></tr>`;
       })
       .join("") +
     "</tbody></table>"

@@ -210,7 +210,7 @@ test("member table keeps rows stable, updates ages and expands read-only artifac
       eggTip.querySelector(".member-rate-total").textContent,
       "100%",
     );
-    assert.match(eggTip.textContent, /Awaiting check-in \(est\.\)/);
+    assert.match(eggTip.textContent, /Awaiting check-in≈/);
     const contributionJoke = eggTip.querySelector(".tooltip-joke").textContent;
     view.updateAges(observedAt + 60);
     assert.equal(

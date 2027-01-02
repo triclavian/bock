@@ -90,7 +90,7 @@ test("shift modal opens on demand, inspects shifts and refreshes from the select
     ),
     [125, 150, 175, 200, 225, 250],
   );
-  assert.match(dialog.textContent, /Assumes no SE are added/);
+  assert.match(dialog.textContent, /Assumes no SE added/);
   assert.equal(
     dialog.querySelector("#shift-budget-selected").textContent,
     "121",

@@ -10,8 +10,14 @@ export const metric = (label, n, total, icon = "") => `<div>
 </div>`;
 
 const LIGHT_YEAR_M = 9.4607304725808e15;
-export const formatMass = (kg) =>
-  kg >= 1000 ? displayNumber(kg / 1000) + " tons" : displayNumber(kg) + " kg";
+export const formatMass = (kg) => {
+  if (kg >= 1000) {
+    const tons = kg / 1000;
+    const label = displayNumber(tons);
+    return label + (label === "1" ? " ton" : " tons");
+  }
+  return displayNumber(kg) + " kg";
+};
 export const formatLength = (m) =>
   m >= LIGHT_YEAR_M * 0.1
     ? displayNumber(m / LIGHT_YEAR_M) + " ly"

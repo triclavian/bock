@@ -617,7 +617,7 @@ test("My Path describes the Corvette objective when the farm already owns a T4C 
   const [first] = hydrateRows(result);
   assert.deepEqual([first.from, first.to], [48, 55]);
   assert.equal(first.name, "45 short Corvettes · Target Puzzle Cubes");
-  assert.match(renderPovRuns([first]), /Next run · 55 TE · example/);
+  assert.match(renderPovRuns([first]), /Next run · 55 TE/);
   assert.equal(povPaths[0].rows[1].name, "Craft a T4 Lunar Totem");
 });
 
@@ -1222,7 +1222,7 @@ test("My path UI prompts when disconnected, renders resolved fuel stops, and inv
     assert.ok(myPath);
     assert.equal(
       doc.querySelector("[data-my-path-meta]").textContent,
-      "Connect Egg ID",
+      "Connect ID",
     );
     assert.ok(myPath.querySelector("[data-farm-connect]"));
 

@@ -34,13 +34,13 @@ function checkpointBar(
   prog,
   { geSpent = 0, xpGained = 0, previousLevel, initial = false } = {},
 ) {
-  const geTitle = `${number(ge)} GE${geSpent > 0 ? ` (−${number(geSpent)} GE)` : ""}`;
+  const geTitle = `${number(ge)} GE${geSpent > 0 ? ` · −${number(geSpent)} GE` : ""}`;
   const leveledUp = prog?.level > previousLevel;
   const xpTitle = prog
-    ? `${number(prog.xp)} total XP${xpGained ? ` (+${number(xpGained)} XP)` : ""}`
+    ? `${number(prog.xp)} total XP${xpGained ? ` · +${number(xpGained)} XP` : ""}`
     : "";
   const level = prog
-    ? `Crafting Level ${leveledUp ? previousLevel + " → " : ""}${prog.level}`
+    ? `Crafting level ${leveledUp ? previousLevel + " → " : ""}${prog.level}`
     : "Level unknown";
   return `<div class="plan-checkpoint">
   <div class="plan-cp-ge" title="${esc(geTitle)}">
@@ -130,7 +130,7 @@ function limitBlock(key, { locked, missing, ge }, count) {
       `<a class="plan-need-chip plan-need-ge" href="/guides/golden-eggs" title="Golden Eggs guide"><span><b>${number(ge)}</b> GE</span></a>`,
     );
   if (!chips.length) return "";
-  const heading = count === 0 ? "Needs" : "+1 more needs";
+  const heading = count === 0 ? "Needs" : "+1 needs";
   return `<div class="plan-limit"><span class="plan-limit-label">${heading}</span><div class="plan-needs">${chips.join("")}</div></div>`;
 }
 
@@ -192,7 +192,7 @@ function stepCard(step, index, totalTargets, xpKeys, caps, farmData) {
   const footer = isTarget
     ? limitBlock(key, step.limit, count)
     : step.scarce?.length
-      ? `<div class="plan-limit"><span class="plan-limit-label">Uses scarce</span><span class="plan-have-empty">${step.scarce.map(label).join(", ")}</span></div>`
+      ? `<div class="plan-limit"><span class="plan-limit-label">Uses rare materials</span><span class="plan-have-empty">${step.scarce.map(label).join(", ")}</span></div>`
       : "";
   return `<article class="plan-step${isTarget ? "" : " plan-step-auto"}${isZero ? " plan-step-zero" : ""}" data-step-role="${role}">
  <div class="plan-step-head">
@@ -221,7 +221,7 @@ export function craftingShellHtml(data) {
  </div>
  <div class="plan-controls">
  <label>Goal <select id="plan-goal"></select></label>
- <label id="push-label" title="Craft cheap XP items before your targets if it reaches the next crafting level for higher shiny odds"><input type="checkbox" id="plan-push" checked> Craft XP to level up first</label>
+ <label id="push-label" title="Craft cheap XP first if it reaches the next level for higher shiny odds"><input type="checkbox" id="plan-push" checked> Craft XP to level up first</label>
  <label id="scarce-label" title="Avoid spending geodes, titanium, gold meteorites, or books on XP crafts"><input type="checkbox" id="plan-scarce" checked> Skip rare crafting materials</label>
  </div></section>
  <div id="plan-summary" aria-live="polite"></div>
@@ -237,8 +237,8 @@ export function craftingShellHtml(data) {
   <div class="plan-add-bar">
    <span class="plan-add-label">Add step</span>
    <div class="plan-adders">
-    <select id="plan-add" aria-label="Add artifact"><option value="">+ Add artifact</option>${artifactOptions()}</select>
-    <select id="plan-add-stone" aria-label="Add stone or material"><option value="">+ Add stone / material</option>${stoneOptions()}</select>
+    <select id="plan-add" aria-label="Add artifact"><option value="">+ Artifact</option>${artifactOptions()}</select>
+    <select id="plan-add-stone" aria-label="Add stone or material"><option value="">+ Stone / material</option>${stoneOptions()}</select>
    </div>
   </div>
  </div>
@@ -291,12 +291,12 @@ export function workflowHtml({
     });
   } else {
     const message = targets.length
-      ? "No crafts available for this goal with your ingredients and budget."
+      ? "No affordable crafts for this goal."
       : goalName === "Missing T4Ls"
         ? "All T4 legendaries owned."
         : maxXP
-          ? "No affordable XP crafts with this budget and inventory."
-          : "Add an artifact or stone below to build your crafting workflow.";
+          ? "No affordable XP crafts."
+          : "No steps yet.";
     blocks.push(
       `<div class="plan-empty-card"><p class="note">${message}</p></div>`,
     );
@@ -306,7 +306,7 @@ export function workflowHtml({
   );
   if (locked.length) {
     blocks.push(
-      `<details class="plan-locked-list"><summary>Locked recipes (${locked.length})</summary>${locked.map(({ key }) => `<div>${label(key)} · ${lockedRecipe(key)}</div>`).join("")}</details>`,
+      `<details class="plan-locked-list"><summary>Locked recipes · ${locked.length}</summary>${locked.map(({ key }) => `<div>${label(key)} · ${lockedRecipe(key)}</div>`).join("")}</details>`,
     );
   }
   return blocks.join("");
@@ -328,16 +328,16 @@ export function extraHtml({
     ? visibleRanking
     : visibleRanking.slice(0, RANKING_LIMIT);
   let html = maxXP
-    ? `<section><div class="bar"><h2>XP per GE</h2><span>${hiddenScarce ? `${number(hiddenScarce)} using rare materials hidden` : "Add steps above to reserve them before XP crafts"}</span></div>
- <p class="note">Each option uses the remaining pool independently. The workflow spends it once in the shown order.</p>
- ${shownRanking.map((r) => row(r.key, `<b>${number(r.count)} × ${label(r.key)}</b> · ${r.ratio.toFixed(2)} XP/GE<small>${number(r.xp)} XP · ${number(r.ge)} GE</small>${r.scarce.length ? `<small>Uses ${r.scarce.map(label).join(", ")}</small>` : ""}`)).join("") || '<p class="note">No affordable XP crafts with current filters.</p>'}${visibleRanking.length > shownRanking.length ? `<div class="plan-more"><button type="button" id="plan-more">Show all ${number(visibleRanking.length)} options</button></div>` : ""}</section>`
+    ? `<section><div class="bar"><h2>XP per GE</h2>${hiddenScarce ? `<span>${number(hiddenScarce)} using rare materials hidden</span>` : ""}</div>
+ <p class="note">Each row uses the remaining pool independently.</p>
+ ${shownRanking.map((r) => row(r.key, `<b>${number(r.count)} × ${label(r.key)}</b> · ${r.ratio.toFixed(2)} XP/GE<small>${number(r.xp)} XP · ${number(r.ge)} GE</small>${r.scarce.length ? `<small>Uses ${r.scarce.map(label).join(", ")}</small>` : ""}`)).join("") || '<p class="note">No affordable XP crafts.</p>'}${visibleRanking.length > shownRanking.length ? `<div class="plan-more"><button type="button" id="plan-more">Show all ${number(visibleRanking.length)} options</button></div>` : ""}</section>`
     : "";
   if (Object.values(caps).includes(0)) {
     const skipped = Object.keys(caps).filter(
       (key) => caps[key] === 0 && !targets.includes(key),
     );
     if (skipped.length)
-      html += `<div class="plan-actions"><button type="button" id="plan-restore">Restore skipped XP crafts (${skipped.length})</button></div>`;
+      html += `<div class="plan-actions"><button type="button" id="plan-restore">Restore ${skipped.length} skipped</button></div>`;
   }
   return html;
 }

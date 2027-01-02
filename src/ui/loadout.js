@@ -1,7 +1,6 @@
 import { GOALS } from "../domain/catalog.js";
 import { ENLIGHTENMENT_EGG } from "../domain/shared.js";
 import { isPov } from "../domain/pov.js";
-import { esc } from "./display.js";
 import { card } from "./inventory.js";
 export function loadoutHtml(
   state,
@@ -102,15 +101,12 @@ export function durationSummary(items, { stonePool, resocket }) {
   }
   if (!groups.size) {
     if (!stonePool.some((s) => s.id === 31 && s.quantity >= 1))
-      return "No usable dilithium stones in this backup.";
+      return "No usable Dilithium stones in this backup.";
     return resocket
       ? "No available slots."
-      : "Enable Optimize stones to place your dilithium.";
+      : "Enable Optimize stones to place your Dilithium.";
   }
   return [...groups.values()]
-    .map(
-      ({ count, stone }) =>
-        `<b>${count} × T${stone.tier} dilithium</b> (${esc(stone.effect)} each)`,
-    )
+    .map(({ count, stone }) => `<b>${count} × T${stone.tier} Dilithium</b>`)
     .join(" · ");
 }

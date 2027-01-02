@@ -259,11 +259,7 @@ export function createSession({
     $("load-btn").disabled = true;
     $("load-btn").textContent = "Loading…";
     showMessage(
-      auto
-        ? "Loading your remembered farm…"
-        : switchAccount
-          ? "Switching farm…"
-          : "",
+      auto ? "Loading saved farm…" : switchAccount ? "Switching farm…" : "",
     );
     try {
       const res = await fetch("/api/profile", {

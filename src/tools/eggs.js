@@ -86,14 +86,14 @@ export function eggsView({ eggs, source }) {
   const allEggs = items.reduce((n, x) => n + (x.total ?? 0), 0);
   const fun = realWorldEggStats(allEggs);
   const funStrip = fun
-    ? `<section class="eggs-fun"><div><span>Total mass</span><strong>${esc(formatMass(fun.massKg))}</strong>${fun.massComparison ? `<small class="fun-sub">${esc(formatRatio(fun.massComparison))}</small>` : ""}</div><div><span>End-to-end length</span><strong>${esc(formatLength(fun.lengthM))}</strong>${fun.lengthComparison ? `<small class="fun-sub">${esc(formatRatio(fun.lengthComparison))}</small>` : ""}</div><div><span>World egg supply</span><strong>${esc(displayNumber(fun.worldYears))} yr</strong><small class="fun-sub">at ~1.6 T eggs / year</small></div><em class="tooltip-joke eggs-fun-joke">${esc(stableJoke(eggs, "realWorldScale", "realWorldScale"))}</em></section>`
+    ? `<section class="eggs-fun"><div><span>Total mass</span><strong>${esc(formatMass(fun.massKg))}</strong>${fun.massComparison ? `<small class="fun-sub">${esc(formatRatio(fun.massComparison))}</small>` : ""}</div><div><span>End-to-end length</span><strong>${esc(formatLength(fun.lengthM))}</strong>${fun.lengthComparison ? `<small class="fun-sub">${esc(formatRatio(fun.lengthComparison))}</small>` : ""}</div><div><span>World egg supply</span><strong>${esc(displayNumber(fun.worldYears))} yr</strong><small class="fun-sub">at ~1.6 T eggs/yr</small></div><em class="tooltip-joke eggs-fun-joke">${esc(stableJoke(eggs, "realWorldScale", "realWorldScale"))}</em></section>`
     : "";
   const missing = items.filter((i) => i.total == null);
   $("report").innerHTML =
     `<div class="metrics">${farms.map((farm, i) => metric(["Home eggs laid", "Virtue eggs laid", "Contract deliveries"][i], fmt(total(farm)))).join("")}${metric("Egg types recorded", items.length - missing.length, items.length)}</div>
  ${funStrip}
  <section><div class="bar"><h2>Production by egg</h2><button id="copy">Copy totals</button></div>
- <div class="filters egg-filters"><input type="search" id="search" placeholder="Search eggs" aria-label="Search eggs"><select id="farm-filter" aria-label="Farm"><option value="">All farms</option>${farms.map((f) => `<option>${f}</option>`).join("")}</select><select id="order" aria-label="Sort eggs"><option>Egg order</option><option>Most eggs</option><option>Peak population</option></select></div>
+ <div class="filters egg-filters"><input type="search" id="search" placeholder="Search eggs" aria-label="Search eggs"><select id="farm-filter" aria-label="Farm"><option value="">All farms</option>${farms.map((f) => `<option>${f}</option>`).join("")}</select><select id="order" aria-label="Sort eggs"><option>Egg order</option><option>Most eggs</option><option>Peak chickens</option></select></div>
  <div id="egg-list"></div></section>`;
   let list;
   function render() {
@@ -116,7 +116,7 @@ export function eggsView({ eggs, source }) {
           const contracts = farm === "Contracts";
           const home = farm === "Home";
           return `<div class="egg-table"><div class="bar"><h3>${farm}</h3><span>${fmt(total(farm, rows))} ${contracts ? "delivered" : "laid"} · ${rows.filter((x) => x.total != null).length}/${rows.length} recorded</span></div>
-      ${contracts ? `<p class="note">Your deliveries of contract-only eggs · ${source === "archive" ? "Backup + archive" : source === "unavailable" ? "Archive unavailable · backup only" : "Backup only"}</p>` : ""}
+      ${contracts ? `<p class="note">Contract-only eggs · ${source === "archive" ? "Backup + archive" : source === "unavailable" ? "Archive unavailable · backup only" : "Backup only"}</p>` : ""}
       <div class="egg-line columns"><span>Egg</span><span>${contracts ? "Eggs delivered" : "Eggs laid"}</span><span>Peak chickens</span></div>
       ${rows
         .map((x) => {
@@ -169,7 +169,7 @@ export function eggsView({ eggs, source }) {
             x.total,
           ),
           "Peak chickens": number(x.peak),
-          ["Share of recorded " + x.farm + " total"]:
+          ["Share of " + x.farm + " total"]:
             farmTotal && x.total != null
               ? ((x.total / farmTotal) * 100).toFixed(2) + "%"
               : null,

@@ -81,9 +81,9 @@ export function label(key) {
 
 export function artifactOptions() {
   const groups = [
-    ["T4 Artifacts", []],
-    ["T3 Artifacts", []],
-    ["T2 Artifacts", []],
+    ["T4 artifacts", []],
+    ["T3 artifacts", []],
+    ["T2 artifacts", []],
   ];
   for (const key of plannerRecipes.keys()) {
     const a = catalog.get(key);

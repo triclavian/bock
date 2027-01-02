@@ -103,7 +103,7 @@ export const povGuides = [
     tldr: [
       [
         "Core twist",
-        "Each of the 5 Virtue Eggs only unlocks ONE part of your farm.",
+        "Each of the 5 Virtue Eggs unlocks only one part of your farm.",
       ],
       ["Unlock", "Deliver 100 trillion Enlightenment eggs, then Ascend."],
       ["Reward", "Each Truth Egg adds +1% EB & IHR at home (+10% inside PoV)."],
@@ -111,12 +111,12 @@ export const povGuides = [
     sections: [
       {
         id: "the-five-eggs",
-        title: "One Upgrade Per Egg (The 5 Virtue Eggs)",
+        title: "One Upgrade Per Egg",
         icon: "egg_curiosity.png",
         blocks: [
           {
             type: "p",
-            text: "Home artifacts, boosts, Soul Egg bonuses and Prophecy Egg bonuses stay outside this mode.",
+            text: "Home artifacts, boosts, Soul Egg bonuses, and Prophecy Egg bonuses stay outside this mode.",
           },
           {
             type: "pov-board",
@@ -172,14 +172,14 @@ export const povGuides = [
           { type: "diagram", name: "virtue" },
           {
             type: "p",
-            text: "Shifts keep research, habs, vehicles and silos. Each costs more Soul Eggs. A Virtue prestige resets the farm but preserves ship unlocks and lifetime deliveries.",
+            text: "Shifts keep research, habs, vehicles, and silos. Each costs more Soul Eggs. A Virtue prestige resets the farm but preserves ship unlocks and lifetime deliveries.",
           },
           {
             type: "bullets",
             items: [
               {
-                lead: "How Truth Eggs (TE) work:",
-                text: "Each egg tracks its own lifetime deliveries. Passing a milestone earns a pending TE. Prestige to start receiving its bonus. Each adds 10% to PoV earnings and internal hatchery rate (IHR), and 1% to both at home.",
+                lead: "How Truth Eggs work:",
+                text: "Each egg tracks its own lifetime deliveries. Passing a milestone earns a pending TE. Prestige to start receiving its bonus: +10% to PoV earnings and IHR, and +1% to both at home.",
               },
               {
                 lead: "Why prestige?",
@@ -191,11 +191,11 @@ export const povGuides = [
               },
               {
                 lead: "Contracts & Weekly Events still work:",
-                text: "Contracts keep your normal EB, boosts, and artifacts. Friday's 70% Common Research sale and Monday's 2× Earnings also apply inside PoV—timing Curiosity on Friday is huge.",
+                text: "Contracts keep your normal EB, boosts, and artifacts. Friday’s 70% Common Research sale and Monday’s 2× Earnings also apply inside PoV — timing Curiosity on Friday is huge.",
               },
               {
                 lead: "What carries over between PoV runs:",
-                text: "Epic Research, Colleggtibles, Hyperloop, PoV artifacts, stored fuel and lifetime egg delivery totals stay forever. Gems, buildings, vehicles, and common research reset.",
+                text: "Epic Research, Colleggtibles, Hyperloop, PoV artifacts, stored fuel, and lifetime egg delivery totals stay forever. Gems, buildings, vehicles, and common research reset.",
               },
             ],
           },
@@ -209,8 +209,7 @@ export const povGuides = [
     title: "Shift Efficiency & Shift Costs",
     shortTitle: "Shift Efficiency",
     lead: "Each shift changes your Virtue Egg and takes a growing share of your remaining Soul Eggs.",
-    summary:
-      "Aim for 2+ TE/shift — and why you should NEVER skip PoV out of fear of shifting!",
+    summary: "Aim for 2+ TE/shift — early shifts barely touch your Soul Eggs.",
     icon: "egg_soul.png",
     keywords: [
       "shift",
@@ -405,19 +404,19 @@ export const povGuides = [
             type: "bullets",
             items: [
               {
-                lead: "Fill on the way to H.",
+                lead: "Fill on the way to H:",
                 text: "One 500T tank launches 7 extended Henerprises: bank 175T Curiosity, 175T Kindness, and 140T Resilience, and fuel Humility live.",
               },
               {
-                lead: "Carry 140T Resilience through prestige.",
+                lead: "Carry 140T Resilience through prestige:",
                 text: "Bank it on your last R, then fill C and K next run to launch 7 extended Henerprises on H with zero extra shifts.",
               },
               {
-                lead: "Time long stays for 2× Capacity.",
-                text: "Two waves (6 ships) during a 48-hour Double Capacity event yield 12 ships of loot for zero extra shifts.",
+                lead: "Time long stays for 2× Capacity:",
+                text: "Two waves of 3 ships during a 48-hour Double Capacity event yield 12 ships of loot for zero extra shifts.",
               },
               {
-                lead: "CKRH · Four shifts per refill.",
+                lead: "CKRH · Four shifts per refill:",
                 text: "Visit C, K, and R to refill, then return to H.",
               },
             ],
@@ -435,7 +434,7 @@ export const povGuides = [
         blocks: [
           {
             type: "p",
-            text: "Only Humility lets you swap PoV artifacts, which carry over between runs. Use the best tiers you have.",
+            text: "PoV artifacts carry over between runs and can only be swapped on Humility.",
           },
           {
             type: "loadout-list",
@@ -468,7 +467,7 @@ export const povGuides = [
               },
               {
                 name: "Delivery set · When upgrades are affordable",
-                note: "Start collecting delivery artifacts on extended Defihents. Match laying to shipping with Tachyon Stones (laying) and Quantum Stones (shipping).",
+                note: "Start collecting delivery artifacts on extended Defihents. Balance laying and shipping with Tachyon and Quantum Stones.",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",

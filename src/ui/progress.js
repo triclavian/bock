@@ -74,7 +74,7 @@ const ProgressView = (() => {
     },
     {
       key: "ge",
-      name: "Golden eggs",
+      name: "Golden Eggs",
       color: "#b8901a",
       get: (s) => s.ge,
       fmt: egg,
@@ -727,7 +727,7 @@ const ProgressView = (() => {
               esc(ev.name) +
               "</span>",
           ).join("") +
-          '</div><span class="hero-event-hint">Tap to pin</span>';
+          "</div>";
       }
     }
     const path = el.querySelector(".hero-line");
@@ -1031,8 +1031,7 @@ const ProgressView = (() => {
       if (field.value !== prompt) return;
       field.focus();
       field.select();
-      $("advice-status").textContent =
-        "Text selected. Use your device’s copy command.";
+      $("advice-status").textContent = "Selected — press Copy.";
     }
   });
   function updateDemoButton() {

@@ -106,7 +106,7 @@ export function tankSummary(tank, stats, eggId) {
     (ship) => ship.voyages[0].count > 0,
   );
   const trips = best
-    ? `<span>→ ${best.voyages[0].count.toLocaleString()} × Short ${esc(best.id === 5 ? "Corvette" : best.name)}</span>`
+    ? `<span>→ ${best.voyages[0].count.toLocaleString("en-US")} × Short ${esc(best.id === 5 ? "Corvette" : best.name)}</span>`
     : "";
   const headroom = fuelHeadroom(stats);
   const current = fuels.find((f) => f.egg === eggId);

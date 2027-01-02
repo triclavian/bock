@@ -98,7 +98,7 @@ function goalDetails(set, achieved, length, egg, delivered) {
         )
         .join("") || "<p>No saved goals.</p>"
     }</div>
-  <small>${esc([duration(set.lengthSeconds || length), ...(modifiers || []).map((m) => (dimensions[m.dimension] || m.description || "Modifier " + m.dimension) + " ×" + m.value)].filter(Boolean).join(" · "))}</small>`
+  <small>${esc([duration(set.lengthSeconds || length), ...(modifiers || []).map((m) => (dimensions[m.dimension] || m.description || "Modifier " + m.dimension) + " " + m.value + "×")].filter(Boolean).join(" · "))}</small>`
   );
 }
 
@@ -116,7 +116,7 @@ function result(r) {
       "At last reward": r.lastAmountWhenRewardGiven,
       "Contribution final": r.coopContributionFinalized,
       "Points replay": r.pointsReplay,
-      Cancelled: r.cancelled,
+      Canceled: r.cancelled,
       "Farm shared": r.coopShareFarm,
       "Co-op end": timestamp(r.coopSharedEndTime),
       "Simulation end": timestamp(r.coopSimulationEndTime),
@@ -224,7 +224,7 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
       <div class="detail-group">
         <div class="goal-heading"><h3>Goals &amp; rewards</h3>
         ${sets.length > 1 ? `<select aria-label="Grade or league">${sets.map((s, j) => `<option ${j === selected ? "selected" : ""}>${esc(s.label)}${r && j === match ? " · Your run" : ""}</option>`).join("")}</select>` : ""}</div>
-        ${r ? `<small>${esc(r.evidence || "")} ${r.pe && r.earned == null ? "· PE unconfirmed" : ""}</small>` : ""}
+        ${r ? `<small>${esc([r.evidence, r.pe && r.earned == null ? "PE unconfirmed" : ""].filter(Boolean).join(" · "))}</small>` : ""}
         <div id="goals"></div>
       </div>
       ${teamPanel(r, loadTeam)}
@@ -258,7 +258,7 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
         const outlet = body.querySelector(".teammates");
         team.disabled = true;
         team.hidden = true;
-        outlet.textContent = "Checking the recorded run…";
+        outlet.textContent = "Loading roster…";
         try {
           const roster = await loadTeam({
             id: row.id,
@@ -312,8 +312,8 @@ export function showContract(row, loadTeam, initial = row.selectedRun ?? 0) {
 
 function teamPanel(r, load) {
   if (!r) return "";
-  if (!r.coop || r.evaluation?.solo)
-    return '<p class="note">No co-op recorded.</p>';
+  if (r.evaluation?.solo) return '<p class="note">Solo contract.</p>';
+  if (!r.coop) return '<p class="note">No co-op recorded.</p>';
   const link = r.definition?.identifier
     ? "https://eicoop-carpet.netlify.app/" +
       encodeURIComponent(r.definition.identifier) +
@@ -345,7 +345,7 @@ function teamRows(members) {
     members
       .map(
         (m) =>
-          `<details class="player"><summary>${esc(m.name)}${m.own ? " · You" : ""}<b>${displayNumber(m.eggs)} eggs${total ? " · " + number((100 * m.eggs) / total) + "%" : ""}</b><small>${[m.rate == null ? "" : displayNumber(m.rate * 3600) + "/h", m.population == null ? "" : displayNumber(m.population) + " chickens", m.spent == null ? "" : number(m.spent) + " tokens spent"].filter(Boolean).join(" · ")}</small>${total ? `<progress aria-label="Share delivered" value="${m.eggs}" max="${total}"></progress>` : ""}</summary>${group("Contribution", { Share: total ? number((100 * m.eggs) / total) + "%" : null, "Eggs / hour": m.rate == null ? null : displayNumber(m.rate * 3600), Chickens: m.population, "Hab space": m.capacity, "Tokens held": m.tokens, "Tokens spent": m.spent, "Laying buff": m.deflector == null ? null : number((m.deflector - 1) * 100) + "%", "Prophecy Eggs": m.pe, "Soul Eggs": m.se, "Eggs of Truth": m.te, "Laying / hour": m.lay == null || m.population == null ? null : displayNumber(m.lay * m.population * 3600), "Shipping / hour": m.ship == null ? null : displayNumber(m.ship * 3600), Finalized: m.final })}${memberGear(m.equipment)}</details>`,
+          `<details class="player"><summary>${esc(m.name)}${m.own ? " · You" : ""}<b>${displayNumber(m.eggs)} eggs${total ? " · " + number((100 * m.eggs) / total) + "%" : ""}</b><small>${[m.rate == null ? "" : displayNumber(m.rate * 3600) + "/h", m.population == null ? "" : displayNumber(m.population) + " chickens", m.spent == null ? "" : number(m.spent) + (m.spent === 1 ? " token spent" : " tokens spent")].filter(Boolean).join(" · ")}</small>${total ? `<progress aria-label="Share delivered" value="${m.eggs}" max="${total}"></progress>` : ""}</summary>${group("Contribution", { Share: total ? number((100 * m.eggs) / total) + "%" : null, "Eggs / hour": m.rate == null ? null : displayNumber(m.rate * 3600), Chickens: m.population, "Hab space": m.capacity, "Tokens held": m.tokens, "Tokens spent": m.spent, "Laying buff": m.deflector == null ? null : number((m.deflector - 1) * 100) + "%", "Prophecy Eggs": m.pe, "Soul Eggs": m.se, "Truth Eggs": m.te, "Laying / hour": m.lay == null || m.population == null ? null : displayNumber(m.lay * m.population * 3600), "Shipping / hour": m.ship == null ? null : displayNumber(m.ship * 3600), Finalized: m.final })}${memberGear(m.equipment)}</details>`,
       )
       .join("")
   );
