@@ -214,6 +214,23 @@ export function mountCustomArtifactPicker(root, { getContext, onSelect }) {
       "--custom-picker-room",
       Math.max(100, (opensUp ? above : below) - 105) + "px",
     );
+    popup.style.setProperty("--picker-shift", "0px");
+    const view = doc.defaultView;
+    const viewWidth =
+      view?.visualViewport?.width ||
+      doc.documentElement?.clientWidth ||
+      view?.innerWidth ||
+      0;
+    if (viewWidth) {
+      const rect = popup.getBoundingClientRect();
+      if (rect.width > 0) {
+        const left = Math.max(
+          12,
+          Math.min(rect.left, viewWidth - rect.width - 12),
+        );
+        popup.style.setProperty("--picker-shift", left - rect.left + "px");
+      }
+    }
     const input = element("custom-search-");
     input.value = query;
     input.setAttribute("aria-expanded", "true");

@@ -499,7 +499,7 @@ main {
 .custom-picker-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .custom-picker-trigger svg { width: 17px; height: 17px; flex: 0 0 17px; color: var(--accent); }
 .custom-picker-trigger[aria-expanded="true"] { border-color: var(--accent); }
-.custom-picker-popup { position: absolute; z-index: 21; top: calc(100% + 5px); left: 0; width: max(100%, 300px); max-width: calc(100vw - 48px); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 12px 35px #24203c26; }
+.custom-picker-popup { position: absolute; z-index: 21; top: calc(100% + 5px); left: 0; width: max(100%, 300px); max-width: calc(100vw - 48px); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 12px 35px #24203c26; translate: var(--picker-shift, 0px) 0; }
 .custom-slot:nth-child(even) .custom-picker-popup, .custom-slot:last-child .custom-picker-popup { left: auto; right: 0; }
 .custom-picker.opens-up .custom-picker-popup { top: auto; bottom: calc(100% + 5px); }
 .custom-picker-popup[hidden] { display: none; }
@@ -1155,9 +1155,6 @@ footer {
   }
 }
 @media (max-width: 390px) {
-  .loadout {
-    grid-template-columns: 1fr;
-  }
   .inventory-card .stone-slots {
     grid-template-columns: 1fr;
   }

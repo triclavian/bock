@@ -976,3 +976,41 @@
   background: #2b2e44;
   color: var(--ink);
 }
+
+@media (max-width: 700px) {
+  :root[data-theme="dark"] .coop-members .member-loadout .artifact,
+  :root[data-theme="dark"] .loadout .artifact,
+  :root[data-theme="dark"] .inventory-grid:not(.inventory-overview) .inventory-card {
+    border-top-width: 1px;
+  }
+  :root[data-theme="dark"] .coop-members .member-loadout .artifact.rarity-3,
+  :root[data-theme="dark"] .loadout .artifact.rarity-3,
+  :root[data-theme="dark"] .inventory-grid:not(.inventory-overview) .inventory-card.rarity-3 {
+    border-color: var(--legendary-soft);
+  }
+  :root[data-theme="dark"] .coop-members .member-loadout .artifact.rarity-2,
+  :root[data-theme="dark"] .loadout .artifact.rarity-2,
+  :root[data-theme="dark"] .inventory-grid:not(.inventory-overview) .inventory-card.rarity-2 {
+    border-color: var(--epic-soft);
+  }
+  :root[data-theme="dark"] .coop-members .member-loadout .artifact.rarity-1,
+  :root[data-theme="dark"] .loadout .artifact.rarity-1,
+  :root[data-theme="dark"] .inventory-grid:not(.inventory-overview) .inventory-card.rarity-1 {
+    border-color: var(--rare-soft);
+  }
+  :root[data-theme="dark"] .coop-members .member-loadout .artifact.rarity-0,
+  :root[data-theme="dark"] .loadout .artifact.rarity-0,
+  :root[data-theme="dark"] .inventory-grid:not(.inventory-overview) .inventory-card.rarity-0 {
+    border-color: var(--line);
+  }
+  :root[data-theme="dark"] .inventory-grid:not(.inventory-overview) .inventory-card.selected {
+    background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  }
+  :root[data-theme="dark"] .loadout .stone-slots,
+  :root[data-theme="dark"] .inventory-grid:not(.inventory-overview) .stone-slots,
+  :root[data-theme="dark"] .loadout .stone-box:not(.empty),
+  :root[data-theme="dark"] .inventory-grid:not(.inventory-overview) .stone-box:not(.empty) {
+    background: transparent;
+    border-color: transparent;
+  }
+}

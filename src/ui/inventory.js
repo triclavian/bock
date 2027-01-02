@@ -13,6 +13,7 @@ import {
 import { state } from "../browser/state.js";
 import { farmItems, chosenFarm } from "../browser/selectors.js";
 import { isPov } from "../domain/pov.js";
+import { hideArtifactDetailTip } from "./artifact-detail-tip.js";
 function stoneDetails(stones) {
   return stones
     .map(
@@ -55,6 +56,8 @@ function artifactHeader(a, craft = null, change = null, badges = "") {
     (change
       ? '<span class="loadout-change ' +
         change.kind +
+        '" data-symbol="' +
+        esc(change.label[0] || "") +
         '" title="' +
         esc(change.title) +
         '">' +
@@ -117,7 +120,7 @@ function card(a, change = null) {
   return (
     '<article class="artifact rarity-' +
     a.rarity +
-    '">' +
+    '" data-card-tip tabindex="0" aria-describedby="artifact-detail-tip">' +
     artifactHeader(a, null, change) +
     '<div class="art-effect">' +
     esc(a.effect) +
@@ -401,7 +404,7 @@ function inventoryCard(a, i, sel, craft) {
     esc(a.uid) +
     '" data-family="' +
     a.id +
-    '"><div class="inventory-main">' +
+    '" data-card-tip tabindex="0" aria-describedby="artifact-detail-tip"><div class="inventory-main">' +
     artifactHeader(a, craft, null, inventoryBadges(a.quantity, selected)) +
     '<div class="art-effect">' +
     esc(a.effect) +
@@ -420,13 +423,13 @@ function craftPreviewCard(a, i) {
     a.key +
     '" data-family="' +
     a.id +
-    '"><div class="inventory-main"><div class="artifact-header">' +
+    '" data-card-tip tabindex="0" aria-describedby="artifact-detail-tip"><div class="inventory-main"><div class="artifact-header">' +
     image(a) +
     '<div><div class="art-name">' +
     esc(a.family) +
     '</div><div class="art-tier">T' +
     a.tier +
-    ' · <span class="not-owned">Not owned</span>' +
+    '<span class="tier-not-owned"> · <span class="not-owned">Not owned</span></span>' +
     craftLabel(a, "preview") +
     '</div></div></div><div class="art-effect">' +
     esc(a.effect) +
@@ -601,6 +604,7 @@ function renderFilter(input, value, options, items, matches) {
 }
 
 function renderInventory() {
+  hideArtifactDetailTip();
   const term = $("search").value.trim().toLowerCase(),
     rar = $("rarity-filter").value,
     tier = $("tier-filter").value,
