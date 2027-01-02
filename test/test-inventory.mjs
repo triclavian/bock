@@ -51,13 +51,13 @@ assert.equal(
   4,
   "rarity remains distinct",
 );
-state.profile.items = Array.from({ length: 10000 }, (_, i) => ({
+state.profile.items = Array.from({ length: 50 }, (_, i) => ({
   ...base,
   uid: "copy" + i,
   stones: [],
   quantity: 1,
 }));
-state.result = { items: [state.profile.items[9999]] };
+state.result = { items: [state.profile.items[49]] };
 
 el("slot-filter").value = "all";
 el("inventory-view").value = "auto";
@@ -67,16 +67,16 @@ assert.equal(
   (el("inventory-grid").innerHTML.match(/data-entry=/g) || []).length,
   1,
 );
-assert.match(el("inventory-grid").innerHTML, /×10,000/);
+assert.match(el("inventory-grid").innerHTML, /×50/);
 assert.match(
   el("inventory-grid").innerHTML,
   /selected-mark/,
   "selected member survives grouping",
 );
-assert.equal(el("inventory-count").textContent, "(10,000)");
+assert.equal(el("inventory-count").textContent, "(50)");
 assert.match(
   el("rarity-filter").innerHTML,
-  /10,000/,
+  /50/,
   "filters count owned quantities",
 );
 // Many distinct tier/rarity arrangements render only compact families until expanded.

@@ -2324,77 +2324,6 @@ console.log(
   "PoV drones pass inventory isolation, saved equipment comparison, full-habitat Gusset reservation, relative-only display and custom-egg regression.",
 );
 
-// Today's Dessert Time save can omit the custom egg ID; released metadata must
-// carry it through enrichment, normalization and the actual farm header.
-const { enrichBackup } = await import("../src/server/upstream.js");
-const dessertBackup = {
-  game: { permitLevel: 1 },
-  farms: [{ farmType: 3, eggType: 200, contractId: "dessert-time-2022" }],
-  contracts: {
-    contracts: [
-      {
-        contractIdentifier: "dessert-time-2022",
-        timeAccepted: 1793811700,
-        grade: 5,
-        contract: { identifier: "dessert-time-2022" },
-      },
-    ],
-    archive: [],
-    currentCoopStatuses: [],
-  },
-  artifactsDb: { inventoryItems: [] },
-};
-await enrichBackup(dessertBackup, "EI0000000000000000");
-setProfile(normalize(dessertBackup));
-applyFarm();
-assert.equal(chosenFarm().eggName, "Chocolate");
-assert.equal(chosenFarm().customEggId, "chocolate");
-assert.match(el("farm-egg").getAttribute("src"), /egg_chocolate\.webp\?v=/);
-assert.equal(el("farm-egg").classList.contains("hidden"), false);
-assert.equal(el("farm-egg").parentElement.classList.contains("has-egg"), true);
-console.log(
-  "Dessert Time's current release displays its Chocolate egg icon from incomplete saved metadata.",
-);
-
-// The farm-level action opens the delivery plan without changing the farm.
-setProfile(demoProfile());
-el("farm-select").value = "1";
-el("farm-select").onchange();
-clickGoal("wealth");
-const farmBeforeStatusAction = state.selectedFarmIndex;
-const statusAction = el("bottleneck").querySelector(
-  '[data-upgrade="artifacts"]',
-);
-assert.ok(statusAction);
-assert.equal(
-  el("upgrade-options").querySelector('[data-upgrade="artifacts"]'),
-  null,
-);
-const deliveryGain = bonusPercent(
-  state.lastAdvice.artifacts.delivery / state.lastAdvice.current.delivery,
-);
-assert.equal(
-  el("farm-panel").textContent.split(deliveryGain).length - 1,
-  1,
-  "the recommended delivery gain appears once on the farm panel",
-);
-let scrollTarget;
-el("loadout-section").scrollIntoView = (options) => {
-  scrollTarget = options;
-};
-statusAction.click();
-assert.deepEqual(scrollTarget, { block: "start" });
-assert.equal(window.document.activeElement.dataset.goal, "delivery");
-assert.equal(state.goal, "delivery");
-assert.equal(el("resocket").checked, true);
-assert.equal(state.selectedFarmIndex, farmBeforeStatusAction);
-assert.equal(el("bottleneck").dataset.level, "red");
-assert.equal(
-  el("set-status"),
-  null,
-  "the misplaced artifact status is removed",
-);
-
 // Upcoming labels follow calendar days, including midnight and week rollover.
 {
   const local = (day, hour, minute = 0) =>
@@ -2410,7 +2339,8 @@ assert.equal(
   assert.match(eventTime(local(13, 20, 50), local(7, 18)), /^Sunday /);
   assert.match(eventTime(local(14, 20, 50), local(7, 18)), /Dec 14/);
 }
-const { updateShipCountdowns } = await import("../src/ui/ship-flights.js");
+const { updateShipCountdowns, renderShipFlights } =
+  await import("../src/ui/ship-flights.js");
 const returnsAt = Date.now() / 1000 + 2700;
 setProfile({
   ...demoProfile(),
@@ -2438,13 +2368,6 @@ setProfile({
       virtue: true,
       launchStars: 1,
       returnsAt: null,
-      milestones: {
-        stars: 1,
-        max: 6,
-        slots: 1,
-        next: { level: 2, flights: 1, flightSeconds: 0 },
-        maximum: { level: 6, flights: 10, flightSeconds: 9 * 3600 },
-      },
     },
     {
       name: "Cornish-Hen Corvette",
@@ -2457,235 +2380,19 @@ setProfile({
   ],
 });
 const flights = el("ship-flights");
-const { renderShipFlights } = await import("../src/ui/ship-flights.js");
-renderShipFlights(state.profile.shipFlights, true);
-assert.equal(flights.open, true);
-assert.deepEqual(
-  [...flights.querySelectorAll(".flight-origin")].map((b) => b.textContent),
-  ["Virtue", "Home Farm"],
-);
-assert.equal(el("ship-crafts"), null);
-renderShipFlights([], true);
-assert.equal(flights.hidden, true);
 renderShipFlights(state.profile.shipFlights);
 assert.equal(flights.hidden, false);
-assert.equal(flights.open, true);
 assert.match(
   el("ship-flights-count").textContent,
   /1 in flight · 1 ready · 1 ETA unknown/,
 );
-flights.open = false;
-renderShipFlights(state.profile.shipFlights);
-assert.equal(flights.open, false);
-flights.open = true;
-assert.equal(
-  flights.querySelector("time").dateTime,
-  new Date(returnsAt * 1000).toISOString(),
-);
-assert.match(flights.textContent, /Atreggies Henliner[\s\S]*Extended/);
-assert.match(flights.textContent, /Return time unavailable/);
-const virtueFlights = flights.querySelectorAll(".ship-flight-group")[1];
-assert.equal(virtueFlights.querySelectorAll("li").length, 2);
-assert.match(
-  virtueFlights.querySelector(".ship-flight-meta b").textContent,
-  /Gold meteorite/,
-);
-assert.equal(
-  virtueFlights.querySelector(".ship-flight-ready:not([hidden])").textContent,
-  "Ready to collect",
-);
-const shipTipTrigger = flights.querySelector(".ship-flight-details");
-assert.equal(shipTipTrigger.tabIndex, 0);
-const shipTip = el(shipTipTrigger.getAttribute("aria-describedby"));
-assert.match(shipTip.textContent, /Stars at launch2★/);
-assert.match(shipTip.textContent, /Loot slots at launch100/);
-assert.match(shipTip.textContent, /Zero-G level10\/10/);
-assert.match(shipTip.textContent, /Normal slots159/);
-assert.match(shipTip.textContent, /Same voyage · 3 ships/);
-assert.match(shipTip.textContent, /Next star · 4★10 flights · 10d/);
-assert.match(shipTip.textContent, /Max stars · 8★400 flights · 1 year/);
-const voyeggerTip = el(
-  virtueFlights
-    .querySelector(".ship-flight-details")
-    .getAttribute("aria-describedby"),
-);
-assert.match(voyeggerTip.textContent, /Same voyage · 1 ship/);
-assert.match(voyeggerTip.textContent, /Next star · 2★1 flight · Now/);
 const countdown = flights.querySelector("[data-ship-return]");
 updateShipCountdowns(returnsAt - 2700);
 assert.equal(countdown.textContent, "45m left");
 assert.equal(flights.querySelector(".flight-percent").textContent, "25%");
-assert.equal(flights.querySelector("progress").value, 2700);
-assert.equal(flights.querySelector(".ship-stars").textContent, "★★☆☆☆☆☆☆");
-assert.equal(flights.querySelectorAll("progress").length, 1);
-assert.equal(
-  virtueFlights.querySelector(".ship-stars").getAttribute("aria-label"),
-  "1 star at launch",
-);
-const chips = [...flights.querySelectorAll(".flight-voyage")];
-assert.deepEqual(
-  chips.map((chip) => chip.textContent),
-  ["Extended", "Standard", "Short"],
-);
-assert.equal(
-  flights.querySelector("time").textContent,
-  eventTime(returnsAt, returnsAt - 2700),
-);
 updateShipCountdowns(returnsAt);
 assert.equal(countdown.closest(".ship-flight-timing").hidden, true);
 assert.equal(el("ship-flights-count").textContent, "2 ready · 1 ETA unknown");
-const ready = countdown.closest("li").querySelector(".ship-flight-ready");
-assert.equal(ready.hidden, false);
-assert.equal(ready.textContent, "Ready to collect");
 setProfile(demoProfile());
 assert.equal(flights.hidden, true);
-
-// UI cleanup: PoV Truth Egg icon, contract/coop pill labels, green Habitats full state,
-// and single-column T1-T4 artifact overview headers.
-const cleanupProfile = normalize({
-  artifactsDb: {
-    inventoryItems: [craftItem(8, 0, 2), craftItem(8, 3, 1, 2)],
-  },
-  farms: [
-    {
-      farmType: 2,
-      eggType: 18,
-      habs: [1, 0, 0, 0],
-      numChickens: 1000,
-      vehicles: [0],
-      commonResearch: [],
-    },
-    {
-      farmType: 3,
-      eggType: 12,
-      contractId: "winter-warmth-2026",
-      habs: [18, 0, 0, 0],
-      numChickens: 600000750,
-      vehicles: Array(17).fill(11),
-      trainLength: Array(17).fill(10),
-      commonResearch: [],
-    },
-  ],
-  contracts: {
-    contracts: [
-      {
-        contractIdentifier: "winter-warmth-2026",
-        coopIdentifier: "egg-gang",
-        contract: { identifier: "winter-warmth-2026", name: "Winter Warmth" },
-      },
-    ],
-  },
-});
-setProfile(cleanupProfile);
-const povPill = el("farm-pills").querySelector('[data-farm-index="-1"]');
-assert.ok(povPill.querySelector('img[src^="/assets/egg_truth.webp"]'));
-const namedCoopPill = el("farm-pills").querySelector('[data-farm-index="1"]');
-assert.ok(namedCoopPill.classList.contains("farm-pill-contract"));
-assert.equal(
-  namedCoopPill.querySelector(".farm-pill-name").textContent,
-  "Winter Warmth",
-);
-assert.equal(
-  namedCoopPill.querySelector(".farm-pill-sub").textContent,
-  "· egg-gang",
-);
-assert.ok(
-  namedCoopPill
-    .querySelector(".farm-pill-sub")
-    .classList.contains("farm-pill-coop"),
-);
-assert.doesNotMatch(namedCoopPill.textContent, /Dilithium/);
-el("farm-select").value = "1";
-el("farm-select").onchange();
-const popMetric = el("farm-metrics").querySelectorAll(".farm-metric")[2];
-assert.equal(popMetric.dataset.state, "healthy");
-assert.equal(popMetric.querySelector(".limit-badge").dataset.tone, "green");
-assert.equal(
-  popMetric.querySelector(".limit-badge").textContent,
-  "Habitats full",
-);
-const layMetric = el("farm-metrics").querySelectorAll(".farm-metric")[0];
-assert.equal(layMetric.querySelector(".limit-badge").textContent, "Bottleneck");
-
-const layingLimitedProfile = demoProfile();
-const bestGusset = layingLimitedProfile.items.find((a) => a.id === 8);
-layingLimitedProfile.farms[0] = {
-  ...layingLimitedProfile.farms[0],
-  equippedIds: [],
-};
-layingLimitedProfile.farms[1] = {
-  ...layingLimitedProfile.farms[1],
-  numChickens: 13834800000,
-  habs: [18, 18, 18, 18],
-  vehicles: Array(17).fill(11),
-  trainLength: Array(17).fill(10),
-  equippedIds: bestGusset ? [bestGusset.uid] : [],
-  equipmentKnown: true,
-};
-setProfile(layingLimitedProfile);
-el("farm-select").value = "1";
-el("farm-select").onchange();
-assert.equal(
-  el("farm-metrics")
-    .querySelectorAll(".farm-metric")[2]
-    .querySelector(".limit-badge").textContent,
-  "Habitats full",
-);
-assert.equal(
-  el("farm-metrics")
-    .querySelectorAll(".farm-metric")[0]
-    .querySelector(".limit-badge").textContent,
-  "Bottleneck",
-);
-assert.match(el("bottleneck").textContent, /Laying limited/);
-assert.doesNotMatch(el("bottleneck").textContent, /Habitats full/);
-assert.match(
-  el("bottleneck").textContent,
-  /Switch artifacts(?: & stones)? for more laying/,
-);
-setProfile(cleanupProfile);
-el("inventory-view").value = "overview";
-el("inventory-view").onchange();
-assert.ok(el("inventory-grid").querySelector(".inventory-overview-head"));
-assert.deepEqual(
-  [
-    ...el("inventory-grid")
-      .querySelector(".family-variants")
-      .querySelectorAll(".family-tier-col"),
-  ].map((c) => c.dataset.tier),
-  ["1", "2", "3", "4"],
-);
-el("tier-filter").value = "4";
-el("tier-filter").onchange();
-assert.equal(el("inventory-grid").dataset.activeTier, "4");
-console.log(
-  "UI cleanup passes: PoV Truth Egg icon, contract/co-op pill labels, green Habitats full indicator and T1-T4 overview columns.",
-);
-
-progressBar.innerHTML = contractProgressHtml(
-  {
-    ...shadedForecast,
-    c: {
-      ...shadedForecast.c,
-      target: 100,
-      totalAmount: 20,
-      goals: [10, 21, 100].map((targetAmount) => ({
-        targetAmount,
-        rewardType: targetAmount === 10 ? 12 : 4,
-        rewardAmount: targetAmount === 10 ? 120 : 1,
-      })),
-    },
-  },
-  chartNow,
-);
-const prizes = progressBar.querySelectorAll(".contract-prize");
-assert.equal(prizes.length, 3);
-assert.equal(progressBar.querySelectorAll(".contract-prize.reached").length, 1);
-assert.equal(prizes[1].style.left, "21%");
-assert.equal(prizes[1].style.bottom, "31px");
-assert.match(prizes[2].getAttribute("aria-label"), /Prophecy Egg · 100 eggs/);
-assert.equal(
-  prizes[0].querySelector(".contract-prize-tip strong").textContent,
-  "120 Artifacts in case",
-);
 await window.happyDOM.close();

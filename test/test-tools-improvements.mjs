@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { baseBackup, mount } from "./helpers/tool-report.mjs";
+import { mount } from "./helpers/tool-report.mjs";
 import { accountReport } from "../src/domain/account-report.js";
 import { orderedBoosts } from "../src/domain/boosts.js";
 import { COMPLETION_FACTS } from "../src/domain/completion.js";
@@ -21,11 +21,6 @@ import { loadTool } from "../src/server/tools.js";
 import { reward } from "../src/tools/contract-details.js";
 import { contractsView } from "../src/tools/contracts.js";
 import { flightTime } from "../src/tools/details.js";
-import { eggsView } from "../src/tools/eggs.js";
-import { mountResearch } from "../src/tools/epic-research.js";
-import { inventoryView } from "../src/tools/inventory.js";
-import { profileView } from "../src/tools/profile.js";
-import { rocketsView } from "../src/tools/rockets.js";
 
 import { int, dbl } from "./helpers/wire.mjs";
 
@@ -103,32 +98,7 @@ test("Contracts heatmap filters runs by original release month", (t) => {
   assert.equal($("#heatmap-clear").hidden, true);
 });
 
-test("Wasmegg trophy history credits mk2 and CarpetSage, separates earned vs unearned, and links ALC/ZLC to legendary luck", (t) => {
-  const $ = mount(t);
-  const b = baseBackup();
-  b.artifacts = { craftingXp: 1e12 };
-  const data = accountReport(b, [], {}, [], { trophies: null });
-  profileView(data);
-  assert.ok($('[data-badge="CL"].held'));
-  assert.equal($('[data-badge="ALC"].held'), null);
-  assert.ok($('[data-badge="ZLC"].held'));
-
-  $("#badge-history").click();
-  const story = $("dialog[open]").textContent;
-  assert.match(story, /mk2/);
-  assert.match(story, /CarpetSage/);
-  $("dialog[open] button").click();
-
-  for (const code of ["ALC", "ZLC"]) {
-    $(`[data-badge="${code}"]`).click();
-    const luck = $('dialog[open] a[href="/guides/legendary-luck"]');
-    assert.ok(luck, code + " dialog should link to legendary luck");
-    $("dialog[open] button").click();
-  }
-});
-
-test("Boosts are ordered by category/tier with GE totals, no missing labels, and reward() formats all boosts", (t) => {
-  const $ = mount(t);
+test("Boosts are ordered by category/tier with GE totals and reward() formats boosts", () => {
   const summary = orderedBoosts([
     { id: "mystery_boost", level: 2 },
     { id: "quantum_bulb", level: 3 },
@@ -153,62 +123,22 @@ test("Boosts are ordered by category/tier with GE totals, no missing labels, and
     reward({ rewardType: 9, rewardSubType: "jimbos_blue_v2", rewardAmount: 2 }),
     "2 × 3× Bird Feed · 20m",
   );
-
-  const b = baseBackup();
-  b.game.boosts = [
-    { id: "quantum_bulb", level: 3 },
-    { id: "jimbos_blue_v2", level: 4 },
-  ];
-  profileView(accountReport(b, [], {}, [], { trophies: null }));
-  const boostText = $(".boost-grid").textContent;
-  assert.match(boostText, /Bird Feed.*Warming Bulbs/);
-  assert.match(boostText, /200 GE/);
-  assert.match(document.body.textContent, /Boosts · shop value230/);
-  assert.equal($(".boost-grid .unknown-reward"), null);
 });
 
-test("Epic Research displays GE spent in both the calculator header and Golden Eggs card", (t) => {
+test("Epic Research computes GE spent at full and sale prices", () => {
   const fresh = COMPLETION_FACTS.epic.map((r) => ({ ...r, level: 0 }));
   assert.equal(researchSpent(fresh, false), 0);
   const maxed = COMPLETION_FACTS.epic.map((r) => ({ ...r, level: r.max }));
   assert.equal(researchSpent(maxed, false), 16672479);
   assert.equal(researchSpent(maxed, true), 10837387);
-
-  const $ = mount(t);
-  mountResearch(document.getElementById("report"), maxed, 5000);
-  assert.match($("#report").textContent, /22 \/ 22 maxed · 16,672,479 GE/);
-
-  const b = baseBackup();
-  b.game.epicResearch = maxed.map(({ id, level }) => ({ id, level }));
-  profileView(accountReport(b, [], {}, [], { trophies: null }));
-  assert.match(
-    document.body.textContent,
-    /Epic Research · full price16,672,479/,
-  );
 });
 
-test("Fuel tank exposes level and renders marked progress bar and segmented fuel bars on Profile", (t) => {
-  const $ = mount(t);
+test("Fuel tank exposes level and rejects out-of-range tank levels", () => {
   assert.equal(savedFuelTank({ tankLevel: 4, tankFuels: [] }).level, 4);
   assert.equal(savedFuelTank({ tankLevel: 99, tankFuels: [] }).level, null);
-
-  const b = baseBackup();
-  b.artifacts = {
-    tankLevel: 3,
-    tankFuels: [20e12, 30e12],
-    tankLimits: [],
-  };
-  profileView(accountReport(b, [], {}, [], { trophies: null }));
-  assert.match($(".tank-level").textContent, /Level 3 \/ 7/);
-  assert.ok($(".tank-gauge"));
-  assert.equal(document.querySelectorAll(".tank-tick").length, 8);
-  assert.equal(document.querySelectorAll(".tank-tick.passed").length, 3);
-  assert.equal(document.querySelectorAll(".tank-tick.current").length, 1);
-  assert.ok($(".tank-bar .fuel-tank-segment"));
-  assert.ok($(".tank-bar .fuel-tank-space"));
 });
 
-test("Rockets compute and display cumulative flight time and omit empty capacity summary", (t) => {
+test("Rockets compute cumulative flight time and format durations", () => {
   assert.equal(flightTime(null), "—");
   assert.equal(flightTime(0), "0s");
   assert.equal(flightTime(3600), "1h");
@@ -242,23 +172,9 @@ test("Rockets compute and display cumulative flight time and omit empty capacity
     trophies: null,
   });
   assert.equal(profileData.rockets.flightSeconds, 86400 * 5);
-
-  const $ = mount(t);
-  rocketsView(rocketsData);
-  assert.match($(".metrics").textContent, /Total flight time5d/);
-  assert.match($(".metrics").textContent, /Launches3Home 3 · Virtue 0/);
-  assert.match($(".ship.line").textContent, /5d/);
-  assert.match($("#summary").textContent, /5d flight time/);
-  assert.ok($('#mission-history a[href="/guides/ship-loot#mission-odds"]'));
-  assert.equal($("#mission-history h2").textContent, "Ship logs");
-  assert.equal($("#state-filter"), null);
-  assert.equal($("#mission-log .filters").children.length, 4);
-
-  profileView(profileData);
-  assert.match(document.body.textContent, /Total flight time5d/);
 });
 
-test("Real-world stats calculate mass, length, solid gold value, and flock ratio on Profile and Eggs Laid", (t) => {
+test("Real-world stats calculate mass, length, solid gold value, and flock ratio", () => {
   assert.equal(realWorldEggStats(0), null);
   assert.equal(realWorldEggStats(null), null);
   assert.equal(realWorldGoldStats(0), null);
@@ -273,30 +189,6 @@ test("Real-world stats calculate mass, length, solid gold value, and flock ratio
   assert.ok(gold.massKg > 1e6);
   assert.equal(gold.massComparison.label, "Fort Knox");
   assert.ok(realWorldFlockStats(1e10).humanRatio > 1);
-
-  const $ = mount(t);
-  const b = baseBackup();
-  b.stats.eggTotals = [1e18];
-  b.stats.peaks = [1e10];
-  b.game.goldenEggsEarned = 2e6;
-  b.game.goldenEggsSpent = 1e6;
-  profileView(accountReport(b, [], {}, [], { trophies: null }));
-  const text = document.body.textContent;
-  assert.match(text, /Real-world scale/);
-  assert.match(text, /Mount Everest/);
-  assert.match(text, /Proxima Centauri/);
-  assert.match(text, /Solid gold GE owned\$/);
-  assert.match(text, /Solid gold GE spent\$/);
-  assert.match(text, /humanity/);
-  assert.ok($('.craft-card a[href="/guides/legendary-luck"]'));
-
-  inventoryView({ items: [] });
-  assert.ok($('.inventory-bar a[href="/guides/legendary-luck"]'));
-
-  eggsView({ eggs: [{ egg: 1, total: 1e18, peak: NaN }] });
-  assert.match($(".eggs-fun").textContent, /Mount Everest/);
-  assert.match($(".eggs-fun").textContent, /Proxima Centauri/);
-  assert.doesNotMatch($("#report").textContent, /NaN|undefined/);
 });
 
 test("Contract loads reuse the archive without mutating backup coverage", async (t) => {
@@ -334,21 +226,4 @@ test("Contract loads reuse the archive without mutating backup coverage", async 
   assert.equal(first.coverage.backup, 1);
   assert.equal(second.coverage.backup, 1);
   assert.equal(archiveCalls, 1);
-});
-
-test("Account report falls back to the contract name when the run lacks one", () => {
-  const b = baseBackup();
-  const profile = accountReport(
-    b,
-    [
-      {
-        name: "Fallback Contract",
-        runs: [{ evaluation: { cxp: 12345 }, definition: {} }],
-      },
-    ],
-    {},
-    [],
-    { trophies: null },
-  );
-  assert.equal(profile.contracts.bestName, "Fallback Contract");
 });

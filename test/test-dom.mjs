@@ -207,6 +207,17 @@ test("shipped browser bundle supports real DOM navigation and PoV drones", async
     assert.equal($("completion-dialog").open, true);
     $("close-completion").click();
     assert.equal($("completion-dialog").open, false);
+    window.document
+      .querySelector("#farm-tank [data-open-fuel-planner]")
+      .click();
+    assert.equal($("fuel-planner-dialog").open, true);
+    window.document.querySelector("[data-close-fuel-planner]").click();
+    assert.equal($("fuel-planner-dialog").open, false);
+    window.document
+      .querySelector("#farm-metrics [data-open-growth-planner]")
+      .click();
+    assert.equal($("growth-planner-dialog").open, true);
+    $("growth-planner-dialog").close();
     $("eid").value = eid;
     $("load-btn").click();
     for (

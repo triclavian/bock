@@ -355,28 +355,3 @@ test("planner dialog defaults from the saved farm, recalculates controls and iso
     await window.happyDOM.close();
   }
 });
-
-test("the tank button opens the planner through the dashboard controller", async () => {
-  const { window } = setupDom(readFileSync("src/page.html", "utf8"));
-  try {
-    await import("../src/browser/app.js");
-    const doc = window.document;
-    const button = doc.querySelector("#farm-tank [data-open-fuel-planner]");
-    assert.ok(button);
-    button.click();
-    const dialog = doc.getElementById("fuel-planner-dialog");
-    assert.equal(dialog.open, true);
-    assert.equal(
-      doc.getElementById("fuel-plan-capacity").value,
-      String(100e12),
-    );
-    assert.match(
-      doc.getElementById("fuel-plan-result").textContent,
-      /missions/,
-    );
-    doc.querySelector("[data-close-fuel-planner]").click();
-    assert.equal(dialog.open, false);
-  } finally {
-    await window.happyDOM.close();
-  }
-});

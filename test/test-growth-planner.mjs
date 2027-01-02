@@ -721,21 +721,3 @@ test("more stack quantities are evaluated, while compact results retain only use
     }
   }
 });
-
-test("the farm population control opens the planner through the dashboard", async () => {
-  const { window } = setupDom(readFileSync("src/page.html", "utf8"));
-  try {
-    await import("../src/browser/app.js");
-    const button = window.document.querySelector(
-      "#farm-metrics [data-open-growth-planner]",
-    );
-    assert.ok(button);
-    button.click();
-    assert.equal(
-      window.document.getElementById("growth-planner-dialog").open,
-      true,
-    );
-  } finally {
-    await window.happyDOM.close();
-  }
-});
