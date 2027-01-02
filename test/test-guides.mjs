@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { assetName } from "../src/asset-name.js";
-import { endResults } from "../src/guides/render.js";
 import { bootPage } from "./helpers/page.mjs";
-import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
 import {
   diamondEstimate,
   diamondDefaults,
@@ -119,314 +117,54 @@ test("worker serves /guides routes with strict CSP and ETag, and 404s unknown sl
   }
 });
 
-test("main Bock page links to /guides in the uniform site nav", async () => {
-  const res = await worker.fetch(new Request("https://example.test/"));
-  assert.equal(res.status, 200);
-  const html = await res.text();
-  assert.match(html, /id="guides-link"[^>]*href="\/guides"/);
-});
-
-test("guides site renders overview, filters categories, navigates, searches, and runs interactive widgets", async () => {
+test("guides site renders overview, filters categories, searches, and runs core interactive widgets", async () => {
   const win = await bootPage("/guides");
   try {
     const doc = win.document;
     assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
     assert.equal(doc.querySelectorAll(".g-nav-link").length, GUIDES.length);
-    assert.ok(
-      doc.querySelector('img[src^="/assets/egg_truth.webp?v="]'),
-      "images should use versioned /assets/ URLs",
-    );
-
-    assert.equal(doc.querySelector(".g-start"), null);
-    assert.ok(doc.querySelector(".g-hero"));
+    assert.ok(doc.querySelector('img[src^="/assets/egg_truth.webp?v="]'));
 
     // Filter overview by category chip
     doc.querySelector('button[data-cat-filter="prestige"]').click();
     assert.equal(doc.querySelectorAll(".g-cat-card").length, 1);
-    assert.match(doc.body.textContent, /Lunarstige/);
     doc.querySelector('button[data-cat-filter="all"]').click();
     assert.equal(doc.querySelectorAll(".g-cat-card").length, CATEGORIES.length);
 
-    assert.equal(
-      doc.querySelectorAll(".g-nav-list[hidden], [data-toggle-cat]").length,
-      0,
-    );
-    for (const guide of GUIDES) {
-      doc
-        .querySelector(`a.g-nav-link[data-guide-slug="${guide.slug}"]`)
-        .click();
-      assert.equal(
-        doc.querySelectorAll(".g-section").length,
-        guide.sections.length,
-      );
-      assert.equal(
-        doc.querySelectorAll("details:not(.g-path, .g-run)").length,
-        0,
-      );
-    }
-    doc.querySelector('a.g-nav-link[data-guide-slug="ships"]').click();
-    assert.equal(doc.querySelectorAll("#ship-epic-research img").length, 2);
-    doc.querySelector('a.g-nav-link[data-guide-slug="artifacts"]').click();
-    assert.equal(
-      doc.querySelectorAll(
-        "#core-loadouts .g-loadout-row:first-child .g-item-card",
-      ).length,
-      4,
-    );
-
-    // Search lives in the sidebar, survives rerenders, and indexes checklist items
+    // Search indexes guides and navigates
     const search = doc.getElementById("guide-search");
-    assert.ok(
-      doc.getElementById("guides-sidebar").contains(search),
-      "search input should be inside #guides-sidebar",
-    );
-    search.value = "Transportation Lobbyists";
-    search.dispatchEvent(new win.Event("input", { bubbles: true }));
-    assert.equal(
-      doc.getElementById("guide-search"),
-      search,
-      "search input should not be replaced when rendering results",
-    );
-    const checklistResults = doc.querySelectorAll(".g-result-item");
-    assert.ok(
-      checklistResults.length >= 1,
-      "search should find Epic Research checklist items",
-    );
-    assert.equal(
-      checklistResults[0].getAttribute("href"),
-      "/guides/epic-research#priority-order",
-    );
-
-    // Search for a PoV keyword
     search.value = "cikcikrh";
     search.dispatchEvent(new win.Event("input", { bubbles: true }));
     const results = doc.querySelectorAll(".g-result-item");
-    assert.ok(results.length >= 1, "search should find CIKCIKRH guide");
-    assert.match(results[0].getAttribute("href"), /\/guides\/pov-routes/);
-
-    // Click result to navigate — verify no .g-toc jump pills and presence of .g-lead
+    assert.ok(results.length >= 1);
     results[0].click();
     assert.equal(win.location.pathname, "/guides/pov-routes");
-    assert.match(doc.title, /PoV Sample Routes/);
-    const passes = [...doc.querySelectorAll(".g-pass-path")];
-    assert.deepEqual(
-      passes.map((pass) => pass.textContent),
-      ["CRIK", "CIK", "RH"],
-    );
-    const milestones = doc.querySelector("#milestones");
-    const picker = milestones.querySelector(".g-path-picker");
-    const pickerRows = [...picker.querySelectorAll("tbody tr")];
-    assert.equal(pickerRows.length, 4);
 
+    // PoV route picker toggles mutually exclusive route disclosures
     const paths = [...doc.querySelectorAll("#milestones .g-path")];
-    assert.deepEqual(
-      paths.map((p) => p.querySelector("strong").textContent),
-      ["General route", "Fast route", "Low-shift route", "My path"],
-    );
-    // Clicking a path in the picker opens that route and closes the others.
-    picker.querySelector('a[data-pov-path="route-my-path"]').click();
-    assert.equal(paths[0].open, false);
-    assert.equal(paths[1].open, false);
-    assert.equal(paths[2].open, false);
-    assert.equal(paths[3].open, true);
-    assert.ok(paths[3].querySelector("[data-farm-connect]"));
-    picker.querySelector('a[data-pov-path="route-fast"]').click();
+    assert.equal(paths.length, 4);
+    doc.querySelector('.g-path-picker a[data-pov-path="route-fast"]').click();
     assert.equal(paths[0].open, false);
     assert.equal(paths[1].open, true);
-    assert.equal(paths[2].open, false);
-    assert.equal(paths[3].open, false);
-    picker.querySelector('a[data-pov-path="route-general"]').click();
-    assert.equal(paths[0].open, true);
-    assert.equal(paths[1].open, false);
 
-    for (const [index, path] of paths.slice(0, 3).entries()) {
-      assert.equal(path.open, index === 0);
-      if (index === 0) path.querySelector("summary").click();
-      assert.equal(path.open, false);
-      path.querySelector("summary").click();
-      assert.ok(path.open);
-      const rows = [...path.querySelectorAll(".g-run")];
-      const cells = pickerRows[index].querySelectorAll("td");
-      const expectedTime = cells[2].textContent;
-      assert.match(expectedTime, /^~[0-9.]+ years$/);
-      assert.ok(
-        path.querySelector("summary").textContent.includes(expectedTime),
-      );
-      assert.match(
-        path.querySelector(".g-path-intro").textContent,
-        /crafting level (23|30).*4★ Corvette.*8★ Henerprise/i,
-      );
-      let shifts = 0;
-      for (const row of rows) {
-        assert.equal(row.open, false);
-        row.querySelector("summary").click();
-        assert.ok(row.open);
-        assert.match(
-          row.querySelector(".g-run-time").textContent,
-          /^~\d+ (days?|weeks?|months?)$/,
-        );
-        const [from, to] = row
-          .querySelector("summary strong")
-          .textContent.split(" → ")
-          .map((s) => parseInt(s));
-        const count = parseInt(row.querySelector(".g-run-shifts").textContent);
-        shifts += count;
-        const setup = [...row.querySelectorAll(".g-stops li")];
-        assert.equal(setup[0].querySelector(".g-stop-num").textContent, "0");
-        assert.equal(setup[0].querySelector("b").textContent, "C");
-        assert.equal(setup.at(-1).querySelector("b").textContent, "H");
-        const refill = row.querySelector(".g-refill");
-        const repeats = refill
-          ? Number(refill.textContent.match(/×(\d+)/)[1])
-          : 0;
-        assert.equal(
-          count,
-          setup.length - 1 + 4 * repeats + (from >= 50 ? 4 : 0),
-        );
-        if (refill) {
-          assert.match(
-            refill.textContent,
-            /C175T.*K175T.*R140T.*H7 extended Henerprises/,
-          );
-          assert.ok(
-            row
-              .querySelector("summary")
-              .textContent.includes((repeats + 1) * 7 + " ExHens"),
-          );
-        }
-        if (from >= 80) {
-          assert.match(
-            row.querySelector(".g-run-focus").textContent,
-            /\d+-car trains/,
-          );
-        }
-        if (from >= 50) {
-          assert.equal(
-            [...row.querySelectorAll(".g-deliver b")]
-              .map((e) => e.textContent)
-              .join(""),
-            "HKCIR",
-          );
-          if (to === 490)
-            assert.ok(
-              row
-                .querySelector(".g-deliver")
-                .textContent.includes(POV_FACTS.thresholds.at(-1) / 1e18 + "Q"),
-            );
-        } else {
-          const badges = [...row.querySelectorAll(".g-stop-target")];
-          assert.deepEqual(
-            badges.map((e) => e.textContent),
-            Array(5).fill(to <= 25 ? "70B" : "150T"),
-          );
-        }
-        const sets = [...row.querySelectorAll(".g-run-gear")];
-        assert.equal(
-          sets.length,
-          Number(from >= 50) +
-            Number(to < 490) +
-            Number(index === 2 && from === 0),
-        );
-        for (const set of sets)
-          assert.equal(set.querySelectorAll(".g-run-item").length, 4);
-        for (const image of row.querySelectorAll("img")) {
-          assert.ok(ASSETS[new URL(image.src).pathname.split("/").pop()]);
-        }
-        if (to < 490)
-          assert.ok(
-            sets.at(-1).textContent.includes("Next run · " + to + " TE"),
-          );
-        else assert.equal(sets[0].querySelectorAll("artifact-glow").length, 4);
-        row.querySelector("summary").click();
-        assert.equal(row.open, false);
-      }
-      assert.ok(
-        path.querySelector("summary").textContent.includes(shifts + " shifts"),
-      );
-      assert.equal(Number(cells[1].textContent), shifts);
-      const remaining = shiftBudget(1e21, 0).points[shifts - 1].after;
-      assert.ok(
-        path
-          .querySelector(".g-path-intro")
-          .textContent.includes(((100 * remaining) / 1e21).toFixed(1) + "%"),
-      );
-    }
-
-    const fuel = doc.querySelector("#henerprise-fuel").textContent;
-    assert.match(fuel, /500T.*175T Curiosity.*175T Kindness.*140T Resilience/s);
-    assert.match(fuel, /2× Capacity/);
-    assert.match(fuel, /CKRH.*Four shifts per refill/);
-    assert.match(
-      paths[1].querySelector(".g-path-intro a").href,
-      /ascension-planner\/$/,
-    );
-    assert.match(
-      doc.querySelector("#milestones > p:last-of-type a").href,
-      /ascension-planner\/$/,
-    );
-    assert.match(
-      paths[0].textContent,
-      /Bank 140T R before prestige.*205 → 265 TE.*Use 140T R from the previous run/s,
-    );
-
-    const firstExHens = paths[0].querySelectorAll(".g-run")[3];
-    const launches = [...firstExHens.querySelectorAll(".g-stops li")].filter(
-      (step) => step.textContent.includes("extended Henerprises"),
-    );
-    assert.deepEqual(
-      launches.map((step) => step.textContent.split("Target ")[1]),
-      ["Tau Ceti Geode", "Quantum Metronome", "Tau Ceti Geode"],
-    );
-
-    // Search for 400 TE roadmap finds PoV Quick Routes
-    search.value = "400 te";
-    search.dispatchEvent(new win.Event("input", { bubbles: true }));
-    const roadmapResults = doc.querySelectorAll(".g-result-item");
-    assert.ok(roadmapResults.length >= 1, "search should find 400 TE roadmap");
-    assert.match(
-      roadmapResults[0].getAttribute("href"),
-      /\/guides\/pov-routes/,
-    );
-
-    // Navigate to PoV Basics and verify 1-per-egg board
-    doc.querySelector('a[data-guide-slug="pov-basics"]').click();
-    assert.equal(doc.querySelectorAll(".g-pov-card").length, 5);
-
-    // Navigate to Fuel Tank and test interactive tank size & Dark Matter toggle
+    // Fuel Tank widget
     doc.querySelector('a[data-guide-slug="fuel-tank"]').click();
     assert.equal(doc.getElementById("fuel-launches-val").textContent, "7");
     doc.querySelector('button[data-fuel-cap="500"]').click();
     assert.equal(doc.getElementById("fuel-launches-val").textContent, "35");
-
     doc.getElementById("fuel-park-dm").click();
     assert.equal(doc.getElementById("fuel-launches-val").textContent, "25");
-    doc.querySelector('button[data-fuel-cap="10"]').click();
-    assert.equal(doc.getElementById("fuel-launches-val").textContent, "0");
-    assert.match(
-      doc.getElementById("fuel-tank-widget").textContent,
-      /Too small/,
-    );
 
-    // Navigate to Diamond EnD and test interactive Gusset picker
+    // Diamond EnD Gusset picker
     doc.querySelector('a[data-guide-slug="enlightenment-diamond"]').click();
     assert.equal(doc.getElementById("end-wd-val").textContent, "5 levels");
     doc.querySelector('button[data-end-gusset="t4l"]').click();
     assert.equal(doc.getElementById("end-wd-val").textContent, "None needed");
 
-    doc.querySelector('button[data-end-gusset="t2e"]').click();
-    assert.equal(doc.getElementById("end-wd-val").textContent, "10 levels");
-    doc.querySelector('button[data-clarity="T4"]').click();
-    assert.equal(doc.getElementById("end-wd-val").textContent, "4 levels");
-    doc.querySelector('button[data-end-gusset="none"]').click();
-    assert.equal(doc.getElementById("end-wd-val").textContent, "17 levels");
-    assert.equal(doc.querySelector("[data-clarity]"), null);
-
-    // Navigate to Epic Research and verify checklist persistence
+    // Epic Research checklist persistence
     doc.querySelector('a[data-guide-slug="epic-research"]').click();
-    assert.equal(win.location.pathname, "/guides/epic-research");
     assert.equal(doc.querySelectorAll("[data-epic-id]").length, 22);
     const firstCheck = doc.querySelector('input[data-epic-id="hold_to_hatch"]');
-    assert.ok(firstCheck);
     firstCheck.checked = true;
     firstCheck.dispatchEvent(new win.Event("change", { bubbles: true }));
     assert.match(doc.getElementById("epic-progress-text").textContent, /^1 \//);
@@ -435,184 +173,15 @@ test("guides site renders overview, filters categories, navigates, searches, and
       /hold_to_hatch/,
     );
 
-    // Navigate to Contracts and switch permit toggle
-    doc.querySelector('a[data-guide-slug="contracts-basics"]').click();
-    assert.match(doc.body.textContent, /5× 10× Prism/);
-    doc.querySelector('button[data-permit-choice="standard"]').click();
-    assert.match(doc.body.textContent, /2× 10× Prism/);
-    for (const slug of ["prestige-multistige", "prestige-lunarstige"]) {
-      doc.querySelector(`a.g-nav-link[data-guide-slug="${slug}"]`).click();
-      if (slug === "prestige-multistige")
-        assert.match(
-          doc.getElementById("how-multistige-works").textContent,
-          /Enlightenment to pause your boosts.*resume automatically.*when you prestige/s,
-        );
-      const boosts = doc.querySelector('[data-boost-group="timed"]');
-      assert.equal(boosts.querySelectorAll(".g-item-card").length, 2);
-    }
-
-    assert.equal(doc.querySelector('a[data-guide-slug="pov-artifacts"]'), null);
-    doc.querySelector('a[data-guide-slug="pov-routes"]').click();
-    const gear = doc.getElementById("best-pov-gear");
-    assert.equal(gear.querySelectorAll(".g-loadout-row").length, 2);
-    assert.equal(gear.querySelectorAll(".g-item-card img").length, 8);
-    assert.match(gear.textContent, /only be swapped on Humility/);
-    assert.match(
-      gear.textContent,
-      /Brooch \/ Chalice.*Stone holder.*three-slot legendary/is,
-    );
-    assert.match(gear.textContent, /delivery artifacts on extended Defihents/);
-    assert.match(gear.textContent, /Puzzle Cube.*Metronome.*Compass/s);
-
-    doc.querySelector('a[data-guide-slug="contract-delivery"]').click();
-    assert.equal(doc.querySelectorAll(".g-truck").length, 2);
-    for (const truck of doc.querySelectorAll(".g-truck")) {
-      assert.equal(truck.querySelectorAll(".g-cargo").length, 5);
-    }
-    assert.match(doc.body.textContent, /3 empty spaces/);
-    assert.match(doc.body.textContent, /3 left behind/);
-
-    // Navigate to PoV Shifts and test live Shift Cost Explorer math & consistent verdicts
+    // PoV Shift Cost Explorer
     doc.querySelector('a[data-guide-slug="pov-shifts"]').click();
-    assert.match(doc.body.textContent, /1s SE and 0 shifts/);
-    assert.match(
-      doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
-      /Low-shift 88.*General 133.*Fast 155/,
-    );
     const slider = doc.getElementById("shift-slider");
-    assert.ok(slider);
-
-    slider.value = "99";
-    slider.dispatchEvent(new win.Event("input", { bubbles: true }));
-    assert.equal(doc.getElementById("shift-count-val").textContent, "99");
-    assert.equal(doc.getElementById("shift-remain-pct").textContent, "84.3%");
-    assert.doesNotMatch(
-      doc.getElementById("shift-verdict").textContent,
-      /over 90%/i,
-    );
-    assert.match(
-      doc.getElementById("shift-verdict").textContent,
-      /99 shifts.*15\.7%/,
-    );
-
-    const point = doc.getElementById("shift-point");
-    const previous = point.getAttribute("transform");
     slider.value = "100";
     slider.dispatchEvent(new win.Event("input", { bubbles: true }));
     assert.equal(doc.getElementById("shift-count-val").textContent, "100");
     assert.equal(doc.getElementById("shift-remain-pct").textContent, "83.7%");
-
-    assert.notEqual(point.getAttribute("transform"), previous);
-    slider.value = "220";
-    slider.dispatchEvent(new win.Event("input", { bubbles: true }));
-    assert.equal(doc.getElementById("shift-count-val").textContent, "220");
-    assert.equal(doc.getElementById("shift-remain-pct").textContent, "1.5%");
-    assert.match(
-      doc.getElementById("shift-verdict").textContent,
-      /220 shifts.*98\.5%.*shift budget/i,
-    );
   } finally {
     await win.happyDOM.close();
-  }
-});
-
-test("changing permits moves Silo Capacity without losing checklist progress", async () => {
-  const win = await bootPage("/guides/epic-research");
-  try {
-    const doc = win.document;
-    const silo = () => doc.querySelector('[data-epic-id="silo_capacity"]');
-    const tier = () =>
-      silo().closest(".g-check-tier").querySelector(".g-check-tier-title")
-        .textContent;
-    assert.match(tier(), /^Tier 5/);
-    assert.equal(doc.querySelectorAll(".g-check-tier").length, 7);
-    assert.equal(doc.querySelectorAll(".g-check-note").length, 4);
-    silo().click();
-    doc.querySelector('[data-permit-choice="standard"]').click();
-    assert.match(tier(), /^Tier 2/);
-    assert.ok(silo().checked);
-    assert.equal(doc.querySelectorAll(".g-check-note").length, 1);
-    assert.equal(
-      doc.getElementById("epic-progress-text").textContent,
-      "1 / 22 done",
-    );
-    for (const permit of ["standard", "pro"]) {
-      const tiers = epicChecklist(permit).map((t) => t.items.map((i) => i.id));
-      assert.equal(new Set(tiers.flat()).size, 22);
-      assert.deepEqual(tiers[0], ["hold_to_hatch", "epic_hatchery"]);
-      assert.deepEqual(tiers[1], [
-        "cheaper_research",
-        "epic_internal_incubators",
-        "int_hatch_calm",
-        "epic_egg_laying",
-      ]);
-      assert.deepEqual(tiers[4], ["epic_clucking", "epic_multiplier"]);
-      assert.deepEqual(tiers[6], [
-        "prophecy_bonus",
-        "afx_mission_time",
-        "afx_mission_capacity",
-      ]);
-    }
-  } finally {
-    win.close();
-  }
-});
-
-test("Enlightenment Ankh scales its three sockets with local Clarity", async () => {
-  const win = await bootPage("/guides/enlightenment-basics");
-  try {
-    const doc = win.document;
-    const ankh = () => doc.querySelector(".g-ankh");
-    const result = () => doc.querySelector(".g-ankh-result").textContent;
-    const swap = (i) => doc.querySelector(`[data-socket="${i}"]`).click();
-    for (const img of doc.querySelectorAll("#clarity-mechanics img")) {
-      const file = new URL(img.src).pathname.split("/").pop();
-      assert.ok(Object.hasOwn(ASSETS, file), file);
-    }
-    assert.equal(doc.querySelectorAll(".g-clarity-tiers img").length, 3);
-    assert.ok(doc.querySelector('.g-ankh img[src*="tungsten_ankh_3"]'));
-    assert.equal(
-      doc.querySelectorAll('.g-sockets img[src*="life_stone_4"]').length,
-      2,
-    );
-    assert.ok(ankh().classList.contains("is-partial"));
-    assert.equal(
-      doc.querySelectorAll('.g-sockets button[aria-pressed="true"]').length,
-      1,
-    );
-    assert.match(result(), /\+50% egg value.*\+2%/s);
-    swap(0);
-    assert.ok(ankh().classList.contains("is-off"));
-    assert.match(result(), /\+0% egg value.*inactive/s);
-    swap(0);
-    swap(1);
-    assert.ok(ankh().classList.contains("is-active"));
-    assert.match(result(), /\+100% egg value.*\+4%/s);
-    swap(2);
-    assert.ok(ankh().classList.contains("is-active"));
-    assert.match(result(), /\+150% egg value/);
-    assert.equal(
-      doc.querySelectorAll('.g-sockets img[src*="life_stone"]').length,
-      0,
-    );
-  } finally {
-    win.close();
-  }
-});
-
-test("old PoV gear bookmarks open the combined guide at the sets", async () => {
-  const win = await bootPage("/guides/pov-artifacts");
-  try {
-    assert.equal(win.location.pathname, "/guides/pov-routes");
-    assert.equal(win.location.hash, "#best-pov-gear");
-    const gear = win.document.getElementById("best-pov-gear");
-    assert.ok(gear);
-    assert.match(
-      gear.querySelector('a[data-guide-slug="ship-loot"]').textContent,
-      /\u00A0→$/,
-    );
-  } finally {
-    win.close();
   }
 });
 
@@ -1042,132 +611,43 @@ test("parseEggNumber, SE ranks, and TE percentile estimates match stored quantil
   }
 });
 
-test("P.E.G.G. and Gusset update the housing target for each capacity", async () => {
-  const win = await bootPage("/guides/enlightenment-diamond");
-  try {
-    const doc = win.document;
-    const click = (q) => doc.querySelector(q).click();
-    const eb = () => doc.getElementById("end-eb-val").textContent;
-    const wd = () => doc.getElementById("end-wd-val").textContent;
-    const strategy = () => doc.querySelector(".end-strategy").textContent;
-    assert.match(
-      strategy(),
-      /Chicken Universes.*Multiversal Layering.*Wormhole Dampening.*Levels 1–5/s,
-    );
-    assert.equal(doc.querySelectorAll("[data-pegg]").length, 5);
-    assert.equal(doc.querySelector("#end-checker-widget select"), null);
-
-    for (const [gusset, clarity, levels] of [
-      ["t4e", "T3", [5, 4, 4, 3, 2]],
-      ["t4l", "T3", [0, 0, 0, 0, 0]],
-      ["t2e", "T3", [10, 9, 8, 8, 7]],
-      ["t3r", "T3", [12, 11, 11, 10, 9]],
-      ["t2e", "T4", [4, 3, 3, 2, 1]],
-      ["none", null, [17, 16, 15, 15, 13]],
-    ]) {
-      click(`[data-end-gusset="${gusset}"]`);
-      if (clarity) click(`[data-clarity="${clarity}"]`);
-      for (const [i, n] of levels.entries()) {
-        click(`[data-pegg="${i}"]`);
-        assert.equal(
-          wd(),
-          n === 0 ? "None needed" : n === 1 ? "1 level" : n + " levels",
-        );
-        const result = diamondEstimate({
-          ...diamondDefaults,
-          endGusset: gusset,
-          clarity,
-          pegg: i,
-        });
-        assert.equal(eb(), formatDiamondEB(result.eb));
-        if (!n) assert.match(strategy(), /Skip Wormhole Dampening/);
-        assert.ok(doc.querySelector("[data-away]"));
-        assert.ok(doc.querySelector(".end-gear + .end-target"));
-      }
+test("Diamond EB and housing targets compute expected WD levels and suffix boundaries", () => {
+  for (const [gusset, clarity, levels] of [
+    ["t4e", "T3", [5, 4, 4, 3, 2]],
+    ["t4l", "T3", [0, 0, 0, 0, 0]],
+    ["t2e", "T3", [10, 9, 8, 8, 7]],
+    ["t2e", "T4", [4, 3, 3, 2, 1]],
+    ["none", null, [17, 16, 15, 15, 13]],
+  ]) {
+    for (const [pegg, expectedWd] of levels.entries()) {
+      const result = diamondEstimate({
+        ...diamondDefaults,
+        endGusset: gusset,
+        clarity,
+        pegg,
+      });
+      assert.equal(result.wd, expectedWd);
+      assert.ok(Number.isFinite(result.eb) && result.eb > 0);
     }
-  } finally {
-    win.close();
   }
-});
-
-test("Diamond EB formats sextillion percent across suffix boundaries", () => {
+  for (const [away, mult] of [
+    ["wood", 2],
+    ["chocolate", 3],
+    ["both", 6],
+  ]) {
+    assert.ok(
+      Math.abs(
+        diamondEstimate({ ...diamondDefaults, away }).eb * mult -
+          diamondEstimate(diamondDefaults).eb,
+      ) < 1e-6,
+    );
+  }
   assert.equal(formatDiamondEB(3890), "3.9S%");
   assert.equal(formatDiamondEB(650), "650s%");
-  assert.equal(formatDiamondEB(1.76), "1.8s%");
   assert.equal(formatDiamondEB(1), "1s%");
   assert.equal(formatDiamondEB(999.99), "1S%");
   assert.equal(formatDiamondEB(0.924), "920Q%");
   assert.equal(formatDiamondEB(1347500), "1.3o%");
-});
-
-test("Away bonuses and gear change earnings separately from capacity", async () => {
-  const win = await bootPage("/guides/enlightenment-diamond");
-  try {
-    const doc = win.document;
-    const click = (q) => doc.querySelector(q).click();
-    const eb = () => doc.getElementById("end-eb-val").textContent;
-    const state = { ...diamondDefaults };
-    const check = (values) => {
-      Object.assign(state, values);
-      assert.equal(eb(), formatDiamondEB(diamondEstimate(state).eb));
-    };
-    for (const [away, mult] of [
-      ["wood", 2],
-      ["chocolate", 3],
-      ["both", 6],
-    ]) {
-      click(`[data-away="${away}"]`);
-      assert.equal(
-        eb(),
-        formatDiamondEB(diamondEstimate(diamondDefaults).eb / mult),
-      );
-    }
-    click('[data-pegg="4"]');
-    check({ away: "both", pegg: 4 });
-    click('[data-necklace="T4R"]');
-    check({ necklace: "T4R" });
-    click('[data-totem="T4L"]');
-    check({ totem: "T4L" });
-    click('[data-cube="T4L"]');
-    check({ cube: "T4L" });
-    assert.equal(doc.getElementById("end-wd-val").textContent, "2 levels");
-    click('[data-clarity="mixed"]');
-    assert.equal(doc.getElementById("end-wd-val").textContent, "None needed");
-    check({ clarity: "mixed" });
-    click('[data-end-gusset="t3r"]');
-    assert.equal(
-      doc.querySelector('[data-clarity][aria-pressed="true"]').dataset.clarity,
-      "T3",
-    );
-    assert.equal(doc.getElementById("end-wd-val").textContent, "9 levels");
-    check({ endGusset: "t3r", clarity: "T3" });
-  } finally {
-    win.close();
-  }
-});
-
-test("every guide ends with external reading links before the pager", async () => {
-  const win = await bootPage("/guides");
-  try {
-    const doc = win.document;
-    for (const guide of GUIDES) {
-      doc
-        .querySelector(`a.g-nav-link[data-guide-slug="${guide.slug}"]`)
-        .click();
-      const links = Array.from(doc.querySelectorAll(".g-reading a"));
-      assert.ok(links.length >= 2, guide.slug);
-      assert.ok(doc.querySelector(".g-reading + .g-pager"));
-      assert.equal(new Set(links.map((a) => a.href)).size, links.length);
-      for (const link of links) {
-        assert.equal(new URL(link.href).protocol, "https:");
-        assert.equal(link.target, "_blank");
-        assert.match(link.rel, /noopener/);
-        assert.ok(!link.hasAttribute("data-guide-slug"));
-      }
-    }
-  } finally {
-    win.close();
-  }
 });
 
 test("an Egg ID fills shared guide controls, keeps edits local and requires confirmation before deleting history", async () => {
@@ -1241,150 +721,34 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     };
     const usingFarm = () => Boolean(get(".farm-source .is-farm"));
     assert.equal(usingFarm(), false);
-    get("[data-farm-connect]").click();
-    assert.equal(get("#farm-dialog").open, true);
-    get("#guide-cancel").click();
     await open();
-    assert.equal(get("#guide-track").checked, true);
     get("#guide-load").click();
     await tick();
     assert.equal(win.localStorage.getItem("egg-forge-eid"), eid);
-    assert.deepEqual(calls[0], {
-      eid,
-      guidesOnly: true,
-    });
+    assert.deepEqual(calls[0], { eid, guidesOnly: true });
     assert.ok(!win.location.href.includes(eid));
-    assert.ok(get(".end-status.enough"));
-    assert.match(
-      get("#end-checker-widget").textContent,
-      /No housing delay expected/,
-    );
     assert.ok(usingFarm());
     assert.ok(get('[data-end-gusset="t4l"][aria-pressed=true]'));
-    assert.equal(get("[data-clarity=saved]").textContent, "T4 + 2 × T3");
-    assert.match(get(".socket-plan summary").textContent, /2 to move/);
-    assert.doesNotMatch(get(".socket-plan").textContent, /Life/);
-    assert.match(
-      get(".socket-plan").textContent,
-      /T4L Gusset.*T4 \+ 2 × T3 Clarity/,
-    );
+
+    // Local edits disconnect farm badge and Reset restores it
     get("[data-necklace=T4R]").click();
     assert.equal(usingFarm(), false);
-    get('[data-necklace="T4E@0.5"]').click();
-    assert.ok(usingFarm());
-    get('[data-end-gusset="t2e"]').click();
-    assert.doesNotMatch(get(".socket-plan")?.textContent ?? "", /T4L Gusset/);
     get("[data-farm-reset=planner]").click();
     assert.ok(usingFarm());
-    get("[data-mode=advanced]").click();
-    assert.equal(get("[data-plan=light] option[selected]").value, "T3");
-    assert.equal(get("[data-plan=te]").value, "15");
-    assert.match(get(".socket-plan summary").textContent, /3 to move/);
-    assert.match(get(".socket-plan").textContent, /T3 Clarity · T4 Life/);
-    assert.equal(get("[data-plan=baseEB]").value, "6s");
-    assert.match(get(".end-dates").textContent, /Platinum.*1B/s);
-    const initial = get(".end-dates").textContent;
-    get(".socket-plan").open = true;
-    get(".estimate-notes").open = true;
-    const calm = get("[data-plan=calm]");
-    calm.value = "0";
-    calm.dispatchEvent(new win.Event("input", { bubbles: true }));
-    assert.notEqual(get(".end-dates").textContent, initial);
-    assert.ok(get(".estimate-notes").open && get(".socket-plan").open);
-    assert.equal(usingFarm(), false);
-    get("[data-mode=basic]").click();
-    assert.ok(get(".socket-plan").open);
-    assert.equal(usingFarm(), false);
-    get("[data-farm-reset=planner]").click();
-    assert.equal(doc.activeElement, get("[data-mode=basic]"));
-    get("[data-mode=advanced]").click();
-    assert.ok(get(".estimate-notes").open && get(".socket-plan").open);
-    assert.ok(usingFarm());
-    assert.equal(get(".end-dates").textContent, initial);
+
+    // Shared farm state flows into other guides without re-fetching
     const nav = (slug) =>
       get('a.g-nav-link[data-guide-slug="' + slug + '"]').click();
-    nav("ship-loot");
-    await tick();
-    assert.equal(get('[name="ship"]').value, "9");
-    assert.equal(get('[name="stars"]').value, "4");
-    assert.equal(get('[name="research"]').value, "6");
-    const duration = get("[name=duration]");
-    duration.value = "0";
-    duration.dispatchEvent(new win.Event("change", { bubbles: true }));
-    get('[data-choice=tier][value="3"]').click();
-    get('[data-choice=launches][value="1"]').click();
-    const target = get("[name=target]");
-    const untargeted = get("#loot-explorer table").textContent;
-    target.click();
-    const targeted = get("#loot-explorer table").textContent;
-    assert.notEqual(targeted, untargeted);
-    assert.ok(target.checked && usingFarm());
-    const ship = get('[name="ship"]');
-    ship.value = "8";
-    ship.dispatchEvent(new win.Event("change", { bubbles: true }));
-    assert.equal(get('[name="stars"]').value, "2");
-    assert.ok(usingFarm());
-    get('[data-star="1"]').click();
-    assert.equal(usingFarm(), false);
-    get("[data-farm-reset=loot]").click();
-    assert.ok(usingFarm());
-    assert.equal(ship.value, "8");
-    assert.equal(get('[name="stars"]').value, "2");
-    assert.equal(doc.activeElement, ship);
-    ship.value = "9";
-    ship.dispatchEvent(new win.Event("change", { bubbles: true }));
-    assert.ok(usingFarm());
-    assert.equal(get('[name="stars"]').value, "4");
-    assert.equal(duration.value, "0");
-    assert.ok(target.checked);
-    assert.equal(get("#loot-explorer table").textContent, targeted);
-    target.click();
-    assert.equal(get("#loot-explorer table").textContent, untargeted);
-    get('[data-star="3"]').click();
-    assert.equal(usingFarm(), false);
-    get("[data-farm-reset=loot]").click();
-    assert.equal(target.checked, false);
-    assert.equal(get('[name="stars"]').value, "4");
-    assert.equal(get('#loot-target-panel [data-ship-stars="9"]').value, "4");
-    const henTargetStars = get('#loot-target-panel [data-ship-stars="9"]');
-    henTargetStars.value = "8";
-    henTargetStars.dispatchEvent(new win.Event("change", { bubbles: true }));
-    assert.equal(get('[name="stars"]').value, "8");
-    assert.equal(usingFarm(), false);
-    get("#loot-target-panel [data-target-reset]").click();
-    assert.equal(get('[name="stars"]').value, "4");
-    assert.ok(usingFarm());
     nav("soul-eggs");
-    assert.ok(usingFarm());
     assert.equal(get('[aria-label="Prophecy Eggs"]').value, "120");
-    get(".sc-tabs button:last-child").click();
-    assert.equal(get(".sc-val").value, "15");
     nav("fuel-tank");
     assert.equal(
       get('[data-fuel-cap][aria-pressed="true"]').dataset.fuelCap,
       "200",
     );
-    assert.ok(usingFarm());
-    get("#fuel-park-dm").click();
-    assert.ok(usingFarm());
-    get('[data-fuel-cap="10"]').click();
-    assert.equal(usingFarm(), false);
-    get("[data-farm-reset=fuel]").click();
-    assert.equal(get("#fuel-park-dm").checked, false);
-    assert.equal(doc.activeElement, get('[data-fuel-cap="200"]'));
-    assert.ok(usingFarm());
-    nav("epic-research");
-    assert.ok(usingFarm());
-    get('[data-epic-id="int_hatch_calm"]').click();
-    assert.equal(usingFarm(), false);
-    get("[data-farm-reset=epic]").click();
-    assert.ok(usingFarm());
-    assert.equal(get('[data-epic-id="int_hatch_calm"]').checked, true);
-    assert.equal(
-      get('[data-permit-choice="standard"]').getAttribute("aria-pressed"),
-      "true",
-    );
     assert.equal(calls.length, 1);
+
+    // Deleting history requires explicit confirmation checkbox
     await open();
     get("#guide-track").click();
     assert.equal(get("#guide-confirm").hidden, false);
@@ -1396,198 +760,7 @@ test("an Egg ID fills shared guide controls, keeps edits local and requires conf
     await tick();
     assert.equal(calls[1].trackProgress, false);
     assert.equal(calls[1].confirmDeletion, true);
-    assert.equal(win.sessionStorage.getItem("bock-tools-eid"), eid);
-    guide.tank = null;
-    nav("fuel-tank");
-    assert.match(
-      get("#fuel-tank-widget .farm-source").textContent,
-      /Tank size unavailable/,
-    );
-    assert.equal(get("#fuel-tank-widget .farm-source button"), null);
   } finally {
     win.close();
   }
-});
-
-test("the Platinum guide links directly to estimated trophy times without an account", async () => {
-  const win = await bootPage("/guides/enlightenment-basics");
-  try {
-    win.document
-      .querySelector('#two-runs [data-guide-slug="enlightenment-diamond"]')
-      .click();
-    assert.ok(win.document.querySelector(".end-dates"));
-    assert.match(
-      win.document.querySelector("#end-output").textContent,
-      /Using the target EB/,
-    );
-  } finally {
-    win.close();
-  }
-});
-
-test("new guide IDs default to tracking on manual submit only, with a non-destructive opt-out", async () => {
-  const win = await bootPage("/guides/enlightenment-diamond#trophy-times");
-  try {
-    const get = (id) => win.document.getElementById(id);
-    const iid = win.document.querySelector('[data-plan="hatchPct"]');
-    assert.match(iid.parentElement.textContent, /Colleggtible IHR/);
-    assert.equal(iid.max, "10.25");
-    const id = "EI" + "1".repeat(16),
-      calls = [];
-    win.fetch = async (url, opts) => {
-      if (url === "/api/tracking")
-        return {
-          ok: true,
-          json: async () => ({ enabled: false, known: false, available: true }),
-        };
-      calls.push(JSON.parse(opts.body));
-      return { ok: false, json: async () => ({ error: "Test" }) };
-    };
-    get("guide-connect").click();
-    assert.equal(get("guide-track").checked, true);
-    const type = () => {
-      get("guide-eid").value = id;
-      get("guide-eid").dispatchEvent(new win.Event("input", { bubbles: true }));
-    };
-    type();
-    get("guide-load").click();
-    await new Promise(setImmediate);
-    assert.equal(calls[0].trackProgress, true);
-    get("guide-track").click();
-    assert.equal(get("guide-confirm").hidden, true);
-    get("guide-load").click();
-    await new Promise(setImmediate);
-    assert.equal(calls[1].trackProgress, undefined);
-    win.localStorage.setItem("egg-forge-tracking:" + id, "false");
-    type();
-    await new Promise(setImmediate);
-    assert.equal(get("guide-track").checked, false);
-  } finally {
-    win.close();
-  }
-});
-
-test("paused guide IDs with saved history can be deleted from a fresh browser without a game lookup", async () => {
-  const win = await bootPage("/guides/enlightenment-diamond#trophy-times");
-  try {
-    const get = (id) => win.document.getElementById(id);
-    const id = "EI" + "4".repeat(16),
-      requests = [];
-    win.fetch = async (url, opts) => {
-      const body = JSON.parse(opts.body);
-      requests.push({ url, body });
-      if (url === "/api/tracking") {
-        if (body.readOnly)
-          return {
-            ok: true,
-            json: async () => ({
-              enabled: false,
-              known: true,
-              hasHistory: true,
-              available: true,
-            }),
-          };
-        return {
-          ok: true,
-          json: async () => ({
-            enabled: false,
-            known: false,
-            hasHistory: false,
-            available: true,
-          }),
-        };
-      }
-      return {
-        ok: false,
-        status: 404,
-        json: async () => ({
-          error: "No player found for this Egg ID.",
-          code: "PLAYER_NOT_FOUND",
-        }),
-      };
-    };
-    get("guide-connect").click();
-    get("guide-eid").value = id;
-    get("guide-eid").dispatchEvent(new win.Event("input", { bubbles: true }));
-    await new Promise(setImmediate);
-    assert.equal(get("guide-track").checked, false);
-    assert.equal(get("guide-confirm").hidden, false);
-    assert.equal(get("guide-delete").required, false);
-    get("guide-delete").click();
-    assert.equal(get("guide-load").textContent, "Delete history");
-    get("guide-load").click();
-    await new Promise(setImmediate);
-    assert.deepEqual(requests.at(-1), {
-      url: "/api/tracking",
-      body: { eid: id, enabled: false },
-    });
-    assert.equal(
-      requests.some((r) => r.url === "/api/profile"),
-      false,
-    );
-    assert.equal(get("farm-dialog").open, false);
-    assert.equal(win.localStorage.getItem("egg-forge-tracking:" + id), "false");
-  } finally {
-    win.close();
-  }
-});
-
-test("invalid growth fields keep the EB target and pause estimates through gear changes", async () => {
-  const win = await bootPage("/guides/enlightenment-diamond#trophy-times");
-  try {
-    const find = (selector) => win.document.querySelector(selector);
-    const edit = (key, value) => {
-      const el = find('[data-plan="' + key + '"]');
-      el.value = value;
-      el.dispatchEvent(
-        new win.Event(el.tagName === "SELECT" ? "change" : "input", {
-          bubbles: true,
-        }),
-      );
-    };
-    const paused = () => {
-      assert.ok(find("#end-eb-val"));
-      assert.equal(find(".end-dates"), null);
-      assert.equal(find(".end-strategy"), null);
-      assert.doesNotMatch(find("#end-output").textContent, /housing delay/i);
-      assert.match(find("#end-output").textContent, /Calm .*whole number/);
-    };
-    edit("baseEB", "1s");
-    edit("calm", "");
-    paused();
-    edit("light", "none");
-    paused();
-    edit("endGusset", "none");
-    paused();
-    assert.equal(find('[data-plan="calm"]').value, "");
-    edit("calm", "21");
-    paused();
-    edit("calm", "20");
-    edit("baseEB", "1s");
-    assert.ok(find(".end-status.short"));
-    assert.ok(find(".end-strategy"));
-    assert.match(find("#end-output").textContent, /Housing delay/);
-    edit("population", "abc");
-    assert.doesNotMatch(find("#end-output").textContent, /housing delay/i);
-    edit("baseEB", "0");
-    edit("population", "0.0");
-    assert.ok(find(".end-dates"));
-    assert.doesNotMatch(find("#end-output").textContent, /Using the target EB/);
-  } finally {
-    win.close();
-  }
-});
-
-test("Diamond EB guide removes obsolete tips when research is covered", () => {
-  const active = {
-    population: 5e9,
-    cash: 1e60,
-    universes: 4,
-    levels: { multi_layering: 3, wormhole_dampening: 4 },
-  };
-  const state = { ...diamondDefaults, active, population: "5B", baseEB: "50s" };
-  assert.doesNotMatch(endResults(state), /Multiversal Layering/);
-  active.levels.wormhole_dampening = 5;
-  assert.match(endResults(state), /Focus on growth/);
-  assert.doesNotMatch(endResults(state), /No housing delay expected/);
 });

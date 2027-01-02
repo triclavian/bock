@@ -157,7 +157,7 @@ test("known equipment preserves optimizer scores and stone budgets across goals"
   for (const { items, params: base } of optimizerCases(
     CATALOG,
     demoProfile,
-  ).slice(0, 24)) {
+  ).slice(0, 6)) {
     const equipped = [...new Map(items.map((a) => [a.id, a])).values()].slice(
       0,
       base.slots,

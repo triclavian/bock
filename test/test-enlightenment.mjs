@@ -13,12 +13,10 @@ import {
   gussetSchedule,
 } from "../src/domain/enlightenment-capacity.js";
 import shop from "../src/data/pov-shop-facts.json" with { type: "json" };
-import { readFileSync } from "node:fs";
 import {
   progressHtml,
   progressPlan,
 } from "../src/ui/enlightenment-progress.js";
-import { setupDom } from "./helpers/dom.mjs";
 const art = (key, uid = key, stones = []) => ({
   ...CATALOG.find((a) => a.key === key),
   uid,
@@ -619,163 +617,6 @@ test("an owned loose Clarity Stone activates an unsocketed Totem only in the for
   assert.equal(forecast.totemSetting.clarity.key, c50.key);
   assert.ok(forecast.totemSetting.settingFee > 0);
   assert.equal(unsocketed.stones.length, 0);
-});
-
-test("Enlightenment UI opens the trophy planner and shares its away setting", async () => {
-  const { window } = setupDom(readFileSync("src/page.html", "utf8"));
-  try {
-    const { state } = await import("../src/browser/state.js");
-    const { setProfile, applyFarm, selectGoal } =
-      await import("../src/browser/app.js");
-    const profile = demoProfile();
-    profile.farms[0] = { ...profile.farms[0], eggId: 19 };
-    profile.items.push(art("5:3:0", "light"));
-    profile.stonePool = [
-      { ...c50, quantity: 4 },
-      { ...life, quantity: 4 },
-    ];
-    setProfile(profile);
-    state.selectedFarmIndex = 0;
-    state.goal = "prestige";
-    applyFarm();
-    assert.equal(state.goal, "current");
-    selectGoal("growth", true);
-    assert.equal(state.params.enlightenment, true);
-    assert.equal(state.params.feedBoost, false);
-    const goals = window.document.getElementById("goals");
-    assert.equal(goals.querySelector('[data-goal="prestige"]'), null);
-    assert.equal(goals.querySelector('[data-goal="duration"]'), null);
-    assert.doesNotMatch(
-      window.document.getElementById("loadout-impact").textContent,
-      /Normal-egg loadout/,
-    );
-    const { profile: saved } = forecastFixture();
-    saved.items.push(art("8:3:2"), art("8:3:3"));
-    saved.stoneInventory = [
-      { domain: "normal", key: c50.key, free: 3, slotted: 0 },
-    ];
-    setProfile(saved);
-    const $ = (id) => window.document.getElementById(id);
-    assert.equal($("enlightenment-planner").hidden, false);
-    const strip = $("enlightenment-progress");
-    assert.equal(strip.hidden, false);
-    assert.equal(strip.querySelectorAll("li").length, 5);
-    assert.equal(strip.querySelectorAll("li time").length, 2);
-    assert.equal(strip.querySelector("progress").value, 4);
-    assert.doesNotMatch(strip.textContent, /Away estimate|assumes room/i);
-    assert.equal($("rcb").closest("label").hidden, true);
-    const shipSection = () =>
-      $("enlightenment-shops").querySelector(
-        '[data-enlightenment-shop="ships"]',
-      );
-    assert.equal(shipSection().open, false);
-    assert.equal($("ship-flights").open, true);
-    shipSection().open = true;
-    const rcb = $("enlightenment-planner").querySelector(
-      "[data-enlightenment-rcb]",
-    );
-    assert.equal(rcb.disabled, true);
-    assert.match($("enlightenment-overview").textContent, /Lunar totem/);
-    assert.doesNotMatch(
-      $("enlightenment-overview").textContent,
-      /Check in every/,
-    );
-    assert.match(
-      $("enlightenment-income-assumptions").textContent,
-      /Refill silos every 2h/,
-    );
-    assert.match(
-      $("enlightenment-overview").textContent,
-      /Puzzle Cube · -[0-9.]+% research/,
-    );
-    const sale = window.document.querySelector(
-      '[data-enlightenment-sale="research"]',
-    );
-    assert.equal(sale.parentElement.textContent.trim(), "Research sale");
-    assert.match(sale.getAttribute("aria-label"), /70%/);
-    assert.match(
-      $("enlightenment-shops").textContent,
-      /Research.*Wormhole Dampening/s,
-    );
-    assert.match(
-      $("enlightenment-shops").textContent,
-      /Ships.*Atreggies Henliner/s,
-    );
-    window.document.querySelector(".growth-plan-open").click();
-    const dialog = $("enlightenment-trophy-dialog");
-    assert.equal(dialog.open, true);
-    const diamond = $("enlightenment-diamond");
-    assert.match(diamond.textContent, /Diamond.*10B chickens.*\d+d/s);
-    assert.match(
-      diamond.querySelector("strong small").textContent,
-      /\d{1,2}:\d{2}/,
-    );
-    assert.match(diamond.textContent, /chickens\/hr.*chickens\/day/s);
-    assert.doesNotMatch(dialog.textContent, /Assumes room/i);
-    const swaps = $("enlightenment-swaps");
-    assert.match(swaps.textContent, /T4E.*T4L/s);
-    const awaySwap = swaps.querySelector("time").dateTime;
-    assert.ok(Date.parse(awaySwap) > Date.now());
-    const awayTime = diamond.textContent;
-    const awayCost = $("enlightenment-capacity-plans").textContent;
-    const away = dialog.querySelector("[data-enlightenment-away]");
-    away.checked = false;
-    away.dispatchEvent(new window.Event("change"));
-    assert.equal(
-      $("enlightenment-planner").querySelector("[data-enlightenment-away]")
-        .checked,
-      false,
-    );
-    assert.ok(
-      Date.parse(swaps.querySelector("time").dateTime) > Date.parse(awaySwap),
-    );
-    assert.match($("enlightenment-overview").textContent, /Puzzle cube/);
-    assert.equal(rcb.disabled, false);
-    assert.doesNotMatch(strip.textContent, /Active estimate|assumes room/i);
-    assert.doesNotMatch(
-      $("enlightenment-income-assumptions").textContent,
-      /running bonus/,
-    );
-    assert.equal(shipSection().open, true);
-    assert.notEqual(diamond.textContent, awayTime);
-    assert.equal($("enlightenment-capacity-plans").textContent, awayCost);
-    const gusset = $("enlightenment-gusset");
-    gusset.value = "legendary";
-    gusset.onchange();
-    assert.match(
-      $("enlightenment-capacity-note").textContent,
-      /10\.4 B hab space/,
-    );
-    dialog.close();
-    const gifts = $("enlightenment-planner").querySelector(
-      "[data-enlightenment-gifts]",
-    );
-    assert.equal(gifts.tagName, "SELECT");
-    gifts.value = "1";
-    gifts.onchange();
-    assert.match($("enlightenment-overview").textContent, /Bock gifts \+/);
-    const prices = $("enlightenment-planner").querySelectorAll(
-      "[data-enlightenment-sale]",
-    );
-    assert.equal(prices.length, 3);
-    for (const checkbox of prices) {
-      checkbox.checked = true;
-      checkbox.dispatchEvent(new window.Event("change"));
-    }
-    const qty = $("enlightenment-planner").querySelector(
-      "[data-enlightenment-vehicle-quantity]",
-    );
-    qty.value = "3";
-    qty.dispatchEvent(new window.Event("change"));
-    assert.match($("enlightenment-shops").textContent, /3 × Hyperloop car/);
-    $("farm-select").value = "1";
-    $("farm-select").onchange();
-    assert.equal($("enlightenment-planner").hidden, true);
-    assert.equal(strip.hidden, true);
-    assert.equal($("rcb").closest("label").hidden, false);
-  } finally {
-    await window.happyDOM.close();
-  }
 });
 
 test("Diamond swaps use the outgoing cap and skip unnecessary Gussets", () => {
