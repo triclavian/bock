@@ -34,6 +34,7 @@ import { hydrateRows } from "../src/guides/my-path.js";
 import { povPaths } from "../src/guides/content/pov-paths.js";
 import completion from "../src/data/completion-facts.json" with { type: "json" };
 import worker from "../build/worker.js";
+import { POV_WORKER_VERSION } from "../build/pov-worker-version.js";
 import { bootPage } from "./helpers/page.mjs";
 
 const item = (name, level, rarity = 0, stones = [], quantity = 1) => ({
@@ -801,8 +802,23 @@ test("worker serves /guide-data/pov-sim-worker.js with nosniff + ETag, and bundl
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-type"), /text\/javascript/);
   assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(res.headers.get("cache-control"), "no-cache");
   const etag = res.headers.get("etag");
   assert.ok(etag);
+  const versioned = await worker.fetch(
+    new Request(
+      `https://example.test/guide-data/pov-sim-worker.js?v=${POV_WORKER_VERSION}`,
+    ),
+  );
+  assert.equal(versioned.status, 200);
+  assert.equal(
+    versioned.headers.get("cache-control"),
+    "public, max-age=31536000, immutable",
+  );
+  const stale = await worker.fetch(
+    new Request("https://example.test/guide-data/pov-sim-worker.js?v=stale"),
+  );
+  assert.equal(stale.headers.get("cache-control"), "no-cache");
   const cached = await worker.fetch(
     new Request("https://example.test/guide-data/pov-sim-worker.js", {
       headers: { "if-none-match": etag },
@@ -1155,7 +1171,10 @@ test("My path UI prompts when disconnected, renders resolved fuel stops, and inv
 
   class InlineSimWorker {
     constructor(url) {
-      assert.equal(url, "/guide-data/pov-sim-worker.js");
+      assert.equal(
+        url,
+        `/guide-data/pov-sim-worker.js?v=${POV_WORKER_VERSION}`,
+      );
       this.terminated = false;
       spawnedWorkers.push(this);
     }

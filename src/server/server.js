@@ -7,6 +7,7 @@ import {
   GUIDE_LOOT,
   GUIDE_LOOT_ETAG,
   GUIDES_POV_WORKER,
+  GUIDES_POV_WORKER_VERSION,
   GUIDES_POV_WORKER_ETAG,
   GUIDES_PAGE,
   GUIDES_CSP,
@@ -380,7 +381,10 @@ export default {
     if (url.pathname === "/guide-data/pov-sim-worker.js")
       return cachedResponse(req, GUIDES_POV_WORKER, {
         "content-type": "text/javascript; charset=utf-8",
-        "cache-control": "public, max-age=3600",
+        "cache-control":
+          url.searchParams.get("v") === GUIDES_POV_WORKER_VERSION
+            ? "public, max-age=31536000, immutable"
+            : "no-cache",
         "x-content-type-options": "nosniff",
         etag: GUIDES_POV_WORKER_ETAG,
       });

@@ -9,8 +9,9 @@ import {
   formatApproxSpan,
 } from "./render.js";
 import { esc, displayNumber } from "../ui/display.js";
+import { POV_WORKER_VERSION } from "../../build/pov-worker-version.js";
 
-const WORKER_URL = "/guide-data/pov-sim-worker.js";
+const WORKER_URL = `/guide-data/pov-sim-worker.js?v=${POV_WORKER_VERSION}`;
 const RUN_COUNTS = [20, 50, 100, 250];
 
 const PLAYSTYLES = [
