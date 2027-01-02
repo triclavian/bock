@@ -53,27 +53,31 @@ export function createBackupCache({
       }
       pending.delete(key);
     }
+    const expires = time + ttlMs;
     let entry;
     const task = (async () => {
       try {
         const value = await load();
-        const json = JSON.stringify(value),
-          size = json.length * 2;
-        if (size <= maxBytes) {
-          // When coalescing is full, concurrent loads can finish for the same key.
-          // Replace its size as well as its value, or the byte budget drifts upward.
-          remove(key);
-          while (entries.size >= maxEntries || bytes + size > maxBytes)
-            remove(entries.keys().next().value);
-          entries.set(key, { json, size, expires: now() + ttlMs });
-          bytes += size;
+        const doneAt = now();
+        if (doneAt < expires) {
+          const json = JSON.stringify(value),
+            size = json.length * 2;
+          if (size <= maxBytes) {
+            // When coalescing is full, concurrent loads can finish for the same key.
+            // Replace its size as well as its value, or the byte budget drifts upward.
+            remove(key);
+            while (entries.size >= maxEntries || bytes + size > maxBytes)
+              remove(entries.keys().next().value);
+            entries.set(key, { json, size, expires: doneAt + ttlMs });
+            bytes += size;
+          }
         }
         return value;
       } finally {
         if (pending.get(key) === entry) pending.delete(key);
       }
     })();
-    entry = { task, expires: time + ttlMs };
+    entry = { task, expires };
     // Prune expired entries before capping concurrent coalescing keys.
     if (pending.size >= maxEntries) {
       for (const [id, item] of pending)

@@ -65,10 +65,19 @@ test("backup cache coalesces, isolates mutations, expires and never caches failu
   await cache("large", async () => ({ text: "x".repeat(100) }));
   assert.equal((await cache("a", load)).count, 6);
   // An abandoned in-flight request (e.g. Worker terminated mid-load) must expire
-  // rather than poisoning the key or filling the coalescing map forever.
-  const stuck = cache("stuck", () => new Promise(() => {}));
-  void stuck;
+  // rather than poisoning the key or overwriting a newer retry if it later settles.
+  let resolveStuck;
+  const stuck = cache(
+    "stuck",
+    () =>
+      new Promise((resolve) => {
+        resolveStuck = resolve;
+      }),
+  );
   now += 30_001;
+  assert.equal((await cache("stuck", load)).count, 7);
+  resolveStuck({ count: 999 });
+  assert.equal((await stuck).count, 999);
   assert.equal((await cache("stuck", load)).count, 7);
   // Expired pending entries are pruned so new keys can still coalesce.
   const stuck2 = cache("stuck2", () => new Promise(() => {}));
