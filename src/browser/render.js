@@ -25,6 +25,7 @@ import { durationSummary, loadoutHtml, renderGoals } from "../ui/loadout.js";
 import { prestigeOptions, renderPrestigeEstimate } from "../ui/preload.js";
 import { renderStones } from "../ui/stones.js";
 import { setJokeTip, stableJoke } from "../ui/tooltip-humor.js";
+import { hideArtifactDetailTip } from "../ui/artifact-detail-tip.js";
 import { deflectorRequired } from "./requirements.js";
 import { chosenFarm, farmItems, farmStones } from "./selectors.js";
 import { state } from "./state.js";
@@ -285,6 +286,7 @@ export function renderDashboard({ closeCustomPicker, renderEnlightenment }) {
   $("custom-comparison").classList.toggle("hidden", !custom);
   $("custom-equipped").disabled = !equipmentKnown;
   closeCustomPicker();
+  hideArtifactDetailTip();
   $("loadout").innerHTML = custom
     ? customLoadoutHtml(customSlots)
     : loadoutHtml(state, {

@@ -132,6 +132,66 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
               errors.push("member gear clipped@" + pos);
           }
           scroll.scrollLeft = 0;
+
+          const loadout = get("#loadout");
+          const loadoutCards = [...loadout.querySelectorAll(":scope > .artifact")];
+          const loadoutBox = box(loadout);
+          const loadoutWidths = loadoutCards.map(c => box(c).width);
+          if (
+            loadoutCards.length !== 4 ||
+            new Set(loadoutCards.map(c => Math.round(box(c).top))).size !== 1 ||
+            Math.max(...loadoutWidths) - Math.min(...loadoutWidths) > 1
+          )
+            errors.push("loadout 4-wide:" + loadoutWidths.map(w => w.toFixed(1)).join(","));
+          if (loadoutCards.some(c => box(c).left < loadoutBox.left - 1 || box(c).right > loadoutBox.right + 1))
+            errors.push("loadout clipped");
+
+          const firstLoadoutCard = loadout.querySelector("[data-card-tip]");
+          if (firstLoadoutCard) {
+            firstLoadoutCard.click();
+            const detailTip = get("#artifact-detail-tip");
+            const tipBox = box(detailTip);
+            if (detailTip.hidden || tipBox.left < 10 || tipBox.right > width - 10)
+              errors.push("detail tip bounds:" + tipBox.left.toFixed(1) + "," + tipBox.right.toFixed(1));
+            firstLoadoutCard.click();
+          }
+
+          const invView = get("#inventory-view");
+          invView.value = "cards";
+          invView.dispatchEvent(new frame.contentWindow.Event("change"));
+          const invGrid = get("#inventory-grid");
+          const invRow = [...invGrid.querySelectorAll(".inventory-card")].slice(0, 4);
+          const invBox = box(invGrid);
+          const invWidths = invRow.map(c => box(c).width);
+          if (
+            invRow.length === 4 &&
+            (new Set(invRow.map(c => Math.round(box(c).top))).size !== 1 ||
+              Math.max(...invWidths) - Math.min(...invWidths) > 1)
+          )
+            errors.push("inventory 4-wide:" + invWidths.map(w => w.toFixed(1)).join(","));
+          if (invRow.some(c => box(c).left < invBox.left - 1 || box(c).right > invBox.right + 1))
+            errors.push("inventory clipped");
+          invView.value = "overview";
+          invView.dispatchEvent(new frame.contentWindow.Event("change"));
+          const firstFamily = invGrid.querySelector("[data-family-expand]");
+          if (firstFamily) {
+            firstFamily.click();
+            const familyCards = [...invGrid.querySelectorAll(".family-cards .inventory-card")];
+            if (familyCards.length > 1) {
+              const row = familyCards.slice(0, Math.min(4, familyCards.length));
+              const fWidths = row.map(c => box(c).width);
+              const fBox = box(invGrid.querySelector(".family-cards"));
+              if (
+                new Set(row.map(c => Math.round(box(c).top))).size !== 1 ||
+                Math.max(...fWidths) - Math.min(...fWidths) > 1 ||
+                row.some(c => box(c).left < fBox.left - 1 || box(c).right > fBox.right + 1)
+              )
+                errors.push("family cards 4-wide:" + fWidths.map(w => w.toFixed(1)).join(","));
+            }
+            invGrid.querySelector("[data-family-expand]")?.click();
+          }
+          invView.value = "auto";
+          invView.dispatchEvent(new frame.contentWindow.Event("change"));
         }
         if (score.scrollWidth > score.clientWidth + 1) errors.push("contract score overflow");
         const lineHeight = parseFloat(frame.contentWindow.getComputedStyle(comparison).lineHeight);
@@ -176,6 +236,33 @@ test("dashboard aligns labels and values at responsive widths", (t) => {
         if (craftItems.some(el => box(el).top >= box(craftItems[0]).bottom))
           errors.push("craft options wrapped");
         if (errors.length) report.push([width, errors]);
+      }
+      const customBtn = get('#goals [data-goal="custom"]');
+      if (customBtn) {
+        customBtn.click();
+        for (const width of [320, 375, 412, 700]) {
+          frame.width = width;
+          const errors = [];
+          const customSlots = [...get("#loadout").querySelectorAll(".custom-slot")];
+          const customWidths = customSlots.map(s => box(s).width);
+          if (
+            customSlots.length === 4 &&
+            (new Set(customSlots.map(s => Math.round(box(s).top))).size !== 1 ||
+              Math.max(...customWidths) - Math.min(...customWidths) > 1)
+          )
+            errors.push("custom 4-wide:" + customWidths.map(w => w.toFixed(1)).join(","));
+          for (const slotIndex of [0, 1, 2, 3]) {
+            const trigger = get("#custom-slot-" + slotIndex);
+            if (!trigger) continue;
+            trigger.click();
+            const popup = get("#custom-popup-" + slotIndex);
+            const pBox = box(popup);
+            if (popup.hidden || pBox.left < 10 || pBox.right > width - 10)
+              errors.push("custom popup " + slotIndex + ":" + pBox.left.toFixed(1) + "," + pBox.right.toFixed(1));
+            trigger.click();
+          }
+          if (errors.length) report.push(["custom@" + width, errors]);
+        }
       }
       document.body.textContent = "RESULT " + JSON.stringify(report);
     </script>`;

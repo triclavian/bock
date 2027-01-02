@@ -1218,20 +1218,229 @@ abbr.art-grade {
   .goal-short {
     display: inline;
   }
-  .loadout .artifact-header {
-    grid-template-columns: 34px minmax(0, 1fr);
-    gap: 6px;
-    align-items: center;
+  .loadout,
+  .inventory-grid:not(.inventory-overview) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
-  .loadout .art-icon {
-    width: 34px;
-    height: 34px;
+  .family-cards {
+    padding: 8px 6px;
+  }
+  .loadout .artifact,
+  .inventory-grid:not(.inventory-overview) .inventory-card {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    grid-row: auto;
+    grid-template-rows: none;
+    grid-template-columns: none;
+    align-items: center;
+    text-align: center;
+    padding: 7px 3px;
+    gap: 4px;
+    border-radius: 10px;
+    border-top-width: 1px;
+  }
+  .loadout .artifact[data-card-tip],
+  .inventory-grid:not(.inventory-overview) .inventory-card[data-card-tip] {
+    cursor: pointer;
+  }
+  .loadout .artifact.rarity-3,
+  .inventory-grid:not(.inventory-overview) .inventory-card.rarity-3 {
+    border-color: var(--legendary-soft);
+  }
+  .loadout .artifact.rarity-2,
+  .inventory-grid:not(.inventory-overview) .inventory-card.rarity-2 {
+    border-color: var(--epic-soft);
+  }
+  .loadout .artifact.rarity-1,
+  .inventory-grid:not(.inventory-overview) .inventory-card.rarity-1 {
+    border-color: var(--rare-soft);
+  }
+  .loadout .artifact.rarity-0,
+  .inventory-grid:not(.inventory-overview) .inventory-card.rarity-0 {
+    border-color: var(--line);
+  }
+  .inventory-grid:not(.inventory-overview) .inventory-card.selected {
+    background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  }
+  .loadout .artifact-header,
+  .loadout .artifact-header > div,
+  .inventory-grid:not(.inventory-overview) .inventory-main,
+  .inventory-grid:not(.inventory-overview) .inventory-slots,
+  .inventory-grid:not(.inventory-overview) .artifact-header,
+  .inventory-grid:not(.inventory-overview) .artifact-header > div,
+  .inventory-grid:not(.inventory-overview) .inventory-badges {
+    display: contents;
+  }
+  .inventory-grid:not(.inventory-overview) .inventory-main {
+    text-align: center;
+  }
+  .loadout .art-tier,
+  .inventory-grid:not(.inventory-overview) .art-tier {
+    order: 1;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.2;
+    justify-content: center;
+  }
+  .loadout .art-icon,
+  .inventory-grid:not(.inventory-overview) .art-icon {
+    order: 2;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+  .loadout .art-icon img,
+  .inventory-grid:not(.inventory-overview) .art-icon img {
+    width: 38px;
+    height: 38px;
+    max-width: 38px;
+    max-height: 38px;
+  }
+  .loadout .stone-slots,
+  .inventory-grid:not(.inventory-overview) .stone-slots {
+    order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    min-height: 18px;
+    pointer-events: none;
+  }
+  .loadout .stone-slots:empty,
+  .inventory-grid:not(.inventory-overview) .stone-slots:empty {
+    display: none;
+  }
+  .loadout .stone-box,
+  .loadout .stone-box:not(.empty),
+  .inventory-grid:not(.inventory-overview) .stone-box {
+    display: inline-flex;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    min-height: 0;
+    width: auto;
+  }
+  .loadout .stone-box > div,
+  .loadout .stone-box .socket-fee-tip,
+  .loadout .stone-box.empty .stone-code,
+  .inventory-grid:not(.inventory-overview) .stone-box > div,
+  .inventory-grid:not(.inventory-overview) .stone-box .socket-fee-tip,
+  .inventory-grid:not(.inventory-overview) .stone-box.empty .stone-code {
+    display: none;
+  }
+  .loadout .stone-box.empty,
+  .inventory-grid:not(.inventory-overview) .stone-box.empty {
+    width: 14px;
+    height: 14px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px dashed var(--socket-border, var(--line));
+    background: transparent;
+  }
+  .loadout .stone-code,
+  .inventory-grid:not(.inventory-overview) .stone-code {
+    width: 18px;
+    height: 18px;
+  }
+  .loadout .stone-code img,
+  .inventory-grid:not(.inventory-overview) .stone-code img {
+    width: 18px;
+    height: 18px;
+  }
+  .loadout .art-name,
+  .inventory-grid:not(.inventory-overview) .art-name {
+    order: 4;
+    display: block;
+    -webkit-line-clamp: unset;
+    width: 100%;
+    max-width: 100%;
+    margin-top: auto;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--muted);
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .inventory-grid:not(.inventory-overview) .owned-count {
+    order: 5;
+    font-size: 10px;
+    line-height: 1.15;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .inventory-grid:not(.inventory-overview) .selected-mark {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  .loadout .art-effect,
+  .inventory-grid:not(.inventory-overview) .art-effect,
+  .inventory-grid:not(.inventory-overview) .tier-craft,
+  .inventory-grid:not(.inventory-overview) .tier-not-owned {
+    display: none;
   }
   .loadout .loadout-change {
-    grid-column: 1 / -1;
-    margin-left: 0;
-    justify-self: start;
-    white-space: normal;
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    margin: 0;
+    padding: 0 3.5px;
+    font-size: 0;
+    line-height: 15px;
+    white-space: nowrap;
+  }
+  .loadout .loadout-change::before {
+    content: attr(data-symbol);
+    font-size: 9.5px;
+  }
+  .loadout .empty-artifact .empty-state {
+    font-size: 10.5px;
+    padding: 8px 2px;
+    margin: auto 0;
+  }
+  .custom-slot-label {
+    font-size: 10.5px;
+    text-align: center;
+    margin-bottom: 3px;
+  }
+  .custom-picker {
+    margin-bottom: 5px;
+  }
+  .custom-picker-trigger {
+    min-height: 30px;
+    padding: 4px 5px;
+    gap: 3px;
+    font-size: 10.5px;
+  }
+  .custom-picker-trigger svg {
+    width: 13px;
+    height: 13px;
+    flex-basis: 13px;
+  }
+  .custom-picker-popup,
+  .custom-slot:nth-child(even) .custom-picker-popup,
+  .custom-slot:last-child .custom-picker-popup {
+    left: 0;
+    right: auto;
+    width: min(320px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
   }
   .loadout-header .goal[data-goal="current"] {
     margin-right: 0;
@@ -1279,6 +1488,65 @@ abbr.art-grade {
   }
 }
 
+.artifact-detail-body .artifact-header {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.artifact-detail-body .artifact-header > div {
+  flex: 1;
+  min-width: 0;
+}
+.artifact-detail-body .art-icon {
+  width: 40px;
+  height: 40px;
+}
+.artifact-detail-body .art-icon img {
+  width: 34px;
+  height: 34px;
+  max-width: 34px;
+  max-height: 34px;
+}
+.artifact-detail-body .tier-not-owned {
+  display: inline;
+}
+.artifact-detail-body .loadout-change {
+  position: static;
+  margin-left: auto;
+  padding: 2.5px 8px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.artifact-detail-body .loadout-change::before {
+  content: none;
+}
+.artifact-detail-body .inventory-badges {
+  margin-left: auto;
+  font-size: 12px;
+}
+.artifact-detail-note {
+  margin: -2px 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.artifact-detail-body .stone-slots {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.artifact-detail-body .stone-box {
+  min-height: 36px;
+  padding: 4px 8px;
+}
+.artifact-detail-body .craft-tip-section {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
 @media (min-width: 520px) and (max-width: 650px) {
   .inventory-hub .inventory-tools {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1290,9 +1558,6 @@ abbr.art-grade {
   }
 }
 @media (max-width: 480px) {
-  .loadout {
-    grid-template-columns: 1fr;
-  }
   .overall .stat .stat-label {
     font-size: 10.5px;
   }
