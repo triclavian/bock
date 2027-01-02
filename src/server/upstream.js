@@ -105,6 +105,12 @@ export function periodicals(eid) {
     ]),
   );
 }
+function decodeBase64(text) {
+  const raw = atob(text);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
 async function gameMessage(
   path,
   bytes,
@@ -143,7 +149,7 @@ async function gameMessage(
       await readLimited(res.body, 8_000_000, res.headers.get("content-length")),
     )
     .trim();
-  const wrapper = wire(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)));
+  const wrapper = wire(decodeBase64(text));
   let message = first(wrapper, 1);
   if (!(message instanceof Uint8Array)) throw Error("No game response");
   if (first(wrapper, 4))
@@ -178,11 +184,7 @@ function publicArchive(name, decode) {
         response.headers.get("content-length"),
       );
       return JSON.parse(new TextDecoder().decode(bytes)).map((row) =>
-        decode(
-          Uint8Array.from(atob(row.proto ?? row), (character) =>
-            character.charCodeAt(0),
-          ),
-        ),
+        decode(decodeBase64(row.proto ?? row)),
       );
     },
     5 * 60_000,
@@ -426,7 +428,7 @@ export async function fetchDecodedBackup(eid, tool) {
     .trim();
   let data;
   try {
-    data = Uint8Array.from(atob(payload), (c) => c.charCodeAt(0));
+    data = decodeBase64(payload);
   } catch {
     throw Error(
       "Egg, Inc. did not return a cloud backup. Check your ID and sync in the game.",

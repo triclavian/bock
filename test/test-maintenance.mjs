@@ -64,6 +64,31 @@ test("backup cache coalesces, isolates mutations, expires and never caches failu
   assert.equal((await cache("failed", load)).count, 5);
   await cache("large", async () => ({ text: "x".repeat(100) }));
   assert.equal((await cache("a", load)).count, 6);
+  // An abandoned in-flight request (e.g. Worker terminated mid-load) must expire
+  // rather than poisoning the key or overwriting a newer retry if it later settles.
+  let resolveStuck;
+  const stuck = cache(
+    "stuck",
+    () =>
+      new Promise((resolve) => {
+        resolveStuck = resolve;
+      }),
+  );
+  now += 30_001;
+  assert.equal((await cache("stuck", load)).count, 7);
+  resolveStuck({ count: 999 });
+  assert.equal((await stuck).count, 999);
+  assert.equal((await cache("stuck", load)).count, 7);
+  // Expired pending entries are pruned so new keys can still coalesce.
+  const stuck2 = cache("stuck2", () => new Promise(() => {}));
+  void stuck2;
+  now += 30_001;
+  const [c1, c2] = await Promise.all([
+    cache("fresh", load),
+    cache("fresh", load),
+  ]);
+  assert.equal(c1.count, 8);
+  assert.equal(c2.count, 8);
 });
 
 test("bounded readers cancel declared and streamed oversized bodies", async () => {
@@ -129,6 +154,28 @@ test("uint64 inventory IDs remain exact and malformed wire types fail deliberate
     integerId(wire(Uint8Array.from([8, ...bigintVarint(id)])), 1),
     id,
   );
+  for (const value of [
+    0,
+    127,
+    128,
+    0x0fffffff,
+    0x10000000,
+    Number.MAX_SAFE_INTEGER,
+  ]) {
+    const decoded = wire(Uint8Array.from([8, ...bigintVarint(value)]))[1][0];
+    assert.equal(decoded, value);
+    assert.equal(typeof decoded, "number");
+  }
+  const beyondSafe = BigInt(Number.MAX_SAFE_INTEGER) + 1n;
+  assert.equal(
+    wire(Uint8Array.from([8, ...bigintVarint(beyondSafe)]))[1][0],
+    beyondSafe,
+  );
+  // Float64 decoding must respect non-zero Uint8Array byteOffset.
+  const padded = new Uint8Array(12);
+  padded[3] = 9; // field 1, wire type 1 (64-bit)
+  new DataView(padded.buffer).setFloat64(4, 12345.625, true);
+  assert.equal(wire(padded.subarray(3))[1][0], 12345.625);
   const inventory = [8, ...bigintVarint(id), 24, 1];
   const backup = decodeBackup(
     Uint8Array.from(field(1, field(15, field(1, inventory)))),
@@ -136,6 +183,7 @@ test("uint64 inventory IDs remain exact and malformed wire types fail deliberate
   assert.equal(backup.artifactsDb.inventoryItems[0].itemId, id);
   assert.doesNotThrow(() => JSON.stringify(backup));
   assert.throws(() => decodeBackup(Uint8Array.of(8, 1)), /field type/);
+  assert.throws(() => wire(Uint8Array.of(8, 128)), /integer/);
   assert.throws(
     () => wire(Uint8Array.of(8, ...Array(10).fill(255))),
     /integer/,
