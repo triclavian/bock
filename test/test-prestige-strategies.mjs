@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { catalogMap } from "../src/domain/catalog.js";
 import { optimize, value } from "../src/domain/engine.js";
 import { prestigeEstimates, prestigePresets } from "../src/domain/prestige.js";
+import { prestigeRecipe } from "../src/ui/preload.js";
 
 const gear = (key, ...stones) => ({
   ...catalogMap.get(key),
@@ -107,17 +108,31 @@ test("preloads fill habs, fresh legs grow, and lunar uses away earnings", () => 
 });
 
 test("ten-minute presets respect permit limits and boost the right families", () => {
+  const slotCount = (combo) => {
+    const feedSlots = combo.feed
+      ? combo.feed >= 50
+        ? combo.feed / 50
+        : combo.feed / 10
+      : 0;
+    const beaconSlots = combo.beacon
+      ? combo.beacon >= 50
+        ? combo.beacon / 50
+        : combo.beacon >= 10
+          ? combo.beacon / 10
+          : combo.beacon / 2
+      : 0;
+    return (
+      feedSlots + Number(!!combo.prism) + Number(!!combo.soul) + beaconSlots
+    );
+  };
   for (const multi of [false, true]) {
     const free = prestigePresets(2, multi);
     const pro = prestigePresets(4, multi);
-    assert.equal(Object.keys(free).length, 2);
+    assert.equal(Object.keys(free).length, 3);
     for (const [key, combo] of Object.entries(pro)) {
-      const count =
-        (combo.feed || 0) / 50 +
-        Number(!!combo.prism) +
-        Number(!!combo.soul) +
-        (combo.beacon === 20 ? 2 : (combo.beacon || 0) / 50);
-      assert.equal(count, key in free ? 2 : 5);
+      const slots = key in free ? 2 : 5;
+      assert.equal(slotCount(combo), slots);
+      assert.equal(prestigeRecipe(combo).match(/<img /g).length, slots);
       assert.equal(!!combo.prism, multi);
       if (key in free) assert.deepEqual(combo, free[key]);
     }
@@ -125,12 +140,36 @@ test("ten-minute presets respect permit limits and boost the right families", ()
     assert.equal(pro.extraFeed.beacon, 50);
     assert.equal(pro.double.beacon, 100);
     assert.equal(pro.budget.beacon, 20);
+    assert.equal(pro.singleBudget.beacon, 10);
   }
-  const { double, extraFeed } = prestigePresets(4, false);
-  const payout = (boosts) =>
-    prestigeEstimates({ ...base, prestigeBoosts: boosts }, [])[0].gain;
-  // Three feeds and one beacon produce 1.5 × 0.5² of the virtual earnings.
+  const preload = prestigePresets(4, false);
+  const { double, triple, extraFeed } = preload;
+  assert.deepEqual(triple, { feed: 50, soul: 500, beacon: 150 });
+  assert.equal("beaconSoul" in preload, false);
+  assert.equal(prestigeRecipe(triple).match(/boost_beacon_orange/g).length, 3);
+  assert.match(prestigeRecipe(triple), />150×<\/span>/);
+  assert.equal(
+    prestigeRecipe(preload.tripleBudget).match(/boost_beacon_purple/g).length,
+    3,
+  );
+  assert.equal(
+    prestigeRecipe(preload.miniBeacon).match(/boost_beacon_blue/g).length,
+    3,
+  );
+  const payout = (boosts, items = []) =>
+    prestigeEstimates({ ...base, prestigeBoosts: boosts }, items)[0].gain;
+  // One feed and three beacons produce 0.5 × 1.5² = 1.125 of double beacon's virtual earnings.
+  near(payout(triple), payout({ ...double, feed: double.feed * 1.125 }));
+  assert.ok(payout(triple) > payout(double));
+  // Three feeds and one beacon produce 1.5 × 0.5² of double beacon's virtual earnings.
   near(payout(extraFeed), payout({ ...double, feed: double.feed * 0.375 }));
   const free = prestigePresets(2, false);
-  near(payout(free.feedSoul), payout(free.beaconSoul));
+  assert.equal(Object.keys(free)[0], "feedSoul");
+  assert.equal("beaconSoul" in free, false);
+  // Feed + Soul ties Boost + Soul without a Monocle and strictly beats it with one.
+  const monocle = [gear("28:3:0")];
+  near(payout(free.feedSoul), payout({ soul: 500, beacon: 50 }));
+  assert.ok(
+    payout(free.feedSoul, monocle) > payout({ soul: 500, beacon: 50 }, monocle),
+  );
 });

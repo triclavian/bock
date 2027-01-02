@@ -266,6 +266,27 @@ export const BOOST_COMBOS = {
         ],
       },
       {
+        name: "Max SE preloaded prestige",
+        note: "Highest single-prestige SE (~2.5% over double beacon), higher GE cost.",
+        items: [
+          {
+            icon: "b_icon_jimbos_orange.png",
+            name: "1× 50× Bird Feed",
+            sub: "10m",
+          },
+          {
+            icon: "b_icon_soul_beacon_orange.png",
+            name: "1× 500× Soul Beacon",
+            sub: "10m",
+          },
+          {
+            icon: "b_icon_boost_beacon_orange.png",
+            name: "3× 50× Boost Beacon",
+            sub: "10m",
+          },
+        ],
+      },
+      {
         name: "Budget preloaded prestige",
         note: "Cheaper than 2× 50× Boost Beacons, still strong SE.",
         items: [
@@ -290,23 +311,7 @@ export const BOOST_COMBOS = {
     standard: [
       {
         name: "Top SE prestige",
-        note: "Fill habs first, leave room to run chickens, then pop both.",
-        items: [
-          {
-            icon: "b_icon_soul_beacon_orange.png",
-            name: "1× 500× Soul Beacon",
-            sub: "10m",
-          },
-          {
-            icon: "b_icon_boost_beacon_orange.png",
-            name: "1× 50× Boost Beacon",
-            sub: "10m",
-          },
-        ],
-      },
-      {
-        name: "Budget prestige",
-        note: "Cheaper GE alternative with strong Saturday gains.",
+        note: "Fill habs first, leave room to run chickens, then pop both. Cheaper than a Boost Beacon and scales twice with a Monocle.",
         items: [
           {
             icon: "b_icon_jimbos_orange.png",
