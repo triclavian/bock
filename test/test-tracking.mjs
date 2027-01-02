@@ -118,6 +118,7 @@ assert.equal(result.saved, 1);
 assert.equal(result.due, 0);
 assert.equal(lookups.at(-1).community, true);
 assert.equal(lookups.at(-1).options.includeCoops, false);
+assert.equal(lookups.at(-1).options.cacheTtlMs, 0);
 assert.equal(
   (await t.refreshDailyProgress(db)).processed,
   0,

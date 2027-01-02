@@ -10,22 +10,36 @@ const textDecoder = new TextDecoder();
 function wire(buf) {
   if (!(buf instanceof Uint8Array)) throw Error("Invalid protobuf message");
   let pos = 0;
+  const len = buf.length;
   const out = {};
+  let view;
   function vi() {
-    let n = 0n,
-      shift = 0n,
-      c = 0;
-    while (pos < buf.length && c++ < 10) {
-      const b = buf[pos++];
+    if (pos >= len) throw Error("Invalid protobuf integer");
+    let b = buf[pos++];
+    if (b < 128) return b;
+    let n = b & 127,
+      shift = 7;
+    while (shift < 28) {
+      if (pos >= len) throw Error("Invalid protobuf integer");
+      b = buf[pos++];
+      n |= (b & 127) << shift;
+      if (b < 128) return n >>> 0;
+      shift += 7;
+    }
+    let bn = BigInt(n),
+      bshift = 28n,
+      c = 4;
+    while (pos < len && c++ < 10) {
+      b = buf[pos++];
       if (c === 10 && b > 1) throw Error("Invalid protobuf integer");
-      n |= BigInt(b & 127) << shift;
-      if (!(b & 128))
-        return n <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(n) : n;
-      shift += 7n;
+      bn |= BigInt(b & 127) << bshift;
+      if (b < 128)
+        return bn <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(bn) : bn;
+      bshift += 7n;
     }
     throw Error("Invalid protobuf integer");
   }
-  while (pos < buf.length) {
+  while (pos < len) {
     const tag = vi();
     if (typeof tag !== "number" || tag < 8 || tag > 0xffffffff)
       throw Error("Invalid protobuf tag");
@@ -34,17 +48,18 @@ function wire(buf) {
     let v;
     if (type === 0) v = vi();
     else if (type === 1) {
-      if (pos + 8 > buf.length) throw Error("Truncated message");
-      v = new DataView(buf.buffer, buf.byteOffset + pos, 8).getFloat64(0, true);
+      if (pos + 8 > len) throw Error("Truncated message");
+      view ||= new DataView(buf.buffer, buf.byteOffset, len);
+      v = view.getFloat64(pos, true);
       pos += 8;
     } else if (type === 2) {
-      const len = vi();
-      if (typeof len !== "number" || len > buf.length - pos)
+      const slen = vi();
+      if (typeof slen !== "number" || slen > len - pos)
         throw Error("Truncated message");
-      v = buf.subarray(pos, pos + len);
-      pos += len;
+      v = buf.subarray(pos, pos + slen);
+      pos += slen;
     } else if (type === 5) {
-      if (pos + 4 > buf.length) throw Error("Truncated message");
+      if (pos + 4 > len) throw Error("Truncated message");
       v = buf.subarray(pos, pos + 4);
       pos += 4;
     } else throw Error("Unsupported protobuf field");

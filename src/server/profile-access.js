@@ -38,31 +38,52 @@ export function createBackupCache({
   }
   return async (key, load, ttlMs = 30_000) => {
     if (ttlMs <= 0) return load();
+    const time = now();
     const cached = entries.get(key);
-    if (cached?.expires > now()) return JSON.parse(cached.json);
+    if (cached?.expires > time) return JSON.parse(cached.json);
     remove(key);
-    if (pending.has(key)) return structuredClone(await pending.get(key));
-    const task = (async () => {
-      const value = await load();
-      const json = JSON.stringify(value),
-        size = json.length * 2;
-      if (size <= maxBytes) {
-        // When coalescing is full, concurrent loads can finish for the same key.
-        // Replace its size as well as its value, or the byte budget drifts upward.
-        remove(key);
-        while (entries.size >= maxEntries || bytes + size > maxBytes)
-          remove(entries.keys().next().value);
-        entries.set(key, { json, size, expires: now() + ttlMs });
-        bytes += size;
+    const inFlight = pending.get(key);
+    if (inFlight) {
+      if (inFlight.expires > time) {
+        try {
+          return structuredClone(await inFlight.task);
+        } finally {
+          if (pending.get(key) === inFlight) pending.delete(key);
+        }
       }
-      return value;
+      pending.delete(key);
+    }
+    let entry;
+    const task = (async () => {
+      try {
+        const value = await load();
+        const json = JSON.stringify(value),
+          size = json.length * 2;
+        if (size <= maxBytes) {
+          // When coalescing is full, concurrent loads can finish for the same key.
+          // Replace its size as well as its value, or the byte budget drifts upward.
+          remove(key);
+          while (entries.size >= maxEntries || bytes + size > maxBytes)
+            remove(entries.keys().next().value);
+          entries.set(key, { json, size, expires: now() + ttlMs });
+          bytes += size;
+        }
+        return value;
+      } finally {
+        if (pending.get(key) === entry) pending.delete(key);
+      }
     })();
-    // Only retain a bounded number of concurrent coalescing keys.
-    if (pending.size < maxEntries) pending.set(key, task);
+    entry = { task, expires: time + ttlMs };
+    // Prune expired entries before capping concurrent coalescing keys.
+    if (pending.size >= maxEntries) {
+      for (const [id, item] of pending)
+        if (item.expires <= time) pending.delete(id);
+    }
+    if (pending.size < maxEntries) pending.set(key, entry);
     try {
       return structuredClone(await task);
     } finally {
-      if (pending.get(key) === task) pending.delete(key);
+      if (pending.get(key) === entry) pending.delete(key);
     }
   };
 }

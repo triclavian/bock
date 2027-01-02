@@ -337,7 +337,7 @@ async function refreshDailyProgress(
       const backup = await fetchBackup(
         account.eid,
         !!account.community_contracts,
-        { includeCoops: false },
+        { includeCoops: false, cacheTtlMs: 0 },
       );
       if (backup.eiUserId !== account.eid)
         throw Error("Game backup ID mismatch.");
