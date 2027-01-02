@@ -727,6 +727,7 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       ),
     );
     assert.match(get(".sc-note").textContent, /15 TE/);
+    assert.match(get(".sc-key").textContent, /^√ scale · /);
     range.value = "0";
     range.dispatchEvent(new win.Event("input"));
     assert.deepEqual(
@@ -741,6 +742,7 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     get("[data-farm-reset=comparison]").click();
     assert.equal(range.value, "150");
     get(".sc-tabs button:first-child").click();
+    assert.match(get(".sc-key").textContent, /^Log scale · /);
     assert.equal(
       get(".sc-rank").textContent,
       `Estimated ${estimatedRank(1e20, 150)} percentile at 150 PE`,
@@ -760,7 +762,10 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     const doc = visitor.document,
       get = (q) => doc.querySelector("#soul-comparison " + q);
     assert.equal(get(".sc-rank").textContent, "");
-    assert.match(get(".sc-note").textContent, /~[\d,]+ players in 115–125 PE/);
+    assert.match(
+      get(".sc-note").textContent,
+      /^Soul Eggs \(log scale\) · ~[\d,]+ players in 115–125 PE$/,
+    );
     const peInput = get("input"),
       valInput = get(".sc-val");
     assert.equal(valInput.inputMode, "text");

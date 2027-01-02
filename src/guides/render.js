@@ -1067,13 +1067,23 @@ export function renderCurrentAscension({ current, claimedTE, pendingTE }) {
     <div class="g-stop-heading"><strong>${virtueEggs[egg]} · ${claimedTE} claimed + ${pendingTE} pending</strong>${steps.some((s) => s.target) ? "<span>Lifetime per egg</span>" : ""}</div>
     ${steps.length ? `<ol>${stops}</ol><div class="g-deliver"><strong>Prestige to claim ${to - claimedTE} TE</strong></div>` : ""}
     <div class="g-fuel-note">${!steps.length && !pendingTE ? "Keep building. The path below starts after prestige." : "Uses your equipped artifacts for this run."}</div>
-    </div>${current.next ? runGear("After collecting", unpackGearSet(current.next)) : ""}</div></details>`;
+    </div>${current.next ? `<div class="g-fuel-note">Example artifact set. Use the closest match from your inventory.</div>${runGear("After collecting", unpackGearSet(current.next))}` : ""}</div></details>`;
 }
 
 export function renderPovRuns(rows) {
   return rows
     .map((row) => {
       const { from, to, time, shifts, name, gear, next } = row;
+      const sets = [
+        row.equip?.length
+          ? runGear("After the Chicken Heavies", row.equip)
+          : "",
+        gear?.length ? runGear("Equip on last H", gear) : "",
+        next?.length ? runGear("Next run · " + to + " TE", next) : "",
+      ].filter(Boolean);
+      const gearNote = sets.length
+        ? `<div class="g-fuel-note">Example artifact ${sets.length === 1 ? "set" : "sets"}. Use the closest match from your inventory.</div>`
+        : "";
       return `<details class="g-run">
       <summary>
         <strong>${from} → ${to} TE</strong>
@@ -1084,9 +1094,8 @@ export function renderPovRuns(rows) {
       <div class="g-run-body">
         ${runStops(row)}
         ${row.priorities?.length ? `<div class="g-fuel-note"><strong>Craft toward</strong> ${esc(row.priorities.join(", "))} as ingredients allow.</div>` : ""}
-        ${row.equip?.length ? runGear("After the Chicken Heavies", row.equip) : ""}
-        ${gear?.length ? runGear("Equip on last H", gear) : ""}
-        ${next?.length ? runGear("Next run · " + to + " TE", next) : ""}
+        ${gearNote}
+        ${sets.join("")}
       </div>
     </details>`;
     })

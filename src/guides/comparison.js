@@ -362,8 +362,8 @@ export function mountComparison(root, farm) {
         .join("") +
       diamond;
     const caption = isTruth
-      ? "Estimated Truth Eggs by Prophecy Eggs"
-      : "Soul Eggs by Prophecy Eggs";
+      ? "Estimated Truth Eggs (√ scale)"
+      : "Soul Eggs (log scale)";
     const nearby = nearbyPlayers(pe, isTruth);
     const nearbyText = nearby
       ? `~${nearby.count.toLocaleString("en-US")} players in ${nearby.lo}–${nearby.hi} PE`
@@ -371,10 +371,15 @@ export function mountComparison(root, farm) {
     svg.setAttribute("aria-label", caption);
     note.textContent =
       isTruth || !nearbyText ? caption : `${caption} · ${nearbyText}`;
-    root.querySelector(".sc-key").textContent = isTruth
-      ? "Solid line: median · dashed lines: 20th and 80th percentiles."
-      : "Dashed lines enclose the middle 60% at each PE count.";
     const available = farm && (!isTruth || farm.te !== null);
+    const scalePrefix = available
+      ? isTruth
+        ? "√ scale · "
+        : "Log scale · "
+      : "";
+    root.querySelector(".sc-key").textContent = isTruth
+      ? `${scalePrefix}Solid line: median · dashed lines: 20th and 80th percentiles.`
+      : `${scalePrefix}Dashed lines enclose the middle 60% at each PE count.`;
     const matches =
       available &&
       input.value !== "" &&
