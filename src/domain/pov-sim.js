@@ -1885,9 +1885,8 @@ export function simulatePersonalPath(
           opening,
         });
         sliced = replanned.entries;
-        customPlan = replanned.postPlan;
       } else {
-        customPlan = planCustomPost80({
+        const postPlan = planCustomPost80({
           startTE: opening.to,
           delivered: postDelivered,
           playstyleIndex,
@@ -1902,7 +1901,7 @@ export function simulatePersonalPath(
           craftLevel,
           affordableShifts: postAffordable,
         });
-        sliced = customPlan.rows.map((row) => ({ row, templateIndex: null }));
+        sliced = postPlan.rows.map((row) => ({ row, templateIndex: null }));
       }
     }
   }
@@ -2003,16 +2002,15 @@ export function simulatePersonalPath(
   const hasFlights = remainingRows.some((r) =>
     r.steps.some((s) => s.flights?.length),
   );
+  const hasExHens = remainingRows.some((r) =>
+    r.steps.some((s) => s.flights?.some(([id]) => id === 9)),
+  );
   const hasTrains = remainingRows.some((r) => Boolean(r.build));
 
   const notes = [];
-  if (
-    customPlan?.needs?.exhenShips > 0 &&
-    tank != null &&
-    !customPlan.batchSpec.fitsTank
-  ) {
+  if (hasExHens && tank != null && tank < 500e12) {
     notes.push(
-      `${Math.round(tank / 1e12)}T fuel tank — need at least 70T to fuel extended Henerprises.`,
+      `${Math.round(tank / 1e12)}T fuel tank — future ExHen stops assume a 500T tank.`,
     );
   }
   if (hasTrains && !playerProfile.hyperloop) {

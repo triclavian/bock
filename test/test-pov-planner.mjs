@@ -172,7 +172,7 @@ test("full T4L inventory skips all ExHen launches and finishes faster with fewer
   assert.ok(fullRes.totalDays < bareRes.totalDays);
 });
 
-test("dynamic targeting only targets missing artifacts and tank sizing adapts ExHen fuel stops", () => {
+test("dynamic targeting only targets missing artifacts and future ExHen runs assume a 500T tank with a note", () => {
   const onlyCompassInv = { ...FULL_T4L_INV };
   delete onlyCompassInv["27:3:3"];
   onlyCompassInv["27:3:1"] = 1;
@@ -180,32 +180,67 @@ test("dynamic targeting only targets missing artifacts and tank sizing adapts Ex
   const res = simulatePersonalPath(
     povPaths[0],
     0,
-    makeFarm({ te: 180, tank: 200e12, inventory: onlyCompassInv }),
+    makeFarm({ te: 180, tank: 100e12, inventory: onlyCompassInv }),
     { seedBase: 7, dayOfWeek: 4, trials: 2 },
   );
   const flightSteps = res.rows.flatMap((r) => r.steps.filter((s) => s.flights));
   assert.ok(flightSteps.length > 0);
   for (const step of flightSteps) {
-    assert.deepEqual(step.flights, [[9, 2]]);
+    assert.deepEqual(step.flights, [[9, 7]]);
     assert.equal(step.targetId, 27);
     assert.match(
       step.goal,
-      /2 extended Henerprises · Target Interstellar Compass/,
+      /7 extended Henerprises · Target Interstellar Compass/,
     );
   }
-  assert.equal(
-    res.notes.some((n) => /500T tank/i.test(n)),
-    false,
-    "200T tank batches should fit without a 500T assumption warning",
+  assert.ok(
+    res.notes.some((n) =>
+      /100T fuel tank — future ExHen stops assume a 500T tank/i.test(n),
+    ),
   );
 
-  const tinyTank = simulatePersonalPath(
+  // Full T4L farm needs 0 ExHens, so no 500T tank warning is emitted even on a 100T tank.
+  const fullSmallTank = simulatePersonalPath(
     povPaths[0],
     0,
-    makeFarm({ te: 180, tank: 50e12, inventory: onlyCompassInv }),
+    makeFarm({ te: 180, tank: 100e12, inventory: FULL_T4L_INV }),
     { seedBase: 7, dayOfWeek: 4, trials: 1 },
   );
-  assert.ok(tinyTank.notes.some((n) => /at least 70T/i.test(n)));
+  assert.equal(
+    fullSmallTank.notes.some((n) => /500T tank/i.test(n)),
+    false,
+  );
+
+  // Explicit small-tank planning formats singular "1 ExHen" / "1 extended Henerprise" cleanly.
+  const farm180 = makeFarm({
+    te: 180,
+    tank: 100e12,
+    inventory: onlyCompassInv,
+  });
+  const p = buildPlayerProfile(farm180.pov, "pro", maxBuffs);
+  const invMap = new Map(Object.entries(onlyCompassInv));
+  const optIn100 = planCustomPost80({
+    startTE: 180,
+    delivered: farm180.pov.delivered,
+    playstyleIndex: 0,
+    playerProfile: p,
+    inv: invMap,
+    baseEarnings: buildBestEarnings(invMap, p),
+    baseDelivery: buildBestDelivery(invMap, maxFarm, p),
+    tank: 100e12,
+    fuels: {},
+    ftl: 60,
+    maxShip: 10,
+    craftLevel: 25,
+    affordableShifts: 200,
+    assumeFullTank: false,
+  });
+  for (const row of optIn100.rows) {
+    assert.doesNotMatch(row.name, /\b1 ExHens\b/);
+    for (const s of row.steps) {
+      if (s.goal) assert.doesNotMatch(s.goal, /\b1 extended Henerprises\b/);
+    }
+  }
 });
 
 test("custom DP rows pass replayRow solvency, exact research labels, playstyle shift ordering, and UI rendering", () => {
@@ -294,6 +329,7 @@ test("bare inventory with 50T tank does not inherit endgame research/delivery pe
     maxShip: 10,
     craftLevel: 25,
     affordableShifts: 200,
+    assumeFullTank: false,
   });
   const fullPlan = planCustomPost80({
     startTE: 180,
@@ -309,6 +345,7 @@ test("bare inventory with 50T tank does not inherit endgame research/delivery pe
     maxShip: 10,
     craftLevel: 25,
     affordableShifts: 200,
+    assumeFullTank: false,
   });
 
   assert.equal(barePlan.totalBatches, 0);
