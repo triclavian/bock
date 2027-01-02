@@ -67,7 +67,9 @@ const STYLE_CONFIG = [
     maxBatchesPerRun: 3,
     baselineExHens: 84,
     shiftPenalty: 2.0,
+    earlySetupFloor: 15,
     setupFloor: 10,
+    refillDays: 2.0,
     directTE: 160,
     skipSilos: false,
   },
@@ -76,7 +78,9 @@ const STYLE_CONFIG = [
     maxBatchesPerRun: 4,
     baselineExHens: 98,
     shiftPenalty: 0.5,
+    earlySetupFloor: 7,
     setupFloor: 4,
+    refillDays: 1.0,
     directTE: 250,
     skipSilos: true,
   },
@@ -85,7 +89,9 @@ const STYLE_CONFIG = [
     maxBatchesPerRun: 2,
     baselineExHens: 49,
     shiftPenalty: 8.0,
+    earlySetupFloor: 25,
     setupFloor: 15,
+    refillDays: 3.0,
     directTE: 170,
     skipSilos: false,
   },
@@ -430,7 +436,7 @@ export function buildCustomSteps(spec, playstyleIndex, nextCarry = null) {
     const suffix = meta.name ? ` · Target ${meta.name}` : " · Untargeted";
     steps.push({
       egg: "H",
-      goal: `Send ${shipsPerBatch} extended Henerprises${suffix}`,
+      goal: `Send ${shipsPerBatch} extended Henerprise${shipsPerBatch === 1 ? "" : "s"}${suffix}`,
       flights: [[9, shipsPerBatch]],
       targetId: targetId ?? null,
     });
@@ -658,6 +664,8 @@ export function buildCorvetteOnlyRow(from = 20, perEgg = 10) {
 }
 
 // Plan a custom post-80-TE (or post-early) ascension path using DP over (perEgg, batchesDone).
+// Future ExHen runs assume a 500T fuel tank by default (7 ships/batch) so players with
+// smaller tanks get a sane plan plus a note rather than shift-heavy 1-ship batches.
 export function planCustomPost80({
   startTE,
   delivered,
@@ -673,17 +681,18 @@ export function planCustomPost80({
   craftLevel = 23,
   affordableShifts = Infinity,
   optionsCache: sharedOptionsCache = null,
+  assumeFullTank = true,
 }) {
   const style = STYLE_CONFIG[playstyleIndex] || STYLE_CONFIG[0];
   const invMap = toInvMap(inv);
   const needs = assessInventoryNeeds(invMap, playstyleIndex, craftLevel);
-  const batchSpec = exhenBatchSpec(tank);
+  const batchSpec = exhenBatchSpec(assumeFullTank ? 500e12 : tank);
 
   // Determine how many ExHen batches to schedule across the remaining path.
   let totalBatches = 0;
   if (needs.exhenShips > 0 && maxShip >= 9 && batchSpec.fitsTank) {
     const rawBatches = Math.ceil(needs.exhenShips / batchSpec.shipsPerBatch);
-    // Cap batches so smaller tanks don't create runaway shift counts.
+    // Cap batches so smaller tanks (when explicitly opted in) don't explode DP state.
     const maxBatchesForStyle = [14, 16, 9][playstyleIndex] ?? 14;
     totalBatches = Math.min(rawBatches, maxBatchesForStyle);
   }
@@ -775,6 +784,7 @@ export function planCustomPost80({
     const fromTE = isFirst ? startTE : fromPerEgg * 5;
     const trains = fromTE >= style.directTE ? 15 : 16;
     const teBonus = 1.1 ** fromTE;
+    const setupFloor = fromTE < 165 ? style.earlySetupFloor : style.setupFloor;
     const playerAtTE = { ...playerProfile, te: fromTE };
     const opts = getOptions(trains);
 
@@ -811,21 +821,29 @@ export function planCustomPost80({
     for (const [batchesDone, prev] of arrivals) {
       const remBatches = totalBatches - batchesDone;
       const maxAdd = Math.min(remBatches, style.maxBatchesPerRun);
-      const earnFrac = totalBatches > 0 ? batchesDone / totalBatches : 0;
+      const shipsDone = batchesDone * batchSpec.shipsPerBatch;
+      const earnFrac =
+        needs.exhenShips > 0 ? Math.min(1, shipsDone / needs.exhenShips) : 0;
       const earnScale = projectedEarningsMultiplier(effEarnings, earnFrac);
 
       for (let add = 0; add <= maxAdd; add++) {
         const nextBatches = batchesDone + add;
-        const delivFrac = totalBatches > 0 ? nextBatches / totalBatches : 0;
+        const nextShips = nextBatches * batchSpec.shipsPerBatch;
+        const delivFrac =
+          needs.exhenShips > 0 ? Math.min(1, nextShips / needs.exhenShips) : 0;
         const carry = add > 0 && (!isFirst || hasInitialCarryR);
-        const flights = add * singleBatchFlightDays;
+        // Non-final batches reset H's flock across C -> K -> R -> H refills;
+        // only the final batch overlaps with the H delivery stay.
+        const priorBatchesDays =
+          add > 1 ? (add - 1) * (singleBatchFlightDays + style.refillDays) : 0;
+        const finalBatchDays = add > 0 ? singleBatchFlightDays : 0;
         const launchPrice = add * singleBatchLaunchCost;
 
         for (const opt of opts) {
           const baseFunding =
             opt.funding + (launchPrice > 0 ? launchPrice / opt.dailyIncome : 0);
           const funding = baseFunding / (teBonus * earnScale);
-          const setup = Math.max(style.setupFloor, funding);
+          const setup = Math.max(setupFloor, funding);
           // Skip builds that would take absurdly long to fund (> 120 days).
           if (setup > 120 && opt !== opts[0]) continue;
 
@@ -849,9 +867,9 @@ export function planCustomPost80({
           for (let ti = 0; ti < targets.length; ti++) {
             const toPerEgg = targets[ti];
             const deliveryDays = (rawMins[ti] * 5) / denom;
-            // Flights overlap with H delivery.
-            const duration =
-              setup + deliveryDays + Math.max(0, flights - deliveryDays / 5);
+            const flightOverhead =
+              priorBatchesDays + Math.max(0, finalBatchDays - deliveryDays / 5);
+            const duration = setup + deliveryDays + flightOverhead;
             const days = prev.days + duration;
             const cost =
               prev.cost +
@@ -961,7 +979,7 @@ export function planCustomPost80({
     const route = steps.map((s) => s.egg).join("");
     const exhens = seg.batches * batchSpec.shipsPerBatch;
     const name = seg.batches
-      ? `${build.cars}-car trains · ${exhens} ExHens (${targetLabel})`
+      ? `${build.cars}-car trains · ${exhens} ExHen${exhens === 1 ? "" : "s"} (${targetLabel})`
       : `Deliver with ${build.cars}-car trains`;
 
     return {
