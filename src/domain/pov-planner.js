@@ -723,12 +723,14 @@ export function planCustomPost80({
       ? stepLaunchCost({ flights: [[9, batchSpec.shipsPerBatch]] }, maxShip)
       : 0;
 
-  // Cache Pareto build options once per (trains, gear signature).
+  // Cache Pareto build options once per (trains, gear + ordered stone keys signature).
   const optionsCache = sharedOptionsCache || new Map();
+  const pieceSig = (a) =>
+    `${a.key}[${(a.stones ?? []).map((s) => s.key).join(",")}]`;
   const gearSig =
-    effEarnings.map((a) => `${a.key}:${a.stones?.length ?? 0}`).join(",") +
+    effEarnings.map(pieceSig).join(";") +
     "|" +
-    effDelivery.map((a) => `${a.key}:${a.stones?.length ?? 0}`).join(",");
+    effDelivery.map(pieceSig).join(";");
   const getOptions = (trains) => {
     const key = `${trains}|${gearSig}`;
     let list = optionsCache.get(key);

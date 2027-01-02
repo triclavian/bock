@@ -1094,12 +1094,13 @@ export function resolveFirstRowCarry(row, savedR = 0) {
   };
 }
 
-// Match the selected route to lifetime progress before timing it. Only remove
-// delivery-only visits. Purchases, launches, equipment and fuel still matter
-// on eggs that have already reached the delivery target.
-export function personalRows(rows, delivered, tank) {
+// Match the selected route to lifetime progress before timing it, returning
+// both the resolved rows and the exact remaining tank stock after allocation.
+// Only remove delivery-only visits; purchases, launches, equipment and fuel
+// still matter on eggs that have already reached the delivery target.
+export function allocatePersonalRows(rows, delivered, tank) {
   const stock = { ...tank };
-  return rows.map((original, index) => {
+  const resolved = rows.map((original, index) => {
     const row =
       index === 0 ? resolveFirstRowCarry(original, stock.R).row : original;
     if (index === 0 && original.carry)
@@ -1150,27 +1151,11 @@ export function personalRows(rows, delivered, tank) {
         }
       : row;
   });
+  return { rows: resolved, stock };
 }
 
-// Compute tank fuel left over after running a sequence of early rows.
-function remainingTankAfter(rows, tank) {
-  const stock = { ...tank };
-  for (let index = 0; index < rows.length; index++) {
-    const row = rows[index];
-    if (index === 0 && row.carry) {
-      stock.R = Math.max(0, (stock.R ?? 0) - parseFuelAmount(row.carry));
-    }
-    for (const step of row.steps) {
-      const { egg } = step;
-      if (step.fuel && stock[egg] > 0) {
-        stock[egg] = Math.max(0, stock[egg] - parseFuelAmount(step.fuel));
-      }
-      if (step.flights && stock.H > 0) {
-        stock.H = Math.max(0, stock.H - stepHumilityFuel(step));
-      }
-    }
-  }
-  return stock;
+export function personalRows(rows, delivered, tank) {
+  return allocatePersonalRows(rows, delivered, tank).rows;
 }
 
 // Optimize < 80 TE paths by:
@@ -1179,7 +1164,8 @@ function remainingTankAfter(rows, tank) {
 //    or starting TE allows, and skipping Defihents straight into custom ExHens when faster).
 // 2. Projecting each early sequence through coupled drop/craft replay so the post-80 DP
 //    sees the actual post-early inventory, earnings gear, delivery gear, TE, and tank.
-// 3. Comparing structural finalists head-to-head via coupled replay.
+// 3. Comparing structural finalists head-to-head over a common >= 80 TE horizon and
+//    retaining the exact scored prefix + tail route.
 function planUnder80({
   earlyEntries,
   startTE,
@@ -1264,7 +1250,7 @@ function planUnder80({
     : [];
 
   function evaluateSequence(entries, projSeeds = [0]) {
-    const resolvedEarly = personalRows(
+    const { rows: resolvedEarly, stock: earlyStock } = allocatePersonalRows(
       entries.map((e) => e.row),
       delivered,
       fuels,
@@ -1276,7 +1262,7 @@ function planUnder80({
     let afterInv = invMap;
     let afterEarnings = baseEarnings;
     let afterDelivery = baseDelivery;
-    let afterFuels = fuels;
+    let afterFuels = earlyStock;
 
     if (resolvedEarly.length > 0) {
       const projs = projSeeds
@@ -1289,7 +1275,6 @@ function planUnder80({
       afterInv = med.finalInventory;
       afterEarnings = med.finalEarnings;
       afterDelivery = med.finalDelivery;
-      afterFuels = remainingTankAfter(resolvedEarly, fuels);
     }
 
     const postPlan = planCustomPost80({
@@ -1383,22 +1368,35 @@ function planUnder80({
   if (finalists.length === 1) return finalists[0];
 
   // Compare structural finalists through a common horizon (>= 80 TE) using
-  // 3-seed median coupled replay plus deterministic DP remainder, so skipping
-  // early stages is never distorted by late-game ExHen RNG variance.
+  // 3-seed median coupled replay plus deterministic DP remainder, and keep
+  // the exact prefix + tail route whose score and affordability passed.
   const scored = finalists.map((f) => {
-    const horizonIdx = f.resolvedFull.findIndex((r) => r.perEgg >= 16);
-    const prefix =
-      horizonIdx >= 0
-        ? f.resolvedFull.slice(0, horizonIdx + 1)
-        : f.resolvedFull;
+    const horizonIdx = f.entries.findIndex((e) => e.row.perEgg >= 16);
+    const prefixEntries =
+      horizonIdx >= 0 ? f.entries.slice(0, horizonIdx + 1) : f.entries;
+    const { rows: prefix, stock: prefixStock } = allocatePersonalRows(
+      prefixEntries.map((e) => e.row),
+      delivered,
+      fuels,
+    );
     const prefixShifts = prefix.reduce((n, r) => n + r.shifts, 0);
     const projs = [0, 1, 2]
       .map((t) => replay(prefix, t, false, opening, true))
       .sort((a, b) => a.totalDays - b.totalDays);
     const med = projs[1];
+    let entries = f.entries;
+    let postPlan = f.postPlan;
     let tailDays = 0;
-    let tailShifts = 0;
-    if (prefix.length < f.resolvedFull.length) {
+    if (prefixEntries.length < f.entries.length) {
+      const lastPrefixRow = prefixEntries.at(-1).row;
+      const lastStep = lastPrefixRow.steps.at(-1);
+      const carriedOutR =
+        lastPrefixRow.custom && lastStep?.egg === "R" && lastStep.fuel
+          ? parseFuelAmount(lastStep.fuel)
+          : 0;
+      const tailFuels = carriedOutR
+        ? { ...prefixStock, R: Math.max(prefixStock.R ?? 0, carriedOutR) }
+        : prefixStock;
       const tailPlan = planCustomPost80({
         startTE: med.finalTE,
         delivered: med.finalDelivered,
@@ -1408,7 +1406,7 @@ function planUnder80({
         baseEarnings: med.finalEarnings,
         baseDelivery: med.finalDelivery,
         tank,
-        fuels: remainingTankAfter(prefix, fuels),
+        fuels: tailFuels,
         ftl,
         maxShip,
         craftLevel,
@@ -1416,12 +1414,42 @@ function planUnder80({
         optionsCache,
       });
       tailDays = tailPlan.estimatedDays;
-      tailShifts = tailPlan.estimatedShifts;
+      postPlan = tailPlan;
+
+      // Sync any trailing pre-prestige R carry on a custom prefix row with the new tail.
+      let syncedPrefixEntries = prefixEntries;
+      if (lastPrefixRow.custom && lastStep?.egg === "R") {
+        const nextCarry = tailPlan.rows[0]?.carry;
+        if ((lastStep.fuel || undefined) !== (nextCarry || undefined)) {
+          const updatedSteps = [
+            ...lastPrefixRow.steps.slice(0, -1),
+            { ...lastStep, fuel: nextCarry || undefined },
+          ];
+          syncedPrefixEntries = [
+            ...prefixEntries.slice(0, -1),
+            {
+              ...prefixEntries.at(-1),
+              row: { ...lastPrefixRow, steps: updatedSteps },
+            },
+          ];
+        }
+      }
+      entries = [
+        ...syncedPrefixEntries,
+        ...tailPlan.rows.map((row) => ({ row, templateIndex: null })),
+      ];
     }
+    const resolvedFull = personalRows(
+      entries.map((e) => e.row),
+      delivered,
+      fuels,
+    );
+    const totalShifts = resolvedFull.reduce((n, r) => n + r.shifts, 0);
     const estTotalDays = med.totalDays + tailDays;
-    const totalShifts = prefixShifts + tailShifts;
     return {
-      ...f,
+      entries,
+      resolvedFull,
+      postPlan,
       estTotalDays,
       totalShifts,
       affordable: totalShifts <= affordableShifts,

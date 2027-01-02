@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { POV_FACTS } from "../src/domain/pov.js";
+import { catalogMap } from "../src/domain/catalog.js";
+import { POV_FACTS, shiftBudget } from "../src/domain/pov.js";
 import {
   replayRow,
   researchLabel,
@@ -14,6 +15,7 @@ import {
 } from "../src/domain/pov-planner.js";
 import {
   simulatePersonalPath,
+  allocatePersonalRows,
   buildBestEarnings,
   buildBestDelivery,
 } from "../src/domain/pov-sim.js";
@@ -469,4 +471,147 @@ test("60 TE farms keep Defihents with starter gear and skip straight to ExHens w
   assert.equal(strongRes.rows[0].custom, true); // skips Defihents straight to custom ExHens
   assert.ok(strongRes.rows[0].batches > 0);
   assert.ok(strongRes.remainingShifts < starterRes.remainingShifts);
+});
+
+test("shared build optionsCache distinguishes stone tiers and types on identical artifacts", () => {
+  const withStones = (keys, stoneKey) =>
+    keys.map((k) => {
+      const item = catalogMap.get(k);
+      return {
+        ...item,
+        stones: Array(item.slots).fill(catalogMap.get(stoneKey)),
+      };
+    });
+  const earnKeys = ["0:3:3", "6:3:3", "12:2:3", "23:3:3"];
+  const delivKeys = ["24:3:3", "27:3:3", "8:3:3", "21:3:3"];
+  const farm180 = makeFarm({ te: 180, inventory: FULL_T4L_INV });
+  const playerProfile = buildPlayerProfile(farm180.pov, "pro", maxBuffs);
+  const sharedCache = new Map();
+
+  // Populate sharedCache with T2 stones first.
+  const t2Plan = planCustomPost80({
+    startTE: 180,
+    delivered: farm180.pov.delivered,
+    playstyleIndex: 0,
+    playerProfile,
+    inv: FULL_T4L_INV,
+    baseEarnings: withStones(earnKeys, "33:0:0"),
+    baseDelivery: withStones(delivKeys, "1:0:0"),
+    tank: 500e12,
+    fuels: {},
+    ftl: 60,
+    maxShip: 10,
+    craftLevel: 25,
+    affordableShifts: 200,
+    optionsCache: sharedCache,
+  });
+
+  // Upgrade stones to T4 while keeping identical artifact keys and slot counts.
+  const sharedT4 = planCustomPost80({
+    startTE: 180,
+    delivered: farm180.pov.delivered,
+    playstyleIndex: 0,
+    playerProfile,
+    inv: FULL_T4L_INV,
+    baseEarnings: withStones(earnKeys, "33:2:0"),
+    baseDelivery: withStones(delivKeys, "1:2:0"),
+    tank: 500e12,
+    fuels: {},
+    ftl: 60,
+    maxShip: 10,
+    craftLevel: 25,
+    affordableShifts: 200,
+    optionsCache: sharedCache,
+  });
+  const freshT4 = planCustomPost80({
+    startTE: 180,
+    delivered: farm180.pov.delivered,
+    playstyleIndex: 0,
+    playerProfile,
+    inv: FULL_T4L_INV,
+    baseEarnings: withStones(earnKeys, "33:2:0"),
+    baseDelivery: withStones(delivKeys, "1:2:0"),
+    tank: 500e12,
+    fuels: {},
+    ftl: 60,
+    maxShip: 10,
+    craftLevel: 25,
+    affordableShifts: 200,
+  });
+
+  assert.deepEqual(
+    sharedT4.rows.map((r) => [r.to, r.build.ceiling]),
+    freshT4.rows.map((r) => [r.to, r.build.ceiling]),
+  );
+  assert.equal(sharedT4.estimatedDays, freshT4.estimatedDays);
+  assert.ok(sharedT4.estimatedDays < t2Plan.estimatedDays);
+});
+
+test("allocatePersonalRows debits fully banked fuel stops from remaining tank stock", () => {
+  const row = {
+    from: 60,
+    to: 80,
+    perEgg: 16,
+    steps: [
+      { egg: "C", goal: "", fuel: "90T" },
+      { egg: "K", goal: "", fuel: "90T" },
+      { egg: "R", goal: "", fuel: "140T" },
+      {
+        egg: "H",
+        goal: "Send 7 extended Henerprises",
+        flights: [[9, 7]],
+        finish: true,
+      },
+    ],
+    route: "CKRH",
+    shifts: 3,
+  };
+  const { rows, stock } = allocatePersonalRows(
+    [row],
+    { C: 0, I: 0, H: 0, R: 0, K: 0 },
+    { C: 90e12, K: 100e12, R: 140e12, H: 50e12 },
+  );
+  assert.equal(rows[0].steps[0].fuel, undefined);
+  assert.equal(rows[0].steps[0].banked, 90e12);
+  assert.equal(rows[0].steps[2].fuel, undefined);
+  assert.equal(rows[0].steps[2].banked, 140e12);
+  assert.equal(stock.C, 0);
+  assert.equal(stock.K, 10e12);
+  assert.equal(stock.R, 0);
+  assert.equal(stock.H, 0);
+});
+
+test("under-80 finalist selection returns a route that respects a tight shift budget", () => {
+  // Find an SE balance that affords ~45 shifts from 40 prior shifts (enough for a lean
+  // custom path skipping Defihents, but not enough for Defihents + full ExHen batches).
+  const farm60 = makeFarm({
+    te: 60,
+    se: 1e14,
+    inventory: {
+      "0:3:3": 1,
+      "6:3:2": 1,
+      "12:2:3": 1,
+      "23:3:2": 1,
+      "33:2:0": 8,
+      "24:3:2": 1,
+      "27:3:1": 1,
+      "8:3:2": 1,
+      "21:3:2": 1,
+      "36:1:0": 6,
+      "1:1:0": 6,
+    },
+    craftLevel: 23,
+  });
+  const affordable = shiftBudget(farm60.se, farm60.pov.shifts).affordable;
+  const res = simulatePersonalPath(povPaths[0], 0, farm60, {
+    seedBase: 1,
+    dayOfWeek: 4,
+    trials: 2,
+  });
+  assert.equal(res.rows.at(-1).to, 490);
+  assert.ok(
+    res.remainingShifts <= affordable,
+    `expected returned route shifts (${res.remainingShifts}) <= affordable (${affordable})`,
+  );
+  assert.equal(res.seSummary.canAffordAll, true);
 });
