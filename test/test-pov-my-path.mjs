@@ -318,28 +318,12 @@ test("current run can finish 490 with the saved flock, then a paid shift, or pre
 });
 
 test("continuing mid-run carries its TE, shifts and duration into the remaining path", () => {
-  const farm = makeGuideFarm({
-    te: 265,
-    pov: {
-      inventory: {
-        "0:3:2": 1,
-        "6:3:3": 1,
-        "12:2:3": 1,
-        "23:3:2": 1,
-        "33:2:0": 10,
-        "24:3:2": 1,
-        "27:3:2": 1,
-        "8:3:2": 1,
-        "21:3:3": 1,
-        "36:2:0": 8,
-        "1:2:0": 8,
-      },
-    },
-  });
+  const farm = makeGuideFarm({ te: 265 });
   farm.pov.current = activeRun("R", {
-    commonResearch: researchAt(24),
-    habs: Array(4).fill(10),
-    vehicles: Array(12).fill(6),
+    commonResearch: researchAt(33),
+    habs: Array(4).fill(18),
+    vehicles: Array(15).fill(11),
+    trainLength: Array(15).fill(5),
   });
   for (const egg in farm.pov.delivered)
     farm.pov.delivered[egg] = POV_FACTS.thresholds[53] - 1e12;
@@ -602,7 +586,8 @@ test("My path checks partial openings and generates custom post-80 routes", () =
     dayOfWeek: 4,
     trials: 1,
   }).rows[0];
-  assert.equal(open40.templateIndex, 2); // bypass the Corvette run when earnings gear is already owned
+  assert.equal(open40.custom, true); // bypass Corvettes and Defihents when gear is already owned
+  assert.equal(open40.templateIndex, null);
 
   const res150 = simulatePersonalPath(
     povPaths[0],
@@ -655,7 +640,7 @@ test("personalized Low-shift stops use the simulated set and only suggest new To
   assert.doesNotMatch(hydrate({ next: undefined }).name, /Totem/);
 });
 
-test("My path retunes the first two delivery targets from 48 TE and keeps the final one", () => {
+test("My path skips redundant early stages for strong 48 TE farms and keeps Corvettes when bare", () => {
   const farm = makeGuideFarm({
     te: 46,
     pov: {
@@ -682,8 +667,9 @@ test("My path retunes the first two delivery targets from 48 TE and keeps the fi
   });
   assert.equal(result.pendingTE, 2);
   assert.equal(result.rows[0].from, 48);
-  assert.equal(result.rows[0].templateIndex, 2);
-  assert.ok(result.rows[0].perEgg >= 15 && result.rows[0].perEgg <= 17);
+  assert.equal(result.rows[0].custom, true);
+  assert.equal(result.rows[0].templateIndex, null);
+  assert.ok(result.rows[0].to >= 80);
   assert.equal(result.rows.at(-1).to, 490);
 
   const bare = simulatePersonalPath(

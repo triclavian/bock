@@ -4,6 +4,7 @@ import { catalogMap } from "./catalog.js";
 import { factors } from "./engine.js";
 import { POV_FACTS, povCurve, curveMinutes } from "./pov.js";
 import {
+  atCapacity,
   builds,
   tune,
   researchAt,
@@ -105,14 +106,15 @@ function toInvMap(inv) {
 const getCount = (inv, k) => inv.get(k) || 0;
 
 // Deficit in [0, 1] for an artifact variant against targetLevel (3 = T4, 2 = T3) and T4L/T3L.
+// Most ExHen work goes from T4E/T4R starter pieces to T4L, so T4E still retains most of its deficit.
 function variantDeficit(level, rarity, targetLevel = 3) {
   if (level >= targetLevel) {
     if (rarity === 3) return 0.0;
-    if (rarity === 2) return 0.35;
-    if (rarity === 1) return 0.65;
-    return 0.85;
+    if (rarity === 2) return 0.65;
+    if (rarity === 1) return 0.85;
+    return 0.95;
   }
-  if (level === targetLevel - 1 && rarity >= 2) return 0.8;
+  if (level === targetLevel - 1 && rarity >= 2) return 0.9;
   return 1.0;
 }
 
@@ -159,7 +161,7 @@ function holderDeficit(inv) {
     }
   }
   if (bestSlots >= 3) return 0.0;
-  if (bestSlots === 2) return 0.4;
+  if (bestSlots === 2) return 0.5;
   return 1.0;
 }
 
@@ -562,15 +564,10 @@ function estimateRowShifts(from, ceiling, via, batches, carry, playstyleIndex) {
 }
 
 // Build Pareto-filtered research/fleet options for a given gear state and train count.
-function buildOptions(
-  earningsGear,
-  deliveryGear,
-  trains,
-  launchPrice,
-  playerProfile,
-) {
+// Launch costs are applied per batch count using each build's cached zero-TE daily income.
+function buildOptions(earningsGear, deliveryGear, trains, playerProfile) {
   const raw = [];
-  for (const b of builds(earningsGear, trains, launchPrice, playerProfile)) {
+  for (const b of builds(earningsGear, trains, 0, playerProfile)) {
     const tuned = tune(b.state, deliveryGear, playerProfile);
     raw.push({
       ceiling: b.ceiling,
@@ -593,10 +590,74 @@ function buildOptions(
       lastCars = Math.max(lastCars, o.cars);
     }
   }
-  return pruned;
+  return pruned.map((o) => {
+    const dailyIncome =
+      atCapacity(o.state, 0, earningsGear, playerProfile).income(
+        1,
+        "closed",
+        0,
+        true,
+      ) * 1440;
+    const endRate = tune(o.state, ENDGAME_DELIVERY, playerProfile).rate;
+    const endRatio = Math.max(1, endRate / Math.max(1, o.rate));
+    return { ...o, dailyIncome, endRatio };
+  });
 }
 
-// Plan a custom post-80-TE ascension path using DP over (perEgg, batchesDone).
+export function playstyleShiftPenalty(playstyleIndex = 0) {
+  return (STYLE_CONFIG[playstyleIndex] || STYLE_CONFIG[0]).shiftPenalty;
+}
+
+// Standalone 8-shift Corvette-only row for Low-shift saves that already have
+// early TE or a T3+ Totem and do not need to repeat 24 Chicken Heavies.
+export function buildCorvetteOnlyRow(from = 20, perEgg = 10) {
+  const steps = [
+    { egg: "C", goal: researchLabel(researchAt(18)), ceiling: 18 },
+    { egg: "R", goal: "3 silos" },
+    { egg: "I", goal: "4 Towers" },
+    { egg: "K", goal: "10 Mega Semis" },
+    {
+      egg: "C",
+      goal: researchLabel(researchAt(24)),
+      ceiling: 24,
+      finish: true,
+    },
+    { egg: "I", goal: "4 Eggtopias", fuel: "225B", finish: true },
+    { egg: "K", goal: "12 Hover Semis", finish: true },
+    { egg: "R", goal: "5 silos", finish: true },
+    {
+      egg: "H",
+      goal: "Send 45 short Corvettes (target Puzzle Cubes)",
+      flights: [[5, 45]],
+      targetId: 23,
+      finish: true,
+    },
+  ];
+  const route = steps.map((s) => s.egg).join("");
+  return {
+    custom: true,
+    earlyStage: "corvettes",
+    from,
+    to: perEgg * 5,
+    perEgg,
+    batches: 0,
+    steps,
+    route,
+    shifts: steps.length - 1,
+    name: "45 short Corvettes · Target Puzzle Cubes",
+    craftTargets: [
+      [0, 3, 0],
+      [0, 3, 1],
+      [0, 3, 2],
+      [23, 1, 2],
+      [23, 2, 1],
+      [6, 1, 0],
+      [12, 1, 0],
+    ],
+  };
+}
+
+// Plan a custom post-80-TE (or post-early) ascension path using DP over (perEgg, batchesDone).
 export function planCustomPost80({
   startTE,
   delivered,
@@ -611,6 +672,7 @@ export function planCustomPost80({
   maxShip = 10,
   craftLevel = 23,
   affordableShifts = Infinity,
+  optionsCache: sharedOptionsCache = null,
 }) {
   const style = STYLE_CONFIG[playstyleIndex] || STYLE_CONFIG[0];
   const invMap = toInvMap(inv);
@@ -630,7 +692,14 @@ export function planCustomPost80({
     ...["C", "I", "K", "R", "H"].map((e) => eggTE(delivered[e] ?? 0)),
   );
   if (minEggTE >= 98) {
-    return { rows: [], needs, batchSpec, totalBatches: 0 };
+    return {
+      rows: [],
+      needs,
+      batchSpec,
+      totalBatches: 0,
+      estimatedDays: 0,
+      estimatedShifts: 0,
+    };
   }
 
   // If only 1 perEgg step left (e.g. 485..489 -> 490), skip ExHens and finish cleanly.
@@ -640,9 +709,6 @@ export function planCustomPost80({
 
   const effEarnings = baseEarnings ?? [];
   const effDelivery = baseDelivery ?? [];
-
-  const endDeliveryRate = (state) =>
-    tune(state, ENDGAME_DELIVERY, playerProfile).rate;
 
   const singleBatchFlightDays =
     batchSpec.shipsPerBatch > 0
@@ -657,27 +723,22 @@ export function planCustomPost80({
       ? stepLaunchCost({ flights: [[9, batchSpec.shipsPerBatch]] }, maxShip)
       : 0;
 
-  // Cache Pareto build options per (trains, batchesInRun).
-  const optionsCache = new Map();
-  const getOptions = (trains, batchesInRun) => {
-    const key = `${trains}:${batchesInRun}`;
-    if (!optionsCache.has(key)) {
-      const list = buildOptions(
-        effEarnings,
-        effDelivery,
-        trains,
-        batchesInRun * singleBatchLaunchCost,
-        playerProfile,
-      ).map((o) => {
-        const endRatio = Math.max(
-          1,
-          endDeliveryRate(o.state) / Math.max(1, o.rate),
-        );
-        return { ...o, endRatio };
-      });
+  // Cache Pareto build options once per (trains, gear + ordered stone keys signature).
+  const optionsCache = sharedOptionsCache || new Map();
+  const pieceSig = (a) =>
+    `${a.key}[${(a.stones ?? []).map((s) => s.key).join(",")}]`;
+  const gearSig =
+    effEarnings.map(pieceSig).join(";") +
+    "|" +
+    effDelivery.map(pieceSig).join(";");
+  const getOptions = (trains) => {
+    const key = `${trains}|${gearSig}`;
+    let list = optionsCache.get(key);
+    if (!list) {
+      list = buildOptions(effEarnings, effDelivery, trains, playerProfile);
       optionsCache.set(key, list);
     }
-    return optionsCache.get(key);
+    return list;
   };
 
   // Evaluate candidate perEgg breakpoints from minEggTE up to 98.
@@ -715,14 +776,36 @@ export function planCustomPost80({
     const trains = fromTE >= style.directTE ? 15 : 16;
     const teBonus = 1.1 ** fromTE;
     const playerAtTE = { ...playerProfile, te: fromTE };
-    const curveCache = new Map();
-    const curveFor = (opt) => {
-      let c = curveCache.get(opt.ceiling);
-      if (!c) {
-        c = povCurve(opt.state, playerAtTE, opt.set);
-        curveCache.set(opt.ceiling, c);
+    const opts = getOptions(trains);
+
+    // Candidate destination perEgg values: dense near fromPerEgg, stride 2 farther out, always include 98.
+    const targets = [];
+    for (let toP = fromPerEgg + 1; toP <= 98; toP++) {
+      if (
+        toP <= fromPerEgg + 10 ||
+        toP === 98 ||
+        (toP - fromPerEgg) % 2 === 0
+      ) {
+        targets.push(toP);
       }
-      return c;
+    }
+    if (!targets.length) continue;
+
+    const perEggDeltas = targets.map((toPerEgg) =>
+      isFirst
+        ? initialRemainingEggs(toPerEgg) / 5
+        : deliveredEggsAt(toPerEgg) - deliveredEggsAt(fromPerEgg),
+    );
+    // Cache raw curve minutes per option across all (batchesDone, add) combinations.
+    const minutesCache = new Map();
+    const rawMinutesFor = (opt) => {
+      let arr = minutesCache.get(opt.ceiling);
+      if (!arr) {
+        const curve = povCurve(opt.state, playerAtTE, opt.set);
+        arr = perEggDeltas.map((delta) => curveMinutes(curve, delta));
+        minutesCache.set(opt.ceiling, arr);
+      }
+      return arr;
     };
 
     for (const [batchesDone, prev] of arrivals) {
@@ -732,28 +815,16 @@ export function planCustomPost80({
       const earnScale = projectedEarningsMultiplier(effEarnings, earnFrac);
 
       for (let add = 0; add <= maxAdd; add++) {
-        // Don't finish at 490 with unlaunched batches unless shift budget is tight.
         const nextBatches = batchesDone + add;
         const delivFrac = totalBatches > 0 ? nextBatches / totalBatches : 0;
         const carry = add > 0 && (!isFirst || hasInitialCarryR);
         const flights = add * singleBatchFlightDays;
-        const opts = getOptions(trains, add);
-
-        // Candidate destination perEgg values: dense near fromPerEgg, stride 2 farther out, always include 98.
-        const targets = [];
-        for (let toP = fromPerEgg + 1; toP <= 98; toP++) {
-          if (
-            toP <= fromPerEgg + 10 ||
-            toP === 98 ||
-            (toP - fromPerEgg) % 2 === 0
-          ) {
-            targets.push(toP);
-          }
-        }
-        if (!targets.length) continue;
+        const launchPrice = add * singleBatchLaunchCost;
 
         for (const opt of opts) {
-          const funding = opt.funding / (teBonus * earnScale);
+          const baseFunding =
+            opt.funding + (launchPrice > 0 ? launchPrice / opt.dailyIncome : 0);
+          const funding = baseFunding / (teBonus * earnScale);
           const setup = Math.max(style.setupFloor, funding);
           // Skip builds that would take absurdly long to fund (> 120 days).
           if (setup > 120 && opt !== opts[0]) continue;
@@ -772,16 +843,12 @@ export function planCustomPost80({
               ? (totalShifts - affordableShifts) * 200
               : 0;
           const speedBoost = opt.endRatio ** delivFrac;
-          const curve = curveFor(opt);
+          const rawMins = rawMinutesFor(opt);
+          const denom = minutesPerDay * speedBoost;
 
-          for (const toPerEgg of targets) {
-            const eggsNeeded = isFirst
-              ? initialRemainingEggs(toPerEgg)
-              : 5 * (deliveredEggsAt(toPerEgg) - deliveredEggsAt(fromPerEgg));
-            const perEggDelta = eggsNeeded / 5;
-            const rawMinutes = curveMinutes(curve, perEggDelta);
-            const deliveryDays =
-              (rawMinutes * 5) / (minutesPerDay * speedBoost);
+          for (let ti = 0; ti < targets.length; ti++) {
+            const toPerEgg = targets[ti];
+            const deliveryDays = (rawMins[ti] * 5) / denom;
             // Flights overlap with H delivery.
             const duration =
               setup + deliveryDays + Math.max(0, flights - deliveryDays / 5);
@@ -827,23 +894,21 @@ export function planCustomPost80({
     }
   }
 
-  // Pick best arrival at 98 (490 TE): prefer completing all planned batches when
-  // within shift budget; otherwise prefer any affordable finish over an over-budget one.
+  // Pick best arrival at 98 (490 TE): prefer affordable routes over over-budget ones,
+  // and let the DP choose the optimal batch count by total (days + shiftPenalty * shifts).
   const finals = dp.get(98);
   const allFinals = [...finals.values()];
   const affordableFinals = allFinals.filter(
     (c) => c.shifts <= affordableShifts,
   );
-  const fullBatches = finals.get(totalBatches);
-  let best =
-    fullBatches && fullBatches.shifts <= affordableShifts
-      ? fullBatches
-      : (affordableFinals.length ? affordableFinals : allFinals).sort(
-          (a, b) => a.cost - b.cost,
-        )[0];
+  let best = (affordableFinals.length ? affordableFinals : allFinals).sort(
+    (a, b) => a.cost - b.cost,
+  )[0];
   if (!best) {
     // Fallback single delivery row to 490 TE.
     best = {
+      days: 0,
+      shifts: 0,
       path: [
         {
           from: startTE,
@@ -917,6 +982,12 @@ export function planCustomPost80({
     };
   });
 
-  // Ensure the final row always has a clean build summary & no stale nextCarry.
-  return { rows, needs, batchSpec, totalBatches };
+  return {
+    rows,
+    needs,
+    batchSpec,
+    totalBatches,
+    estimatedDays: best.days,
+    estimatedShifts: best.shifts,
+  };
 }

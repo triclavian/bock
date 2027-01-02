@@ -121,9 +121,10 @@ export function hydrateRows(result) {
         ...(simRow.priorities?.length ? { priorities: simRow.priorities } : {}),
       }),
       personalized: true,
-      name: simRow.custom
-        ? simRow.name
-        : runFocus(plan, baseSteps, simRow.startingTotemTier, next),
+      name:
+        simRow.custom && !simRow.earlyStage
+          ? simRow.name
+          : runFocus(plan || simRow, baseSteps, simRow.startingTotemTier, next),
       ...("route" in simRow ? { route: simRow.route } : {}),
       ...("shifts" in simRow ? { shifts: simRow.shifts } : {}),
       ...("carry" in simRow ? { carry: simRow.carry } : {}),
