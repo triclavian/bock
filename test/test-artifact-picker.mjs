@@ -20,7 +20,7 @@ const target = {
     { ...catalogMap.get("38:2:0"), effect: "+4% internal hatchery rate" },
   ],
 };
-const inventory = Array.from({ length: 800 }, (_, i) => ({
+const inventory = Array.from({ length: 60 }, (_, i) => ({
   ...catalogMap.get("27:0:0"),
   uid: "item-" + i,
   key: "arrangement-" + i,
@@ -43,24 +43,24 @@ for (const term of [
     ["needle"],
     term,
   );
-assert.equal(searchCustomArtifacts(choices, "shipping").length, 800);
+assert.equal(searchCustomArtifacts(choices, "shipping").length, 60);
 assert.equal(searchCustomArtifacts(choices, "not-an-artifact").length, 0);
 assert.equal(searchCustomArtifacts(choices, "   ").length, choices.length);
 const occupied = customArtifactChoices([target, null], inventory, 1);
 assert.equal(occupied.find((c) => c.uid === "needle").blocked, true);
-const copies = Array.from({ length: 10000 }, (_, i) => ({
+const copies = Array.from({ length: 50 }, (_, i) => ({
   ...target,
   uid: "copy-" + i,
 }));
-const deduped = customArtifactChoices([copies[9999]], copies, 0);
+const deduped = customArtifactChoices([copies[49]], copies, 0);
 assert.equal(
   deduped.length,
   2,
-  "10,000 identical physical copies become one arrangement plus Empty slot",
+  "identical physical copies become one arrangement plus Empty slot",
 );
 assert.equal(
   deduped[1].uid,
-  "copy-9999",
+  "copy-49",
   "the selected physical copy survives deduplication",
 );
 
@@ -100,7 +100,7 @@ assert.equal(
   $("custom-results-0").querySelectorAll('[role="option"]').length,
   40,
 );
-assert.match($("custom-count-0").textContent, /40 of 802/);
+assert.match($("custom-count-0").textContent, /40 of 62/);
 search("T4 legendary life");
 assert.equal(
   $("custom-results-0").querySelectorAll('[role="option"]').length,

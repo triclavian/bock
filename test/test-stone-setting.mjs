@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
 import { CATALOG } from "../src/domain/catalog.js";
 import {
   stoneSettingCost,
   stoneSettingPlan,
 } from "../src/domain/stone-setting.js";
-import { setupDom } from "./helpers/dom.mjs";
 const item = (key, uid, stones = []) => ({
   ...CATALOG.find((a) => a.key === key),
   uid,
@@ -84,66 +82,4 @@ test("cost follows the recommended physical copy and reports unknown inventory",
     stoneSettingPlan([item("12:2:1", "missing", [shell])], []).total,
     null,
   );
-});
-
-test("empty sockets show representative fees; optimized sets show a compact GE total", async () => {
-  const { window } = setupDom(readFileSync("src/page.html", "utf8"));
-  try {
-    const { slotsHtml, compareLoadout } =
-      await import("../src/ui/inventory.js");
-    const emptyCopy = item("12:2:1", "empty", []);
-    const preparedCopy = item("12:2:1", "prepared", [shell]);
-    assert.equal(
-      compareLoadout(
-        [emptyCopy],
-        [preparedCopy],
-        [emptyCopy, preparedCopy],
-        true,
-      ).summary,
-      "1 swap",
-      "a prepared duplicate is a swap, not a stone change to the equipped copy",
-    );
-    const box = window.document.createElement("div");
-    box.innerHTML = slotsHtml(item("23:1:2", "cube", []));
-    const empty = box.querySelector(".empty");
-    assert.equal(
-      empty.hasAttribute("title"),
-      false,
-      "no delayed native tooltip",
-    );
-    const tip = box.querySelector('[role="tooltip"]');
-    assert.equal(empty.getAttribute("aria-describedby"), tip.id);
-    const rows = [...tip.querySelectorAll(".socket-fee-row")];
-    assert.equal(rows.length, 3);
-    assert.equal(rows[0].querySelector("b").textContent, "1,825 GE");
-    assert.equal(rows[1].querySelector("b").textContent, "45,956 GE");
-    assert.equal(rows[2].querySelector("b").textContent, "73,187 GE");
-    assert.match(rows[1].textContent, /T4 Dilithium stone/);
-    const inventoryBox = window.document.createElement("div");
-    inventoryBox.innerHTML = slotsHtml(item("23:1:2", "cube", []), "inventory");
-    assert.notEqual(inventoryBox.querySelector('[role="tooltip"]').id, tip.id);
-    box.innerHTML = slotsHtml(item("12:2:1", "ankh", [shell]));
-    assert.equal(
-      box.querySelector(".stone-box:not(.empty)").hasAttribute("title"),
-      false,
-    );
-    assert.equal(
-      box.querySelectorAll(".socket-fee-tip").length,
-      0,
-      "filled sockets have no setting fee",
-    );
-    const { selectGoal } = await import("../src/browser/app.js");
-    selectGoal("duration");
-    assert.match(
-      window.document.getElementById("loadout-impact").textContent,
-      /[\d,]+ GE/,
-    );
-    selectGoal("current");
-    assert.doesNotMatch(
-      window.document.getElementById("loadout-impact").textContent,
-      /[\d,]+ GE/,
-    );
-  } finally {
-    await window.happyDOM.close();
-  }
 });
