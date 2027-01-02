@@ -50,8 +50,8 @@ export const contractGuides = [
               },
               {
                 icon: "b_icon_tachyon_prism_blue.png",
-                title: "2. Pop free 10x Tachyon Prisms (0 tokens)",
-                text: "Large Tachyon Prisms (10× for 4h) cost zero tokens but still use a Prism from your inventory. Stack 5 (or 2 on Standard Permit) right away so population grows while you collect tokens.",
+                title: "2. Pop free 10× Tachyon Prisms",
+                text: "Large Tachyon Prisms (10× for 4h) cost zero tokens but still use a Prism from your inventory. Stack 5 (2 on Standard) right away so population grows while you collect tokens.",
               },
               {
                 icon: "b_icon_soul_mirror_blue.png",
@@ -61,18 +61,18 @@ export const contractGuides = [
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
                 title: "4. Fill your habs & close the app",
-                text: "Start a 1000× Prism + 10× Beacon in your Dilithium set → swap to Chalice, Monocle, Gusset, and Life Stones → CLOSE the app so Internal Hatchery Calm runs 3×!",
+                text: "Start a 1000× Prism + 10× Beacon in your Dilithium set → swap to Chalice, Monocle, Gusset, and Life Stones → close the app so Internal Hatchery Calm runs 3×.",
               },
               {
                 icon: "afx_tachyon_deflector_4.png",
                 title: "5. Equip Delivery set + Tachyon Deflector & check in",
-                text: "Once habs are full, wear Metronome + Compass + Gusset + Tachyon Deflector. Send chicken runs to teammates and check in before silos empty and at the finish!",
+                text: "Once habs are full, wear Metronome + Compass + Gusset + Tachyon Deflector. Send chicken runs to teammates and check in before silos empty and at the finish.",
               },
             ],
           },
           {
             type: "p",
-            text: "At 1×, you already match the co-op’s highest EB. Save the token and check again if a stronger player joins. Boost Beacons don’t affect Soul Mirrors.",
+            text: "At 1×, you already match the co-op’s highest EB. Save the token and check again if a stronger player joins.",
           },
         ],
       },
@@ -129,7 +129,7 @@ export const contractGuides = [
       ["Help", "Keep a Tachyon Deflector on and send free Chicken Runs."],
       [
         "Tokens",
-        "Ask before sending spare tokens—token spam annoys teammates.",
+        "Ask before sending spare tokens — token spam annoys teammates.",
       ],
     ],
     sections: [
@@ -143,7 +143,7 @@ export const contractGuides = [
             items: [
               {
                 lead: "r/EggsIncCoOp (Reddit):",
-                text: "Super easy—look for fresh co-op codes in your grade (C, B, A, AA, AAA) and follow the post's rules.",
+                text: "Look for fresh co-op codes in your grade and follow the post’s rules.",
               },
               {
                 lead: "Egg, Inc. Discord & Cluckingham Palace:",
@@ -167,7 +167,7 @@ export const contractGuides = [
             items: [
               {
                 lead: "Keep a Tachyon Deflector on:",
-                text: "Even a modest Deflector boosts the ENTIRE co-op's egg laying rate—teammates check this first!",
+                text: "Even a modest Deflector boosts the entire co-op’s egg laying rate — teammates check this first.",
               },
               {
                 lead: "Send Chicken Runs:",
@@ -175,7 +175,7 @@ export const contractGuides = [
               },
               {
                 lead: "No token spamming:",
-                text: "Unrequested tokens don't help your Teamwork score—only send tokens when someone asks.",
+                text: "Unrequested tokens don’t help your Teamwork score — only send tokens when someone asks.",
               },
             ],
           },
@@ -195,17 +195,17 @@ export const contractGuides = [
             type: "callout",
             tone: "warn",
             tag: "Crucial Rule",
-            text: "Your offline eggs stay on your device until you open the contract farm. Checking in uploads them to the co-op total!",
+            text: "Your offline eggs stay on your device until you open the contract farm. Checking in uploads them to the co-op total.",
           },
           {
             type: "bullets",
             items: [
               {
                 lead: "Mid-contract check-ins:",
-                text: "Check your silo timer separately from the 24-hour inactivity limit. With maxed Silo Capacity, two silos last 6 hours and ten last 30 hours. Staying offline past 24 hours puts a 'Zzz' sleep icon next to your name and lets teammates kick you.",
+                text: "Check your silo timer separately from the 24-hour inactivity limit. With maxed Silo Capacity, two silos last 6 hours and ten last 30 hours. Staying offline past 24 hours puts a “Zzz” sleep icon next to your name and lets teammates kick you.",
               },
               {
-                lead: "The Yellow Scroll (Finish Window):",
+                lead: "The Yellow Scroll:",
                 text: "Once synced eggs reach the final goal, everyone has 12 hours to check in and bank their eggs. Check in promptly for the fastest finish.",
               },
               {
@@ -221,9 +221,9 @@ export const contractGuides = [
   {
     slug: "contracts-score",
     category: "contracts",
-    title: "Contract Score (CS) & Climbing to AAA",
+    title: "Contract Score & Climbing to AAA",
     shortTitle: "Score & AAA",
-    lead: "Your Contract Score (CS) reflects completion time, egg deliveries and teamwork, and helps determine your grade.",
+    lead: "Your Contract Score (CS) reflects completion time, egg deliveries, and teamwork, and helps determine your grade.",
     summary:
       "Why finish time dominates Contract Score, how Teamwork works, and climbing grades.",
     icon: "afx_tachyon_deflector_4.png",
@@ -246,7 +246,7 @@ export const contractGuides = [
         "Speed",
         "Finishing quickly is by far the biggest part of Contract Score.",
       ],
-      ["Teamwork", "Wear a Deflector (and early SIAB) and send Chicken Runs."],
+      ["Teamwork", "Wear a Deflector, run SIAB early, and send Chicken Runs."],
       ["Grades", "Raise recent CS and Earnings Bonus to promote to AAA."],
     ],
     sections: [
@@ -261,15 +261,15 @@ export const contractGuides = [
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
                 title: "1. Finish Time",
-                badge: "Biggest Weight!",
+                badge: "Biggest Weight",
                 tone: "green",
-                text: "Finishing in 12 hours instead of 3 days massively boosts CS for the whole team. Join active co-ops and boost early!",
+                text: "Finishing in 12 hours instead of 3 days massively boosts CS for the whole team. Join active co-ops and boost early.",
               },
               {
                 icon: "afx_tachyon_deflector_4.png",
                 title: "2. Teamwork",
                 badge: "Deflector + Runs",
-                text: "Wear your best Tachyon Deflector (and SIAB while building), plus send Chicken Runs to teammates.",
+                text: "Wear your best Tachyon Deflector, run SIAB while building, and send Chicken Runs to teammates.",
               },
               {
                 icon: "afx_quantum_metronome_4.png",
@@ -295,7 +295,7 @@ export const contractGuides = [
             items: [
               {
                 lead: "How promotions work:",
-                text: "Complete contracts quickly with solid CS and keep raising your EB via Saturday prestiges. Higher grades (AA / AAA) pay much bigger rewards.",
+                text: "Complete contracts quickly with solid CS and keep raising your EB via Saturday prestiges. Higher grades pay much bigger rewards.",
               },
               {
                 lead: "Seasonal Prophecy Egg:",
@@ -303,7 +303,7 @@ export const contractGuides = [
               },
               {
                 lead: "Can you replay for better CS?",
-                text: "Yes! Replay a completed contract 'for points only' to raise your Seasonal CS (milestone rewards are still one-time).",
+                text: "Yes — replay a completed contract “for points only” to raise your Seasonal CS. Milestone rewards remain one-time.",
               },
             ],
           },
@@ -360,15 +360,15 @@ export const contractGuides = [
               {
                 icon: "afx_tachyon_deflector_4.png",
                 title: "Tachyon Deflector",
-                badge: "Always On!",
+                badge: "Always On",
                 tone: "green",
-                text: "Boosts every teammate's laying rate (+5% to +20%) AND boosts your Teamwork Contract Score.",
+                text: "Boosts every teammate’s laying rate by 5–20% and raises your Teamwork Contract Score.",
               },
               {
                 icon: "afx_ship_in_a_bottle_4.png",
                 title: "Ship in a Bottle (SIAB)",
                 badge: "Early Co-op",
-                text: "Boosts teammates' earnings while everyone is still buying research (and adds Teamwork points early).",
+                text: "Boosts teammates’ earnings while everyone is buying research and adds early Teamwork points.",
               },
             ],
           },

@@ -450,7 +450,7 @@ test("boost cells show effective durations, only Tachyons need quantity, and tot
   assert.match(html, /20k/);
   assert.doesNotMatch(html, /After|Full ·|<th scope="col">Beacon/);
   assert.match(html, /class="growth-plan-total"[^>]*><b>[^<]*<\/b><\/td>/);
-  assert.match(html, /total chickens, including .* new chickens/);
+  assert.match(html, /title="\+[^"]+ new chickens"/);
   assert.ok(row.population > row.gained);
   const fullHtml = growthResultsHtml([{ ...row, population: row.capacity }]);
   assert.match(fullHtml, /growth-plan-full/);

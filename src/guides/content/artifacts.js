@@ -79,7 +79,7 @@ export const artifactsGuides = [
                   {
                     icon: "afx_puzzle_cube_4.png",
                     name: "Puzzle Cube",
-                    sub: "-Research Cost",
+                    sub: "−Research Cost",
                   },
                   {
                     icon: "afx_vial_martian_dust_4.png",
@@ -89,8 +89,8 @@ export const artifactsGuides = [
                 ],
               },
               {
-                name: "Population Growth (IHR)",
-                note: "Equip during Tachyon Prisms and close the app for 3x Calm.",
+                name: "Population Growth",
+                note: "Equip during Tachyon Prisms and close the app for 3× Calm.",
                 items: [
                   {
                     icon: "afx_the_chalice_4.png",
@@ -116,7 +116,7 @@ export const artifactsGuides = [
               },
               {
                 name: "Contract Delivery",
-                note: "Always include a Tachyon Deflector in co-ops!",
+                note: "Always include a Tachyon Deflector in co-ops.",
                 items: [
                   {
                     icon: "afx_quantum_metronome_4.png",
@@ -141,7 +141,7 @@ export const artifactsGuides = [
                 ],
               },
               {
-                name: "Prestige (Soul Eggs)",
+                name: "Prestige",
                 note: "Swap Vial/Book for Lunar Totem + Lunar Stones if Lunarstiging.",
                 items: [
                   {
@@ -167,8 +167,8 @@ export const artifactsGuides = [
                 ],
               },
               {
-                name: "4x Drone GE Farming",
-                note: "Use Clarity Stones on Enlightenment for >100% overclock!",
+                name: "4× Drone GE Farming",
+                note: "Use Clarity Stones on Enlightenment for >100% overclock.",
                 items: [
                   {
                     icon: "afx_aurelian_brooch_4.png",
@@ -207,7 +207,7 @@ export const artifactsGuides = [
             items: [
               {
                 icon: "afx_ornate_gusset_4.png",
-                title: "T4L Gusset (+25%, 3 slots)",
+                title: "T4L Gusset · +25%, 3 slots",
                 badge: "S-Tier",
                 tone: "gold",
                 text: "With three T3 Clarity Stones and other hab research maxed, you can fit 10B on Enlightenment without Wormhole Dampening.",
@@ -217,21 +217,21 @@ export const artifactsGuides = [
                 title: "T4L Metronome & Compass",
                 badge: "S-Tier",
                 tone: "gold",
-                text: "The contract delivery power couple—huge laying/shipping plus stone slots.",
+                text: "The contract delivery power couple — huge laying/shipping plus stone slots.",
               },
               {
                 icon: "afx_the_chalice_4.png",
-                title: "T4L Chalice (+40%, 3 slots)",
+                title: "T4L Chalice · +40%, 3 slots",
                 badge: "S-Tier",
                 tone: "gold",
                 text: "Cuts Diamond Enlightenment time way down and rockets contract hab-fill speed.",
               },
               {
                 icon: "afx_lunar_totem_4.png",
-                title: "T4L Lunar Totem (200x, 3 slots)",
+                title: "T4L Lunar Totem · 200×, 3 slots",
                 badge: "A-Tier",
                 tone: "green",
-                text: "Drops fairly often from ExLiners—unlocks effortless Lunarstige and easy EnD bocks.",
+                text: "Drops fairly often from ExLiners — unlocks effortless Lunarstige and easy EnD bocks.",
               },
               {
                 icon: "afx_demeters_necklace_4.png",
@@ -243,8 +243,8 @@ export const artifactsGuides = [
               {
                 icon: "afx_tachyon_deflector_4.png",
                 title: "T4L Tachyon Deflector",
-                badge: "Unicorn!",
-                text: "The rarest dream craft in Egg, Inc.—huge co-op team buff + 2 stone slots.",
+                badge: "Unicorn",
+                text: "The rarest dream craft in Egg, Inc. — huge co-op team buff + 2 stone slots.",
               },
             ],
           },
@@ -485,10 +485,10 @@ export const artifactsGuides = [
             items: [
               {
                 icon: "afx_ornate_gusset_4.png",
-                title: "T4 Gusset (T4E / T4L)",
+                title: "T4E / T4L Gusset",
                 badge: "Top Priority",
                 tone: "green",
-                text: "Huge for both Contracts and Diamond Enlightenment—rarely drops shiny from ships.",
+                text: "Huge for both Contracts and Diamond Enlightenment — rarely drops shiny from ships.",
               },
               {
                 icon: "afx_quantum_metronome_4.png",
@@ -498,7 +498,7 @@ export const artifactsGuides = [
               },
               {
                 icon: "afx_phoenix_feather_4.png",
-                title: "T4 Feather (Rare/Leg)",
+                title: "T4R / T4L Feather",
                 badge: "Prestige",
                 text: "Craft T4 Feather once you have spare T3 Books; shiny Feather is huge for SE.",
               },
@@ -507,7 +507,7 @@ export const artifactsGuides = [
                 title: "T4 Book & T4 Deflector",
                 badge: "Late Game",
                 tone: "gold",
-                text: "Expensive Book-hungry crafts—save these for after your core contract and EnD sets are solid.",
+                text: "Expensive Book-hungry crafts — save these for after your core contract and EnD sets are solid.",
               },
             ],
           },
@@ -534,7 +534,7 @@ export const artifactsGuides = [
             rows: [
               [
                 "Gold Meteorites, Geodes, Solar Titanium",
-                "NEVER consume!",
+                "Never consume",
                 "Your real crafting bottleneck forever.",
               ],
               [
@@ -543,12 +543,12 @@ export const artifactsGuides = [
                 "Needed in huge stacks to craft T4 Book, Feather, and Deflector.",
               ],
               [
-                "Duplicate Rares / Epics (unused)",
-                "DEMOTE first",
-                "Pays direct Golden Eggs into your wallet (keep 4–8 for stone sets!).",
+                "Unused duplicate Rares / Epics",
+                "Demote first",
+                "Pays direct Golden Eggs into your wallet. Keep 4–8 for stone sets.",
               ],
               [
-                "Low-tier Common clutter (T1–T2)",
+                "T1–T2 Common clutter",
                 "Consume if lagging",
                 "Consuming stone fragments & junk adds GE to your Piggy Bank.",
               ],
@@ -558,7 +558,7 @@ export const artifactsGuides = [
             type: "callout",
             tone: "warn",
             tag: "Hold to Mass-Demote",
-            text: "When you have 4+ identical Rare or Epic artifacts, tap the recycle icon and HOLD the red '−' button to mass-demote half or all of them in one click!",
+            text: "When you have 4+ identical Rare or Epic artifacts, tap the recycle icon and hold the red “−” button to mass-demote half or all of them at once.",
           },
         ],
       },
@@ -567,7 +567,7 @@ export const artifactsGuides = [
   {
     slug: "colleggtibles",
     category: "artifacts",
-    title: "Colleggtibles (Custom Eggs)",
+    title: "Colleggtibles",
     shortTitle: "Colleggtibles",
     lead: "Colleggtibles are permanent bonuses earned by reaching population milestones on special contract eggs.",
     summary:
@@ -612,16 +612,16 @@ export const artifactsGuides = [
               {
                 icon: "egg_chocolate.png",
                 title: "Chocolate & Wood",
-                badge: "3x & 2x Away!",
+                badge: "3× & 2× Away",
                 tone: "gold",
-                text: "Up to 6x combined permanent Away Earnings—massive for Lunarstige & PoV!",
+                text: "Up to 6× combined permanent Away Earnings — massive for Lunarstige & PoV.",
               },
               {
                 icon: "egg_pegg.png",
                 title: "P.E.G.G.",
                 badge: "+5% Hab Space",
                 tone: "green",
-                text: "Permanent extra habitat capacity everywhere (including EnD & Contracts!).",
+                text: "Permanent extra habitat capacity everywhere.",
               },
               {
                 icon: "egg_carbonfiber.png",
@@ -644,15 +644,15 @@ export const artifactsGuides = [
               {
                 icon: "egg_ice.png",
                 title: "Ice & Waterballoon",
-                badge: "-5% Research Cost each",
-                text: "Permanent research discounts—huge in PoV and Enlightenment.",
+                badge: "−5% Research Cost each",
+                text: "Permanent research discounts — huge in PoV and Enlightenment.",
               },
             ],
           },
           {
             type: "callout",
             tone: "tip",
-            tag: "Don't Miss 10B!",
+            tag: "Don’t Miss 10B",
             text: "Check your own population early, especially in a fast co-op. A teammate reaching 10B won’t earn your bonus. If you only reach 1B, you keep that tier and can try for 10B when the egg returns. Two separate 5B farms won’t add up to 10B.",
           },
         ],

@@ -289,7 +289,7 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
     win.document.getElementById("scarce-label").textContent,
     /Skip rare crafting materials/,
   );
-  assert.ok(el("add").querySelector('optgroup[label="T4 Artifacts"]'));
+  assert.ok(el("add").querySelector('optgroup[label="T4 artifacts"]'));
   assert.ok(el("add-stone").querySelector('optgroup[label="Stones"]'));
   // Metronomes consume the geodes. The other contracts targets are locked or missing ingredients.
   const targetSteps = () => [
@@ -319,7 +319,7 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
       1,
   );
   assert.match(checkpoints()[0].textContent, /3\.6 M GE/);
-  assert.match(checkpoints()[0].textContent, /Level 1/);
+  assert.match(checkpoints()[0].textContent, /Crafting level 1/);
   assert.ok(checkpoints()[0].querySelector("progress"));
   // Aligned 2-column Before (left) / After (right) rows for every available rarity tier.
   const metroRows = [...targetSteps()[0].querySelectorAll(".plan-ba-row")];
@@ -411,7 +411,10 @@ test("planner page recalculates on budget, sale, priority, goal, cap, scarce and
   change("goal", "Missing T4Ls");
   assert.doesNotMatch(el("workflow").textContent, /quantum metronome ·/i);
   assert.equal(targetSteps().length, 0);
-  assert.match(el("workflow").textContent, /No crafts available/);
+  assert.match(
+    el("workflow").textContent,
+    /No affordable crafts for this goal/,
+  );
   assert.deepEqual(
     [...el("goal").options].filter((o) => !o.hidden).map((o) => o.value),
     ["Delivery", "Earnings", "Missing T4Ls", "Max crafting XP"],

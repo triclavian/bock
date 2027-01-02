@@ -25,7 +25,12 @@ function memberShippedDetails(member, coop, now = Date.now() / 1000) {
             ? "Checked in"
             : "Awaiting check-in",
         )
-      : row("Awaiting check-in (est.)", count(backlog.pending))) +
+      : row(
+          "Awaiting check-in",
+          nonnegative(backlog.pending)
+            ? (backlog.pending > 0 ? "≈" : "") + displayNumber(backlog.pending)
+            : "—",
+        )) +
     (backlog && nonnegative(member.shipped) && backlog.pending > 0
       ? row("Total with check-in", count(member.shipped + backlog.pending))
       : "") +
@@ -34,7 +39,7 @@ function memberShippedDetails(member, coop, now = Date.now() / 1000) {
           "Offline counted",
           backlog.offlineSeconds > 0
             ? durationMinutes(backlog.offlineSeconds / 60)
-            : "0 sec",
+            : "0s",
         )
       : "")
   }`;

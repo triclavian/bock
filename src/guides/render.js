@@ -203,7 +203,7 @@ function renderEpicChecklist(doneSet, permit, farm) {
   return `<div class="g-widget" id="epic-checklist-widget">
     ${farmSource("epic", farm, matches)}
     <div class="g-widget-head">
-      <div><h3>Check off each maxed upgrade</h3><p>${farm ? "Edits last until reload." : "Progress is saved on this device."}</p></div>
+      <div><h3>Maxed upgrades</h3><p>${farm ? "Edits last until reload." : "Saved on this device."}</p></div>
       <div class="g-check-progress">
         <span id="epic-progress-text">${doneCount} / ${total} done</span>
         <span class="g-progress-track" aria-hidden="true"><span id="epic-progress-bar" style="width:${pct}%"></span></span>
@@ -215,7 +215,7 @@ function renderEpicChecklist(doneSet, permit, farm) {
         <button type="button" data-permit-choice="pro" aria-pressed="${permit === "pro"}">Pro Permit</button>
         <button type="button" data-permit-choice="standard" aria-pressed="${permit === "standard"}">Standard</button>
       </div>
-      <p>${permit === "pro" ? "Ten silos let you wait until Tier 5 for Silo Capacity." : "With only two silos, prioritize Silo Capacity in Tier 2."}</p>
+      <p>${permit === "pro" ? "Ten silos let you wait until Tier 5 for Silo Capacity." : "With two silos, prioritize Silo Capacity in Tier 2."}</p>
     </div>
     ${tiers}
   </div>`;
@@ -242,10 +242,10 @@ function renderBoostCombos(group, permit, farm) {
   return `<div class="g-widget" data-boost-group="${esc(group)}">
     ${farmSource("permit", farm, permit === farm?.permit)}
     <div class="g-widget-head">
-      <div><h3>Boost Combos</h3><p>Matching boosts add. Different types multiply. Boost Beacons amplify other boosts except Soul Mirrors.</p></div>
+      <div><h3>Boost combos</h3><p>Matching boosts add; different types multiply. Boost Beacons don’t affect Soul Mirrors.</p></div>
       <div class="g-segmented" role="group" aria-label="Permit type">
-        <button type="button" data-permit-choice="pro" aria-pressed="${activePermit === "pro"}">Pro Permit (5 boosts)</button>
-        <button type="button" data-permit-choice="standard" aria-pressed="${activePermit === "standard"}">Standard (2 boosts)</button>
+        <button type="button" data-permit-choice="pro" aria-pressed="${activePermit === "pro"}">Pro Permit · 5 boosts</button>
+        <button type="button" data-permit-choice="standard" aria-pressed="${activePermit === "standard"}">Standard · 2 boosts</button>
       </div>
     </div>
     ${group === "contract" ? '<p><a href="/guides/prestige-preload#preload-steps" data-guide-slug="prestige-preload" data-section-id="preload-steps">Start boosts in your Dilithium set</a>, then switch to your hatchery set.</p>' : ""}
@@ -287,7 +287,7 @@ function renderShiftExplorer(shiftCount) {
 
   return `<div class="g-widget" id="shift-explorer-widget">
     <div class="g-widget-head">
-      <div><h3>Interactive Shift Cost Check</h3><p>Example starting at 1 s (10²¹) SE and 0 shifts, using Bock's exact shiftCost formula.<em class="tooltip-joke">${esc(nextJoke("shiftBudget"))}</em></p></div>
+      <div><h3>Shift cost calculator</h3><p>Example starting at 1s SE and 0 shifts.<em class="tooltip-joke">${esc(nextJoke("shiftBudget"))}</em></p></div>
     </div>
     <strong class="g-shift-caption">Starting Soul Eggs left by shift count</strong>
     ${shiftChart(m)}
@@ -303,7 +303,7 @@ function renderShiftExplorer(shiftCount) {
     </div>
     <div class="g-table-wrap" style="margin-top:14px">
       <table class="g-table">
-        <thead><tr><th>Milestone</th><th>Cost of That Shift</th><th>Starting SE Left</th></tr></thead>
+        <thead><tr><th>Milestone</th><th>Shift cost</th><th>Starting SE left</th></tr></thead>
         <tbody>${tableMilestones}</tbody>
       </table>
     </div>
@@ -401,11 +401,11 @@ function renderFuelTankCalc(tankCap, parkDarkMatter, farm) {
   return `<div class="g-widget" id="fuel-tank-widget">
     ${farm && farm.tank == null ? '<div class="farm-source" role="status"><span>Tank size unavailable · Using manual settings</span></div>' : farmSource("fuel", farm, tankCap === farm?.tank / 1e12)}
     <div class="g-widget-head">
-      <div><h3>ExLiner fuel planner</h3><p>Pick your Fuel Tank size to see exact fills and launches per refill.</p></div>
+      <div><h3>ExLiner fuel planner</h3></div>
       <div class="g-segmented" role="group" aria-label="Fuel tank capacity">${sizeBtns}</div>
     </div>
     <div class="g-fuel-toggle-row">
-      <label class="g-fuel-check"><input type="checkbox" id="fuel-park-dm"${plan.parkDarkMatter ? " checked" : ""}><span>Park home farm on Dark Matter (only tank 3 fuels)</span></label>
+      <label class="g-fuel-check"><input type="checkbox" id="fuel-park-dm"${plan.parkDarkMatter ? " checked" : ""}><span>Park on Dark Matter · 3 fuels in tank</span></label>
       <span class="g-fuel-launches"><strong id="fuel-launches-val">${plan.launches}</strong> ExLiner launches / refill</span>
     </div>
     <div class="g-fuel-bar" aria-label="Fuel tank split">${barSegs}</div>
@@ -846,13 +846,13 @@ function renderClarityExample(block, sockets) {
   const status = count === 0 ? "Inactive" : `${strength}% power`;
   const results = [
     "Without Clarity, the Ankh and all three Life Stones are inactive.",
-    "One T3 Clarity Stone activates the Ankh at half strength. Each T4 Life Stone adds +2% to internal hatchery rate (IHR) instead of +4%.",
+    "One T3 Clarity Stone activates the Ankh at half strength. Each T4 Life Stone adds +2% IHR instead of +4%.",
     "Two T3 Clarity Stones restore full strength, giving the remaining T4 Life Stone its full +4% IHR.",
     "Three T3 Clarity Stones boost the Ankh past full strength, leaving no slot for Life Stones.",
   ];
   return `<div class="g-clarity-tiers">${block.items.map((it) => `<div>${iconImg(it.icon)}<span>${esc(it.name)}</span><strong>${esc(it.value)}</strong></div>`).join("")}</div>
    <div class="g-widget g-ankh ${state}">
-    <div class="g-widget-head"><div><h3>${esc(block.title)}</h3><p>Select a slot to switch between T3 Clarity and T4 Life.</p></div></div>
+    <div class="g-widget-head"><div><h3>${esc(block.title)}</h3></div></div>
     <div class="g-ankh-mix">
       <div class="g-ankh-host">${gearIcon(iconImg("afx_tungsten_ankh_3.png"), "T3L")}<div><strong>T3L Ankh</strong><small>+100% base</small></div></div>
       <div class="g-sockets">${sockets
@@ -1001,7 +1001,7 @@ function runStops({
     )
     .join(" → ");
   const deliverLabel = overshoot
-    ? `Deliver ${amount}+ lifetime per egg (+${overshoot} TE overshoot)`
+    ? `Deliver ${amount}+ lifetime per egg · +${overshoot} TE overshoot`
     : `Deliver ${amount} lifetime per egg`;
   const carryLine = carryNote
     ? carryNote
@@ -1034,7 +1034,7 @@ function renderPovPathPicker(paths) {
     )
     .join("");
   const mine = `<tr data-my-path-picker-row><td><a href="#route-my-path" data-pov-path="route-my-path"><strong>My path</strong></a></td><td class="g-num" data-my-path-shifts>—</td><td class="g-num" data-my-path-time>—</td><td data-my-path-summary>Your connected save</td></tr>`;
-  return `<div class="g-table-wrap g-path-picker"><table class="g-table"><thead><tr><th>Path</th><th>Shifts</th><th>Approx. Time</th><th>Best for</th></tr></thead><tbody>${rows}${mine}</tbody></table></div>`;
+  return `<div class="g-table-wrap g-path-picker"><table class="g-table"><thead><tr><th>Path</th><th>Shifts</th><th>Approx. time</th><th>Best for</th></tr></thead><tbody>${rows}${mine}</tbody></table></div>`;
 }
 export function renderCurrentAscension({ current, claimedTE, pendingTE }) {
   if (!current) return "";
@@ -1067,27 +1067,35 @@ export function renderCurrentAscension({ current, claimedTE, pendingTE }) {
     <div class="g-stop-heading"><strong>${virtueEggs[egg]} · ${claimedTE} claimed + ${pendingTE} pending</strong>${steps.some((s) => s.target) ? "<span>Lifetime per egg</span>" : ""}</div>
     ${steps.length ? `<ol>${stops}</ol><div class="g-deliver"><strong>Prestige to claim ${to - claimedTE} TE</strong></div>` : ""}
     <div class="g-fuel-note">${!steps.length && !pendingTE ? "Keep building. The path below starts after prestige." : "Uses your equipped artifacts for this run."}</div>
-    </div>${current.next ? runGear("After collecting · example", unpackGearSet(current.next)) : ""}</div></details>`;
+    </div>${current.next ? `<div class="g-fuel-note">Example artifact set. Use the closest match from your inventory.</div>${runGear("After collecting", unpackGearSet(current.next))}` : ""}</div></details>`;
 }
 
 export function renderPovRuns(rows) {
   return rows
     .map((row) => {
       const { from, to, time, shifts, name, gear, next } = row;
-      const example = " · example";
+      const sets = [
+        row.equip?.length
+          ? runGear("After the Chicken Heavies", row.equip)
+          : "",
+        gear?.length ? runGear("Equip on last H", gear) : "",
+        next?.length ? runGear("Next run · " + to + " TE", next) : "",
+      ].filter(Boolean);
+      const gearNote = sets.length
+        ? `<div class="g-fuel-note">Example artifact ${sets.length === 1 ? "set" : "sets"}. Use the closest match from your inventory.</div>`
+        : "";
       return `<details class="g-run">
       <summary>
         <strong>${from} → ${to} TE</strong>
         <span class="g-run-time">${esc(time)}</span>
-        <span class="g-run-shifts">${shifts} shifts</span>
+        <span class="g-run-shifts">${shifts} shift${shifts === 1 ? "" : "s"}</span>
         <span class="g-run-focus">${esc(name)}</span>
       </summary>
       <div class="g-run-body">
         ${runStops(row)}
         ${row.priorities?.length ? `<div class="g-fuel-note"><strong>Craft toward</strong> ${esc(row.priorities.join(", "))} as ingredients allow.</div>` : ""}
-        ${row.equip?.length ? runGear("After the Chicken Heavies" + example, row.equip) : ""}
-        ${gear?.length ? runGear("Equip on last H" + example, gear) : ""}
-        ${next?.length ? runGear("Next run · " + to + " TE" + example, next) : ""}
+        ${gearNote}
+        ${sets.join("")}
       </div>
     </details>`;
     })

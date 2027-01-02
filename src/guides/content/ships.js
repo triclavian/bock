@@ -82,7 +82,7 @@ export const shipsGuides = [
               num: 11,
               name: "Atreggies Henliner",
               icon: "afx_ship_atreggies.png",
-              sub: "Switch to Extended (ExLiner) here — best loot & 8★ path!",
+              sub: "Switch to Extended here — best loot & 8★ path",
             },
           },
           {
@@ -93,16 +93,16 @@ export const shipsGuides = [
             type: "bullets",
             items: [
               {
-                lead: "Why Extended Henliners (ExLiners) instead of Shorts?",
-                text: "Extended missions drop far higher-tier artifacts and still reach 8★ in ~420 days (vs ~380 for Shorts).",
+                lead: "Why Extended Henliners instead of Shorts?",
+                text: "Extended missions drop far higher-tier artifacts and still reach 8★ in ~420 days vs. ~380 for Shorts.",
               },
               {
-                lead: "2× Capacity (DubCap) & Fast Ship events:",
+                lead: "2× Capacity & Fast Ship events:",
                 text: "Launch Extended Henliners before DubCap ends for double loot. Return time doesn’t matter. Keep ships flying between events.",
               },
               {
-                lead: "All-Stars Club (ASC):",
-                text: "Maxing stars on all 11 ships is purely cosmetic—only consider it AFTER your Henliner is 8★.",
+                lead: "All-Stars Club:",
+                text: "Maxing stars on all 11 ships is purely cosmetic — only consider it after your Henliner is 8★.",
               },
             ],
           },
@@ -124,7 +124,7 @@ export const shipsGuides = [
               },
               {
                 icon: "r_icon_afx_mission_capacity.png",
-                title: "Zero-g Quantum Containment",
+                title: "Zero-G Quantum Containment",
                 badge: "+50% capacity at max",
                 tone: "green",
                 text: "Bring back more artifacts per launch without spending extra fuel.",
@@ -146,16 +146,16 @@ export const shipsGuides = [
             type: "bullets",
             items: [
               {
-                lead: "0★ – 4★ Henliner → Go Untargeted:",
-                text: "Builds a strong foundation across every family—Necklaces, Ankhs, Cubes, Chalices, Metronomes, and Lunar Totems.",
+                lead: "0★–4★ Henliner → Go Untargeted:",
+                text: "Builds a strong foundation across every family — Necklaces, Ankhs, Cubes, Chalices, Metronomes, and Lunar Totems.",
               },
               {
                 lead: "Late Game → Target Specific Bottlenecks:",
-                text: "Target Books of Basan (for T4 Books, Feathers, Deflectors) or Gold Meteorites / Tau Ceti Geodes when crafting ingredients hold you back.",
+                text: "Target Books of Basan for T4 Books, Feathers, and Deflectors, or Gold Meteorites and Tau Ceti Geodes when ingredients hold you back.",
               },
               {
                 lead: "Trade-off of targeting:",
-                text: "Targeting pulls more drops into your chosen family (often lower tiers to craft up), slightly lowering the quality of non-targeted slots.",
+                text: "Targeting pulls more drops into your chosen family, often at lower tiers to craft up, while slightly lowering the quality of non-targeted slots.",
               },
             ],
           },
@@ -173,9 +173,9 @@ export const shipsGuides = [
     category: "ships",
     title: "Ship Loot Explorer",
     shortTitle: "Ship Loot Explorer",
-    lead: "Pick a ship and slide the stars to see your chance of bringing home at least one of each artifact, stone, or material.",
+    lead: "Compare artifact, stone, and material drop odds by ship, star level, and targeting.",
     summary:
-      "Compare artifact, stone, and material odds by ship, star level, tier and rarity.",
+      "Compare artifact, stone, and material odds by ship, star level, tier, and rarity.",
     icon: "afx_ship_henerprise.png",
     keywords: [
       "loot",

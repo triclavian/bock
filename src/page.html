@@ -332,8 +332,8 @@
               min="0"
               max="100000"
               step="any"
-              placeholder="Enter in-game bonus"
-              title="Received teammate bonus only; excludes your own Deflector"
+              placeholder="In-game %"
+              title="Teammate bonus only; excludes your own Deflector"
             /><button id="team-auto" type="button" class="text-button hidden">
               Clear
             </button>
@@ -508,7 +508,6 @@
                   aria-label="Search artifacts or attached stones"
                 /><select
                   id="rarity-filter"
-                  title="Counts are artifacts owned matching the other filters"
                   aria-label="Filter rarity"
                 >
                   <option value="all">All rarities</option>
@@ -518,7 +517,6 @@
                   <option value="0">Common</option></select
                 ><select
                   id="tier-filter"
-                  title="Counts are artifacts owned matching the other filters"
                   aria-label="Filter tier"
                 >
                   <option value="all">All tiers</option>
@@ -528,7 +526,6 @@
                   <option value="4">T4</option></select
                 ><select
                   id="slot-filter"
-                  title="Counts are artifacts owned matching the other filters"
                   aria-label="Filter stone slots"
                 >
                   <option value="all">Any slots</option>
@@ -681,7 +678,7 @@
               <div class="chart" id="progress-te-chart"></div>
             </section>
             <section class="panel card">
-              <h2><span data-chart-icon="gold" class="section-glyph"></span>Golden eggs per week</h2>
+              <h2><span data-chart-icon="gold" class="section-glyph"></span>Golden Eggs per week</h2>
               <div class="mini-legend" id="progress-ge-legend"></div>
               <div class="chart" id="progress-ge-chart"></div>
             </section>
@@ -713,7 +710,7 @@
         </div>
         <details id="progress-advice" class="card progress-advice" hidden>
           <summary>AI farm advice</summary>
-          <p>Copy into any AI chat for save-based advice.</p>
+          <p>Paste into any AI chat.</p>
           <textarea id="progress-advice-text" aria-label="Farm advice prompt" rows="10" readonly></textarea>
           <button id="progress-advice-copy" type="button">Copy prompt</button>
           <span id="progress-advice-status" role="status"></span>
@@ -966,7 +963,7 @@
             ><select id="fuel-plan-duration"></select
           ></label>
           <label for="fuel-plan-egg"
-            ><span>Egg you’re staying on</span
+            ><span>Staying on</span
             ><select id="fuel-plan-egg"></select
           ></label>
           <label for="fuel-plan-capacity"
@@ -985,8 +982,8 @@
     >
       <div class="shift-budget-heading">
         <div>
-          <h2 id="shift-budget-title">Your shift budget</h2>
-          <p id="shift-budget-assumption">Assumes no SE are added</p>
+          <h2 id="shift-budget-title">Shift budget</h2>
+          <p id="shift-budget-assumption">Assumes no SE added</p>
         </div>
         <button
           type="button"
@@ -1057,7 +1054,7 @@
             <form id="connect-form" class="settings-account-form">
               <input
                 id="eid"
-                aria-label="Egg Inc player ID"
+                aria-label="Egg, Inc. player ID"
                 placeholder="EI0000000000000000"
                 autocomplete="off"
                 spellcheck="false"
@@ -1090,7 +1087,7 @@
                     >
                   </button>
                 </div>
-                <span class="settings-row-sub">Encrypted ID saved for progress &amp; stat lookups</span>
+                <span class="settings-row-sub">Daily snapshots &amp; stat lookups</span>
               </div>
               <span class="settings-toggle">
                 <input id="track-progress" type="checkbox" checked />
@@ -1166,7 +1163,7 @@
                   value="1"
                   required
                   aria-describedby="prestige-calibration-help" />
-                <small id="prestige-calibration-help">Scales estimated SE (e.g. 0.8 = 80%).</small></label
+                <small id="prestige-calibration-help">Multiplies estimated SE.</small></label
               >
               <label
                 >Check-in delay<select id="contract-delay" aria-describedby="contract-delay-help">
@@ -1181,7 +1178,7 @@
                   <option value="480">8 hr</option>
                   <option value="720">12 hr</option>
                 </select>
-                <small id="contract-delay-help">Added to the production ETA for the default score.</small></label
+                <small id="contract-delay-help">Added to production ETA for default score.</small></label
               >
             </div>
             <details class="farm-overrides">
@@ -1251,9 +1248,9 @@
       </form>
     </dialog>
     <dialog id="help">
-      <h2>Egg, Inc. ID</h2>
+      <h2>Find your Egg ID</h2>
       <p>
-        Settings → Privacy & Data. Copy the ID starting with EI, followed by 16
+        Egg, Inc. → Settings → Privacy &amp; Data. Copy the ID starting with EI, followed by 16
         digits.
       </p>
       <button class="primary" id="close-help">Close</button>

@@ -69,7 +69,7 @@ function renderStats(stats) {
   ].join("");
   return `${summary ? `<div class="community-summary">${summary}</div>` : ""}
     ${chartsHtml ? `<div class="community-charts">${chartsHtml}</div>` : ""}
-    <p class="community-note">${chartsHtml ? "Updated daily. Figures are rounded and small groups are combined for privacy." : "We need more tracked saves to show a breakdown while keeping farms private."}</p>`;
+    <p class="community-note">${chartsHtml ? "Updated daily · rounded and grouped for privacy." : "Not enough tracked saves yet."}</p>`;
 }
 
 export function mountCommunityStats() {
@@ -90,8 +90,7 @@ export function mountCommunityStats() {
       content.innerHTML = renderStats(await response.json());
       refreshJoke(content.querySelector(".community-note"), "communityStats");
     } catch {
-      content.textContent =
-        "Community stats are unavailable. Please try again later.";
+      content.textContent = "Community stats unavailable.";
     } finally {
       loading = false;
     }

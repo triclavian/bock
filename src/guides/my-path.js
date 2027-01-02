@@ -25,7 +25,7 @@ const PLAYSTYLES = [
     id: "fast",
     label: "Fast",
     cadence:
-      "8 check-ins/day, immediate relaunches, heavy active play (up to 20 hours/day).",
+      "8 check-ins/day, immediate relaunches, up to 20 active hours/day.",
   },
   {
     id: "low-shift",
@@ -167,13 +167,13 @@ function renderSeClause(seSummary) {
     ? `${priorShifts} prior → ${totalShifts} total shifts`
     : `${totalShifts} total shifts`;
   if (se <= 0) {
-    return `<strong>0 SE on save</strong> (${shiftRange}).`;
+    return `<strong>0 SE on save</strong> · ${shiftRange}.`;
   }
   const seLabel = displayNumber(se);
   if (!canAffordAll) {
-    return `<strong>${esc(seLabel)} SE covers ${affordable} of ${remainingShifts} remaining shifts</strong> (${priorShifts} prior).`;
+    return `<strong>${esc(seLabel)} SE covers ${affordable} of ${remainingShifts} remaining shifts</strong> · ${priorShifts} prior.`;
   }
-  return `<strong>Keep ${formatRetainedPct(retainedPct)}% of ${esc(seLabel)} SE</strong> (${shiftRange}).`;
+  return `<strong>Keep ${formatRetainedPct(retainedPct)}% of ${esc(seLabel)} SE</strong> · ${shiftRange}.`;
 }
 
 function renderStyleControls(activeStyle, trials, current = false) {
@@ -232,10 +232,10 @@ export function mountMyPath(
   }
 
   function renderDisconnected() {
-    updateSummary("Connect Egg ID", "—", "—", "Your connected save");
+    updateSummary("Connect ID", "—", "—", "Your connected save");
     bodyEl.innerHTML = `<div class="g-my-path-connect">
-      <p>Load your farm to generate your remaining ascensions to 490 TE from your Virtue inventory, Truth Eggs, Soul Eggs, Epic Research, Colleggtibles, ships, and crafting history.</p>
-      <button type="button" class="g-bock-btn" data-farm-connect>Enter Egg ID</button>
+      <p>Load your farm to simulate your remaining ascensions to 490 TE.</p>
+      <button type="button" class="g-bock-btn" data-farm-connect>Connect ID</button>
     </div>`;
   }
 
@@ -268,7 +268,7 @@ export function mountMyPath(
     if (result.done) {
       updateSummary("0 shifts · Done", "0", "Done", "490 TE reached");
       bodyEl.innerHTML = `${renderStyleControls(activeStyle, trials)}
-        <div class="g-path-intro">${result.pendingTE ? "Prestige to claim your final TE and reach 490 TE" : "You’ve reached 490 TE"} (${result.seSummary.priorShifts} shifts used).</div>`;
+        <div class="g-path-intro">${result.pendingTE ? "Prestige to claim your final TE and reach 490 TE" : "You’ve reached 490 TE"} · ${result.seSummary.priorShifts} shifts used.</div>`;
       return;
     }
     const span = formatApproxSpan(result.totalDays);
@@ -281,9 +281,9 @@ export function mountMyPath(
     const { craftLevel, henStars } = result.accountSummary;
     const teLabel =
       result.pendingTE > 0 && !result.current
-        ? `${result.startTE} TE (${result.claimedTE} claimed + ${result.pendingTE} pending)`
+        ? `${result.startTE} TE · ${result.claimedTE} claimed + ${result.pendingTE} pending`
         : `${result.startTE} TE`;
-    const shipText = henStars != null ? ` · ${henStars}-star Henerprise` : "";
+    const shipText = henStars != null ? ` · ${henStars}★ Henerprise` : "";
     const notesHtml = result.notes.length
       ? `<ul class="g-my-path-notes">${result.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`
       : "";

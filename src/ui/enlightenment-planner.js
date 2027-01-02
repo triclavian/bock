@@ -100,9 +100,7 @@ function overviewHtml(model) {
     : `<span>${away ? "No active Totem" : "No active Cube"}</span>`;
   const checkIn = away && !siloMinutes ? "Build a silo for offline income" : "";
   const researchNote =
-    cubeFactor < 1
-      ? `${away ? "Use Puzzle Cube for research" : "Puzzle Cube discount"} (${bonusPercent(cubeFactor)})`
-      : "";
+    cubeFactor < 1 ? `Puzzle Cube · ${bonusPercent(cubeFactor)} research` : "";
   const balanceNote = age
     ? `${budget(balance)} estimated · +${budget(offlineBocks)} offline${offlineMinutes > 0 ? " (" + time(offlineMinutes) + ")" : ""}${siloMinutes && age > siloMinutes ? " · Silos empty" : ""}`
     : "";
@@ -311,19 +309,17 @@ export function mountEnlightenmentPlanner(panel, dialog) {
       selection,
     );
     const details = [
-      "Away earnings · " + displayNumber(capacity) + " spaces with this setup",
+      "Away earnings · " + displayNumber(capacity) + " hab space",
     ];
-    if (gusset.hypothetical)
-      details.push("Assumes T4L with three T3 Clarity Stones");
+    if (gusset.hypothetical) details.push("Assumes T4L + 3 T3 Clarity");
     else if (gusset.item)
       details.push(
         "T" +
           gusset.item.tier +
           " " +
           RARITIES[gusset.item.rarity] +
-          " Gusset (" +
-          bonusPercent(bonus) +
-          " space)",
+          " Gusset · " +
+          bonusPercent(bonus),
       );
     if (gusset.added.length) {
       const fees = gusset.added.map((s) => stoneSettingCost(gusset.item, s));
@@ -441,7 +437,7 @@ export function mountEnlightenmentPlanner(panel, dialog) {
         : ""
       : model.awayMultiplier === model.lunarMultiplier
         ? displayNumber(model.awayMultiplier) + "× away earnings"
-        : `${displayNumber(model.awayMultiplier)}× away earnings (${displayNumber(model.lunarMultiplier)}× lunar set · ${displayNumber(model.awayCollectible)}× collectibles${profile.slots === 2 ? " · 0.5× Standard Permit" : ""})`;
+        : `${displayNumber(model.awayMultiplier)}× away (${displayNumber(model.lunarMultiplier)}× Lunar · ${displayNumber(model.awayCollectible)}× Colleggtibles${profile.slots === 2 ? " · 0.5× Standard Permit" : ""})`;
     const limits = [
       [model.shippingCapMinutes, "Shipping capped", "Shipping caps in "],
       [model.fullHabMinutes, "Habs full", "Habs fill in "],

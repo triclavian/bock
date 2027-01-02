@@ -18,7 +18,7 @@ const rewards = [
   "Boost",
   "Boost tokens",
   "Artifact",
-  "artifacts in case",
+  "Artifacts in case",
   "Chickens",
   "Shell tickets",
   "Virtue gems",

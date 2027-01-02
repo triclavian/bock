@@ -363,7 +363,7 @@ function mountTimeline(panel, row, isBest) {
 
 function targetResultsHtml(data, state, result) {
   if (result.status === "craft-only") {
-    return '<div class="target-empty">Craft only — does not drop from ships.</div>';
+    return '<div class="target-empty">Craft only.</div>';
   }
   if (result.status === "unflown") {
     return '<div class="target-empty">No drops from ships flown so far.</div>';

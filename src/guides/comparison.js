@@ -344,7 +344,7 @@ export function mountComparison(root, farm) {
           marker = { pe, v: Math.log10(seVal) };
         }
       } else {
-        rankEl.textContent = seText.trim() ? "Try e.g. 50Q or 1e20" : "";
+        rankEl.textContent = seText.trim() ? "Try 50Q or 1e20" : "";
       }
     }
 
@@ -362,8 +362,8 @@ export function mountComparison(root, farm) {
         .join("") +
       diamond;
     const caption = isTruth
-      ? "Estimated Truth Eggs (square-root scale) by Prophecy Eggs"
-      : "Soul Eggs (log scale) by Prophecy Eggs";
+      ? "Estimated Truth Eggs (√ scale)"
+      : "Soul Eggs (log scale)";
     const nearby = nearbyPlayers(pe, isTruth);
     const nearbyText = nearby
       ? `~${nearby.count.toLocaleString("en-US")} players in ${nearby.lo}–${nearby.hi} PE`
@@ -371,10 +371,15 @@ export function mountComparison(root, farm) {
     svg.setAttribute("aria-label", caption);
     note.textContent =
       isTruth || !nearbyText ? caption : `${caption} · ${nearbyText}`;
-    root.querySelector(".sc-key").textContent = isTruth
-      ? "The solid line marks the median TE at each PE count. The dashed lines mark the 20th and 80th percentiles."
-      : "The dashed lines enclose the middle 60% at each PE count. If your farm falls below the lower line, try a few prestige runs.";
     const available = farm && (!isTruth || farm.te !== null);
+    const scalePrefix = available
+      ? isTruth
+        ? "√ scale · "
+        : "Log scale · "
+      : "";
+    root.querySelector(".sc-key").textContent = isTruth
+      ? `${scalePrefix}Solid line: median · dashed lines: 20th and 80th percentiles.`
+      : `${scalePrefix}Dashed lines enclose the middle 60% at each PE count.`;
     const matches =
       available &&
       input.value !== "" &&

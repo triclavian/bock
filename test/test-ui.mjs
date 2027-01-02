@@ -124,7 +124,7 @@ assert.equal(
 );
 assert.match(el("loadout").innerHTML, /T4 Dilithium stone/);
 assert.match(el("loadout").innerHTML, /\+8% boost duration/);
-assert.match(el("duration-summary").innerHTML, /8 × T4 dilithium/);
+assert.match(el("duration-summary").innerHTML, /8 × T4 Dilithium/);
 assert.equal(el("multiplier").textContent, "+85.1%");
 assert.equal(el("metric-unit").textContent, "Boost time vs equipped");
 // Explicit current-socket mode should not invent loose stones, and is remembered.
@@ -200,7 +200,7 @@ render();
 
 assert.match(
   el("duration-summary").innerHTML,
-  /No usable dilithium stones in this backup/,
+  /No usable Dilithium stones in this backup/,
 );
 assert.doesNotMatch(el("loadout").innerHTML, /T4 Dilithium stone/);
 // Farm selector updates rates and bottleneck without changing inventory.
@@ -224,7 +224,7 @@ assert.ok(
 );
 assert.match(
   el("farm-details").querySelector("#contract-rules-tip").textContent,
-  /Contracts can have special rules/,
+  /No special modifiers apply\./,
 );
 assert.match(el("bottleneck").innerHTML, /farm-status-light/);
 assert.doesNotMatch(
@@ -401,7 +401,7 @@ state.profile.farms[1].teamError = "HTTP_403";
 el("farm-select").value = "1";
 el("farm-select").onchange();
 const baseLaying = farmStats(chosenFarm(), state.profile).layingBare;
-assert.match(el("team-status").textContent, /HTTP 403/);
+assert.match(el("team-status").textContent, /Contract lookup denied/);
 assert.ok(!el("team-controls").classList.contains("hidden"));
 el("team-bonus").value = "120";
 el("team-bonus").onchange();
@@ -879,16 +879,16 @@ const stoneSave = {
 storage.clear();
 setProfile(normalize(stoneSave));
 
-assert.match(el("stone-inventory-grid").innerHTML, /Fragment <span>× 62/);
-assert.match(el("stone-inventory-grid").innerHTML, /Regular <span>× 11/);
+assert.match(el("stone-inventory-grid").innerHTML, /Fragment <span>×62/);
+assert.match(el("stone-inventory-grid").innerHTML, /Regular <span>×11/);
 assert.match(
   el("stone-inventory-grid").innerHTML,
-  /Regular <span>× 11 \(8 free\)/,
+  /Regular <span>×11 \(8 free\)/,
 );
-assert.match(el("stone-inventory-grid").innerHTML, /Eggsquisite <span>× 5/);
+assert.match(el("stone-inventory-grid").innerHTML, /Eggsquisite <span>×5/);
 assert.match(
   el("stone-inventory-grid").innerHTML,
-  /Eggsquisite <span>× 5 \(3 free\)/,
+  /Eggsquisite <span>×5 \(3 free\)/,
 );
 assert.match(el("stone-inventory-grid").innerHTML, /Can craft 3/);
 assert.doesNotMatch(
@@ -898,11 +898,11 @@ assert.doesNotMatch(
 );
 assert.match(
   el("stone-inventory-grid").innerHTML,
-  /Tau Ceti geode.*?Tier 2 <span>× 4/,
+  /Tau Ceti geode.*?Tier 2 <span>×4/,
 );
 assert.match(
   el("stone-inventory-grid").innerHTML,
-  /Gold meteorite.*?Tier 1 <span>× 2/,
+  /Gold meteorite.*?Tier 1 <span>×2/,
 );
 assert.equal(el("stone-inventory-count").textContent, "(224)");
 const geodeTip = el("craft-normal-18-2-0-stone");
@@ -917,7 +917,7 @@ el("farm-select").value = "-1";
 el("farm-select").onchange();
 assert.match(
   el("stone-inventory-grid").innerHTML,
-  /Solar titanium.*?Tier 3 <span>× 3/,
+  /Solar titanium.*?Tier 3 <span>×3/,
 );
 assert.doesNotMatch(
   el("stone-inventory-grid").innerHTML,
@@ -1407,7 +1407,7 @@ assert.equal(
 );
 assert.equal(
   tierRow.querySelector(".completion-row-score small").textContent,
-  "Score weight · 5%",
+  "5% of score",
 );
 const displayedTiers = new Map(
   Array.from(tierRow.querySelectorAll(".completion-tiers tbody tr"), (row) => [
@@ -2499,18 +2499,18 @@ assert.equal(shipTipTrigger.tabIndex, 0);
 const shipTip = el(shipTipTrigger.getAttribute("aria-describedby"));
 assert.match(shipTip.textContent, /Stars at launch2★/);
 assert.match(shipTip.textContent, /Loot slots at launch100/);
-assert.match(shipTip.textContent, /Current Zero-G \(Epic\)10\/10/);
-assert.match(shipTip.textContent, /Regular slots at current Zero-G159/);
-assert.match(shipTip.textContent, /Same voyage · 3 ships at once/);
-assert.match(shipTip.textContent, /Next star \(4★\)10 flights · 10d/);
-assert.match(shipTip.textContent, /Max stars \(8★\)400 flights · 1 year/);
+assert.match(shipTip.textContent, /Zero-G level10\/10/);
+assert.match(shipTip.textContent, /Normal slots159/);
+assert.match(shipTip.textContent, /Same voyage · 3 ships/);
+assert.match(shipTip.textContent, /Next star · 4★10 flights · 10d/);
+assert.match(shipTip.textContent, /Max stars · 8★400 flights · 1 year/);
 const voyeggerTip = el(
   virtueFlights
     .querySelector(".ship-flight-details")
     .getAttribute("aria-describedby"),
 );
-assert.match(voyeggerTip.textContent, /Same voyage · 1 ship at a time/);
-assert.match(voyeggerTip.textContent, /Next star \(2★\)1 flight · Now/);
+assert.match(voyeggerTip.textContent, /Same voyage · 1 ship/);
+assert.match(voyeggerTip.textContent, /Next star · 2★1 flight · Now/);
 const countdown = flights.querySelector("[data-ship-return]");
 updateShipCountdowns(returnsAt - 2700);
 assert.equal(countdown.textContent, "45m left");
@@ -2686,6 +2686,6 @@ assert.equal(prizes[1].style.bottom, "31px");
 assert.match(prizes[2].getAttribute("aria-label"), /Prophecy Egg · 100 eggs/);
 assert.equal(
   prizes[0].querySelector(".contract-prize-tip strong").textContent,
-  "120 artifacts in case",
+  "120 Artifacts in case",
 );
 await window.happyDOM.close();

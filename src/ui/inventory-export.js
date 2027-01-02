@@ -136,11 +136,10 @@ export function openInventoryExport(items, profile) {
     find("small").textContent =
       items[0].farm +
       " · " +
-      count.toLocaleString() +
+      count.toLocaleString("en-US") +
       (count === 1 ? " item · " : " items · ") +
       stacks.length +
-      (stacks.length === 1 ? " stack" : " stacks") +
-      (pages > 1 ? " · Save each part separately" : "");
+      (stacks.length === 1 ? " stack" : " stacks");
     for (const b of dialog.querySelectorAll('[type="submit"]'))
       b.disabled = !stacks.length;
     error.textContent = "";
@@ -193,7 +192,7 @@ export function openInventoryExport(items, profile) {
       error.textContent =
         button.value === "copy"
           ? "Couldn’t copy. Try Save PNG."
-          : "Couldn’t save the PNG. Check that images loaded and try again.";
+          : "Couldn’t save PNG. Try again.";
     } finally {
       for (const el of form.elements) el.disabled = false;
       button.textContent = original;

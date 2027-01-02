@@ -93,7 +93,7 @@ const COLS = [
   },
   {
     key: "ge",
-    name: "Golden eggs",
+    name: "Golden Eggs",
     c: "#b8901a",
     quiet: true,
     get: (s) => s.ge,
@@ -163,7 +163,7 @@ function historyTableMarkup(shown) {
     '<th scope="colgroup" colspan="3">Earnings</th>' +
     '<th scope="colgroup" colspan="2">Virtue</th>' +
     '<th scope="colgroup" colspan="2">Activity</th>' +
-    '<th scope="colgroup" colspan="5">Artifacts &amp; Completion</th>' +
+    '<th scope="colgroup" colspan="5">Artifacts &amp; completion</th>' +
     '</tr><tr class="history-col-head"><th scope="col">When</th>' +
     COLS.map((c) => '<th scope="col">' + c.name + "</th>").join("") +
     "</tr></thead><tbody>";
@@ -209,7 +209,7 @@ function historyTableMarkup(shown) {
     html +=
       '<tr><td colspan="' +
       (COLS.length + 1) +
-      '" style="text-align:left;color:#686b7a;padding:18px">No snapshots match this filter in the selected range.</td></tr>';
+      '" style="text-align:left;color:#686b7a;padding:18px">No matching snapshots.</td></tr>';
   return html + "</tbody>";
 }
 

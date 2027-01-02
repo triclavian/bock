@@ -381,7 +381,7 @@ function craftBadge(c, context) {
 function inventoryBadges(quantity, selected) {
   const count =
     quantity > 1
-      ? `<span class="owned-count" title="${quantity.toLocaleString("en")} owned · identical artifacts combined">×${displayNumber(quantity)}</span>`
+      ? `<span class="owned-count" title="${quantity.toLocaleString("en-US")} owned">×${displayNumber(quantity)}</span>`
       : "";
   const mark = selected
     ? '<span class="selected-mark" role="img" aria-label="In selected set" title="Includes an artifact in this set">✓</span>'
@@ -739,7 +739,7 @@ function renderInventory() {
   else delete grid.dataset.activeTier;
   const empty =
     '<div class="empty-state">' +
-    (all.length ? "No matches" : "No artifacts in this inventory.") +
+    (all.length ? "No matches" : "No artifacts in this inventory") +
     "</div>";
   if (overview) {
     const families = new Map();

@@ -70,7 +70,7 @@ test("Profile shows earned Wasmegg trophy count, Crafting level 30 bar, Colleggt
   data.contracts.seasonEvidence = true;
 
   profileView(data);
-  assert.equal($(".trophy-count").textContent, "1/7");
+  assert.equal($(".trophy-count").textContent, "1 / 7");
   assert.match($(".xp-goal").textContent, /Level 30 · 19\.7%/);
   assert.ok($('.xp-goal progress[aria-label="Progress to crafting level 30"]'));
   assert.equal(
@@ -135,7 +135,7 @@ test("Rockets aligns Completed flights metric, switches Home/Virtue/Both history
   rocketsView(data);
   assert.equal($(".loot-link > div"), null);
   assert.equal($(".loot-link strong").textContent, "3");
-  assert.match($(".rocket-research").textContent, /45 \/ 60 · -45% time/);
+  assert.match($(".rocket-research").textContent, /45 \/ 60 · −45% time/);
   assert.match($(".rocket-research").textContent, /8 \/ 10 · \+40% slots/);
   assert.match($(".rocket-research").textContent, /Unlock Atreggies Henliner/);
   assert.ok($(".rocket-tanks .tank-gauge"));

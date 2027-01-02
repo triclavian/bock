@@ -24,15 +24,14 @@ function timeLabel(seconds) {
     .join(" ");
 }
 export function fuelPlanHtml(plan, activeEgg = null) {
-  if (!plan)
-    return '<p class="fuel-plan-message">Choose your tank size to calculate limits.</p>';
+  if (!plan) return '<p class="fuel-plan-message">Choose a tank size.</p>';
   const warning = plan.manualFill
-    ? '<p class="fuel-plan-warning">The 1% slider steps don’t fit this split. Use the limits below and stop each fill at its target. Rounding may still leave the last mission short.</p>'
+    ? '<p class="fuel-plan-warning">1% tank sliders don’t fit this split — stop each fill at its target. Rounding may leave the last mission short.</p>'
     : plan.roundingRisk
-      ? '<p class="fuel-plan-warning">There isn’t room to buffer every fuel. Rounding may leave you short of the last mission.</p>'
+      ? '<p class="fuel-plan-warning">Not enough room to buffer every fuel — rounding may leave the last mission short.</p>'
       : "";
   if (!plan.unlimited && !plan.count)
-    return '<div class="fuel-plan-message"><strong>This tank is too small for one mission.</strong><p>Choose a larger tank, a shorter voyage, or an egg you can fuel directly from your farm.</p></div>';
+    return '<div class="fuel-plan-message"><strong>Tank too small for one mission.</strong></div>';
   const unusedFarm =
     activeEgg !== null && !plan.fuels.some((f) => f.fromFarm)
       ? `<p class="fuel-plan-note">${esc(names.get(activeEgg) || "This egg")} isn’t used by this ship.</p>`
@@ -52,7 +51,7 @@ const virtueVoyagePicks = {
   3: { short: "Early materials" },
   5: { short: "Gold & geodes" },
   6: { short: "General materials" },
-  7: { epic: "Compass & gusset" },
+  7: { epic: "Compass & Gusset" },
   9: { epic: "Metronomes & geodes" },
 };
 

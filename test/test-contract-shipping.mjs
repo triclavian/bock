@@ -92,7 +92,7 @@ test("shipped tooltip emphasizes team share, active backlog and post-finish chec
   const tip = window.document.getElementById("tip");
   tip.innerHTML = memberShippedDetails(member, coop, now);
   assert.match(tip.textContent, /Team contribution25%/);
-  assert.match(tip.textContent, /Awaiting check-in \(est\.\)36,000/);
+  assert.match(tip.textContent, /Awaiting check-in≈36,000/);
   assert.match(tip.textContent, /Total with check-in36,100/);
   assert.equal(tip.querySelector(".member-rate-total").textContent, "25%");
   assert.doesNotMatch(tip.textContent, /Delivery \/ h/);
@@ -153,6 +153,6 @@ test("shipped tooltip emphasizes team share, active backlog and post-finish chec
     coop,
     now,
   );
-  assert.match(tip.textContent, /Offline counted0 sec/);
+  assert.match(tip.textContent, /Offline counted0s/);
   assert.doesNotMatch(tip.textContent, /Ready|Total with check-in/);
 });

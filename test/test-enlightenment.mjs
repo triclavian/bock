@@ -686,7 +686,7 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     );
     assert.match(
       $("enlightenment-overview").textContent,
-      /Use Puzzle Cube for research \(-[0-9.]+%\)/,
+      /Puzzle Cube · -[0-9.]+% research/,
     );
     const sale = window.document.querySelector(
       '[data-enlightenment-sale="research"]',
@@ -742,7 +742,10 @@ test("Enlightenment UI opens the trophy planner and shares its away setting", as
     const gusset = $("enlightenment-gusset");
     gusset.value = "legendary";
     gusset.onchange();
-    assert.match($("enlightenment-capacity-note").textContent, /10.4 B spaces/);
+    assert.match(
+      $("enlightenment-capacity-note").textContent,
+      /10\.4 B hab space/,
+    );
     dialog.close();
     const gifts = $("enlightenment-planner").querySelector(
       "[data-enlightenment-gifts]",
@@ -832,9 +835,9 @@ test("Enlightenment strip separates claimed trophies from projections and uses o
   assert.doesNotMatch(html, /more hab space/);
   const comparison = (ratio) =>
     progressHtml(model, { ...plan, eb: 1, actualEB: ratio * 1e21 }, 0);
-  assert.match(comparison(20), /EB 20× above Guide/);
-  assert.match(comparison(1), /EB at Guide target/);
-  assert.match(comparison(0.5), /EB 50% of Guide/);
+  assert.match(comparison(20), /EB 20× above guide/);
+  assert.match(comparison(1), /EB at guide target/);
+  assert.match(comparison(0.5), /EB 50% of guide/);
   assert.equal(html.match(/✓ Earned/g).length, 3);
   assert.equal(html.match(/<time /g).length, 2);
   assert.equal(html.match(/\d+:\d{2} (AM|PM)<\/span>/g).length, 2);

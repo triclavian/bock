@@ -40,7 +40,7 @@ export function rebuildPathHtml(plan) {
     return `<p class="rebuild-path-empty">Load a profile with Soul Eggs to plan a rebuild path.</p>`;
   }
   if (!plan.reachable) {
-    return `<p class="rebuild-path-empty">EB (${esc(displayNumber(plan.ebPercent))}%) is too low for a fast multistige rebuild to Universe.</p>`;
+    return `<p class="rebuild-path-empty">EB is too low for a fast multistige rebuild to Universe.</p>`;
   }
 
   const stopLabel =

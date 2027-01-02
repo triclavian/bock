@@ -65,7 +65,7 @@ export function craftingView(data) {
     const amount = budget.valueAsNumber;
     if (!Number.isSafeInteger(amount) || amount < 0) {
       summaryEl.innerHTML =
-        '<p class="plan-notice" role="status">Enter a whole GE budget of zero or more.</p>';
+        '<p class="plan-notice" role="status">Enter a whole GE budget of 0 or more.</p>';
       workflowEl.innerHTML = "";
       extraEl.innerHTML = "";
       lastWorkflow = [];

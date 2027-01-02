@@ -39,7 +39,7 @@ export function mountUnitsHelp(root) {
   const panel = root.querySelector('[role="tooltip"]');
   panel.innerHTML =
     '<div class="units-title">Number shortcuts</div>' +
-    '<p class="units-intro">Small → big · each step ×1,000</p>' +
+    '<p class="units-intro">Each step ×1,000</p>' +
     '<ol class="units-grid">' +
     EGG_SUFFIXES.slice(1, -1)
       .map(

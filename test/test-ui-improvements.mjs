@@ -13,7 +13,7 @@ test("Theme changes persist on /, /guides, and /tools", async (t) => {
     if (path === "/guides")
       assert.match(
         doc.getElementById("farm-dialog").textContent,
-        /ID is encrypted and saved for daily progress and stat lookups/,
+        /Encrypted ID saved for daily progress and stat lookups\./,
       );
     const select = doc.querySelector("#settings-dialog #theme-select");
     assert.equal(doc.querySelectorAll("#theme-select").length, 1);
@@ -94,7 +94,7 @@ test("Dashboard tracking tooltip interactions", async (t) => {
   );
   assert.match(
     doc.getElementById("settings-dialog").textContent,
-    /Encrypted ID saved for progress & stat lookups/,
+    /Daily snapshots & stat lookups/,
   );
 
   // Tap opens tooltip without unchecking #track-progress

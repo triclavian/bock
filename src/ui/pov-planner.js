@@ -95,8 +95,8 @@ export function renderPovPlanner(farm, profile) {
   </div>
   <details class="pov-plan-rules"><summary>Planner settings</summary>
   ${policy.sale ? `<p>${policy.sale}</p>` : ""}
-  <div class="pov-play-controls"><label>Running bonus (×)<input type="number" data-rcb min="1" max="${model.maxRCB}" step="any" value="${model.rcb}"></label><label>Chickens/sec<input type="number" data-hatch min="0.01" max="${model.refill}" step="any" value="${model.hatchRate}"></label></div>
-  <div class="pov-play-controls"><label>Gem gifts/hr<input type="number" data-gifts-hour min="0" step="any" value="${giftsPerHour}"></label><label>Average gift (% of farm value)<input type="number" data-gift-value min="0" max="100" step="any" value="${giftValuePercent}"></label></div></details>`;
+  <div class="pov-play-controls"><label>Running bonus (×)<input type="number" data-rcb min="1" max="${model.maxRCB}" step="any" value="${model.rcb}"></label><label>Chickens/s<input type="number" data-hatch min="0.01" max="${model.refill}" step="any" value="${model.hatchRate}"></label></div>
+  <div class="pov-play-controls"><label>Gem gifts/hr<input type="number" data-gifts-hour min="0" step="any" value="${giftsPerHour}"></label><label>Gift value (% farm)<input type="number" data-gift-value min="0" max="100" step="any" value="${giftValuePercent}"></label></div></details>`;
   const mode = panel.querySelector("[data-play]"),
     catches = panel.querySelector("[data-catch]");
   const gifts = panel.querySelector("[data-gift]");

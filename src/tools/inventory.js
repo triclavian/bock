@@ -252,18 +252,17 @@ function mountCollection(data) {
 export function inventoryView(data) {
   const items = data.items ?? [];
   const collection = data.tiers?.length
-    ? `  <section id="collection-view">
+    ? `<section id="collection-view">
     <div class="bar"><h2>Artifact collection</h2><span>${data.craftingLevel ? "Level " + data.craftingLevel + " · " : ""}${number(data.craftingXp)} crafting XP</span></div>
     <div id="collection-totals" aria-live="polite"></div>
-    <p class="note">Owned now · ✓ Discovered · Lifetime crafts · Can craft with current ingredients</p>
     <div class="collection"></div>
   </section>`
     : "";
   const supported = items.filter((x) => catalog.has(x.key));
   $("report").innerHTML =
-    `<div class="inventory-bar"><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select>${collection ? `<select id="inventory-mode" aria-label="Inventory view"><option>Collection</option><option>Items &amp; stones</option></select>` : ""}<div class="inventory-actions"><a class="inventory-link" href="/tools/crafting" aria-label="Crafting planner">Crafting<span class="wide-label"> planner ›</span></a><a class="inventory-link" href="/guides/legendary-luck" aria-label="Legendary luck"><span class="wide-label">Legendary </span>luck<span class="wide-label"> ›</span></a><button id="download" aria-haspopup="dialog" aria-label="Save PNG" title="Save PNG"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></button></div></div><div id="totals" class="metrics"></div>${collection}<section id="items-view">
+    `<div class="inventory-bar"><select aria-label="Farm" id="farm-filter"><option>Home</option><option>Virtue</option></select>${collection ? `<select id="inventory-mode" aria-label="Inventory view"><option>Collection</option><option>Items &amp; stones</option></select>` : ""}<div class="inventory-actions"><a class="inventory-link" href="/tools/crafting" aria-label="Crafting planner">Crafting<span class="wide-label"> planner ›</span></a><a class="inventory-link" href="/guides/legendary-luck" aria-label="Legendary luck"><span class="wide-label">Legendary luck ›</span><span class="compact-label" aria-hidden="true">Luck</span></a><button id="download" aria-haspopup="dialog" aria-label="Save PNG" title="Save PNG"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></button></div></div><div id="totals" class="metrics"></div>${collection}<section id="items-view">
  <div class="bar"><h2>Items &amp; stones</h2></div>
- <div class="filters"><input type="search" id="search" aria-label="Search inventory" placeholder="Item, tier, effect or slot">
+ <div class="filters"><input type="search" id="search" aria-label="Search inventory" placeholder="Item, tier, effect, or slot">
  <select id="kind" aria-label="Item type"><option value="">All types</option><option>Artifact</option><option>Stone</option><option>Fragment</option><option>Material</option></select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option><option value="shiny">Rare or better</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Inventory order"><option>By rarity</option><option>Catalog order</option><option>Most copies</option><option>Equipped only</option></select></div>
@@ -349,7 +348,11 @@ export function inventoryView(data) {
       " · " +
       number(visible.reduce((n, x) => n + x.quantity * x.stones.length, 0)) +
       " slotted stones · ✓ Equipped" +
-      (unknown ? " · " + unknown + " unsupported stacks" : "");
+      (unknown
+        ? " · " +
+          unknown +
+          (unknown === 1 ? " unsupported stack" : " unsupported stacks")
+        : "");
     const groups = new Map();
     visible.forEach((x, i) => {
       const label =
@@ -441,7 +444,7 @@ export function consumptionView() {
  <select id="product" aria-label="Find sources"><option value="">All products</option>${products.map((k) => `<option value="${k}">Yields ${esc(title(catalog.get(k)))}</option>`).join("")}</select>
  <select id="rarity" aria-label="Rarity"><option value="">All rarities</option>${RARITIES.map((r) => `<option>${r}</option>`).join("")}</select>
  <select id="order" aria-label="Order"><option>Catalog order</option><option>Highest GE</option><option>Highest piggy</option><option>Demotion GE</option></select></div>
- <p class="note">Estimates per item · Full yield includes consuming all drops. Demotion keeps a common copy.<em class="tooltip-joke">${esc(nextJoke("consumption"))}</em></p>
+ <p class="note">Per item. Full yield consumes all drops; demotion keeps a common copy.<em class="tooltip-joke">${esc(nextJoke("consumption"))}</em></p>
  <div class="yield-line columns"><span>Item</span><span id="output">Direct</span><span>Full yield</span></div><div id="yields"></div></section>`;
   let visible;
   function render() {

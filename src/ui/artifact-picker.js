@@ -87,10 +87,10 @@ function optionHtml(choice, slot, index, selectedUid) {
   const stones = a?.stones.length
     ? a.stones
         .map((s) => "T" + s.tier + " " + s.family + " · " + s.effect)
-        .join("; ")
+        .join(" · ")
     : a
       ? "No stones · " + a.slots + (a.slots === 1 ? " slot" : " slots")
-      : "Leave this slot empty";
+      : "";
   return (
     '<div class="custom-picker-option" role="option" id="custom-option-' +
     slot +
@@ -118,9 +118,7 @@ function optionHtml(choice, slot, index, selectedUid) {
         esc(a.effect) +
         "</span>"
       : "") +
-    "<small>" +
-    esc(stones) +
-    "</small>" +
+    (stones ? "<small>" + esc(stones) + "</small>" : "") +
     (choice.blocked
       ? '<small class="custom-picker-blocked">Family already in slot ' +
         (choice.occupied + 1) +
@@ -172,14 +170,10 @@ export function mountCustomArtifactPicker(root, { getContext, onSelect }) {
       ? shown
           .map((choice, i) => optionHtml(choice, activeSlot, i, selectedUid))
           .join("")
-      : '<div class="custom-picker-no-results">No matches. Try another name, stone, or effect.</div>';
+      : '<div class="custom-picker-no-results">No matches</div>';
     element("custom-count-").textContent =
       matches.length > shown.length
-        ? "Showing " +
-          shown.length +
-          " of " +
-          matches.length +
-          " matches · keep typing to narrow"
+        ? "Showing " + shown.length + " of " + matches.length
         : matches.length + (matches.length === 1 ? " match" : " matches");
     let first = preferSelected
       ? shown.findIndex(

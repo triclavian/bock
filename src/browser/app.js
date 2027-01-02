@@ -157,9 +157,7 @@ function setProfile(p) {
     $("profile-name").textContent = p.demo ? "Connect ID" : p.name;
     $("refresh-btn").classList.toggle("hidden", !p.sourceEid);
     if ($("connect-toggle"))
-      $("connect-toggle").title = p.demo
-        ? "Connect Egg ID"
-        : "Switch Egg ID (" + p.name + ")";
+      $("connect-toggle").title = p.demo ? "Connect Egg ID" : "Switch Egg ID";
     $("profile-pill")?.classList.toggle("is-connected", !p.demo);
     state.selectedFarmIndex = p.farms?.some((f) => f.index === p.currentFarm)
       ? p.currentFarm
@@ -281,9 +279,7 @@ if (startupId) {
   const savedName = readSavedAccounts().find((a) => a.eid === startupId)?.name;
   $("profile-name").textContent = savedName || "Loading…";
   if ($("connect-toggle"))
-    $("connect-toggle").title = savedName
-      ? "Switch Egg ID (" + savedName + ")"
-      : "Loading Egg ID";
+    $("connect-toggle").title = savedName ? "Switch Egg ID" : "Loading Egg ID";
   ProgressView.setPending();
 } else {
   setProfile(state.profile);

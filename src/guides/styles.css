@@ -1146,6 +1146,7 @@ img[src^="/assets/icon_piggy.webp"] {
 .g-refill, .g-deliver { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
 .g-deliver strong, .g-stop-target { color: var(--truth); }
 .g-fuel-note { margin-top: 6px; color: var(--ink-soft); }
+.g-fuel-note + .g-run-gear { margin-top: 6px; }
 .g-bank { color: var(--ink-soft); font-weight: 600; }
 .g-stop-target { background: var(--truth-tint); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
 .g-deliver div, .g-refill div { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); }

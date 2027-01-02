@@ -324,7 +324,7 @@ export function renderSecondaryCharts({
         return (
           sign +
           (abs >= 1e5 ? Math.round(abs / 1e3) : +(abs / 1e3).toPrecision(3)) +
-          "K"
+          "k"
         );
       return sign + int(abs);
     };
@@ -349,7 +349,7 @@ export function renderSecondaryCharts({
       if (w.spent) svg += bar(y(0), y(-w.spent), "#b9bccb");
     }
     svg += `<line x1="${f.l}" x2="${f.W - f.r}" y1="${y(0)}" y2="${y(0)}" stroke="#c9cbd6"/>`;
-    renderChart(el, f.W, f.H, "Golden eggs earned and spent per week", svg);
+    renderChart(el, f.W, f.H, "Golden Eggs earned and spent per week", svg);
     const earned = weeks.reduce((n, w) => n + w.earned, 0),
       spent = weeks.reduce((n, w) => n + w.spent, 0);
     $("ge-legend").innerHTML =

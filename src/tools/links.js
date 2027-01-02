@@ -75,25 +75,25 @@ const RESOURCES = [
     name: "Laser’s Path of Virtue Guide",
     badge: "Guide",
     url: "https://www.reddit.com/r/EggsInc/comments/1wjxcax/knowledge_transfer_lasers_virtue_guide_to_50/",
-    desc: "Community-standard shift-by-shift guide to 50 Truth Eggs in 11 shifts (by @lasercatto).",
+    desc: "Community-standard shift-by-shift guide to 50 Truth Eggs in 11 shifts.",
   },
   {
     name: "Multistige Calculator",
     badge: "Calculator",
     url: "https://inicio-multi.netlify.app/",
-    desc: "Calculates optimal multistige leg counts and timings from your farm stats (by inici0).",
+    desc: "Optimal multistige leg counts and timings from your farm stats, by inici0.",
   },
   {
     name: "Golden Egg Costs Calculator",
     badge: "Calculator",
     url: "https://royalphysique.net/eggs/",
-    desc: "Total Golden Egg costs for Epic Research, Hyperloop, and Fuel Tank upgrades (by RoyalPhysique).",
+    desc: "Total Golden Egg costs for Epic Research, Hyperloop, and Fuel Tank upgrades, by RoyalPhysique.",
   },
   {
     name: "Boost Combos Tool",
     badge: "Calculator",
     url: "https://davidarthurcole.github.io/egg-inc-tools/",
-    desc: "Compares boost combinations for farm growth and earnings (by Fork / Daveed).",
+    desc: "Compares boost combinations for farm growth and earnings, by Fork / Daveed.",
   },
   {
     name: "eiadhoc",
@@ -116,9 +116,9 @@ function linkCard(item) {
 export function linksView() {
   $("report").innerHTML =
     `<section class="links-section">` +
-    `<div class="bar"><h2>Wasmegg (CarpetSage)</h2>` +
+    `<div class="bar"><h2>Wasmegg</h2>` +
     `<a class="inventory-link" href="https://wasmegg-carpet.netlify.app/" target="_blank" rel="noopener noreferrer" aria-label="Wasmegg tool index">Tool index ↗</a></div>` +
-    `<p class="links-intro">Originally built by <strong>mk2</strong>, Wasmegg became the foundational suite of Egg, Inc. community tools. After mk2 stepped back and game updates broke the original site, <strong>CarpetSage</strong> forked and revived the project—keeping it up to date with new ships, contracts, and Path of Virtue tools.</p>` +
+    `<p class="links-intro">Created by <strong>mk2</strong> and maintained by <strong>CarpetSage</strong>.</p>` +
     `<div class="links-grid links-grid-wasmegg">${WASMEGG_TOOLS.map(linkCard).join("")}</div>` +
     `</section>` +
     `<section class="links-section">` +

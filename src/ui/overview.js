@@ -118,7 +118,7 @@ function completionTile() {
 function completionRemaining(r) {
   if (r.key === "prophecy")
     return r.known
-      ? displayNumber(r.total - r.done) + " PEs remaining"
+      ? displayNumber(r.total - r.done) + " PE remaining"
       : "Tracked rewards";
   const labels = {
     artifacts: "Legendaries remaining",
@@ -169,7 +169,7 @@ function renderCompletion() {
         <div class="completion-row-score">
           ${colleggtibles ? '<span class="completion-score-label">Tier progress</span>' : ""}
           <b>${percent}</b>
-          <small>${colleggtibles ? "Score weight · " + r.weight + "%" : r.weight + "% of score"}</small>
+          <small>${r.weight}% of score</small>
         </div>
         </div><div class="completion-track" aria-hidden="true"><span style="width:${r.progress * 100}%"></span></div>
         ${note}${details}</div>`;

@@ -318,30 +318,30 @@ export const prestigingGuides = [
               {
                 icon: "b_icon_tachyon_prism_orange_big.png",
                 title: "2. Fill habs offline",
-                text: "Equip your Dilithium set and start a 1000× Prism and 10× Boost Beacon (10 minutes each). Switch to Chalice, Monocle and Life Stones, then close the app. Check the extended Prism timer before you leave so you know when to return.",
+                text: "Equip your Dilithium set and start a 1000× Prism and 10× Boost Beacon. Switch to Chalice, Monocle, and Life Stones, then close the app. Check the extended Prism timer before you leave so you know when to return.",
               },
               {
                 icon: "r_icon_lab_upgrade.png",
                 title: "3. Open the last hab level",
-                text: "After the prism finishes, buy that final level of Wormhole Dampening (or equip a Gusset) so you have room to run chickens and trigger your full Running Chicken Bonus.",
+                text: "After the Prism finishes, buy that final level of Wormhole Dampening or equip a Gusset so you have room to run chickens and trigger your full Running Chicken Bonus.",
               },
               {
                 icon: "b_icon_soul_beacon_orange.png",
                 title: "4. Run your Prestige boosts",
-                text: "Equip your Dilithium set → activate your Prestige boosts (duration locks in immediately!) → swap to Feather, Necklace, Ankh, and Book/Vial → run chickens until boosts expire, then prestige.",
+                text: "Equip your Dilithium set → activate your Prestige boosts → swap to Feather, Necklace, Ankh, and Book/Vial → run chickens until boosts expire, then prestige.",
               },
             ],
           },
           {
             type: "p",
-            text: "Test the red button before spending your prestige boosts. If chickens can’t run, check for a full hab and open more space first. An active Prism can fill that last bit of space in seconds.",
+            text: "Test the red button before spending your prestige boosts. If chickens can’t run, check for a full hab and open more space first.",
           },
           { type: "boost-combos", group: "prestige" },
           {
             type: "callout",
             tone: "warn",
-            tag: "Skip Warming Bulb!",
-            text: "Never spend a boost slot on a Quantum Warming Bulb during a prestige—pulsing the red button manually frees up a whole 50x Bird Feed or Boost Beacon slot.",
+            tag: "Skip Warming Bulb",
+            text: "Never spend a boost slot on a Quantum Warming Bulb during a prestige — pulsing the red button manually frees up a 50× Bird Feed or Boost Beacon slot.",
           },
         ],
       },
@@ -354,7 +354,7 @@ export const prestigingGuides = [
     shortTitle: "Multistige",
     lead: "A multistige fits several trips to Universe and back into one set of boosts.",
     summary:
-      "How to squeeze 2–6+ prestiges out of ONE set of boosts once you reach Universe fast.",
+      "Fit 2–6+ prestiges into one set of boosts once you can reach Universe quickly.",
     icon: "afx_phoenix_feather_4.png",
     keywords: [
       "multistige",
@@ -397,17 +397,17 @@ export const prestigingGuides = [
               {
                 icon: "egg_universe.png",
                 title: "1. Start on a fresh Universe farm",
-                text: "Build Universe up (4 Chicken Universes, Hyperloop trains, max research) BEFORE activating boosts—free leg #1 setup!",
+                text: "Build 4 Chicken Universes, Hyperloop trains, and max research before activating boosts for a free first leg.",
               },
               {
                 icon: "afx_dilithium_stone_4.png",
-                title: "2. Activate boosts in your Dilithium Set",
+                title: "2. Activate boosts in your Dilithium set",
                 text: "Start the combo for your permit, then immediately swap to your Prestige set.",
               },
               {
                 icon: "afx_phoenix_feather_4.png",
-                title: "3. Run chickens to ~3B–5B population, then PRESTIGE",
-                text: "Watch your Soul Egg rate slow around 3B–5B chickens (~2–3 min). Hit Prestige while your boosts are STILL running!",
+                title: "3. Run chickens to ~3B–5B population, then prestige",
+                text: "Watch your Soul Egg rate slow around 3B–5B chickens. Prestige while your boosts are still running.",
               },
               {
                 icon: "egg_darkmatter.png",
@@ -434,7 +434,7 @@ export const prestigingGuides = [
       },
       {
         id: "advanced-variants",
-        title: "Advanced Discord Variants (IHR-Stige & Piggy-Stige)",
+        title: "Advanced Variants",
         icon: "afx_the_chalice_4.png",
         blocks: [
           {
@@ -462,11 +462,11 @@ export const prestigingGuides = [
   {
     slug: "prestige-lunarstige",
     category: "prestige",
-    title: "Lunarstige (Offline Prestiging)",
-    shortTitle: "Lunarstige (AFK)",
+    title: "Lunarstige",
+    shortTitle: "Lunarstige",
     lead: "Lunarstige uses a Lunar Totem and away earnings to build Soul Eggs while the app is closed.",
     summary:
-      "Earn massive Soul Eggs with the app closed using Lunar Totem + Lunar Stones — zero tapping!",
+      "Earn Soul Eggs with the app closed using Lunar Totem + Lunar Stones.",
     icon: "afx_lunar_totem_4.png",
     keywords: [
       "lunarstige",
@@ -482,7 +482,7 @@ export const prestigingGuides = [
     sequential: true,
     tldr: [
       ["Equip", "Use a T4E or T4L Lunar Totem filled with Lunar Stones."],
-      ["Go offline", "Close the app for the whole boost (or 65–70s per leg)."],
+      ["Go offline", "Close the app for the whole boost, or 65–70s per leg."],
       ["Return", "Prestige. For multiple legs, rebuild Universe and repeat."],
     ],
     sections: [
@@ -496,12 +496,12 @@ export const prestigingGuides = [
             rows: [
               {
                 name: "Lunarstige Artifact Set",
-                note: "Fill every single slot with your best T3/T4 Lunar Stones!",
+                note: "Fill every slot with your best T3/T4 Lunar Stones.",
                 items: [
                   {
                     icon: "afx_lunar_totem_4.png",
                     name: "Lunar Totem",
-                    sub: "T4E or T4L!",
+                    sub: "T4E or T4L",
                   },
                   {
                     icon: "afx_phoenix_feather_4.png",
@@ -515,7 +515,7 @@ export const prestigingGuides = [
                   },
                   {
                     icon: "afx_tungsten_ankh_4.png",
-                    name: "Ankh (or Book)",
+                    name: "Ankh / Book",
                     sub: "Egg Value / PE",
                   },
                 ],
@@ -541,12 +541,12 @@ export const prestigingGuides = [
             type: "bullets",
             items: [
               {
-                lead: "1. Lazy Single Lunarstige (All-in-One):",
+                lead: "1. Single Lunarstige:",
                 text: "Max Universe. Start your permit’s combo in your Dilithium set. Swap to your Lunar set, close the app, and prestige when boosts end.",
               },
               {
-                lead: "2. Lunar Multistige (Higher SE/boost):",
-                text: "Same setup, but close the app for 65–70 seconds per leg, reopen, prestige, rebuild Universe, and repeat until boosts expire.",
+                lead: "2. Lunar Multistige:",
+                text: "Higher SE per boost. Same setup, but close the app for 65–70s per leg, reopen, prestige, rebuild Universe, and repeat until boosts expire.",
               },
             ],
           },

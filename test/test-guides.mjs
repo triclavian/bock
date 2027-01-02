@@ -254,7 +254,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
       );
       assert.match(
         path.querySelector(".g-path-intro").textContent,
-        /crafting level (23|30).*4-star Corvette.*8-star Henerprise/i,
+        /crafting level (23|30).*4★ Corvette.*8★ Henerprise/i,
       );
       let shifts = 0;
       for (const row of rows) {
@@ -437,9 +437,9 @@ test("guides site renders overview, filters categories, navigates, searches, and
 
     // Navigate to Contracts and switch permit toggle
     doc.querySelector('a[data-guide-slug="contracts-basics"]').click();
-    assert.match(doc.body.textContent, /5× 10x Prism/);
+    assert.match(doc.body.textContent, /5× 10× Prism/);
     doc.querySelector('button[data-permit-choice="standard"]').click();
-    assert.match(doc.body.textContent, /2× 10x Prism/);
+    assert.match(doc.body.textContent, /2× 10× Prism/);
     for (const slug of ["prestige-multistige", "prestige-lunarstige"]) {
       doc.querySelector(`a.g-nav-link[data-guide-slug="${slug}"]`).click();
       if (slug === "prestige-multistige")
@@ -456,7 +456,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
     const gear = doc.getElementById("best-pov-gear");
     assert.equal(gear.querySelectorAll(".g-loadout-row").length, 2);
     assert.equal(gear.querySelectorAll(".g-item-card img").length, 8);
-    assert.match(gear.textContent, /Only Humility/);
+    assert.match(gear.textContent, /only be swapped on Humility/);
     assert.match(
       gear.textContent,
       /Brooch \/ Chalice.*Stone holder.*three-slot legendary/is,
@@ -474,7 +474,7 @@ test("guides site renders overview, filters categories, navigates, searches, and
 
     // Navigate to PoV Shifts and test live Shift Cost Explorer math & consistent verdicts
     doc.querySelector('a[data-guide-slug="pov-shifts"]').click();
-    assert.match(doc.body.textContent, /10²¹.*0 shifts/);
+    assert.match(doc.body.textContent, /1s SE and 0 shifts/);
     assert.match(
       doc.querySelector('a[href="/guides/pov-routes#milestones"]').textContent,
       /Low-shift 88.*General 133.*Fast 155/,
@@ -727,6 +727,7 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
       ),
     );
     assert.match(get(".sc-note").textContent, /15 TE/);
+    assert.match(get(".sc-key").textContent, /^√ scale · /);
     range.value = "0";
     range.dispatchEvent(new win.Event("input"));
     assert.deepEqual(
@@ -741,6 +742,7 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     get("[data-farm-reset=comparison]").click();
     assert.equal(range.value, "150");
     get(".sc-tabs button:first-child").click();
+    assert.match(get(".sc-key").textContent, /^Log scale · /);
     assert.equal(
       get(".sc-rank").textContent,
       `Estimated ${estimatedRank(1e20, 150)} percentile at 150 PE`,
@@ -760,7 +762,10 @@ test("Soul Egg comparison supports dashboard links and visitor percentile estima
     const doc = visitor.document,
       get = (q) => doc.querySelector("#soul-comparison " + q);
     assert.equal(get(".sc-rank").textContent, "");
-    assert.match(get(".sc-note").textContent, /~[\d,]+ players in 115–125 PE/);
+    assert.match(
+      get(".sc-note").textContent,
+      /^Soul Eggs \(log scale\) · ~[\d,]+ players in 115–125 PE$/,
+    );
     const peInput = get("input"),
       valInput = get(".sc-val");
     assert.equal(valInput.inputMode, "text");

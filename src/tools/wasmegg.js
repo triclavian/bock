@@ -40,7 +40,7 @@ function history() {
       "Mar 2024",
       "Every egg gets a turn",
       "ei_hab_icon_chicken_universe",
-      "Full Egg Dedication arrived on wasmegg-carpet (contributed by David Cole), sending players back to Edible to fill the habs on all 19 main eggs.",
+      "Full Egg Dedication, contributed by David Cole, arrived on wasmegg-carpet, sending players back to Edible to fill the habs on all 19 main eggs.",
     ],
     [
       "Jun 2025",
@@ -59,9 +59,9 @@ function history() {
     "Unofficial trophy history",
     "Wasmegg · mk2 & CarpetSage",
     `<div class="badge-story">
-      <p>What’s left after all 95 in-game trophies? Wasmegg—created by mk2 and maintained as wasmegg-carpet by CarpetSage—tracks player-invented milestones for bragging rights, with no extra Prophecy Eggs.</p>
+      <p>Wasmegg—created by mk2 and maintained as wasmegg-carpet by CarpetSage—tracks community milestones beyond the 95 in-game trophies, for bragging rights only.</p>
       <ol>${milestones.map(([date, title, file, body]) => `<li>${image(file)}<div><small>${date}</small><h3>${title}</h3><p>${body}</p></div></li>`).join("")}</ol>
-      <small>These dates mark changes to Wasmegg. Your save shows which badges you qualify for today, but doesn’t record when you earned them.</small>
+      <small>Dates mark Wasmegg updates; saves don’t record when badges were earned.</small>
     </div>`,
   );
 }
@@ -127,7 +127,7 @@ function trophies(data) {
           : met
             ? "Earned"
             : displayNumber(peak) + " peak",
-      description: `Fill four Chicken Universes on Enlightenment with maxed hab research, a T4 legendary gusset, three T4 Clarity Stones and the highest hab capacity bonus.`,
+      description: `Fill four Chicken Universes on Enlightenment with maxed hab research, a T4 legendary Gusset, three T4 Clarity Stones, and the highest hab capacity bonus.`,
       details: () =>
         [
           listRow(
@@ -149,7 +149,7 @@ function trophies(data) {
     },
     {
       code: "ACRE",
-      title: "ACRE · Enlightenment Research",
+      title: "Enlightenment Research",
       name: "All Common Research on Enlightenment",
       earned: earnedAcre,
       status: earnedAcre
@@ -163,7 +163,7 @@ function trophies(data) {
           ? "This browser recorded your completion."
           : completed
             ? "Your current farm qualifies."
-            : "Open Profile after finishing and before prestiging so this browser can remember your trophy. Past runs aren’t in the save."),
+            : "Open Profile before prestiging to record completion in this browser; past runs aren’t saved."),
       details: () =>
         acre?.purchased == null
           ? ""
@@ -228,7 +228,7 @@ function trophies(data) {
       earned: distinct === total,
       status: distinct == null ? unknown : `${distinct} / ${total} types`,
       description:
-        "Own every distinct legendary tier on Home. The T3 and T4 Ankhs count separately. Duplicate copies count once.",
+        "Own every distinct legendary tier on Home. The T3 and T4 Ankhs count separately.",
       details: () =>
         (distinct != null && missing.length
           ? "<h3>Still missing</h3>" +
@@ -239,7 +239,7 @@ function trophies(data) {
               })
               .join("")
           : "") +
-        '<div class="badge-link"><a class="inventory-link" href="/guides/legendary-luck">Check your legendary luck ›</a></div>',
+        '<div class="badge-link"><a class="inventory-link" href="/guides/legendary-luck">Legendary luck ›</a></div>',
     },
     {
       code: "CL",
@@ -247,7 +247,7 @@ function trophies(data) {
       earned: level >= 30,
       status: level == null ? unknown : `Level ${level} / 30`,
       description:
-        "Reach crafting level 30 to earn the tracker’s “Good Job” anvil. Crafting XP counts regardless of the rarity you roll.",
+        "Reach crafting level 30 to earn the tracker’s “Good Job” anvil.",
       details: () =>
         listRow(
           image("afx_gold_meteorite_3"),
@@ -266,7 +266,7 @@ function trophies(data) {
           ? unknown
           : "Has legendaries",
       description:
-        "This club is for farms with no legendaries on Home. After 100 completed extended Henerprise missions, the badge reads 100. It changes to 7★ when your highest launched ship has all its stars. The name stuck when the cap rose to eight stars.",
+        "No legendaries on Home. After 100 extended Henerprises, the badge reads 100; at max stars on your highest launched ship, it reads 7★ (the name stuck when the cap rose to 8 stars).",
       details: () =>
         (distinct == null
           ? ""
@@ -282,7 +282,7 @@ function trophies(data) {
                   `${last.stars} / ${last.max} ★`,
                 )
               : "")) +
-        '<div class="badge-link"><a class="inventory-link" href="/guides/legendary-luck">Check your legendary luck ›</a></div>',
+        '<div class="badge-link"><a class="inventory-link" href="/guides/legendary-luck">Legendary luck ›</a></div>',
     },
   ];
 }
@@ -295,7 +295,7 @@ export function mountTrophies(root, data) {
     (a, b) => Number(b.earned) - Number(a.earned),
   );
   const earned = badges.filter((b) => b.earned).length;
-  root.innerHTML = `<div class="bar"><h2>Wasmegg trophies</h2><span class="trophy-count">${earned}/${badges.length}</span><button class="text-button" aria-haspopup="dialog" id="badge-history" aria-label="Trophy history"><span class="wide-label">Trophy </span>history ›</button></div>
+  root.innerHTML = `<div class="bar"><h2>Wasmegg trophies</h2><span class="trophy-count">${earned} / ${badges.length}</span><button class="text-button" aria-haspopup="dialog" id="badge-history" aria-label="Trophy history"><span class="wide-label">Trophy history ›</span><span class="compact-label" aria-hidden="true">History ›</span></button></div>
     <div class="badge-grid">${badges
       .map(
         (

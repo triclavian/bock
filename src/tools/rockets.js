@@ -59,7 +59,7 @@ function starSection(ships) {
     ${
       maxed.length === fleet.length
         ? ""
-        : `<div class="star-row columns"><span>Ship</span><span>Next star progress</span><span>Next star</span><span>Max stars</span></div>
+        : `<div class="star-row columns"><span>Ship</span><span>Progress</span><span>Next star</span><span>Max stars</span></div>
     <div id="star-estimates"></div>`
     }
     ${maxed.length ? `<details><summary>${maxed.length} maxed ${maxed.length === 1 ? "ship" : "ships"}</summary>${maxed.map((s) => `<div class="line">${shipLabel(s)}</div>`).join("")}</details>` : ""}
@@ -85,7 +85,7 @@ function mountStars(ships, ftl) {
         .toReversed()
         .map((s) => starRow(s, voyage, slots, ftl))
         .join("") +
-      `<p class="note">Time to launch with ${slots} open ${slots === 1 ? "slot" : "slots"}, immediate relaunches and ${ftl}% FTL.</p>`;
+      `<p class="note">Assumes immediate relaunches at ${ftl}% FTL.</p>`;
   }
   section.onclick = (e) => {
     const button = e.target.closest("button");
@@ -121,7 +121,7 @@ function researchStrip(research, nextShip) {
     const zeroG = research.zeroG ?? 0;
     cards.push(`<div class="rocket-research-item">
       <img width="28" height="28" alt="" src="${assetUrl("/assets/r_icon_afx_mission_duration.png")}">
-      <div><div class="rocket-research-head"><b>FTL Drive Upgrades</b><span>${ftl} / 60 · -${ftl}% time</span></div>
+      <div><div class="rocket-research-head"><b>FTL Drive Upgrades</b><span>${ftl} / 60 · −${ftl}% time</span></div>
       <progress class="${ftl >= 60 ? "progress-done" : ""}" max="60" value="${ftl}" aria-label="FTL Drive Upgrades"></progress></div>
     </div>`);
     cards.push(`<div class="rocket-research-item">
@@ -174,7 +174,7 @@ export function rocketsView(data, loadLoot) {
   ${researchStrip(research, nextShip)}
   <section id="ship-flights">
     <div class="bar"><h2>Active missions</h2><span id="ship-flights-count"></span></div>
-    ${flights.length ? `<div class="ship-flight-group"><ul>${flights.map(activeFlight).join("")}</ul></div>` : `<p class="empty">No active missions in this save.<em class="tooltip-joke">${esc(stableJoke(data, "idleLaunchpads", "idleLaunchpads"))}</em></p>`}
+    ${flights.length ? `<div class="ship-flight-group"><ul>${flights.map(activeFlight).join("")}</ul></div>` : `<p class="empty">No active missions.<em class="tooltip-joke">${esc(stableJoke(data, "idleLaunchpads", "idleLaunchpads"))}</em></p>`}
   </section>
   ${rocketTanksSection(tanks)}
   ${starSection(ships)}
@@ -189,7 +189,7 @@ export function rocketsView(data, loadLoot) {
     </div>
     <div class="ship columns"><span>Ship</span><span>Short</span><span>Standard</span><span>Extended</span><span>Tutorial</span><span>Flights</span><span>Points</span><span>Total items</span><span>Flight time</span></div>
     <div id="ship-history-rows"></div>
-    <p class="note">Total items counts loot slots across completed flights. Stars include all launches.</p>
+    <p class="note">Total items counts completed flights; stars include all launches.</p>
   </section>
   <section id="mission-log"></section>`;
 

@@ -70,7 +70,7 @@ function formatBuff(dim, value) {
   const label = COLLEGGTIBLE_DIMS[dim] || "";
   const pct =
     value < 1
-      ? "-" + Math.round((1 - value) * 100) + "%"
+      ? "−" + Math.round((1 - value) * 100) + "%"
       : value >= 2
         ? value + "×"
         : "+" + Math.round((value - 1) * 100) + "%";
@@ -86,8 +86,10 @@ function showCrafts(c) {
     .join("");
   showDetails(
     "Crafts by item",
-    number(c.total) + " crafts · GE before sale discounts",
-    `<div class="filters craft-filters"><input type="search" id="craft-search" aria-label="Search crafts" placeholder="Item or tier"><select id="craft-order" aria-label="Sort crafts"><option>Most crafted</option><option>Highest GE</option><option>Name A–Z</option></select></div><div role="status" id="craft-summary"></div><div class="craft-row columns"><span>Item</span><span>Crafts</span><span>Full price GE</span></div><div id="craft-results">${details}</div>`,
+    number(c.total) +
+      (c.total === 1 ? " craft" : " crafts") +
+      " · Full-price GE",
+    `<div class="filters craft-filters"><input type="search" id="craft-search" aria-label="Search crafts" placeholder="Item or tier"><select id="craft-order" aria-label="Sort crafts"><option>Most crafted</option><option>Highest GE</option><option>Name A–Z</option></select></div><div role="status" id="craft-summary"></div><div class="craft-row columns"><span>Item</span><span>Crafts</span><span>Full-price GE</span></div><div id="craft-results">${details}</div>`,
   );
   const entries = c.rows.map((r, i) => ({
     ...r,
@@ -141,13 +143,13 @@ function crafting(c) {
             clamped >= maxXp ? 0 : 1,
           );
           const done = c.xp >= maxXp;
-          return `<div class="xp-goal"><span>Level 30 · ${pct}%</span><span>${done ? "Reached" : number(maxXp - c.xp) + " left"}</span><progress class="${done ? "progress-done" : ""}" max="${maxXp}" value="${clamped}" aria-label="Progress to crafting level 30"></progress></div>`;
+          return `<div class="xp-goal"><span>Level 30 · ${pct}%</span><span>${done ? "Reached" : number(maxXp - c.xp) + " XP left"}</span><progress class="${done ? "progress-done" : ""}" max="${maxXp}" value="${clamped}" aria-label="Progress to crafting level 30"></progress></div>`;
         })()
       : "";
   return `<section class="craft-card">${bar("Crafting", c.level ? `<b>Level ${c.level}</b>` : "")}
-    <div class="xp"><strong>${number(c.xp)} XP</strong>${c.next ? `<span>${number(c.next - c.xp)} to level ${c.level + 1}</span><progress max="${c.next - c.start}" value="${c.xp - c.start}" aria-label="Crafting level progress"></progress>` : c.level ? "<span>Max level</span>" : ""}</div>
+    <div class="xp"><strong>${number(c.xp)} XP</strong>${c.next ? `<span>${number(c.next - c.xp)} XP to level ${c.level + 1}</span><progress max="${c.next - c.start}" value="${c.xp - c.start}" aria-label="Crafting level progress"></progress>` : c.level ? "<span>Max level</span>" : ""}</div>
     ${lv30}
-    ${stats({ "Rarity multiplier": c.mult ? c.mult + "×" : null, "Lifetime crafts": c.total, "Crafting GE at full price": c.cost })}
+    ${stats({ "Rarity multiplier": c.mult ? c.mult + "×" : null, "Lifetime crafts": c.total, "Crafting GE · full price": c.cost })}
     ${top ? `<button id="all-crafts" aria-haspopup="dialog"><span>Most crafted</span><b>All ${c.rows.length} tiers ›</b><span class="top-crafts">${top}</span></button>` : ""}
     <div class="card-link">${luckLink()}</div></section>`;
 }
@@ -438,7 +440,7 @@ export function profileView(data, plan) {
   $("report").innerHTML = `<div class="metrics">
    ${metric("Soul Eggs", displayNumber(data.se), null, art("egg_soul"))}
    ${metric("Prophecy Eggs", data.pe, null, art("egg_of_prophecy"))}
-   ${metric("Eggs of Truth", data.te, null, art("egg_truth"))}
+   ${metric("Truth Eggs", data.te, null, art("egg_truth"))}
    ${metric("Base earnings bonus", data.eb == null ? null : displayNumber(data.eb) + "%")}
   </div>
   ${prophecyPanel(c)}
@@ -451,8 +453,8 @@ export function profileView(data, plan) {
       "Current balance": g.ge,
       "Lifetime earned": g.earned,
       "Lifetime spent": g.spent,
-      "Epic Research (full price)": erSpent,
-      "Boosts (shop value)": boostSummary.totalGe || undefined,
+      "Epic Research · full price": erSpent,
+      "Boosts · shop value": boostSummary.totalGe || undefined,
       Unclaimed: g.unclaimed,
       "Piggy bank": g.bank,
       [g.piggyLevel
@@ -466,7 +468,7 @@ export function profileView(data, plan) {
       "Lost increments": a.lostIncrements,
     },
     art("icon_golden_egg"),
-    `<div class="card-link"><a class="inventory-link" href="#epic-research">Epic Research calculator ↓</a></div>`,
+    `<div class="card-link"><a class="inventory-link" href="#epic-research">Epic Research ↓</a></div>`,
   )}
   ${inventory(data.inventory, data.inventoryScore)}
   ${panel(

@@ -93,7 +93,7 @@ export function customLoadoutHtml(slots) {
         '"></div></div></div>' +
         (selected
           ? card(selected)
-          : '<article class="artifact empty-artifact"><div class="empty-state">Choose an artifact above</div></article>') +
+          : '<article class="artifact empty-artifact"><div class="empty-state">Empty slot</div></article>') +
         "</div>"
       );
     })

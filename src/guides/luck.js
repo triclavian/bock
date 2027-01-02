@@ -299,12 +299,12 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
  <div class="luck-notice"><span role="status"></span><button type="button">Reset</button></div>
  <div class="luck-actions"><button type="button" class="luck-download" aria-haspopup="dialog" title="Save your summary and full collection without your Egg ID"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download PNG</span></button>
  <details data-joke-details="legendaryLuck"><summary>How the odds work</summary>
- <p>Bock uses your crafting and mission history to estimate expected legendaries. Your percentile shows how lucky you are, with 50th being average. <strong>All copies</strong> includes duplicates and automatically excludes likely demoted artifacts. <strong>Unique artifacts</strong> counts each tier once and becomes the default at ${DISTINCT_THRESHOLD} expected legendaries.</p>
+ <p>Bock estimates expected legendaries from your crafting and mission history. <strong>All copies</strong> includes duplicates and auto-excludes likely demoted artifacts. <strong>Unique artifacts</strong> counts each tier once and becomes the default at ${DISTINCT_THRESHOLD} expected legendaries.</p>
  <p><strong>Tested on 302 real farms.</strong> Luck scores averaged 48.5 against an expected 50, and average unique legendary ownership was within 1.3% of predictions. Both results were consistent with normal luck.</p>
  <a href="/guide-data/legendary-luck.pdf" target="_blank" rel="noopener noreferrer">View accuracy report ↗</a></details><div role="status"></div></div>
  <dialog class="luck-dialog luck-auto-dialog" aria-labelledby="luck-auto-title" aria-describedby="luck-auto-reason">
  <h2 id="luck-auto-title"></h2>
- <p id="luck-auto-reason">These counts are unusually low. We left them out of All copies because you may have demoted or consumed duplicates.</p>
+ <p id="luck-auto-reason">Unusually low counts are excluded from All copies in case duplicates were demoted or consumed.</p>
  <ul></ul>
  <div class="farm-actions"><button type="button" class="g-bock-btn luck-include">Include all</button><button type="button" class="g-bock-btn luck-keep" autofocus>Keep exclusions</button></div>
  </dialog>
@@ -369,13 +369,13 @@ export function mountLuck(root, farm, saveImage = downloadLuck) {
     )
       root.querySelector(".luck-overview").after(banner);
     const count = summary.excludedCount;
-    let message = "Tap an artifact row to exclude it from overall luck.";
+    let message = "Select any artifact row to exclude it from overall luck.";
     if (count) {
       const reason =
         auto === count
           ? `Auto-excluded ${auto} likely demoted ${auto === 1 ? "artifact" : "artifacts"}`
           : `${count} excluded${auto ? ` · ${auto} likely demoted` : ""}`;
-      message = reason + ". Tap a row to adjust.";
+      message = reason + ".";
     }
     if (notice.textContent !== message) notice.textContent = message;
     reset.hidden = !count;

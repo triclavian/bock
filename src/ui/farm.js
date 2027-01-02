@@ -303,12 +303,12 @@ function renderFarm(farm, stats) {
     : "";
   const layBadge = layingLimited
     ? '<span class="limit-badge" data-tone="amber">' +
-      (isPov(farm) || enlightenment ? "LIMITING" : "Bottleneck") +
+      (isPov(farm) || enlightenment ? "Limiting" : "Bottleneck") +
       "</span>"
     : "";
   const shipBadge = shippingLimited
     ? '<span class="limit-badge" data-tone="red">' +
-      (isPov(farm) || enlightenment ? "LIMITING" : "Capped") +
+      (isPov(farm) || enlightenment ? "Limiting" : "Capped") +
       "</span>"
     : "";
   const popBadge = habitatLimited
@@ -400,9 +400,7 @@ function renderFarm(farm, stats) {
           [
             "Contract rules",
             rules,
-            farm.rulesKnown === false
-              ? "Contract details missing. Refresh your farm to retry."
-              : "",
+            farm.rulesKnown === false ? "Refresh to retry" : "",
           ],
         ]
       : stats.full
@@ -442,7 +440,7 @@ function renderFarm(farm, stats) {
       ruleRow,
       "contract-rules-tip",
       stableJoke(state.profile, farm.index, "contractStandardRules"),
-      "Contracts can have special rules that change rates or costs. Standard means none apply.",
+      "No special modifiers apply.",
     );
 }
 function contractFinish(f) {
@@ -530,7 +528,7 @@ function contractProgressHtml(a, now = Date.now() / 1000) {
           : "Est. finish " +
             (longFinish ? "in " + longFinish : eventTime(finishAt, now));
   const finishTitle = complete
-    ? "All contract goals reached."
+    ? ""
     : [
         late ? "Not projected to finish before the deadline." : "",
         finishAt !== null
@@ -619,8 +617,8 @@ function renderTeamControls(farm) {
     ? "Using entered Deflector bonus"
     : farm?.teamError === "HTTP_403"
       ? farm.teamErrorSource === "community"
-        ? "Tracker connection denied (HTTP 403)"
-        : "Direct contract lookup denied (HTTP 403)"
+        ? "Tracker connection denied"
+        : "Contract lookup denied"
       : "Teammate Deflector bonus unavailable";
   $("team-bonus").value = manual
     ? String(state.teamOverrides.get(farm.index))
@@ -774,7 +772,7 @@ function renderUpgradeOptions(advice, recommended) {
           .map(([, label, n]) => label + " " + lift(n, c.capacity))
           .join(" · "),
         gains.some(([source]) => source === "spaceArtifacts") ? "gusset" : "",
-        "View gusset",
+        "View Gusset",
       );
   } else {
     const pop = advice.population;

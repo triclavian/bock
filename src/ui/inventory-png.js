@@ -1,6 +1,6 @@
 import { gearCode, RARITIES } from "../domain/catalog.js";
 import { assetUrl } from "./asset-url.js";
-const number = (n) => n.toLocaleString();
+const number = (n) => n.toLocaleString("en-US");
 export function groupTitle(a) {
   return a.kind === "Artifact"
     ? RARITIES[a.rarity] + " artifacts"

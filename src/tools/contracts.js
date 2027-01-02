@@ -110,7 +110,7 @@ function contractLine(r, index, scored) {
   const solo = e?.solo || def?.coopAllowed === false || def?.maxCoopSize === 1;
   const icon = eggIcon(r.egg, r.custom);
   const reward = r.pe
-    ? `<span class="reward ${r.earned === r.pe ? "earned" : ""}">${prophecy}${r.earned == null ? "?" : number(r.earned)}/${number(r.pe)}<small>Goal ${r.rewards.join(", ")}</small></span>`
+    ? `<span class="reward ${r.earned === r.pe ? "earned" : ""}">${prophecy}${r.earned == null ? "?" : number(r.earned)}/${number(r.pe)}<small>${r.rewards.length === 1 ? "Goal" : "Goals"} ${r.rewards.join(", ")}</small></span>`
     : "—";
   return `<div class="contract line">
     <div class="item">${icon ? `<img loading="lazy" width="32" height="32" src="${esc(icon)}" alt="">` : "<span></span>"}
@@ -195,18 +195,23 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
       r.score != null ||
       r.runs?.some((run) => run.score != null || run.evaluation?.cxp != null),
   );
-  const note =
+  const noteParts = [
     source === "archive"
-      ? "Backup + contract archive"
+      ? "Backup + archive"
       : source === "unavailable"
-        ? "Archive unavailable · backup only. Older runs may be missing."
-        : "Backup only";
-  const coverageNote = coverage
-    ? ` · Saved runs · ${coverage.active} active · ${coverage.backup} past${coverage.archive != null ? " · " + coverage.archive + " in archive" : ""}`
-    : "";
-  const unconfirmedNote = unconfirmed
-    ? ` · ? = unconfirmed (${unconfirmed} ${unconfirmed === 1 ? "contract" : "contracts"})`
-    : "";
+        ? "Archive unavailable · backup only (older runs may be missing)"
+        : "Backup only",
+    ...(coverage
+      ? [
+          `${coverage.active} active`,
+          `${coverage.backup} past`,
+          ...(coverage.archive != null
+            ? [`${coverage.archive} in archive`]
+            : []),
+        ]
+      : []),
+    ...(unconfirmed ? [`${unconfirmed} unconfirmed PE`] : []),
+  ];
   $("report").innerHTML = `<div class="metrics">
     ${metric("Contract PE", earned, available, prophecy)}
     ${metric("PE contracts", pe.filter((r) => r.pe === r.earned).length, pe.length)}
@@ -218,13 +223,13 @@ export function contractsView({ rows, source, coverage, seasons }, loadTeam) {
   <section class="${scored ? "" : "backup-history"}">
     <div class="bar"><h2>Contract history</h2><span id="count" aria-live="polite"></span></div>
     <div class="filters history-filters">
-      <input id="search" aria-label="Search contracts" type="search" placeholder="Name, ID or co-op">
+      <input id="search" aria-label="Search contracts" type="search" placeholder="Name, ID, or co-op">
       <select id="status" aria-label="Contract status"><option value="">All statuses</option><option value="played">Played</option><option>Complete</option><option>Partial</option><option>Active</option><option value="Unplayed">No record</option><option value="replay">Multiple runs</option><option>Unknown</option></select>
-      <select id="reward" aria-label="Prophecy Eggs"><option value="">All rewards</option><option value="pe">With PE</option><option value="missing">Confirmed missing PE</option><option value="unknown">Unconfirmed PE</option><option value="earned">PE earned</option></select>
+      <select id="reward" aria-label="Prophecy Eggs"><option value="">All rewards</option><option value="pe">With PE</option><option value="missing">Missing PE</option><option value="unknown">Unconfirmed PE</option><option value="earned">PE earned</option></select>
       <select id="period" aria-label="Filter by season"><option value="">All seasons</option>${(seasons || []).map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
       <select id="order" aria-label="Sort contracts"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option>${scored ? '<option value="score">Highest score</option><option value="teamwork">Best teamwork</option><option value="tokens">Most tokens sent</option>' : ""}<option value="delivered">Most delivered</option></select>
     </div>
-    <p class="note">${note}${coverageNote}${unconfirmedNote}.</p>
+    <p class="note">${noteParts.join(" · ")}</p>
     <div class="contract columns"><span>Contract</span><span class="date">Date</span><span class="grade">Grade</span><span class="score">${scored ? "CXP" : "Delivered"}</span><span class="team-score">${scored ? "Teamwork" : "Boosts"}</span><span class="token-score">Tokens ↑ ↓</span><span>Goals</span><span>PE</span><span>Status</span></div>
     <div id="results"></div><button class="more" id="more"></button>
   </section>`;

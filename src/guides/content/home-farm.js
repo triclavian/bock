@@ -312,9 +312,9 @@ export const homeFarmGuides = [
     category: "home",
     title: "Golden Eggs, Drones, Piggy & Permits",
     shortTitle: "GE, Drones & Permits",
-    lead: "Golden Eggs (GE) pay for permanent upgrades, boosts and crafting.",
+    lead: "Golden Eggs (GE) pay for permanent upgrades, boosts, and crafting.",
     summary:
-      "How to farm GE from 4x Drones, Standard vs. Pro Permit, Piggy Bank, Ultra, and smart GE spending.",
+      "How to farm GE from 4× Drones, Standard vs. Pro Permit, Piggy Bank, Ultra, and smart GE spending.",
     icon: "icon_golden_egg.png",
     keywords: [
       "golden eggs",
@@ -345,18 +345,18 @@ export const homeFarmGuides = [
       ],
       [
         "Spending",
-        "Wait for sales (35% ER, 30% Craft, Boost Sales) and let Piggy hit millions.",
+        "Wait for 35% ER, 30% Craft, and Boost sales, and let Piggy hit millions.",
       ],
     ],
     sections: [
       {
         id: "drone-farming",
-        title: "4x Drone GE Farming & Gifts",
+        title: "4× Drone GE Farming & Gifts",
         icon: "afx_beak_of_midas_4.png",
         blocks: [
           {
             type: "p",
-            text: "Normal and fast Elite drones drop bocks or Golden Eggs. On 4× Drone events, equipping a Drone set is the best free GE farm in the game:",
+            text: "On 4× Drone events, equipping a Drone set is the best free GE farm in the game:",
           },
           {
             type: "loadout-list",
@@ -378,13 +378,13 @@ export const homeFarmGuides = [
                   {
                     icon: "afx_beak_of_midas_4.png",
                     name: "Beak of Midas",
-                    sub: "Guaranteed GE (T4L)",
+                    sub: "T4L · 100% GE",
                   },
                 ],
               },
               {
                 name: "Enlightenment Overclocked Drone Set",
-                note: "Clarity Stones stack past 100% — 3× T3 Clarity = 150% Brooch/Medallion!",
+                note: "Clarity Stones stack past 100% — 3× T3 Clarity gives 150% Brooch/Medallion.",
                 items: [
                   {
                     icon: "egg_enlightenment.png",
@@ -408,7 +408,7 @@ export const homeFarmGuides = [
           {
             type: "callout",
             tag: "Standard Permit",
-            text: "With two artifact slots, start with Brooch and Medallion for bigger, more frequent drops. If too many rewards are bocks, try a Beak in place of the Medallion. Compare the GE you collect over two equal sessions during the same event.",
+            text: "With two artifact slots, start with Brooch and Medallion for bigger, more frequent drops. If too many rewards are bocks, swap Medallion for Beak.",
           },
           {
             type: "bullets",
@@ -419,7 +419,7 @@ export const homeFarmGuides = [
               },
               {
                 lead: "Buying boosts cheaply:",
-                text: "Only buy boosts in 5-packs during Boost Sales (10× 4h Prisms, 1000× Prisms, 10×/50× Beacons, 50× Feed, 500× Soul Beacons). Skip Money Printers and Warming Bulbs.",
+                text: "Buy 5-packs during Boost Sales: 10× 4h Prisms, 1000× Prisms, 10×/50× Beacons, 50× Feed, and 500× Soul Beacons. Skip Money Printers and Warming Bulbs.",
               },
             ],
           },
@@ -442,8 +442,8 @@ export const homeFarmGuides = [
               ["Simultaneous Boosts", "2 boosts", "5 boosts"],
               [
                 "Max Silos",
-                "2 silos (up to 6h away)",
-                "10 silos (up to 30h away)",
+                "2 silos · up to 6h away",
+                "10 silos · up to 30h away",
               ],
               ["Fuel Tank", "2B capacity", "Upgradable up to 500T"],
             ],
@@ -474,7 +474,7 @@ export const homeFarmGuides = [
               },
               {
                 lead: "Egg, Inc. Ultra:",
-                text: "Optional subscription adding a Friday legacy PE contract, a 25%–40% Piggy bonus, and occasional extra events (Ultra Pro also removes ads).",
+                text: "Optional subscription adding a Friday legacy PE contract, a 25%–40% Piggy bonus, and occasional extra events. Ultra Pro also removes ads.",
               },
             ],
           },
@@ -507,7 +507,7 @@ export const homeFarmGuides = [
     ],
     tldr: [
       ["Friday", "Buy expensive Common Research at 70% off."],
-      ["Saturday", "Run prestige boosts during 2× (or 3×) Prestige."],
+      ["Saturday", "Run prestige boosts during 2×/3× Prestige."],
       ["Sunday", "Spend GE on 35% Epic Research or 30% Crafting sales."],
     ],
     sections: [
@@ -546,7 +546,7 @@ export const homeFarmGuides = [
               },
               {
                 day: "Sat",
-                event: "2× Prestige (sometimes 3×!)",
+                event: "2× / 3× Prestige",
                 action: "Run Preload, Multistige, or Lunarstige.",
               },
               {
@@ -558,24 +558,24 @@ export const homeFarmGuides = [
           },
           {
             type: "p",
-            text: "Check the event banner and its countdown before spending. Friday’s discount applies to research bought with bocks. Sunday’s Epic Research sale uses Golden Eggs. If both are on your list, save the GE and make your Friday purchases on every farm that needs them.",
+            text: "Check the event banner and countdown before spending. Friday’s sale discounts bock research; Sunday’s Epic Research sale uses Golden Eggs.",
           },
           {
             type: "callout",
             tone: "tip",
             tag: "Rotating bonuses",
-            text: "Watch for 4× drones, gifts or boost sales midweek. On double capacity, send Extended Henliners. On shorter missions, launch again as soon as ships return.",
+            text: "Watch for 4× drones, gifts, or boost sales midweek. On double capacity, send Extended Henliners. On shorter missions, launch again as soon as ships return.",
           },
         ],
       },
       {
         id: "egg-day",
-        title: "Egg Day (July 14)",
+        title: "Egg Day · July 14",
         icon: "egg_firework.png",
         blocks: [
           {
             type: "p",
-            text: "Every July 14, Egg, Inc.'s anniversary brings a 24-hour mega-event with a massive prestige multiplier (often 7×–9×+) and stacked bonuses.",
+            text: "Egg, Inc.’s annual anniversary brings a 24-hour event with a huge prestige multiplier — often 7×–9×+ — and stacked bonuses.",
           },
           {
             type: "bullets",
@@ -585,8 +585,8 @@ export const homeFarmGuides = [
                 text: "Buy Bird Feeds, Soul Beacons, Tachyon Prisms, and Boost Beacons during Boost Sales in May–June.",
               },
               {
-                lead: "Don't get trapped on Enlightenment:",
-                text: "Make sure your Diamond Enlightenment run finishes BEFORE July 14 so you don't miss the best prestige day of the year!",
+                lead: "Don’t get trapped on Enlightenment:",
+                text: "Finish your Diamond Enlightenment run before July 14 so you don’t miss the biggest prestige day of the year.",
               },
             ],
           },
