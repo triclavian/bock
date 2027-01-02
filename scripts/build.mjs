@@ -198,6 +198,20 @@ export async function buildSite() {
     TOOLS_ETAG: tools.PAGE_ETAG,
   });
 
+  const povWorkerBundle = await build({
+    ...common,
+    entryPoints: ["src/guides/pov-sim-worker.js"],
+    format: "iife",
+    minify: true,
+    write: false,
+  });
+  const povWorker = povWorkerBundle.outputFiles[0].text;
+  const povWorkerVersion = contentVersion(povWorker);
+  await writeFile(path.join(root, "build/pov-sim-worker.js"), povWorker);
+  await writeModule("pov-worker-version.js", {
+    POV_WORKER_VERSION: povWorkerVersion,
+  });
+
   const { GUIDE_SLUGS } = await import("../src/guides/content/index.js");
   const guides = await buildPage(
     "guides",
@@ -210,21 +224,13 @@ export async function buildSite() {
     ],
     pageVersions,
   );
-  const povWorkerBundle = await build({
-    ...common,
-    entryPoints: ["src/guides/pov-sim-worker.js"],
-    format: "iife",
-    minify: true,
-    write: false,
-  });
-  const povWorker = povWorkerBundle.outputFiles[0].text;
-  await writeFile(path.join(root, "build/pov-sim-worker.js"), povWorker);
   const loot = await readSource("data/guide-loot.json");
   await writeModule("guides.js", {
     GUIDE_LOOT: loot,
     GUIDE_LOOT_ETAG: `"${contentVersion(loot)}"`,
     GUIDES_POV_WORKER: povWorker,
-    GUIDES_POV_WORKER_ETAG: `"${contentVersion(povWorker)}"`,
+    GUIDES_POV_WORKER_VERSION: povWorkerVersion,
+    GUIDES_POV_WORKER_ETAG: `"${povWorkerVersion}"`,
     GUIDES_PAGE: guides.PAGE,
     GUIDES_CSP: guides.CSP,
     GUIDES_ETAG: guides.PAGE_ETAG,
@@ -293,7 +299,7 @@ export async function buildSite() {
     SW_PRECACHE: [
       "/guides",
       "/guide-data/ship-loot.json",
-      "/guide-data/pov-sim-worker.js",
+      `/guide-data/pov-sim-worker.js?v=${povWorkerVersion}`,
       "/manifest.webmanifest",
       `/favicon.svg?v=${faviconVersion}`,
       `/apple-touch-icon.png?v=${iconVersions["apple-touch-icon.png"]}`,
