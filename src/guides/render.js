@@ -1067,7 +1067,7 @@ export function renderCurrentAscension({ current, claimedTE, pendingTE }) {
     <div class="g-stop-heading"><strong>${virtueEggs[egg]} · ${claimedTE} claimed + ${pendingTE} pending</strong>${steps.some((s) => s.target) ? "<span>Lifetime per egg</span>" : ""}</div>
     ${steps.length ? `<ol>${stops}</ol><div class="g-deliver"><strong>Prestige to claim ${to - claimedTE} TE</strong></div>` : ""}
     <div class="g-fuel-note">${!steps.length && !pendingTE ? "Keep building. The path below starts after prestige." : "Uses your equipped artifacts for this run."}</div>
-    </div>${current.next ? `<div class="g-fuel-note">Example artifact set. Use the closest match from your inventory.</div>${runGear("After collecting", unpackGearSet(current.next))}` : ""}</div></details>`;
+    </div>${current.next ? `<div class="g-fuel-note">Example artifacts</div>${runGear("After collecting", unpackGearSet(current.next))}` : ""}</div></details>`;
 }
 
 export function renderPovRuns(rows) {
@@ -1082,7 +1082,7 @@ export function renderPovRuns(rows) {
         next?.length ? runGear("Next run · " + to + " TE", next) : "",
       ].filter(Boolean);
       const gearNote = sets.length
-        ? `<div class="g-fuel-note">Example artifact ${sets.length === 1 ? "set" : "sets"}. Use the closest match from your inventory.</div>`
+        ? '<div class="g-fuel-note">Example artifacts</div>'
         : "";
       return `<details class="g-run">
       <summary>
